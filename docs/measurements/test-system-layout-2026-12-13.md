@@ -5128,6 +5128,36 @@ made by the MON lanes as far as known; left alone.
      - (b) Leave it as it is: results keep going into the program's own memory, and BUGS M183 stays open
        and red.
 
+36. **ndtool leaves a user one page over quota for every 32 files (application lane, 2026-12-23).**
+   - **What is wrong:**
+     - ndtool can put a file into a user that has too few pages reserved. It then grows the user's
+       reservation by the pages the file needs.
+     - That count includes the user's directory page (the object page, which holds 32 file entries)
+       only for the user's first file.
+     - Files 33, 65, 97 and so on each start a new directory page. That page is used but never
+       reserved, so the user ends one page over quota for each one.
+     - SINTRAN installers check that a user has at least 0 pages left (the NOTIS installer's
+       CHECK_USER), and they refuse such a user. The NOTIS RP install looped on exactly this.
+   - **Evidence** (ndtool 0.0.9, norskdata-ndfs 5d8a195, on a copy of the nd100x ND5000.IMG):
+     - A user with quota 10 was given 1-byte files one at a time. Reserved/Used after file 31 was
+       63/63; after file 32, 65/65; after file 33, 67/68; after file 35, 71/72.
+     - The 101 NOTIS files, put with quota 6000, end at 7338/7339. The gap starts at file 97,
+       WP-IO-N09:PROG. `ndtool --fsck` says "User 'NOTIS' over quota: using 7339, reserved 7338".
+     - The code: norskdata-ndfs `ndfs-c/src/filesystem.c`, the put path around lines 2810-2850. Line
+       2819 adds the directory page only when the user has none yet:
+       `if (existing_idx < 0 && count_user_object_pages(fs, user->user_index) == 0) new_real_pages++;`.
+       `NDFS_ENTRIES_PER_PAGE` is 32 (`ndfs-c/include/ndfs/types.h:89`).
+   - **What it blocks:** every pack built with ndtool that has more than 32 files in one user whose
+     reservation ndtool had to grow, and every installer that checks that user's free pages. Not yet
+     changed in norskdata-ndfs. The NOTIS lane now uses a pack where NOTIS was created with 9400 pages,
+     so ndtool never had to grow it.
+   - **Options:**
+     - (a) (recommended) Fix ndtool's count in norskdata-ndfs: also count a new directory page when a
+       new file starts one (file 33, 65, ...). This needs a test that fails first, then the change.
+     - (b) Leave ndtool as it is, and give every user enough pages by hand when a pack is built
+       (`--useradd NAME PAGES` or `--quotaadd`). It costs nothing now, but every new pack can hit it
+       again.
+
 
 ## Round 47b: the 22 SINTRAN-error rows, the last call before the error (MON lane high, 2026-12-22)
 
