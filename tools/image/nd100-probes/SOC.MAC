@@ -1,0 +1,36 @@
+% SOC - ND-100 probe (2026-12-23, lane B, M129): loops on MON 323B SegmentOverlay with the registers
+% OR-EDITOR-C00 uses: A = the 6-word list, D 2, T 47B, X 26B (D T X are not parameters; MON lane high,
+% from ndmonlib 323B_SegmentOverlay.yaml). List exactly as OR-EDITOR gives it: 0, 0, 100B, 104B, 23B, 1 (area 1 pages 0..77B covers this code).
+% Prints CR LF "GO" once, then loops for ever; ESCAPE is the only way out. Measures whether ESCAPE breaks it.
+        JMP     START
+% the list: SegmentNo, Page1A1, NoPageA1, Page1A2, NoPageA2, ClearFlag (before the code, so (SOL is
+% a backward reference; a forward one read as word 0 in the first try)
+SOL,    0
+        0
+        100
+        104
+        23
+        1
+START,  SAA     15
+        SAT     1
+        MON     2
+        JMP     *+1
+        SAA     12
+        MON     2
+        JMP     *+1
+        SAA     107
+        MON     2
+        JMP     *+1
+        SAA     117
+        MON     2
+        JMP     *+1
+LOOP,   SAA     2
+        COPY    SA DD
+        SAT     47
+        SAX     26
+        LDA     (SOL
+        MON     323
+        JMP     *+2
+        JMP     LOOP
+        JMP     LOOP
+)FILL
