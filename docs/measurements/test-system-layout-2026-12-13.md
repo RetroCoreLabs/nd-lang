@@ -515,6 +515,26 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     date, and a program that prints it shows a day that never happened; (c) leave them as they are; FIND-FILE stays
     stopped.
 
+- **Question 51: two set-up gaps in the test root from round 54: the PICDISP tag files, and the UE profile server. (core lane, 2026-12-23)**
+  - **PICDISP-07, -08, -09.** These programs belong to user OTS-CRS-SOURC-1 and open TAG-NAMES-07/08/09:TAGN. The
+    test root holds those three files only under user RT (checked on disk 2026-12-23: `RT/TAG-NAMES-0[789].TAGN`,
+    no copy anywhere else). A program looks in its own user and then in SYSTEM, so it gets "Open error". On lane 2
+    (monb6) the files were put in SYSTEM; then 07 waits, and 08 and 09 stop on `Open error of NORA-nn:NORA`.
+    Where the files sit on a real installed pack is NOT VALIDATED.
+  - **Options:** (a) (recommended) the core lane copies the three files byte for byte into SYSTEM in the test root,
+    after a backup and with md5 written here, as lane 2 did; cost: the NORA-nn files are still missing, so 08 and 09
+    move on to the next missing file; (b) copy them into OTS-CRS-SOURC-1 instead; cost: no measurement says that is
+    where they belong; (c) leave them as they are; the three rows stay "Open error".
+  - **UE profile server (UE-RUN-C03, UE-PSERVER-C03).** UE-RUN-C03 says "Profile server not available" because the
+    User Environment profile server is not running in sintranx. UE-PSERVER-C03, the server itself, stops with an
+    ISAM error opening the User Profile Database (status 56B), and on lane 2 with "Cannot open the error message
+    file: UE-ERMSG-EN-D:ERR"; both then end at ERROR 00 AT 146252, ILLEGAL MONITOR CALL 105. The root has
+    UE-ERMSG-EN-D00 in SYSTEM; which profile database file is missing first is NOT VALIDATED (not traced).
+  - **Options:** (a) (recommended) the core lane traces which file UE-PSERVER-C03 opens first and fails on, and
+    writes it here before anything is added; (b) run the User Environment install (UE-INSTALL-C03) on a copy of the
+    root, to make the profile database the way a real system gets it; cost: an installer run, and the question on
+    the two UE-RUN versions is still open; (c) leave it; the UE rows stay stopped.
+
 ## Files and segments a real disc has and the test root lacks (MON lane 2, 2026-12-17)
 
 Details, and what each row did on a copy of the root: `test-content-lane2-2026-12-17.md`.
