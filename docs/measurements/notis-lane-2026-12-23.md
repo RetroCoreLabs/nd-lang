@@ -50,3 +50,15 @@ IR-SPADOK-SW-G03, IR-UPDATE-SW-G03, WP-MAIN-N09 and TF-LIB-COMPRESS.
   The input is `APPBG`, an empty line, ESC, ESC, `LIST-FILES APPBG,TERMINAL`; the expected result is ILLEGAL
   CHARACTER IN PARAMETER (not yet run).
 - NOTIS-DS-SW-D04 and the other programs that need the UE login are out of scope until the UE install runs on sintranx.
+
+## What `(:)NAME` means on real SINTRAN (carve, L07)
+
+Asked for the MON 317B difference in INST-RP-100-C02 and INST-RG-100-C02 (`DELETE-FILE (:)INST-RP-100-C:PROG`). Read in the NDInsight L07 carve, segment 006-S3FS, routine SEPOB at 056645B (`tools/sintran-segment-carver/versions/L-VSX-500/re/file-system-s3fs/routines/056645-SEPOB/SEPOB.ASM`). Names are from the L07 symbol list (`re/segments-ref/003-S3CP/003-S3CP.symbols.txt`, lines 1703-1705).
+
+- The delete worker DLFIL (120071B) calls the name resolver GFILI (057173B), and GFILI calls SEPOB at 057203B. This chain is read from the routine index, which was generated from the bytes.
+- SEPOB reads the first character of the directory part (056711B) and of the user part (056744B-056747B) with GETCH. It compares each with 047, the apostrophe that ends a SINTRAN string (056730B, 056750B). A first character of 047 means the part is empty.
+- With both parts empty, SEPOB takes the user index from M[146274B] = CUSER (056753B, through the pointer at 057125B), the directory index from M[146275B] = USDI (056761B, pointer 057126B), and the third value from M[146276B] = USNO (056763B, pointer 057127B). Then it goes to the common tail at 057067B, where 057103B-057111B return them.
+- A named user is looked up by name instead (057016B GMUSI). `(DIR:)` goes to 056774B GMAIN. So only `(:)` takes these words.
+- So `(:)NAME` is the user CUSER in its default directory USDI. It is not an error, and lane 2 does not stop on it.
+- NOT VALIDATED: that CUSER is the user of the program making the call (only the symbol name says so); that the 317B path for DELETE-FILE reaches DLFIL; that SEPPA (042440B) hands an empty part to SEPOB as a string that starts with the apostrophe; and whether GFILI's fallback to (SYSTEM) is on for `(:)`. The setter of `,B40` is still open in `re/segments-ref/006-S3FS/CARVE-ANSWER-UNQUALIFIED-OPEN-USER-SYSTEM-FALLBACK.md`, section 7.
+- Sent to MON lane high, which builds that case.
