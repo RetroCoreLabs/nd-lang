@@ -1875,7 +1875,9 @@ INSTALL-ADA-A00:PROG and ADA-INST-DD-A00:PROG from the test root, run as SYSTEM:
   `ND FORTRAN-500-K02`:
   - Lane 2 (copy of `~/lane2-packs/fortran500/FORTRAN500.IMG`, `~/app-l2/f5a`): `ND-500 ANSI 77 FORTRAN COMPILER -
     210190K02`, `FTN:`. My COMPILE line had no quotes on the new files, so it said NO SUCH FILE NAME F5IO:LIST (my
-    input mistake; to be rerun with `"F5IO:LIST","F5IO:NRF"`).
+    input mistake). Rerun (`~/app-l2/f5b`) with `COMPILE F5IO,"F5IO:LIST","F5IO:NRF"`: `28 LINES COMPILED`,
+    `- NO MESSAGES`, `PROGRAM SIZE=385 DATA SIZE=408 COMMON SIZE=0`; F5IO:NRF 1169 bytes (md5 45d45f9c), F5IO:LIST
+    1341 bytes.
   - sintranx 37e9a00 (private root copy, F5IO:FORT byte for byte from that pack, md5 8fbeba4e): **DIFFERS at the
     start**: `DESCRIPTION FILE ERROR: DESCRIPTION-FILE` / `NO SUCH FILE NAME`, back to @. DOMAIN-USER holds
     DESCRIPTION-FILE.DESC. MON-LOG `~/app-ue/logs-bas72-f5/ND-500-MON-J-20261223-062318-T36-1.LOG`: the command runs
