@@ -1281,6 +1281,13 @@ ND-10518B Press the HELP key!`, and all 136 calls up to ESCAPE are the same by k
 `READY`, and ESCAPE gives `USER BREAK AT 100070B` on both. The first 844 calls are the same by kind and return
 address; sintranx's one call more is the 1B read that was waiting when ESCAPE came. SAME.
 
+**SIMDEBUG-O (ND-10058O floppy, md5 dc059873, 58378 bytes), 2026-12-23 (application lane).** Same set-up as
+FILE-MAN-EN-B00. Lane 2 loads and runs it: `Illegal file name`, `LINE 0`, the prompt `*`, and on ESCAPE `Exit Simula
+debugger` and `@`. sintranx 64fc3cf does not start it: `Could not load the :PROG file - not running. Bank1 needs words
+000000B to 070405B; the file ends at word 070405B, 1 words short.` No MON call is made, so there is nothing to
+compare call by call. The refusal is in the program loader, not in a MON call: routed to the core lane. How the
+loader counts the file's words against its 58378 bytes is not read. Log `~/app-ue/logs-bas72-ca/SIMDEBUG-O-*.LOG`.
+
 Not run this round: PED-ENG-J:BPUN, LED-FORTRAN-A01, BACKUP-SYSTEM-B:BPUN. NOTIS-DRAW-B is to be rerun when the
 build with ndmonlib af4c373 (257B short names) is in. Logs: `~/app-ue/logs-9` to `logs-11`.
 
