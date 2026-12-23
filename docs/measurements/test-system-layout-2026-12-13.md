@@ -2297,6 +2297,27 @@ here: which of the 52 were traced on lane 2.
   first, then the build.
 - Still open from before, and not about missing segments: ESCAPE timing in the loop (question 24).
 
+## Round 55 (core lane): all 253 rows on sintranx 2e8e198, ndmonlib e4b6a3e (2026-12-23)
+
+- **Build:** `~/m2-sxpin/b2` from the own clone `~/m2-sxpin/sx-src` at sintranx 2e8e198, which carries ndmonlib
+  e4b6a3e (237B takes back 26c14f1: SYSTEM on another user's file stops by name again; 257B: a short name that fits
+  two files gives 57B), nd100x 1f47032, nd500x aa0f74c. 1396 compiled files, 0 from `~/repos`. Tests 121/122
+  (link_real_app). Binary md5 15e7c9bfed6172e061f8a1946ac4ab3a. sintranx CI for 2e8e198 is green (pushed: libssh
+  answered); its macOS job needed two reruns of that job alone because no runner took it.
+- **237B:** the Ada fix 26c14f1 is not in this build (taken back), so no row was expected to move on 237B.
+- **Root:** the copy at 07:58 (1219 files). It still holds `DEVICES.JSON`, so every terminal started at type 93,
+  not lane 2's 0 (question 54). Round 56 takes it out of its copy.
+- **Runner:** round 54's. **Time:** 07:58 to 09:26.
+- **Result** (`~/ts55-work/res-r55-*.json`, `cmp-r55.txt`): 99 start, 26 stop on a file, 86 print nothing,
+  3 part not built, 22 SINTRAN error, 17 END OF FILE at load (round 54: 101 / 26 / 86 / 1 / 22 / 17). Moved:
+  - ID-SETLNG-1-B03 (NOTIS), ND-500-MON-J and PLANC-100-C: start -> part not built. Each now stops by name after
+    60B 15B set the ESC restart address 000011: "SINTRAN restarts the program there, with registers that are not
+    measured" (ndmonlib e4b6a3e `src/support/mon_nd500_state.c`, BUGS M190). The registers of that restart were
+    measured since (ndmonlib e1d36fd, not in this build); the next batch carries it, with nd100x's B change
+    (`escape_b_host`). Why these three rows reached the restart in round 55 and not in round 54 was not read.
+  - SNA-3270-SW-C032: part not built -> start. It now gets past 332B and sets up its 3270 screen. Not compared
+    with lane 2.
+
 ## Round 54 (core lane): all 253 rows on sintranx 37e9a00, ndmonlib 1c31bb6, an END OF FILE bucket (2026-12-23)
 
 - **Against lane 2, row by row (MON lane low):** `round54-vs-lane2-2026-12-23.md` has the 69 non-network rows that
