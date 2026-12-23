@@ -1861,6 +1861,26 @@ INSTALL-ADA-A00:PROG and ADA-INST-DD-A00:PROG from the test root, run as SYSTEM:
   - sintranx: NPL-1896D and MAC-1415C on the earlier NSRC source are SAME (section of round 20 in
     nd100-compilers-shell-2026-11-30.md, and `)9ASSM` gives 000000 DIAGNOSTICS here). The BRF-LINKER and run steps
     were not run on sintranx.
+- UE-RUN-C03 and the profile server, lane 2 (`~/app-l2/uer1`, 2026-12-23): on a pack where UE-INSTALL-C01 (C03)
+    ran to "installation is complete", the installer itself types `@UE-FUNC-C START` and prints "The UE Profile
+    server (RT-program) will be started" and "UE P.server is started". LIST-RT-PROGRAMS,,TERMINAL then shows `UEXPS
+    15123B 65 RTWAIT`. `(USER-ENVIRONMENT)UE-RUN-C03` as SYSTEM, not logged in through UE, prints (Swedish) "Tyvärr -
+    Denna funktion är inte tillgänglig, då du INTE arbetar i (inloggad på) USER ENVIRONMENT.", then
+    `-- UE -- ... --EXIT--`, and the terminal is logged out (ENTER prompt). sintranx 37e9a00 on the test root gave
+    "Profile server not available / Unknown name". So the readings differ in set-up: on lane 2 the profile server runs,
+    started by the installer. Whether it runs in the test root on sintranx was not checked. The next sintranx step is
+    `UE-FUNC-C START` on a private root copy, then UE-RUN-C03.
+- FORTRAN-500-K02 (the first ND-500 compiler not in the Phase 3 tables; already in the test root on DOMAIN-USER), test
+  program F5IO from nd-lang fortran500-2026-12-02.md, 2026-12-23, as DOMAIN-USER, `SET-TERMINAL-TYPE ,6`, then
+  `ND FORTRAN-500-K02`:
+  - Lane 2 (copy of `~/lane2-packs/fortran500/FORTRAN500.IMG`, `~/app-l2/f5a`): `ND-500 ANSI 77 FORTRAN COMPILER -
+    210190K02`, `FTN:`. My COMPILE line had no quotes on the new files, so it said NO SUCH FILE NAME F5IO:LIST (my
+    input mistake; to be rerun with `"F5IO:LIST","F5IO:NRF"`).
+  - sintranx 37e9a00 (private root copy, F5IO:FORT byte for byte from that pack, md5 8fbeba4e): **DIFFERS at the
+    start**: `DESCRIPTION FILE ERROR: DESCRIPTION-FILE` / `NO SUCH FILE NAME`, back to @. DOMAIN-USER holds
+    DESCRIPTION-FILE.DESC. MON-LOG `~/app-ue/logs-bas72-f5/ND-500-MON-J-20261223-062318-T36-1.LOG`: the command runs
+    ND-500-MON-J (ND-100), MON 60B #71, 64B #72 (the message), 60B #73, 0B. The ND-500 side's file lookup is not in
+    that log. Sent to MON lane high and the core lane.
 
 The bare :DOM name (CONVERT-DOM-A03, NC-A06): sintranx running it is the owner's extension, sintranx PLAN E4
 (`sx_core_start`, test `test_shell_bare_name_dom`, sintranx a6647ba), measured as not SINTRAN III's behaviour in
