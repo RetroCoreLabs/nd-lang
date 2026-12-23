@@ -657,6 +657,21 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     - With the partition name wrong (`ADA-PROGRAM-LOAD HI HIA`) it answers "NO SUCH FILE NAME HIA'" and loads
       nothing; `ND HIA` on that empty domain prints "WARNING: INSUFFICIENTLY LOADED SEGMENT", then SINTRAN logs
       "FATAL * 20B:14B ... ND-500(0) Monitor Internal / Fatal internal system error" (`adahi-a`).
+  - **PLANC-500 G00: compile, link with NLL and run, lane 2 (application lane, 2026-12-23, `~/app-keep/plg`).**
+    ND-PLANC.IMG (md5 32a9d68e, the same after) has no Linkage-Loader, only the ND Linker B01 (that route is in
+    `docs/image/verification.md` section 6). So the run is on a copy of the FORTRAN base (NLL H02), with
+    (DOMAIN-USER)PLANC-500-G00:DOM (md5 b55b3134) and (SYSTEM)HELLO500:PLNC (2bd8aa37) put on from ND-PLANC.IMG
+    by ndtool (`--quotaadd DOMAIN-USER 600` first). The base already has (SYSTEM)PLANC-LIB:NRF, the same file
+    (df9daeb9). As SYSTEM:
+    - `ND-500-MONITOR`, `DEFINE-STANDARD-DOMAIN PLANC-500 (DOMAIN-USER)PLANC-500-G00` (silent; LIST-STANDARD-DOMAINS
+      shows it on segment 1, as on ND-PLANC.IMG), `EXIT`.
+    - `ND PLANC-500`: "- ND-500 PLANC COMPILER - JUNE 9, 1986 VERSION G", prompt `*`.
+      `COMPILE HELLO500:PLNC,"HELLO500:LIST","HELLO500-O:NRF"`: "9 LINES COMPILED. 0 DIAGNOSTICS."; `EXIT`.
+    - `ND LINKAGE-LOADER`, `SET-DOMAIN "HELLO-N"`, `SET-IO-BUFFER 30D`, `OPEN-SEGMENT "HELLO-N"`, RETURN to
+      "Segment-attributes:", `LOAD-SEGMENT HELLO500-O` ("Program:..........64 P Data:...........2354 D01"):
+      one entry undefined, #UTBY. `LOAD-SEGMENT (SYSTEM)PLANC-LIB` ("PLANC-LIB-F00"): nothing undefined.
+      `EXIT`: "IO-buffer:.....10000 D01 ..............177777 D01", then @.
+    - `ND HELLO-N` prints `HELLO FROM PLANC-500 ...`. So PLANC-500 needs only PLANC-LIB, not EXCEPT-LIB.
   - **PLANC-500 H00 the same way, lane 2: the compiler does not start (application lane, 2026-12-23,
     `~/app-keep/plhi`).** Floppy 210310H00-XX-01D (catalogue md5 43b6e5ef) holds DESCRIPTION-FILE:DESC,
     PLANC-500-H00 and SCRATCH-SEG-01 (:PSEG/:DSEG/:LINK each) and PLANC-LIB-H00:NRF, and no installer. On a copy of
