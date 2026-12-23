@@ -434,6 +434,10 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     them (`ndfs.pages_in_file` from the side file, else the file size in 2048-byte pages). pgrep: no sintranx
     running; backup `~/core-root-backup-20261223a`; `USERS.JSON` md5 1564024cd5851dbc641a3b403aa9a996 before,
     dc0a7b07c847cf88684eb33faa6ca895 after, one line changed. NOTIS's pages reserved stays 0: no source found.
+  - **Evidence, application lane (2026-12-23):** the UE-INSTALL-C01 run with the User Environment removed stops at
+    GIVE-USER-SPACE with `NOT SO MUCH SPACE UNRESERVED IN DIRECTORY` on a private copy of the test root. With the
+    copy's PACK size raised to 50000 pages it gets past that step, to the 70B MODE stop. The test root reserves
+    more pages than its pack holds. The test root itself was not changed.
     The lane-2 run's 6000 pages for NOTIS was chosen by the application lane, not taken from a real pack. The
     install files in the root, the floppy catalogue and the local sintran.com mirror do not say it.
   - **The same counted against `USERS.JSON` for every user (pages counted from the files / used / reserved):**
@@ -2227,7 +2231,7 @@ is out of date. Five of the six NOTIS install files now run to the end. One stop
 
 | Mode file | Result |
 |---|---|
-| NCALC-DMP-SW-D03 | runs to the end. LIST-REENTRANT then lists NOTIS-CALC-SW-D03 on segment 176B. `@NOTIS-CALC-SW-D03` then starts and asks `What is your terminal type?` with its list of terminals |
+| NCALC-DMP-SW-D03 | runs to the end. LIST-REENTRANT then lists NOTIS-CALC-SW-D03 on segment 176B. `@NOTIS-CALC-SW-D03` then started and asked `What is your terminal type?`; that was sintranx before ndmonlib 1c31bb6, not lane 2. Lane 2 answers `TOO LONG PARAMETER` to the 17-character name (`~/app-l2/nclseg` transcript), and sintranx after 1c31bb6 answers the same: SAME |
 | WP-100-DUMP-N | runs to the end (WP-PRINT, NOTIS-WP, NOTIS-TF and their segments) |
 | DS-LOAD-SW-D04 | runs to the end (NOTIS-DS, DS-BACKUP). It prints `NO SUCH RT-PROGRAM NAME` for DSDS and DSBS, which the file itself says to ignore |
 | IR-100-DUMP-G | runs to the end (NOTIS-IR-SW-G, IR-SERVICE-SW-G, IR-UPDATE-SW-G, IR-SPADOK-SW-G) |
