@@ -1,0 +1,154 @@
+% ENTB - ND-100 probe (2026-12-23, lane B): ENTA.MAC without the 242B and the second wait: CREATE-USER and
+% GIVE-USER-SPACE through 317B, 241B into ADA-COMMON, then CR LF "W1" and a wait for one key (1B), so the
+% program can be left with ESCAPE while switched to ADA-COMMON. A key instead ends it normally ("BACK").
+START,  SAA     1
+        STA     CN
+        LDA     (T1
+        JPL I   (C317
+        SAA     2
+        STA     CN
+        LDA     (T2
+        JPL I   (C317
+        SAA     3
+        STA     CN
+        JPL I   (HEAD
+        SAA     0
+        LDT     (TU
+        LDX     (TU
+        MON     241
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+% wait 1: W1, then one key (1B INBT)
+        JPL I   (NL
+        SAA     127
+        JPL I   (OUT
+        SAA     61
+        JPL I   (OUT
+        SAT     1
+        MON     1
+        JMP     *+1
+        JPL I   (NL
+        SAA     102
+        JPL I   (OUT
+        SAA     101
+        JPL I   (OUT
+        SAA     103
+        JPL I   (OUT
+        SAA     113
+        JPL I   (OUT
+        JPL I   (NL
+        MON     0
+)FILL
+% C317: 317B with A the text, D T X 1 2 3
+C317,   STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        SAA     1
+        COPY    SA DD
+        LDA     KA
+        SAT     0
+        SAX     3
+        MON     317
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KA,     0
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+T1,     'CREATE-USER ADA-COMMON'''
+T2,     'GIVE-USER-SPACE ADA-COMMON 800'''
+TU,     'ADA-COMMON'''
+)FILL

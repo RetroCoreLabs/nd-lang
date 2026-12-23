@@ -1,0 +1,48 @@
+% SOE - ND-100 probe (2026-12-23, lane B, M129): as SOB.MAC, but the 323B list holds the ADDRESSES of six words
+% (SEGW P1W N1W P2W N2W CLW = 0 0 0 0 0 1), to test MON lane high's guess that the list words are addresses: SOA-SOC
+% gave ERROR 15 with SEGMENT NO. = word 0 of the program. A loop without ERROR 15 means the guess holds.
+% Prints CR LF "GO" once, then loops for ever; ESCAPE is the only way out. Measures whether ESCAPE breaks it.
+        JMP     START
+% the list: SegmentNo, Page1A1, NoPageA1, Page1A2, NoPageA2, ClearFlag (before the code, so (SOL is
+% a backward reference; a forward one read as word 0 in the first try)
+SOL,    SEGW
+        P1W
+        N1W
+        P2W
+        N2W
+        CLW
+START,  SAA     15
+        SAT     1
+        MON     2
+        JMP     *+1
+        SAA     12
+        MON     2
+        JMP     *+1
+        SAA     107
+        MON     2
+        JMP     *+1
+        SAA     117
+        MON     2
+        JMP     *+1
+LOOP,   SAA     2
+        COPY    SA DD
+        SAT     47
+        SAX     26
+        LDA     (SOL
+        MON     323
+        JMP     *+2
+        JMP     LOOP
+        SAA     56
+        SAT     1
+        MON     2
+        JMP     *+1
+        JMP     LOOP
+)FILL
+% the six values the list points at
+SEGW,   0
+P1W,    0
+N1W,    0
+P2W,    0
+N2W,    0
+CLW,    1
+)FILL
