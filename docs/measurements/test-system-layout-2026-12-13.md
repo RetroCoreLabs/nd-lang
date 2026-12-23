@@ -2296,6 +2296,10 @@ here: which of the 52 were traced on lane 2.
       Default folder, Default print device): SAME (lane 2's came from the runner's LOGOUT letters).
     No difference found, nothing to route. Not driven further: creating a chart (needs a data table) and printing
     (no BG-PRINTERS file on either side).
+  - NOTIS-ID-B06N, XMSG part, parked (XMSG is parked). Run from terminal 39 on lane 2 and terminal 36 on
+    sintranx, the call order counted from the program's first call: after each MON 30B (calls 33, 50, 184) lane
+    2 makes 4 or 5 more MON 200B calls than sintranx, and some answers differ, for example A=161616B on lane 2
+    against A=161610B on sintranx. Recorded only.
   - FMAC-1920C: prints nothing, and ESCAPE gives "USER BREAK AT 101260B". Lane 2 alone gives the same kind of
     result with "USER BREAK AT 64334B" (lane B). The address differs; the words in low memory differ (lane B's
     trace, ndmonlib BUGS M99).
