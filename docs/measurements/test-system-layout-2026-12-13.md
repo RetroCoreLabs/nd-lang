@@ -2939,6 +2939,27 @@ here: which of the 52 were traced on lane 2.
   (d41d8cd98f00b204e9800998ecf8427e). CONVERT-DOM-A03.DOM was already there with the same bytes and was not
   touched.
 
+## Round 58 (core lane): all 253 rows on sintranx 6dacbf0, ndmonlib 678a97b, at terminal type 93 (2026-12-23)
+
+- **Build:** `~/m2-sxpin/sintranx` at sintranx 6dacbf0: nd100x 35fe7ed (nd500x 9728226), ndmonlib 678a97b.
+  Tests 121/122 (link_real_app, S118); binary md5 6f7d2ef74322aaf0632e5ce276e1639c.
+- **Root:** a copy of the test root that keeps `DEVICES.JSON` (type 93), as round 57. Runner: `runner-s.py` (the
+  log-in waits for its `@`).
+- **WSL restarted from low memory at 18:36:09 and 19:19:29** and killed the run twice; rows already saved were
+  kept and the rest run on ONE machine (port 5897) until 20:36. Logs of the cut runs: `~/ts58-work/old-logs-1836`,
+  `old-logs-1919`.
+- **Result** (`~/ts58-work/res-r58-1.json`, `-2.json`; compared with round 57's three files,
+  `~/ts58-work/cmp-r57-r58.txt`): 103 start, 25 stop on a file, 86 print nothing, 0 part not built, 22 SINTRAN
+  error, 17 END OF FILE at load (round 57: 102 / 25 / 85 / 0 / 24 / 17). Moved:
+  - SNA-3270-SW-C032 (UTILITY): prints nothing -> starts; it draws its screen. Cause NOT VALIDATED.
+  - TRON-48-NO (GAMES): SINTRAN error -> starts; banner and title text, no error this time (round 57's
+    ERROR 24 AT 150343 did not come back). Cause NOT VALIDATED.
+  - OR-EDITOR-C00: starts (STACK OVERFLOW AT 004122B) -> prints nothing. Run again alone: prints nothing
+    again.
+  - OR-INVEDIT-C00: SINTRAN error (NO SUCH SEGMENT NAME) -> prints nothing, ESCAPE gives USER BREAK AT 21B; run
+    again alone: USER BREAK AT 22B. Both OR rows: cause NOT VALIDATED, not compared with lane 2.
+  - 14 rows differ only in what they wrote on terminal 1 (dates and addresses not checked).
+
 ## Round 57 (core lane): all 253 rows on sintranx 64fc3cf, ndmonlib 5287224, at terminal type 93 (2026-12-23)
 
 - **Build:** `~/m2-sxpin/sintranx` from `~/m2-sxpin/sx-src` at sintranx 64fc3cf: ndmonlib 5287224, nd100x
