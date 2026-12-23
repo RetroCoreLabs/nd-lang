@@ -742,6 +742,10 @@ struct ir_expr
                                         uses the register, widened with zeros (probe
                                         BE21 line 70, "ABS week =: i" is BY2 := 7B;
                                         W2 =: i). Other readers use `value` as always.
+                                   IRX_CONST (ND-100 layout, size 2):
+                                     1  "ABS set": the ND-100 back end loads the number
+                                        and writes COPY SA DA behind it (PLANC-100 F,
+                                        tests/oracle100 SU06: SAA 7 ; COPY SA DA).
                                    IRX_STORE:
                                      1  the store of the start value of a FOR: a constant
                                         start value keeps the size it has by itself

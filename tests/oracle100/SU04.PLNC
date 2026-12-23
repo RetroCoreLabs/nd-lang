@@ -1,0 +1,29 @@
+MODULE su04
+% INSERT and REMOVE on the ND-100: a member in a variable and a constant member,
+% sets of one, two and eight words
+TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)
+TYPE days = day SET
+TYPE s20 = INTEGER RANGE (0:20) SET
+TYPE s99 = INTEGER RANGE (0:99) SET
+INTEGER ARRAY : stack(0:300)
+days : w
+s20 : a
+s99 : c
+day : d
+INTEGER : i
+PROGRAM : main
+INISTACK stack
+d INSERT w
+wed INSERT w
+d REMOVE w
+sat REMOVE w
+i INSERT a
+17 INSERT a
+i REMOVE a
+3 REMOVE a
+i INSERT c
+40 INSERT c
+i REMOVE c
+99 REMOVE c
+ENDROUTINE
+ENDMODULE

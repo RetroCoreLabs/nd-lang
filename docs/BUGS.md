@@ -9415,3 +9415,15 @@ flags, a negative number beside other operands or above 201B, a jump behind a lo
 - IN30 `SAA 5,`: the real word is 125020B, JMP I to a word holding REF "," - the load fails on ",".
 - IO24 `LDA main`: the real word is JMP I to the word holding the address of main (LR 470), the
   instruction name is not kept. Not understood from one probe.
+
+## B43 - ND-100: FOR over an enumeration IN REVERSE is not PLANC-100 F's loop (OPEN, found 2026-12-23)
+
+- **What:** PLANC-100 F ends a round of `FOR d IN REVERSE mon:sun` with `LDA I d ; AAA -1 ; STA I d ; SKP DA MLST ;
+  JMP top` (tests/oracle100 SU05, listing 561-565; docs/real-compiler-faults.md 1.10a). Ours writes the INTEGER loop
+  (`LDX I d ; COPY SX DA ; AAA -1 ; STA I d ; SAT 0 ; SKP DX EQL ST ; JMP`), so SU05 differs.
+- **Why not built:** the front end's enumeration loop (for_end_in_place) ends with a relation ">= 0" without sign,
+  and the back end writes that relation as F writes it for a BYTE (`JAN`, tests/oracle100 PKN3). A rule that wrote
+  SKP DA MLST for every such relation was tried and broke PKN3 (gates 2026-12-23). The IR has no mark that tells the
+  end of an enumeration loop from a relation the source wrote; adding one is the fix.
+- **Built:** counting up to a constant limit (SU05 513-520, 536-543) is F's loop (lower.c for_choose_mode).
+- **Evidence:** tests/oracle100 SU05 with its real object tests/nd100-golden/SU05.BRF.

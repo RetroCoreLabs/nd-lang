@@ -1,0 +1,15 @@
+MODULE su05
+% FOR over an enumeration on the ND-100: the whole range, a part of it, REVERSE,
+% and an INTEGER range beside them
+TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)
+INTEGER ARRAY : stack(0:300)
+day : d
+INTEGER : i
+PROGRAM : main
+INISTACK stack
+FOR d IN mon:sun DO OUTPUT(1,'I7',1) ENDFOR
+FOR d IN tue:fri DO OUTPUT(1,'I7',2) ENDFOR
+FOR d IN REVERSE mon:sun DO OUTPUT(1,'I7',3) ENDFOR
+FOR i IN 0:6 DO OUTPUT(1,'I7',4) ENDFOR
+ENDROUTINE
+ENDMODULE

@@ -97,6 +97,16 @@ Sections:
 - **Recorded:** `BUGS.md` C12; `byte-differences.md` 16.3 and 28.
 - **Ours:** copies it (card R3); it is in the front end, so the host does the same.
 
+### 1.10a The same on the ND-100: FOR over an enumeration IN REVERSE down to the first value (2026-12-23)
+- **Real:** PLANC-100 F ends a round of `FOR d IN REVERSE mon:sun` with `LDA I d ; AAA -1 ; STA I d ; SKP DA MLST ;
+  JMP top`: SKP DA MLST with no source compares A with 0 without sign, which never holds, so the JMP is always taken.
+  Read from the object only; the program was not run (GUESS, NOT VALIDATED, from the instruction words: it does not
+  end by itself, as on the ND-500).
+- **Why wrong:** RM 7157, as 1.10.
+- **Probes:** `tests/oracle100/SU05` (listing 561-565).
+- **Ours:** does not copy it yet: IN REVERSE ours writes the INTEGER loop, which ends (BUGS.md B43). Counting up
+  (SU05 513-520, 536-543) is the correct loop and ours copies it (lower.c for_choose_mode).
+
 ### 1.11 The limit of a FOR is read again every round (ND-500 and ND-100)
 - **Real:** both compilers read a limit that is the name of a plain variable at every round; constants, operations, calls, components and elements are worked out once. With `1 =: limit` in the body: 1 1 1 4.
 - **Why wrong:** RM 7146, 7148 (printed page 115): bounds are worked out at loop start, and a later change to them does not change how many rounds the loop runs: 3 5 4 4.

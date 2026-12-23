@@ -331,6 +331,17 @@ static void cond_bool(emitter *em, const ir_expr *e, int l, int when)
             return;
         }
         break;
+    case IRX_BIT:
+        /* "IF member IN set": A is 1 or 0 behind set_in, the jump as below (SU03) */
+        set_in(em, e);
+        if (em->why)
+        {
+            return;
+        }
+        insn(em, "%s", when ? "skp da eql" : "skp da ueq");
+        jump(em, l);
+        set_last_jax(em, when ? "jaf" : "jaz");
+        return;
     case IRX_VAR:
     case IRX_LOCAL:
     case IRX_CALL:

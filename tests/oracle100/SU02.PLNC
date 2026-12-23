@@ -1,0 +1,17 @@
+MODULE su02
+% a store of a whole set on the ND-100: one word, two words, eight words
+TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)
+TYPE days = day SET
+TYPE s20 = INTEGER RANGE (0:20) SET
+TYPE s99 = INTEGER RANGE (0:99) SET
+INTEGER ARRAY : stack(0:300)
+days : w1, w2
+s20 : a1, a2
+s99 : c1, c2
+PROGRAM : main
+INISTACK stack
+w1 =: w2
+a1 =: a2
+c1 =: c2
+ENDROUTINE
+ENDMODULE

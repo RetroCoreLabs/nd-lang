@@ -1,0 +1,17 @@
+MODULE su01
+% start values of sets on the ND-100: an enumeration of 7 (one word), a range
+% 0:20 (two words), a range 0:99 (eight words); a range in the list, single
+% members, the last member, an empty set
+TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)
+TYPE days = day SET
+TYPE s20 = INTEGER RANGE (0:20) SET
+TYPE s99 = INTEGER RANGE (0:99) SET
+INTEGER ARRAY : stack(0:300)
+days : work := (mon:fri), free := (sat, sun), one := (sun), none
+s20 : a := (0, 15, 16, 20), b := (3:18)
+s99 : c := (0, 31, 32, 99), d := (60:70)
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I7',1)
+ENDROUTINE
+ENDMODULE

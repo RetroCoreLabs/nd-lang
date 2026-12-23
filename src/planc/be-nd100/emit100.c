@@ -887,6 +887,9 @@ static int64_t bytes_index0(int64_t off);
 static void add_bytes_elem(emitter *em, const ir_expr *e);
 static int bytes_rel_right(emitter *em, const ir_expr *e);
 static int frame_at(emitter *em, int64_t offset); /* emit100_routines.inc */
+/* emit100_set.inc, included further down: a member of a set */
+static void set_in(emitter *em, const ir_expr *e);
+static int set_statement(emitter *em, const ir_expr *e);
 /* emit100_packed.inc, included further down: a bit as an operand of AND / OR */
 static int pk_andor(emitter *em, const ir_expr *e);
 /* emit100_rec.inc, included further down */
@@ -2435,6 +2438,13 @@ static void eval(emitter *em, const ir_expr *e)
     {
     case IRX_CONST:
         eval_const(em, e);
+        if (e->shape == 1)
+        {
+            /* "ABS set" (ir.h, IRX_CONST shape 1 on the ND-100): the number, then COPY SA DA
+             * (146155B) - "ABS w =: n1" is SAA 7 ; COPY SA DA ; STA I n1, 0:99 LDA * (128) ;
+             * COPY SA DA (PLANC-100 F, tests/oracle100 SU06 536-554) */
+            insn(em, "copy sa da");
+        }
         break;
     case IRX_VAR:
         eval_var(em, e);
@@ -3024,6 +3034,10 @@ static void statement_eval(emitter *em, const ir_stmt *s)
     if (s->e->kind == IRX_TEXT_MOVE)
     {
         text_move(em, s->e);
+        return;
+    }
+    if (set_statement(em, s->e)) /* INSERT, REMOVE: emit100_set.inc */
+    {
         return;
     }
     if (pk_statement(em, s->e)) /* a store into a bit: emit100_packed.inc */
@@ -3909,6 +3923,8 @@ static void print_routine(emitter *em)
 /* ---- packing by bits: RECORD PACKED and BOOLEAN ARRAY PACKED ----------------------------- */
 
 #include "emit100_packed.inc"
+/* a member of a set: IN, INSERT, REMOVE */
+#include "emit100_set.inc"
 
 /* ---- a text or BYTES moved into BYTES --------------------------------------------------- */
 

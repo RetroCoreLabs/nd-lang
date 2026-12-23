@@ -236,6 +236,72 @@ as exp/QF25 does on the ND-500 (cmp.sh compiles ours with the 1988 date of the o
 - 1 - the ND-100 back end does not compile this yet: an operator on 32-bit values the ND-100 back end does not make code for (++ and --: not measured): T1305
 - 1 - the ND-100 back end does not compile this yet: the value of OUTPUT on the ND-100 (not measured): T1705
 
+## ND-100, measured again 2026-12-23 (plan-cross-compilers.md step 3)
+
+Same method as above: the names by the rule of "Which names were measured" (the lists of `e2e_nd100.c` and
+`tests/oracle100-fe/MANIFEST` as they are today), real PLANC-100 F on all of them in one batch (`--batch`, shell lane,
+`ORACLE_NO_RUN=1 ORACLE_NO_LISTS=1`; 568 sources, 931 s, 1 fell back to SINTRAN), ours a fresh Release build of the
+working tree compared by the rule of cmp.sh (imgcmp.py against `tests/nd100-golden/NAME.BRF`, else F's object of this
+run). The probe list is **356**, not 611: the names built since 2026-12-17 are on the e2e lists now (the inline
+assembly round 99fd078fa and the others) and so leave the list. Ours was measured AFTER the set round below, so the
+four set tutorials it built count as equal here.
+
+| Group | Probes | Tutorial |
+|---|---|---|
+| equal to the real object | 302 | 104 (+2 where F gave diagnostics) |
+| differs from the real object | 8 | 10 (+3 where F gave diagnostics) |
+| ours refuses what F compiles | 46 | 42 |
+| F gave diagnostics or did not finish, ours refuses | 0 | 51 |
+| **total** | **356** | **212** |
+
+"F gave diagnostics" is the count F printed; whether they were errors or warnings was not read for this table. The
+differs rows are the same programs as on 2026-12-17 except T0712 (equal now). Refusals of ours where F compiles, by
+text, the largest first:
+
+| Count | Refusal (short) | Names |
+|---|---|---|
+| 5+3 | a store or a call inside an arithmetic expression | NP4 NP7 NQ8 XI09 XI23; T0301 T0308 T0313 |
+| 0+6 | sets on the ND-100, the forms not built yet (a set constant, NOT, AND, OR, XOR; a member that is worked out; FOR over a set) | T1302 T1303 T1310 T1311; T1305; T1306 |
+| 0+5 | more than one module in a source file | T1401 T1402 T1405 T1406 T1407 |
+| 2+3 | arithmetic on 32-bit values | DBP1 XI11; T1202 T1207 T1210 |
+| 3+1 | the value of a call through a routine pointer (F writes wrong code, BUGS.md nd100 D44) | NP2 NP5 NP6; T1204 |
+| 4 | ++ or -- of an element, a component or a 32-bit place as a value | BE10 XI12 XI17 XI19 |
+| 1+3 | OUTPUT of a BOOLEAN with a call or a store in it | PKN1; T0501 T0903 T1007 |
+| 3+1 | inline assembly of a form not measured (BUGS.md B42) | IM138 IN30 IQ138; IO24 (an operand that is a routine, a constant or a label) |
+| 2+1 | a statement that is not a store or a call | XI18 XI20; T0302 |
+| 1+1 | a start value of a record with a record in it | SVC; T0902 |
+| 1+1 | a store or a call inside a relation | XI07; T0510 |
+| 2 each | ++ or -- as a value in this place; OUTPUT of a REAL literal outside the range, a REAL literal near the ends (D45); CONVERT between this type and REAL; ++ and -- on a REAL | XI10 XI13; RM11 RM44; RK03 RK04; CI41 CI42; RP02 RP07 |
+| 2 each (tutorial) | an expression the back end does not make code for; this kind of linked list; FOR over a linked list | T0311 T1011; T1208 T1213; T1203 T1209 |
+| 1 each | probes: DRB3, HN7, BE11, RM42, TM25, TM24, DBP2, PKN4, XW16, PKL1, RMD5, XN36 (C021), NQA (C010); tutorials: T1705, T0403, T0511, T0708, T0809, T0405, T0805, T0806, T0810, T1206, T0603, T0711 | |
+
+### Built in this round: sets on the ND-100 (the largest group before the round: 8 tutorials stopped at "this kind of start value", T1301 T1302 T1306-T1311)
+
+Measured on PLANC-100 F with new probes tests/oracle100 SU01-SU06 (real BRF objects in tests/nd100-golden; SU01-SU04
+and SU06 equal word for word after the round and on the e2e_nd100 list, each seen differing or refused first; SU05
+equal except IN REVERSE, B43):
+
+- SU01, start values: the bit image of the ND-100 size, member n bit n MOD 16 from the top of word n / 16 (seven days
+  one word, 0:20 two, 0:99 eight): `(mon:fri)` 174000B, `(0, 15, 16, 20)` 100001B 104000B.
+- SU02, a store of a whole set: the copy of a record of as many words (LDA I / STA I; LDD I / STD I; the loop SAX 7 ...
+  JPC).
+- SU03, IN as a condition: one or two words `AND * 15 (31) ; ADD * (SAD 0) ; COPY SA DT ; LDA I (LDD I) set ; EXR ST ;
+  SHA ZIN SHR 17`, eight words `LDX * ; SAT 17 ; RAND SA DT ; SHA ZIN SHR 4 ; RADD SA DX ; LDA * (SHA 0) ; RADD SA DT ;
+  LDA ,X 0 ; EXR ST ; SHA ZIN SHR 17`; then the jump as for a BOOLEAN in A. A constant member is loaded like any value.
+- SU04, INSERT and REMOVE: a constant member `LDX * ; LDA ,X k/16 ; BSET ONE/ZRO (15 - k MOD 16) DA ; STA ,X k/16`; a
+  member in a data-element, every size: `LDX * ; SAD ZIN SHR 4 ; RADD SA DX ; SHD ZIN SHR 14 ; SHD 3 ; LDT * (BSET
+  ONE/ZRO 170 DA) ; RSUB SD DT ; LDA ,X 0 ; EXR ST ; STA ,X 0`.
+- SU05, FOR over an enumeration with a constant limit (T1301 needed it): counted in place and compared without sign
+  (`LDA I d ; AAA 1 ; STA I d ; SAT 6 ; SKP DT MLST SA ; JMP`), not the INTEGER loop - built. IN REVERSE down to the
+  first value F writes `SKP DA MLST ; JMP`, which never ends by itself (real-compiler-faults.md 1.10a); not built,
+  SU05 still differs there (BUGS.md B43).
+- SU06, ABS of a set: the bits of the ND-100 size (16 for 0:10 where the ND-500 rule gave 32; 32, 128, 256; 7 for seven
+  days), loaded, then COPY SA DA.
+
+Result: T1301, T1307, T1308, T1309 equal to F word for word. Not built, refused by name: a set constant, NOT, AND, OR,
+XOR, a set that is a local or a parameter, a member that is worked out (an element, an expression), IN on a set of four
+or sixteen words, FOR over a set - the 6 tutorials of the table.
+
 ## Emulator / monitor-call faults
 
 - **ND-100 shell lane, MON 1B (INBT):** three tutorial compiles stop in shell mode, every time at the same place,

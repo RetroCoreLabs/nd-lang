@@ -1,0 +1,23 @@
+MODULE su03
+% IN as the condition of an IF on the ND-100: a member in a variable and a constant member,
+% sets of one, two and eight words
+TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)
+TYPE days = day SET
+TYPE s20 = INTEGER RANGE (0:20) SET
+TYPE s99 = INTEGER RANGE (0:99) SET
+INTEGER ARRAY : stack(0:300)
+days : w
+s20 : a
+s99 : c
+day : d
+INTEGER : i
+PROGRAM : main
+INISTACK stack
+IF d IN w THEN OUTPUT(1,'I7',1) ENDIF
+IF wed IN w THEN OUTPUT(1,'I7',2) ENDIF
+IF i IN a THEN OUTPUT(1,'I7',3) ENDIF
+IF 17 IN a THEN OUTPUT(1,'I7',4) ENDIF
+IF i IN c THEN OUTPUT(1,'I7',5) ENDIF
+IF 40 IN c THEN OUTPUT(1,'I7',6) ENDIF
+ENDROUTINE
+ENDMODULE

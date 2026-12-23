@@ -2277,7 +2277,12 @@ static int rec_side(emitter *em, const ir_expr *e, side *s)
 {
     memset(s, 0, sizeof *s);
     /* a whole record of the module; a record inside a record was not measured */
-    if (e->kind == IRX_VAR && e->var && !e->var->external && e->var->is_record && e->value == 0)
+    /* a set of the module, whole, is copied as a record of as many words is: "w1 =: w2"
+     * LDA I ; STA I, two words LDD I ; STD I, eight words SAX 7 ; LDA ,X I * ; STA ,X I * ;
+     * AAX -2 ; JPC * -3 (PLANC-100 F, tests/oracle100 SU02 523-533). The front end makes
+     * IRX_COPY of a data-element that is no record for a set only (lower_set_store). */
+    if (e->kind == IRX_VAR && e->var && !e->var->external && e->value == 0 &&
+        (e->var->is_record || (!e->var->is_array && e->size == 1)))
     {
         s->kind = 'M';
         s->word = base_word_eq(em, e->var, e->value, e->equiv);

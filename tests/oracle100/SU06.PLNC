@@ -1,0 +1,24 @@
+MODULE su06
+% ABS of a set on the ND-100: an enumeration of 7, the ranges 0:10, 0:20, 0:99, 0:200
+TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)
+TYPE days = day SET
+TYPE s10 = INTEGER RANGE (0:10) SET
+TYPE s20 = INTEGER RANGE (0:20) SET
+TYPE s99 = INTEGER RANGE (0:99) SET
+TYPE s200 = INTEGER RANGE (0:200) SET
+INTEGER ARRAY : stack(0:300)
+days : w
+s10 : a10
+s20 : a20
+s99 : a99
+s200 : a200
+INTEGER : n1, n2, n3, n4, n5
+PROGRAM : main
+INISTACK stack
+ABS w =: n1
+ABS a10 =: n2
+ABS a20 =: n3
+ABS a99 =: n4
+ABS a200 =: n5
+ENDROUTINE
+ENDMODULE

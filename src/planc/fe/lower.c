@@ -1263,6 +1263,35 @@ static int set_shape(const fe_type *t, uint32_t *bytes, uint32_t *members, int *
     return m != 0;
 }
 
+/*
+ * THE SIZE OF A SET ON THE MACHINE COMPILED FOR
+ *
+ * Rule: set_shape with the bytes of the machine's layout: on the ND-100 the members rounded
+ *   up to a power of two of at least 16 bits (1 to 16 members one word, 17 to 32 two, 33 to
+ *   64 four, 65 to 128 eight, 129 to 256 sixteen); on the ND-500 set_shape's own bytes.
+ * Why: PLANC-100 F lays sets out so (layout.inc set_size_of; probes tests/oracle100 LY1,
+ *   LY5) and the start values, the stores and the bits of SU01 to SU04 are on that size.
+ */
+static int set_shape_lw(const lowerer *lw, const fe_type *t, uint32_t *bytes, uint32_t *members,
+                        int *is_enum)
+{
+    uint32_t bits = 16u;
+    if (!set_shape(t, bytes, members, is_enum))
+    {
+        return 0;
+    }
+    if (lw->res->opt.data_layout != 100)
+    {
+        return 1;
+    }
+    while (bits < *members && bits < 256u)
+    {
+        bits *= 2u;
+    }
+    *bytes = bits / 8u;
+    return 1;
+}
+
 /* Size and alignment of ONE element of a type as it lies in a frame: a scalar, or for an
  * array type its element; a record is its components (laid out by the front end) and is
  * not aligned (CP 1.2). Returns 0 for a type that is not compiled yet. */
@@ -6455,15 +6484,26 @@ static ir_expr *set_value(lowerer *lw, const fe_node *n, uint32_t bytes)
     uint32_t b2 = 0;
     uint32_t members = 0;
     int is_enum = 0;
-    int word = bytes == 4;
+    /* a set of one word is a word value on the ND-500 only; on the ND-100 every set is a
+     * block of words (IRX_COPY, IRX_BIT; probes tests/oracle100 SU02 to SU04) */
+    int nd100 = lw->res->opt.data_layout == 100;
+    int word = bytes == 4 && !nd100;
     ir_expr *e;
     ir_expr *a;
     ir_expr *b;
     ir_expr_kind kind;
 
-    if (!t || !set_shape(t, &b2, &members, &is_enum) || b2 != bytes)
+    if (!t || !set_shape_lw(lw, t, &b2, &members, &is_enum) || b2 != bytes)
     {
         refuse(lw, n, "this kind of set, or sets of two sizes in one expression");
+        return NULL;
+    }
+    if (nd100 && (n->kind != N_NAME || find_fsym(lw, n->sym) != NULL))
+    {
+        /* measured on PLANC-100 F: a set data-element of the module only (SU01 to SU04) */
+        refuse(lw, n,
+               "on the ND-100 a set that is not a data-element of the module (a set "
+               "constant, NOT, AND, OR, XOR, a local or a parameter: not measured)");
         return NULL;
     }
     if (n->kind == N_NAME)
@@ -6526,7 +6566,7 @@ static void lower_set_store(lowerer *lw, const fe_node *st)
     ir_expr *v;
     ir_expr *dst;
     ir_expr *x;
-    if (!set_shape(t, &bytes, &members, &is_enum))
+    if (!set_shape_lw(lw, t, &bytes, &members, &is_enum))
     {
         refuse(lw, st, "this kind of set");
         return;
@@ -6542,12 +6582,14 @@ static void lower_set_store(lowerer *lw, const fe_node *st)
     {
         return;
     }
-    if (bytes == 4)
+    if (bytes == 4 && lw->res->opt.data_layout != 100)
     {
         emit_store(lw, v, dst, st);
     }
     else
     {
+        /* the ND-100: every set, one word too, is copied as a record of that many words is
+         * (SU02: LDA I / STA I, LDD I / STD I, the loop SAX n-1 ... JPC) */
         x = new_expr(lw, IRX_COPY, 4);
         x->a = v;
         x->b = dst;
@@ -6655,7 +6697,7 @@ static ir_expr *set_bit(lowerer *lw, const fe_node *set, const fe_node *member)
     ir_expr *x;
     ir_expr *e;
 
-    if (!set_shape(t, &bytes, &members, &is_enum))
+    if (!set_shape_lw(lw, t, &bytes, &members, &is_enum))
     {
         refuse(lw, set, "this kind of set");
         return NULL;
@@ -6673,6 +6715,16 @@ static ir_expr *set_bit(lowerer *lw, const fe_node *set, const fe_node *member)
         ir_expr *slot = new_local(lw, frame_alloc(lw, 4, 4), 4);
         emit_store(lw, s, slot, set);
         s = slot;
+    }
+    if (lw->res->opt.data_layout == 100)
+    {
+        /* the ND-100: the member is a 16-bit value, IN a BOOLEAN of one word (SU03, SU04) */
+        e = new_expr(lw, IRX_BIT, 2);
+        e->a = s;
+        e->b = fit(lw, x, 2);
+        e->is_bool = 1;
+        e->value = is_enum ? 4 : 1;
+        return e;
     }
     e = new_expr(lw, IRX_BIT, 4);
     e->a = s;
@@ -7267,12 +7319,21 @@ static ir_expr *std_set_size(lowerer *lw, const fe_node *n)
     uint32_t bytes = 0;
     uint32_t members = 0;
     int is_enum = 0;
-    if (!set_shape(set_type_of(n->kids[0]), &bytes, &members, &is_enum))
+    if (!set_shape_lw(lw, set_type_of(n->kids[0]), &bytes, &members, &is_enum))
     {
         refuse(lw, n, "this kind of set");
         return NULL;
     }
     e = new_const(lw, (int32_t)(is_enum ? members : bytes * 8));
+    if (lw->res->opt.data_layout == 100)
+    {
+        /* the ND-100: the bits of its own size - 16 for 0:10, 32 for 0:20, 128 for 0:99, 256
+         * for 0:200, 7 for seven days - loaded and then COPY SA DA (ir.h, IRX_CONST shape 1;
+         * PLANC-100 F, tests/oracle100 SU06) */
+        e->size = 2;
+        e->shape = 1;
+        return e;
+    }
     if (e->value <= 255 && fe_layout(lw->res->opt.data_layout)->set_word == 4)
     {
         /* the real compiler loads the number with a byte load and widens it with
@@ -9870,6 +9931,26 @@ static void for_choose_mode(lowerer *lw, for_state *fs)
             fs->mode = FOR_OTHER_SIZE;
         }
     }
+    else if (is_enum_node(n->kids[0]) && !reverse && fs->hi->kind == IRX_CONST &&
+             var->kind != IRX_BITFIELD)
+    {
+        /*
+         * FOR OVER AN ENUMERATION ON THE ND-100
+         *
+         * Rule: the control variable is counted in place and compared without sign, as on
+         *   the ND-500 (for_end_in_place): LDA I d ; AAA 1 ; STA I d ; SAT limit ; SKP DT
+         *   MLST SA ; JMP top - not the loop of an INTEGER (LDX I ; COPY AD1 SX DA ; SKP DX
+         *   EQL ST).
+         * Evidence: PLANC-100 F, tests/oracle100 SU05 513-520 (mon:sun), 536-543 (tue:fri),
+         *   561-565 (REVERSE mon:sun), 602-607 (an INTEGER 0:6 beside them).
+         * Limit: counting up to a constant limit. IN REVERSE F writes LDA I d ; AAA -1 ;
+         *   STA I d ; SKP DA MLST ; JMP top (SU05 561-565), a compare with 0 that its BYTE
+         *   relation ">= 0" does not use (PKN3: JAN); which IR mark tells the two apart is
+         *   not built, so REVERSE keeps the loop of an INTEGER and differs (BUGS.md B43). A
+         *   limit in a data-element was not measured and keeps the loop of an INTEGER.
+         */
+        fs->mode = FOR_ENUM;
+    }
 }
 
 /* A component of some bits as the control variable (ND-500, a RECORD PACKED of the module).
@@ -10326,10 +10407,8 @@ static void lower_for_range(lowerer *lw, const for_range_args *args)
     fs.both_const = fs.lo->kind == IRX_CONST && fs.hi->kind == IRX_CONST;
     fs.lo_c = fs.lo->value;
     fs.hi_c = fs.hi->value;
-    if (lw->res->opt.data_layout != 100)
-    {
-        for_choose_mode(lw, &fs);
-    }
+    /* on the ND-100 only the enumeration with a constant limit (for_choose_mode, SU05) */
+    for_choose_mode(lw, &fs);
     if (var->kind == IRX_BITFIELD && !for_bitfield_mode(lw, &fs))
     {
         return;
@@ -15819,7 +15898,10 @@ static void lower_start_value(lowerer *lw, const fe_sym *y, ir_var *v, const fe_
         uint32_t bytes = 0;
         uint32_t members = 0;
         int is_enum = 0;
-        if (init->kind != N_LIST || !set_shape(y->type, &bytes, &members, &is_enum) ||
+        /* the ND-100 the same, on its size (set_shape_lw): "work := (mon:fri)" of seven
+         * days is the word 174000B, "(0, 15, 16, 20)" of 0:20 the words 100001B 104000B
+         * (tests/oracle100 SU01, the data of the real PLANC-100 F object) */
+        if (init->kind != N_LIST || !set_shape_lw(lw, y->type, &bytes, &members, &is_enum) ||
             bytes != v->size || !set_image(init, bytes * 8, image))
         {
             refuse(lw, init, "this kind of start value");

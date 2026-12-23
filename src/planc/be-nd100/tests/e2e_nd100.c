@@ -1047,7 +1047,11 @@ static const char *const object_only[] = {
      * name, "*" between numbers, a negative number behind the words that add */
     "AXS6", "AXT1", "AXT2", "AXT3", "AXT4", "AXT5", "AXT6", "AXT7", "AXT8", "AXT9", "AXTA", "AXTB",
     "AXTC", "AXTD", "AXTE", "AXTF", "AXTG", "AXTH", "AXTI", "AXTJ", "AXTK", "AXTN", "IE08", "IE09",
-    "IE10", "IN26", "IR01", "IX01", "IX02", "IX03", "IX04", "IZ23", "JA25"};
+    "IE10", "IN26", "IR01", "IX01", "IX02", "IX03", "IX04", "IZ23", "JA25",
+    /* sets on the ND-100 (PLANC-100 F, 2026-12-23): start values, the store of a whole set,
+     * IN as a condition, INSERT and REMOVE, sets of one, two and eight words; ABS of a set
+     * (SU06). SU05 (FOR over an enumeration) differs IN REVERSE: BUGS.md B43 */
+    "SU01", "SU02", "SU03", "SU04", "SU06"};
 // clang-format on
 /* REAL PROGRAMS THAT COMPILE AND ARE NOT YET THE REAL OBJECT, each with its BUGS.md entry
  * (open_cause below). They are compared as objects like object_only; the test prints
