@@ -175,3 +175,48 @@ pack's own terminal type (none set).
 The ESCAPE item touches the ESCAPE text of every row whose program ends before HELP. No row changes bucket,
 because the counting rule stops at the first @. Not measured: ESCAPE at the questions of other commands (the
 lane-2 bytes are for HELP only).
+
+## Round 57: the first 1B, UE-MEMAIN-C03 to its end, and two ESCAPE prompts
+
+**The first 1B of a program reads device 0 and gives CR at once, on both sides.** 40 programs in round 57 got a CR
+(215B) at their first 1B InByte. On lane 2, with breakpoints on the call and on both returns (P+1 and P+2):
+
+| Program | Call | T | Lane 2 | sintranx |
+|---|---|---|---|---|
+| UE-MEMAIN-C03 | 134212B | 0 | skip return 134214B, A=215B, at once | the same (call #9) |
+| CC-COM-100 | 157663B | 0 | skip return 157665B, A=215B, at once | the same |
+| GREP | 044727B | 0 | skip return 044731B, A=215B, at once | the same |
+
+This matches ndmonlib's device-0 handling and probe MONPN ([nd100-compilers-shell-2026-11-30.md](nd100-compilers-shell-2026-11-30.md)
+section 9). An earlier reading of "it waits for a key" came from a breakpoint at the error return only, and is
+withdrawn. KERMIT was not run (three of three agree).
+
+**UE-MEMAIN-C03 does the same on both sides.** Lane 2 run with breakpoints on sintranx's call sites from call #10 on,
+at terminal type 93 (WSL `~/silent-lane/R-DBG2-UE-MEMAIN-C03`):
+
+- #10 to #59 reach the same sites with the same inputs, apart from #14 (263B GetDeviceType), which lane 2 does not
+  call. Why is NOT VALIDATED (lane 2 runs on terminal 1, sintranx on 52).
+- #36 317B runs `TERMINAL-MODE,,,N,,''` on both sides.
+- #59 50B opens `(USER-ENVIRONMENT)UE-ME-EN-C` type NDPF: error 56B on both sides (no such file under that user),
+  and #95 64B warns with 56B.
+- Lane 2 then prints the same box as sintranx: `UE Menu Editor. Error in: Open NDPF file`, `NO SUCH FILE NAME`,
+  `Press any key to contin...`, and reaches 310B In8AndFlag at 167130B (sintranx #108).
+
+**XMSG, parked** (not built; Ronny's rule on XMSG). Two answers differ in UE-MEMAIN-C03's XMSG calls (MON 200B at
+145727B); the program goes on the same way after both:
+
+| Call | In | sintranx | Lane 2 |
+|---|---|---|---|
+| #52 | T=12B, A=161610B | A=1, T=1 | A=11B, T=1 |
+| #55 | T=040015B, A=1, D=1777B | T=2, A=020300B, D=161610B, X=112B | first T=0, A=11B, D=1777B, X=1; the program calls again and gets T=2, A=022251B, D=161616B, X=112B |
+
+The message buffer address differs too (161616B against 161610B). What the values mean is NOT VALIDATED.
+
+**The round-lane-2 trap.** Round 57's lane-2 run of UE-MEMAIN-C03 showed nothing, because ESCAPE was typed before
+lane 2 had printed: the box came only after a long wait (the empty first XMSG receive above). With 300 s before
+ESCAPE it prints. Every "prints nothing" row whose lane-2 reference was a quick ESCAPE has to be run again with a long
+wait before ESCAPE.
+
+**Two ESCAPE prompts built in sintranx (7cf85fb):** ESCAPE at the RT LOADER's `*` gives CR LF and `@` (Lane B's lane-2
+runs qesc1..3); ESCAPE at the log-in PASSWORD question gives CR LF and `ENTER ` again (it already did in ndmonlib's
+log-in; now tested). The BEL bytes lane 2 sends after a later empty RETURN at ENTER are not explained and not tested.
