@@ -1275,6 +1275,12 @@ copy (sintranx 64fc3cf, `~/app-ue/logs-bas72-pm`). Both print `PRMAN-INFO-xxx:DA
 file: UE-ERMSG-EN-B is not available.` and ends, a set-up difference. With it both sides show `File Manager.
 ND-10518B Press the HELP key!`, and all 136 calls up to ESCAPE are the same by kind and return address. SAME.
 
+**SCREEN-DEF-KTOBE (ND-10013K patch floppy, md5 25e90904), 2026-12-23 (application lane).** The same set-up as FILE-MAN-EN-B00
+(lane 2 on terminal 39, sintranx test root copy, SYSTEM). Both print the NORD SCREEN PICTURE banner and
+`ILLEGAL TERMINAL TYPE FROM SINTRAN` with the terminal-type menu, take RETURN, print `ND-NR: 10013K, 01-01-83` and
+`READY`, and ESCAPE gives `USER BREAK AT 100070B` on both. The first 844 calls are the same by kind and return
+address; sintranx's one call more is the 1B read that was waiting when ESCAPE came. SAME.
+
 Not run this round: PED-ENG-J:BPUN, LED-FORTRAN-A01, BACKUP-SYSTEM-B:BPUN. NOTIS-DRAW-B is to be rerun when the
 build with ndmonlib af4c373 (257B short names) is in. Logs: `~/app-ue/logs-9` to `logs-11`.
 
