@@ -1295,6 +1295,11 @@ that sintranx lists two 1B calls (#37 and #73) that lane 2 does not. Those are s
 waited for input (`return waits, the call is made again after the wait`), each followed by the same call made again.
 Lane 2's trace shows only one entry for each such read. SAME.
 
+**FORTRAN-100-E00 (ND-10191, floppy Fortran.img, md5 5fa3ac4c), 2026-12-23 (application lane).** Same set-up as
+FILE-MAN-EN-B00. Both print `ND-100/NORD-10 ANSI 77 FORTRAN COMPILER - 203053E` and `FTN:` twice, and ESCAPE gives
+`USER BREAK AT 2176B`. The calls are the same by kind and return address apart from two 1B entries on sintranx,
+the same waited-read log entries as in S-LOAD-O. SAME as far as the prompt; no source was compiled.
+
 Not run this round: PED-ENG-J:BPUN, LED-FORTRAN-A01, BACKUP-SYSTEM-B:BPUN. NOTIS-DRAW-B is to be rerun when the
 build with ndmonlib af4c373 (257B short names) is in. Logs: `~/app-ue/logs-9` to `logs-11`.
 
