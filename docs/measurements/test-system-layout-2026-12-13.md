@@ -1161,6 +1161,15 @@ here: LIST-TERMINATION-HANDLING through 70B with no comma after the name: not me
 MON lane high. Log `~/app-ue/logs-bas72-sib/INST-SIB-100-F02-20261223-122843-T36-1.LOG`, lines 4882 to 4886.
 Nothing was installed, so there is nothing to compare yet.
 
+**UE-FUNC-C03 START on sintranx 64fc3cf, 2026-12-23 (application lane).** A private copy of the test root, which
+now holds the floppy original (md5 3c5c33df, read in the run). `SET-TERMINAL-TYPE ,93`, then
+`(USER-ENVIRONMENT)UE-FUNC-C03 START`. The screen shows `QPL10\PL20\PL30\PL40\` and `ILLEGAL PARAMETER`; where
+that text comes from is not read. The program runs three 317B commands: `TERMINAL-MODE ,,,N,,'CC <Ue-functions> CC '`,
+`SET-ERROR-DEVICE 36'` and `RT UEXPS'`. The earlier stop at 342B (ILLEGAL MONITOR CALL) does not come any more.
+Then 30B, nine 200B XMSG calls, all P+1 ok, and the program waits in 104B SuspendProgram. No [STOP] line. The
+lane-2 run `ufc` used the installer-made copy (md5 4642ffdd), so the two are not yet compared past the second
+317B. Log `~/app-ue/logs-bas72-uf2/UE-FUNC-C03-20261223-123218-T36-1.LOG`.
+
 Not run this round: PED-ENG-J:BPUN, LED-FORTRAN-A01, BACKUP-SYSTEM-B:BPUN. NOTIS-DRAW-B is to be rerun when the
 build with ndmonlib af4c373 (257B short names) is in. Logs: `~/app-ue/logs-9` to `logs-11`.
 
