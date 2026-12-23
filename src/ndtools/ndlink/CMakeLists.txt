@@ -4,7 +4,6 @@
 
 # Everything but main() is a library, so that the unit tests can call it.
 add_library(ndlinklib STATIC
-  nrf.c
   aout.c
   srcmap.c
   aorder.c
@@ -15,6 +14,8 @@ add_library(ndlinklib STATIC
   dom.c
 )
 target_include_directories(ndlinklib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+# The NRF format, reader and writer: the shared library src/ndtools/nrf.
+target_link_libraries(ndlinklib PUBLIC ndnrf)
 
 add_executable(ndlink main.c)
 target_link_libraries(ndlink PRIVATE ndlinklib)

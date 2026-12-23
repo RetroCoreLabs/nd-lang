@@ -14,6 +14,7 @@
 #include <stdlib.h>
 
 #include "ntest.h"
+#include "nrfout.h"
 
 int ntest_failed_checks = 0;
 int ntest_not_run = 0;
@@ -88,21 +89,17 @@ static void nw_byte(nrf_writer *w, unsigned b)
 
 void nw_group(nrf_writer *w, unsigned control, unsigned nl, uint32_t value, const char *sym)
 {
-    unsigned i;
-    /* Control byte: 5 bits control number, 3 bits NL. */
-    nw_byte(w, (control << 3) | nl);
-    for (i = 0; i < nl; i++)
+    /* Through the one NRF encoder (src/ndtools/nrf/nrfout.h). A test may give a name to a
+     * group that has no symbolic field (a broken group for the reader), so the symbolic
+     * field is written when a name is given, not when the control number has one. */
+    uint8_t head[NRF_GROUP_HEAD_MAX];
+    size_t len = sym != NULL ? strlen(sym) : 0;
+    size_t n = nrf_encode_group(head, control, nl, (int64_t)value, (const uint8_t *)sym,
+                                (unsigned)len, sym != NULL);
+    size_t i;
+    for (i = 0; i < n; i++)
     {
-        nw_byte(w, (unsigned)((value >> (8u * (nl - 1u - i))) & 0xFFu));
-    }
-    if (sym != NULL)
-    {
-        size_t len = strlen(sym);
-        nw_byte(w, (unsigned)len);
-        for (i = 0; i < len; i++)
-        {
-            nw_byte(w, (unsigned char)sym[i]);
-        }
+        nw_byte(w, head[i]);
     }
 }
 

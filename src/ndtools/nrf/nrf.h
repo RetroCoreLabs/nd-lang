@@ -51,15 +51,16 @@
  * real linker and the real files (docs/ndlink/measurements.md section 17.3):
  *   bug 3  END: the digest says the checksum is the two's complement of the byte sum. The
  *          stored bytes are the PLAIN sum, in 22 of 22 real END groups with NL = 2
- *          (link.c, check_checksum).
+ *          (ndlink link.c, check_checksum).
  *   bug 4  AJS: the digest says a symbol may follow. None does (nrf_has_symbol).
  *   bug 5  LRF: the digest says "stores zero if undefined". B01 treats LRF as REF, and an
  *          undefined name leaves an undefined entry, like a REF (link.c).
  *
- * This file only cuts the stream into groups. What a group DOES is in link.c.
+ * This file holds the format and cuts a stream into groups (nrf_read_group). Writing groups
+ * is in nrfout.h. What a group DOES when it is loaded is in the linker (src/ndtools/ndlink/link.c).
  */
-#ifndef NDLINK_NRF_H
-#define NDLINK_NRF_H
+#ifndef NDTOOLS_NRF_H
+#define NDTOOLS_NRF_H
 
 #include <stddef.h>
 #include <stdint.h>
@@ -249,4 +250,4 @@ const char *nrf_control_name(unsigned control);
  */
 const char *nrf_language_name(unsigned language);
 
-#endif /* NDLINK_NRF_H */
+#endif /* NDTOOLS_NRF_H */

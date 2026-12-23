@@ -23,11 +23,10 @@
 #include "aorder.h"
 #include "aout.h"
 #include "nrf.h"
+#include "nrfout.h"
 
-/* The most bytes a numeric field of LDI holds (nrf.h: NL is three bits). */
-#define EMIT_LDI_MAX 7u
-/* The largest count of an LDN with a one-byte count (read as unsigned). */
-#define EMIT_LDN_MAX 255u
+/* The most bytes one load group takes: LDN with a one-byte count (nrfout.h, nrf_out_load). */
+#define EMIT_LDN_MAX ((uint32_t)NRF_OUT_LOAD_MAX)
 
 /* A text field that names an address not written yet: the real compiler writes the field
  * as the base of its part (APA or ADA with the position negated, so the field is zero) and,
@@ -49,13 +48,10 @@ struct emit
     const char *fname;
     char *err;
     size_t errsz;
-    uint8_t *buf;
-    size_t len;
-    size_t cap;
+    nrf_out w; /* the NRF bytes written so far, and the mode (src/ndtools/nrf/nrfout.h) */
     uint32_t text_len;
     uint32_t data_len;
     uint32_t pos[2]; /* [0] text bytes written so far, [1] data bytes written so far */
-    int mode;        /* -1 none yet, 0 program, 1 data */
     const struct aout_order_list *ol; /* the marks: spans of declared storage, late fields */
     uint8_t *text;   /* the text with the late fields set to zero (they are patched later) */
     struct emit_pending *pend; /* forward references written as zero and patched later */
@@ -77,54 +73,14 @@ static int emit_fail(struct emit *e, const char *fmt, ...)
     return -1;
 }
 
-static int put_bytes(struct emit *e, const uint8_t *p, size_t n)
-{
-    if (e->len + n > e->cap)
-    {
-        size_t cap = e->cap ? e->cap : 4096;
-        uint8_t *nb;
-        while (cap < e->len + n)
-        {
-            cap *= 2;
-        }
-        nb = (uint8_t *)realloc(e->buf, cap);
-        if (nb == NULL)
-        {
-            return emit_fail(e, "out of memory");
-        }
-        e->buf = nb;
-        e->cap = cap;
-    }
-    if (n > 0)
-    {
-        memcpy(e->buf + e->len, p, n);
-    }
-    e->len += n;
-    return 0;
-}
-
-/* One group: control number, numeric field of nl bytes holding `value`, symbolic field. */
+/* One group through the shared writer; a failure of the writer becomes the error text. */
 static int put_group(struct emit *e, unsigned control, unsigned nl, int32_t value,
                      const uint8_t *sym, unsigned sl)
 {
-    uint8_t head[8];
-    unsigned i;
-    head[0] = NRF_CONTROL_BYTE(control, nl);
-    for (i = 0; i < nl; i++)
+    int rc = nrf_out_group(&e->w, control, nl, value, sym, sl);
+    if (rc != NRF_OUT_OK)
     {
-        head[1 + i] = (uint8_t)((uint32_t)value >> (8u * (nl - 1u - i)));
-    }
-    if (put_bytes(e, head, 1u + nl) != 0)
-    {
-        return -1;
-    }
-    if (nrf_has_symbol(control))
-    {
-        uint8_t l = (uint8_t)sl;
-        if (put_bytes(e, &l, 1) != 0 || put_bytes(e, sym, sl) != 0)
-        {
-            return -1;
-        }
+        return emit_fail(e, "%s: %s", e->fname, nrf_out_result_text(rc));
     }
     return 0;
 }
@@ -132,27 +88,29 @@ static int put_group(struct emit *e, unsigned control, unsigned nl, int32_t valu
 /* Switch to program mode (0) or data mode (1) if not there. */
 static int set_mode(struct emit *e, int mode)
 {
-    if (e->mode == mode)
+    int rc = nrf_out_mode(&e->w, mode ? NRF_MODE_DATA : NRF_MODE_PROGRAM);
+    if (rc != NRF_OUT_OK)
     {
-        return 0;
+        return emit_fail(e, "%s: %s", e->fname, nrf_out_result_text(rc));
     }
-    e->mode = mode;
-    return put_group(e, mode ? NRF_DMO : NRF_PMO, 0, 0, NULL, 0);
+    return 0;
 }
 
-/* The REP group of one run of declared storage: REP n, then one zero byte (LDI 1 0). The
- * numeric field of REP is one byte up to 127 and four bytes from 128 (measured in 1115 groups
- * of the real objects: 1 to 108 with NL 1, 128 to 1604 with NL 4). */
+/* The REP group of one run of declared storage: REP n, then one zero byte (LDI 1 0), in data
+ * mode (the form and its measurement: nrfout.h, nrf_out_storage). */
 static int emit_rep(struct emit *e, uint32_t n)
 {
-    uint8_t zero[2];
-    if (set_mode(e, 1) != 0 || put_group(e, NRF_REP, n <= 127u ? 1u : 4u, (int32_t)n, NULL, 0) != 0)
+    int rc;
+    if (set_mode(e, 1) != 0)
     {
         return -1;
     }
-    zero[0] = NRF_CONTROL_BYTE(NRF_LDI, 1);
-    zero[1] = 0;
-    return put_bytes(e, zero, 2);
+    rc = nrf_out_storage(&e->w, n);
+    if (rc != NRF_OUT_OK)
+    {
+        return emit_fail(e, "%s: %s", e->fname, nrf_out_result_text(rc));
+    }
+    return 0;
 }
 
 /* The run of declared storage that starts at `from` in the data, or NULL. */
@@ -194,7 +152,7 @@ static uint32_t next_span_start(const struct emit *e, uint32_t from, uint32_t to
  * whose field is not written yet is not patched (the jump marks are listed in front). */
 static int flush_pending(struct emit *e, int in_data)
 {
-    int cur = e->mode;
+    int cur = e->w.mode;
     int done = 0;
     for (;;)
     {
@@ -224,16 +182,14 @@ static int flush_pending(struct emit *e, int in_data)
         {
             return -1;
         }
-        e->mode = 0;
-        done = 1;
+        done = 1; /* the writer is in program mode now (the PMO above) */
     }
     if (done)
     {
-        if (put_group(e, cur ? NRF_DMO : NRF_PMO, 0, 0, NULL, 0) != 0)
+        if (put_group(e, cur == NRF_MODE_DATA ? NRF_DMO : NRF_PMO, 0, 0, NULL, 0) != 0)
         {
             return -1;
         }
-        e->mode = cur;
     }
     return 0;
 }
@@ -255,7 +211,7 @@ static uint32_t next_pending(const struct emit *e, int in_data, uint32_t from, u
 }
 
 /* Write the bytes of one part from the position written so far up to `to`. A run of up to
- * seven bytes is an LDI, a longer one an LDN with its count (nrf.h); a run over 255 bytes
+ * seven bytes is an LDI, a longer one an LDN with its count (nrfout.h); a run over 255 bytes
  * is cut into several. Declared storage of the data is a REP group. */
 static int emit_upto(struct emit *e, int in_data, uint32_t to)
 {
@@ -282,7 +238,7 @@ static int emit_upto(struct emit *e, int in_data, uint32_t to)
     while (n > 0)
     {
         uint32_t chunk = n > EMIT_LDN_MAX ? EMIT_LDN_MAX : n;
-        uint8_t head[2];
+        int rc;
         e->pos[in_data] = from;
         if (flush_pending(e, in_data) != 0)
         {
@@ -309,30 +265,11 @@ static int emit_upto(struct emit *e, int in_data, uint32_t to)
             }
             chunk = next_span_start(e, from, from + chunk) - from;
         }
-        if (chunk <= EMIT_LDI_MAX)
+        /* LDI for 1 to 7 bytes, LDN with a one-byte count above (nrfout.h, nrf_out_load). */
+        rc = nrf_out_load(&e->w, part + from, chunk);
+        if (rc != NRF_OUT_OK)
         {
-            /* LDI: the bytes ARE the numeric field. */
-            head[0] = NRF_CONTROL_BYTE(NRF_LDI, chunk);
-            if (put_bytes(e, head, 1) != 0)
-            {
-                return -1;
-            }
-        }
-        else
-        {
-            /* LDN: a count of one byte, as in every LDN of the real files (31862 + 320 of
-             * them in the libraries and the real objects; none has a longer count, and
-             * a two-byte count was measured to load nothing, docs/measurements/emit-nrf-2026-10-20.md). */
-            head[0] = NRF_CONTROL_BYTE(NRF_LDN, 1);
-            head[1] = (uint8_t)chunk;
-            if (put_bytes(e, head, 2) != 0)
-            {
-                return -1;
-            }
-        }
-        if (put_bytes(e, part + from, chunk) != 0)
-        {
-            return -1;
+            return emit_fail(e, "%s: %s", e->fname, nrf_out_result_text(rc));
         }
         from += chunk;
         n -= chunk;
@@ -695,11 +632,12 @@ static int emit_forward_jumps(struct emit *e, const aout_file *f, const struct a
 /* Write the BEG group of a module: priority 0 and the language (nrf.h, enum nrf_beg_numeric). */
 static int put_beg(struct emit *e)
 {
-    uint8_t beg[2];
-
-    beg[0] = 0;
-    beg[1] = (uint8_t)e->language;
-    return put_group(e, NRF_BEG, 2, (int32_t)((beg[0] << 8) | beg[1]), NULL, 0);
+    int rc = nrf_out_beg(&e->w, e->language);
+    if (rc != NRF_OUT_OK)
+    {
+        return emit_fail(e, "%s: %s", e->fname, nrf_out_result_text(rc));
+    }
+    return 0;
 }
 
 /* The ends of the routines nested in the one whose text piece ends at t_hi: a switch to the data
@@ -753,7 +691,6 @@ static int emit_module_break(struct emit *e, uint32_t t_hi, uint32_t d_hi)
             {
                 return -1;
             }
-            e->mode = -1;
             e->base[0] = ol->mod_t[k];
             e->base[1] = ol->mod_d[k];
             e->prev_d = ol->mod_d[k];
@@ -852,7 +789,7 @@ int ndl_emit_nrf(const uint8_t *buf, size_t len, const char *fname, unsigned lan
     e.fname = fname;
     e.err = err;
     e.errsz = errsz;
-    e.mode = -1;
+    nrf_out_init(&e.w);
     e.language = language;
     *out = NULL;
     *outlen = 0;
@@ -890,10 +827,9 @@ done:
     aout_order_free(&ol);
     if (rc != 0)
     {
-        free(e.buf);
+        nrf_out_free(&e.w);
         return -1;
     }
-    *out = e.buf;
-    *outlen = e.len;
+    *out = nrf_out_take(&e.w, outlen);
     return 0;
 }

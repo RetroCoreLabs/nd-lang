@@ -129,3 +129,41 @@ several modules from one a.out through the `planc_mod` marks (aorder.h:54-55, em
    default for the C tool chain and nd500x examples. That closes B32.
 5. Only then, and only if the owner says so: switch PLANC to `-f nrf` and retire the mark symbols (aorder.c).
    Separately, and also the owner's call: MAC's own BRF writer (mac_brf.c) onto the shared brf.c writer.
+
+## 6. Done 2026-12-23: the one NRF library, and what G writes for LIB and QK16
+
+Owner decision 2026-12-23: the NRF writer becomes one shared plain-C library in nd-lang, `src/ndtools/nrf`
+(CMake target `ndnrf`), with no PLANC or linker code in it, so another program (nd500-as, if the owner
+decides so later) can link it.
+
+- `nrf.h` / `nrf.c`: the format and the one reader (`nrf_read_group`), moved unchanged from ndlink.
+- `nrfout.h` / `nrfout.c`: the one writer. `nrf_encode_group` (the one group encoder), `nrf_out_group`,
+  `nrf_out_mode`, `nrf_out_load` (LDI / LDN), `nrf_out_storage` (REP), `nrf_out_beg`, `nrf_out_end`,
+  `nrf_out_beg_library` (LIB groups). Tests: `ndnrf_unit`.
+- Users: ndlink (`emitnrf.c` writes every group through it; `link.c`, `nrfdump.c`, `main.c` read with it),
+  ndlink's unit tests (the hand writer `nw_group` of test_main.c goes through `nrf_encode_group`),
+  `tests/bytes` (bytes_nd500, domains_nd500 through ndlinklib). The a.out side (aout.c, aorder.c, the a.out to
+  NRF order in emitnrf.c) stays in ndlink: it reads PLANC's marks and is not part of the format.
+- Byte proof: every probe of tests/bytes/MATCH (1148) compiled once, assembled, and written by the ndlink
+  from before the move and the one after: 1148 of 1148 NRF files identical.
+- Not changed, other copies found: `toolchain/nd500/pcc-nd500/src/lib/nrf` (a reader of pcc-nd500's own,
+  used by nd500-dis and nd500-dump; another repository's code, not touched); the Python file makers
+  `tools/oracle/docfacts/nrfmake.py` and `tests/ndlink/order/make-f-cases.py` (they write test files for the
+  real linker, broken forms on purpose) and the Python readers nrfscan.py and nd500x's nrfdump.py.
+
+Measured on the real PLANC-500 G, 2026-12-23 (tools/oracle/planc500-oracle.sh, NRF read group by group):
+
+| Probe | What G wrote (LDI and LDN left out) |
+|---|---|
+| pre/CMD11 | BEG, DMO, LIB SHARED, DDF SHARED, END; then the main module. Bytes: `0a 00 02 70 20 06 SHARED 40 06 SHARED ...` |
+| EXPORT xb, xr, xa under $LIBRARY-MODE ON (a probe written for this, not in tests/oracle) | BEG, DMO, LIB XB, LIB XR, LIB XA, DDF XA, DDF XB, PMO, DEF XR, ... END: the LIB groups follow the EXPORT list, before every definition; LIB has NL 0 |
+| pre/QG15 ($MODULE-LIBRARY-MODE) | BEG, DMO, DDF STACK@QG15, REP, END; BEG, DMO, LIB MAIN, PMO, DEF MAIN@QG15, MSA, DRF STACK@QG15, ... END |
+| exp/QK16 | one module; DEF '+!', DEF '*!', REF '+!', REF '*!' under these very names |
+
+Built in the library from this: `nrf_out_beg_library` (BEG, DMO, one LIB per name in the order given), test
+seen failing first. A name of any bytes (`+!`) was already written by the group writer (test `symbols`).
+
+What is still open, and why: the PLANC objects reach the writer only as nd500-as a.out files, and the a.out
+has no record for a LIB group or a second module, and nd500-as takes no name like `+!` (sections 3 and 5).
+The library can now write both; what carries them from the compiler to the writer is the open owner question
+(section 4, options a and c; B32, QK16). ndlink's loader also stops at a LIB group (B32).

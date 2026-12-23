@@ -9162,6 +9162,12 @@ second module. Writing the LIB names as made-up label names that ndlink turns ba
 again the same day: it is the pattern taken out for QK16 (any other reader of our object sees the made-up
 names). Nothing is built for it: the lowering still refuses a module that exports. Needs: a real way for our object to carry LIB groups and
 more modules (an assembler / object format change, owner's decision), then the NRF writer and the loader.
+2026-12-23: the NRF writer is now one library, `src/ndtools/nrf` (nrfout.h), and it writes LIB groups the way
+G does, measured again on G the same day (CMD11, QG15, and a probe with `EXPORT xb, xr, xa`): BEG, DMO, then one
+LIB with NL 0 per name of the EXPORT list in that order, before every definition (`nrf_out_beg_library`, test
+`library` of ndnrf_unit). Still OPEN: our objects reach the writer as nd500-as a.out, which has no record for
+a LIB group or a second module, so nothing in PLANC calls it yet; and ndlink's loader still stops at a LIB group.
+Evidence: docs/measurements/nd500-object-path-analysis-2026-12-22.md section 6.
 
 ## B33 - ND-500: a row of an INTEGER ARRAY ARRAY as a side of a store, `m(1) =: m(2)`, is refused (FIXED 2026-12-22, found 2026-12-18)
 
