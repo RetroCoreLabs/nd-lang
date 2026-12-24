@@ -914,6 +914,11 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   - **Seen:** TCPP-D02 takes a different path on each (MON lane low, WSL `~/mlow-tcpp/run`): on sintranx it calls
     125B, on lane 2 it goes on to XMSG and 267B. Rounds 26 and 37 on this page showed IDB-XREF and NOTIS-BG change
     the same way with the setting. Any program that reads 262B can do this.
+  - **Seen too (instruction lane, round 58 and lane-2 boots, `docs/measurements/nd100-instruction-diffs-2026-12-23.md`
+    section 21):** SYSTEM-CONFIG prints `Local CPU......: Illigal !!` on lane 2 and `ND-100/CX - 48 bit` on sintranx;
+    NEW-SYSTEM prints `ND-120 with 48 bit floating point arithmetic` on lane 2 and `ND-100 with 48 bit ...` on
+    sintranx; MULTI-FUNCTION prints `Commercial extended (CE)` on lane 2 and `ND-100 with 48 bit ...` on sintranx.
+    NOT VALIDATED: that these three read the machine type through 262B.
   - **Not a sintranx fault:** sintranx does what Ronny chose for its default. The difference is in the test root.
   - **Options:**
     - (a) (recommended) put `ND100.json` = `{ "cpu": 120, "fpu": 48 }` in the test root (with a backup and md5s on
