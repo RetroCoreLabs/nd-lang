@@ -313,3 +313,11 @@ The full transcript and the [GMON] trace are in WSL `~/notis-lane/l2/nwp8/`: 773
 **UE language is not the same on both sides.** The lane-2 pack has the Swedish UE C03, from 210518C03-SW-01D (UE-LOGIN-C03:PROG md5 7373ebbb0e04c261d711eb6a8cc49e37). The sintranx test root has an English UE C03 (`USER-ENVIRONMENT/UE-LOGIN-C03.PROG` md5 94fd9c01966931785c31c4d70b6d43bf, "Enter password for user SYSTEM"). The floppy catalogue has English UE texts only for C02 (210518C02-EN-01D) and C01, and Swedish only for C03. So the two sides are compared only where text language does not matter: MON calls, files and flow.
 
 **Open point:** where the test root's English UE C03 came from is not known.
+
+## sintranx: NOTIS-WP from a plain SYSTEM login (2026-12-24, run sx/swp1)
+
+- Binary `~/m2-sxpin/sintranx` (sintranx fd2d585), md5 3326235d1b38c0024b39ee21015f235d. Private copy of the test root, XMSG link removed, port 5941.
+- The test root has NOTIS-WP's files: `NOTIS/WP-MAIN-N09.PROG`, WP-CMD, WP-EDITOR, WP-IO, WP-PRINT, WP-RES, WP-SPOL, TF-MAIN-N09 and WP-100-DUMP-N.MODE.
+- As SYSTEM, `SET-TERMINAL-TYPE ,93`, then `NOTIS-WP` and then `(NOTIS)WP-MAIN-N09`. Both gave `You must log in via USER-ENVIRONMENT`, then `@`. That is the same as lane 2 (run l2/nwp1, there logged in as NOTIS).
+- The MON log `NOTIS-WP-20261224-142531-T1-1.LOG` has 292 calls, ending with 72B, then 0B "ended by itself". By number: 165 × 323B, 67 × 117B, 38 × 2B, 4 × 322B, 3 × 321B, and one each of 0B, 11B, 12B, 27B, 33B, 34B, 50B, 72B, 76B, 114B, 143B, 257B and 312B (33B and 34B twice). The three 321B UEAdministrator calls are A=1 (the 24-word buffer written as 0, skip) twice and A=2 (skip).
+- **Not compared call by call:** lane 2's nwp1 `emulator.err` has no [GMON] lines, although the run had ND100X_GUEST_MON_TRACE=1. Why is NOT VALIDATED. The outcome matches, so this step is not where sintranx differs. The next step to compare is the UE login itself (lane 2 run nwp8, 10856 [GMON] lines). There the language difference above matters for screen text, but not for the MON calls.
