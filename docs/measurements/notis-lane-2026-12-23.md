@@ -395,3 +395,8 @@ This is a measuring set-up again. It is the swp4 private root, plus the five Nor
   - At ESC, SINTRAN-side code (segment and routine NOT VALIDATED) runs one SINTRAN command through MON 317B. That command starts the reentrant UE-LOGIN-C.
   - **NOT VALIDATED:** the command text at A=146034 (it needs a memory read at the 317B). Which file the 50B in nwp10 opened. Which code prints the header. In nwp10 the header came out without UE-LOGIN-C running from its reentrant segment.
   - Next measurement: break at P=065347 (MON 317B) on lane 2 and read the string at A (146034), and the 50B name at A=145707 in the nwp10 case.
+
+**The command text, measured (lane 2 run nwp11, after the WSL restart).** Same steps as nwp5 up to ESC, with `ND100X_GUEST_MON_DUMP=317@65347:<file>`: nd100x writes the level-1 program's memory at the first MON 317B given at P=065347. The data space (alternative page table) at A=146034 holds **`UE-LOGIN'`**, then zeros. The instruction space there has no page (177777).
+- So at ESC on a terminal with the UE bit set, code on level 1 (P 047227 to 065347, B=144200) runs the SINTRAN command **`UE-LOGIN`** through MON 317B ExecuteCommand. Level 1 is where background programs and the command processor run. That this is SINTRAN's own command processor, and which user it is logged in as, is NOT VALIDATED.
+- `UE-LOGIN` is a short name. With the reentrant UE-LOGIN-C there (nwp5), the command starts it. Without it (nwp10), the command opens a file with MON 50B and reads it. Which file is NOT VALIDATED; the name at 50B's A=145707 is not dumped yet.
+- Who draws the header is still NOT VALIDATED. In nwp10 the header came out while the login fields did not.
