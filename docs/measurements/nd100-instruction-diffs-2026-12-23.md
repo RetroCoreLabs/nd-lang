@@ -680,6 +680,9 @@ printed "UE P.server is started". The UE error-message files are under SYSTEM on
 lane-2 pack, `~/notis-lane/base/wp1w-ue1.img` (md5 b4f8d613dedcfacd4201ffde03a18d03). On it the profile server is
 already started.
 
+Later: the core lane reports that sintranx m7 now prints the same lines as lane 2 for UE-PSERVER-C03. See that row on
+the plan page (plan commit 840c2e569). That is the core lane's measurement; this page has not run it again.
+
 ## 20. Round 58's 25 "stop on a file" rows on lane 2 (2026-12-24)
 
 Method as section 18: one lane-2 boot per row, `~/insn-lane/sf/<row>`. Each row's start text was compared with round
@@ -907,3 +910,55 @@ the program's next read. It does. GPM's own calls (B=000201) from the guest MON 
 On screen, `OUTPUT FILE NAME: ` is followed by `AMBIGUOUS FILE NAME` at once, then `@`, with no more keys typed.
 sintranx does the same (1B gets 215B, then 50B fails with 57B), so the row is real behaviour, SAME. The application
 lane checked it and closed the row. GPM's first 1B at P=000006 appears twice in the trace, and why is NOT VALIDATED.
+
+## 25. Round 3: the 13 DIFFERS rows again, and the NOTIS rows in a User Environment session (2026-12-25)
+
+Run folder `~/insn-lane/st3`, one folder per boot. Results compared with sintranx round 58
+(`~/ts58-work/res-r58-[12].json`) as in section 23, ignoring clock times; the comparison is `~/insn-lane/st3/compare.txt`.
+
+**Set-up.** Each DIFFERS row ran on a copy of the lane-2 base pack with the user's own files and 20 SYSTEM files
+that the pack was missing (no program files among them). The NOTIS rows ran on a copy of the NOTIS lane's pack
+`~/notis-lane/base/wp1w-dsid-rg.img` (md5 438d034f474a62de81c245de9ff4f552), logged in to User Environment as SYSTEM
+by the NOTIS lane's route (section 19), then left to SINTRAN with menu choice 7.
+
+**Measured: ESC does not end UE-LOGIN-C03's form on lane 2.** After `(USER-ENVIRONMENT)UE-LOGIN-C03` the program shows
+its log-in form (ND-210518-C03). ESC does not bring `@` back. The program names typed next land in the form's name
+field, and the form answers `Okänt användarnamn/lösenord` (unknown user name or password).
+Evidence: `~/insn-lane/st3/n00/transcript.txt`, lines 133-158. So every other NOTIS row ran in a boot of its own.
+
+### The 13 DIFFERS rows
+
+| Row | Result | First different line (lane 2 / sintranx) |
+|---|---|---|
+| PED-ENG-J:BPUN | SAME | - |
+| BACKUP-H06:PROG | SAME | - |
+| DUMPFL-2327A:BPUN | DIFFERS | `BOOTSTRAP LOAD ADDRESS (FROM FILE): 066000` / `002000`; then lane 2 stops with an INBT error at byte 2611, sintranx with `ERROR 000056 ... OPEN: FLOPPY-1` |
+| GRAFS:BPUN | DIFFERS | `- STACK OVERFLOW - L=055702B` / `L=057327B` |
+| ZSB0001:PROG | DIFFERS | lane 2 prints ` ZSB0001> Error in read` before `END OF FILE`; sintranx prints only `END OF FILE` |
+| UE-INSTALL-C:PROG | DIFFERS | lane 2 prints `DIRECTORY NOT ENTERED` once; sintranx twice |
+| FONTLOAD:PROG | DIFFERS | lane 2: `USER BREAK AT 2176B` (still running at the ESC); sintranx prints nothing |
+| FILE-MAN-NO-C00:PROG | DIFFERS | `Errorcode: 46` / `Errorcode: 59`, both then `Error in texts` |
+| BACKGAMMON:PROG | not comparable | the dice differ (`4 og 6` / `3 og 2`); the board before is the same |
+| OR-MAIN-EN-C00:PROG | not comparable | sintranx stops on `NTX-EN-J:INIT- No such file name`; lane 2 printed nothing in 60 s |
+| SSY-SERVER-A05:PROG | not comparable | lane 2: `000056B: No such file name` (a file missing on lane 2); sintranx: `000073B: No space in default directories` |
+| OEB-BCKUP-A00:PROG | not comparable | lane 2: error-message library `UE-ERMSG-NO-C` not found |
+| OEP-PERFO-A00:PROG | not comparable | lane 2: `Cause: Missing file(s) used by OEP.` |
+
+"Not comparable" means one machine stopped on a file the other has: the two runs did not start from the same files.
+Not validated: that BACKGAMMON's dice come from the clock; it is listed as not comparable only because every line
+before the first throw is the same.
+
+The six real DIFFERS rows have no MON-call trace (round 3 ran without one). Proposed test for each: run the row
+once more on lane 2 with `ND100X_GUEST_MON_TRACE=1`, and on sintranx with its MON log, and compare the call lists up
+to the first call that answers differently. Which call that is, is NOT VALIDATED for every row.
+
+### The NOTIS rows
+
+Five rows ran: UE-LOGIN-C03, UE-MENU-C00, UE-FUNC-C03, UE-RUN-C03, NOTIS-DS-SW-D04. All five are **not comparable**:
+lane 2 ran them inside a User Environment session, logged in as SYSTEM (Swedish menus), while round 58 ran them on
+sintranx from a plain `@`, where UE-LOGIN-C03 shows `Security check ...` and NOTIS-DS-SW-D04 answers
+`Error occured when trying to communicate with UE server: 16962`. On lane 2, NOTIS-DS-SW-D04 answers
+`NO SUCH SEGMENT NAME`. They can be compared once sintranx runs them in the same kind of session.
+
+The other 18 NOTIS rows did not run within the time cap and wait at the end of the machine queue:
+`~/insn-lane/st3/jobs-single.txt`, rows s05-s22.
