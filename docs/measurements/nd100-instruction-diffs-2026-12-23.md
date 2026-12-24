@@ -584,3 +584,25 @@ needs), so neither is chased further here.
    the typed program name was lost in one boot, and the log-in failed in the next (`lane2-commands: no log in as SYSTEM`). The tool
    also refused an empty list or a register watch (`No valid data breakpoints could be set`), so the watch could not be cleared
    without disconnecting.
+
+## 17. Round 57 vs round 58: the rows that differ only in terminal-1 text (2026-12-24)
+
+The core lane's list `~/ts58-work/cmp-r57-r58-partial.txt` has 11 rows marked "on terminal 1". The text
+compared is `term1` in `~/ts57-work/res-r57-*.json` and `~/ts58-work/res-r58-*.json`. The other 3 lines in
+that file (CLEAR-DEVICE, ECHOUD, NFS-PLACE-PC-A00) are rows that changed state, not terminal-1 rows.
+
+**Noise, 7 rows:** the text is the same apart from the clock time. These are ACC-S-32-203900A, ACC-S-48-203899B,
+DEBUGGER-F01, DEBUGGER, FTPRT-D02, PO-PWRFAIL-D02 and XMSG-FIDO-L03.
+
+**Real, 4 rows:** round 57 printed nothing on terminal 1; round 58 prints a runtime "Illegal monitor call" report.
+Lane 2 has one boot per row, `~/insn-lane/r58/<row>`: 60 s after start, then ESCAPE.
+
+| Row (user) | Round 58 sintranx | Lane 2 | Which is right |
+|---|---|---|---|
+| COS-COSP-VSX-E02:BPUN (UTILITY) | `Illegal monitor call`, `Monitor call number...142B`, BAK07.10261B | `ERROR 00 AT 10261; ILLEGAL MONITOR CALL` / `142`, then the same runtime report at BAK01.10261B | round 58 |
+| COS-FSART-E02:BPUN (UTILITY) | the same, 142B at BAK09.20474B | the same, 142B at 20474B (BAK01) | round 58 |
+| TCPP-D02:PROG (TCP-IP) | banner, then `Illegal monitor call`, `Monitor call number...125B` at BAK09.102321B | banner, `TCPP0-SOCKMAN No Eth. controller found in AIP-CONFIG file`, `TCPP: Audit: SLinit : 20229`, both twice; it runs until ESCAPE gives `USER BREAK AT 407B`. No illegal-call report | lane 2: sintranx DIFFERS at MON 125B ForceRelease, run as user TCP-IP |
+| XMSG-XROUT-L03:BPUN (UTILITY) | 142B at BAK13.21661B | not run | parked (XMSG) |
+
+Two things are NOT VALIDATED: whether the BAK segment number (01 on lane 2, 07/09 on sintranx) matters, and
+whether lane 2's `ERROR 00 AT` line is also on round 58's user terminal.
