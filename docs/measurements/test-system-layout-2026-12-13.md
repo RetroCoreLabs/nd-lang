@@ -1061,6 +1061,13 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     ID's RT-LOADER job types `DUMP-SEGFIL-BITMAP,,,`, lane 2 run nida5, emulator.err line 64694; not re-read by the
     core lane). So the answer has to cover the `,,,` form too, and the printout ID writes to
     (SYSTEM)TEMP-FILE-1D:TEMP.
+  - **ID's second RT-LOADER job (MON lane low and the NOTIS lane):** `LIST-FREE-SEGMENTS,,` (lane 2
+    `~/notis-lane/l2/nida5/emulator.err` line 81930, through its MODE job). ndmonlib does not build it; it stops
+    at "RT-LOADER: the command LIST-FREE-SEGMENTS is not built". Its lane-2 output is measured
+    (`reentrant-segments-2026-12-04.md` section 2): the free segment numbers in octal, 8 a line. The core lane read
+    that section: it lists free entries of the segment table (`32 33 34 132 133 ...`, and 132B-134B are gone once
+    segments are loaded there), not free pages of a segment file. sintranx has a segment table (SEGMENTS.JSON), so
+    whether this command needs Q70's answer at all is NOT VALIDATED; it may be buildable without it.
   - **Evidence:** lane 2 screens WSL `~/notis-lane/l2/nrg3-rtl-screen.txt` (md5 ac4ff00933ef8707a5780ad87c814d77,
     the NOTIS lane's run l2/nrg3); the carve, new-planc `docs/measurements/nd100-instruction-diffs-2026-12-23.md`
     section 22; ndmonlib `src/support/mon_rt_loader.c` (mon_rt_segfile_first_fit).
