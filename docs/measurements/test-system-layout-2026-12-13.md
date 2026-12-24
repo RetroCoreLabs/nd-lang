@@ -1044,6 +1044,28 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   - **Blocks:** 251B from ND-100 programs, and with it the NOTIS ID install past its page copies on sintranx.
   - **Evidence:** ndmonlib BUGS M219.
 
+- **Question 73: should sintranx be able to tell ndmonlib "the swapping resources are busy"? (MON lane high,
+  2026-12-24)**
+  - **What it is.** On lane 2, ESCAPE does nothing in PG-BATCH-2-K66 and the other P2-2 programs; on sintranx it
+    breaks their loop. MON lane high's reading of SINTRAN's code (ndmonlib BUGS M129, commit 7d63a9d): when MON
+    323B (segment set-up) cannot get the swapping resources, the program waits and the same call runs again; the
+    second try records ESCAPE as "already off", so it stays off until log-out. The silent lane's write log fits
+    this: 201 times the ESCAPE-off bit is set and only 45 times cleared. Not checked by the core lane.
+  - **Why it needs a decision.** sintranx has no second program holding those resources, and no way to tell
+    ndmonlib they are busy. Giving it one changes the interface between the two.
+  - **Options:**
+    - (a) (recommended) leave it as it is; P2-2 stays a named difference. Cost: ESCAPE stops these programs on
+      sintranx but not on lane 2. Copying the effect would need a second holder of the resources, and what held
+      them on lane 2 has not been measured.
+    - (b) add a call from sintranx to ndmonlib saying "resources busy" for a 323B call; ndmonlib then waits, runs
+      the call again and keeps ESCAPE off. Cost: a change to the interface, and a rule for when sintranx says
+      "busy" that nobody has measured yet.
+  - **Blocks:** nothing but matching lane 2 on the P2-2 rows.
+  - **Not part of this question:** that ESCAPE is off for the length of each 323B call (median 58,020
+    instructions) belongs to the emulated-time question. MON lane high calls it Question 24; on this page that
+    is Question 43 (Question 24 is the answered one about ESCAPE in a 323B loop).
+  - **Evidence:** ndmonlib BUGS M129; plan row P2-2.
+
 - **Question 65: should the test root's users get the same user numbers as on lane 2's pack? (core lane,
   2026-12-23)**
   - **What it is.** Every SINTRAN user has a number (its index in the user list). Some answers give that number,
