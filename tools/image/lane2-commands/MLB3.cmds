@@ -55,7 +55,15 @@ Brl: 	120	LOAD RLDB
 @	30	FILE-STATISTICS ZQSRC:DATA,TERMINAL
 @	30	FILE-STATISTICS ZQDST:DATA,TERMINAL
 #
-# ---- 133B from a background program, three T (M181) -----------------------------------------------------
+# ---- the number a file gets when it is opened again after a close (the application lane, the linkers' 50B) -------
+@|[:?] *$	30	CREATE-FILE ZQRE:DATA,0
+@	30	OPEN-FILE ZQRE:DATA,RW
+@	30	CLOSE-FILE 101
+@	30	OPEN-FILE ZQRE:DATA,RW
+@	30	LIST-OPEN-FILES,,
+@	30	CLOSE-FILE -1
+#
+# ---- 133B from a background program, three T (M181)-----------------------------------------------------
 @|\? *$	60	PM133A
 @|\? *$	60	PM133B
 @|\? *$	60	PM133C
