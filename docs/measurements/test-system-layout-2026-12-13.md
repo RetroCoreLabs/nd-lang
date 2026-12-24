@@ -927,6 +927,12 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     NEW-SYSTEM prints `ND-120 with 48 bit floating point arithmetic` on lane 2 and `ND-100 with 48 bit ...` on
     sintranx; MULTI-FUNCTION prints `Commercial extended (CE)` on lane 2 and `ND-100 with 48 bit ...` on sintranx.
     NOT VALIDATED: that these three read the machine type through 262B.
+  - **TCPP-D02 in detail (MON lane low's runs; sections 17 and 18 of the same page):** the same 262B (P=111123B,
+    D=13B, T=116B) writes word 2 = 003010B on lane 2 (WSL `~/mlow-tcpp/run`); the program then makes 200B and 267B
+    from 102321B, prints `No Eth. controller found in AIP-CONFIG file` twice and keeps running. On sintranx (round
+    58) it writes 001002B; the program then makes 125B from 102321B and sintranx ends it with `Illegal monitor
+    call, 125B`. NOT VALIDATED: that word 2 alone picks the path; a private root copy with an ND-120/CX machine
+    file would settle it.
   - **Not a sintranx fault:** sintranx does what Ronny chose for its default. The difference is in the test root.
   - **Options:**
     - (a) (recommended) put `ND100.json` = `{ "cpu": 120, "fpu": 48 }` in the test root (with a backup and md5s on
