@@ -505,6 +505,23 @@ running code reads, and write watches given as `D:146033@14` never fired. Why th
 loop, once per 323B, at PIL 1, PCR 041606B, X=142045B. That it is the writer of this DFLAG is NOT VALIDATED: the
 single-step from it did not run.
 
+The writer, found with one more lane-2 boot:
+- DFLAG has to be read through the DATA page table. At the 007064 stop, `dspace:` gives 020000B (5IESC set,
+  the same as A at 007067). The instruction-table reads (`ispace:`, `0146033@14`, `V:`) give 044315B.
+- The 1K data page 146000B matches physical 1334000B in all 1024 words, so DFLAG is physical 01334033B.
+- A physical write watch on that word, over 60 s of the loop (P is the word after the store):
+
+| P | Level | PCR | Other registers | Writes | Times |
+|---|---|---|---|---|---|
+| 071077B | 1 | 041606B | X=142045B, L=000726B | 020000B (5IESC set) | 201 |
+| 004532B (common code) | 1 | 041606B | X=134033B, L=071055B | 000000B (cleared) | 45 |
+| 061243B | 14 | | | 5IESC set | 1 (at the ESCAPE) |
+
+So the 323B code turns escape off just after 071075B. A common routine called from about 071054B turns it
+back on (L=071055B). In the first 14 s they alternate exactly, one each per loop. Why there are only 45
+clears against 201 sets over the 60 s is NOT VALIDATED. How long escape stays off per call in machine time
+was not measured: the debugger's stops change the wall clock. Evidence: `~/silent-lane/p22l2/r.PG-BATCH-2-K66.pt2/dap.txt`.
+
 So on lane 2 escape is off for the terminal while the program loops. The program does not turn it off by
 a MON call. The only 71B and 72B in the lane-2 MON trace come from the command processor before the program
 starts: 72B at P=047716 (trace lines 982 and 5439) and 71B at P=060746 (line 5380), and the last of them is 72B.
