@@ -1068,7 +1068,8 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   - **Blocks:** the NOTIS DS install's batch job on sintranx, and the NOTIS ID install as well (the NOTIS lane:
     ID's RT-LOADER job types `DUMP-SEGFIL-BITMAP,,,`, lane 2 run nida5, emulator.err line 64694; not re-read by the
     core lane). So the answer has to cover the `,,,` form too, and the printout ID writes to
-    (SYSTEM)TEMP-FILE-1D:TEMP.
+    (SYSTEM)TEMP-FILE-1D:TEMP. It also blocks NOTIS RG, whose RT-LOADER job types `DUMP-SEG-BIT,,,` (NOTIS lane,
+    lane 2 run nrg3, emulator.err line 106880; not re-read by the core lane): three installs in all, DS, ID and RG.
   - **ID's second RT-LOADER job (MON lane low and the NOTIS lane):** `LIST-FREE-SEGMENTS,,` (lane 2
     `~/notis-lane/l2/nida5/emulator.err` line 81930, through its MODE job). ndmonlib does not build it; it stops
     at "RT-LOADER: the command LIST-FREE-SEGMENTS is not built". Its lane-2 output is measured
