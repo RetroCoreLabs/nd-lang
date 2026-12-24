@@ -1,0 +1,86 @@
+% M13M - 13B ClearInBuffer of the own terminal while a MODE job feeds the program (MON lane low 2026-12-24, ndmonlib BUGS M6).
+% Prints S, makes 13B with T 1 (E and A in octal if it took the error return), then reads with 1B until a CR and prints
+% each byte in octal (R and A if 1B took the error return), then Z. Run from a MODE file whose next line is ABC.
+START,  SAA     123
+        JPL I   (OUT
+        SAT     1
+        MON     13
+        JMP     CE
+        JMP     RD
+CE,     STA     RA
+        SAA     105
+        JPL I   (OUT
+        LDA     RA
+        JPL I   (POCT
+RD,     SAT     1
+        MON     1
+        JMP     RE
+        STA     CH
+        JPL I   (SPC
+        LDA     CH
+        JPL I   (POCT
+        LDA     CH
+        AND     (177
+        SUB     (15
+        JAZ     EN
+        MIN     CNT
+        LDA     CNT
+        SUB     (40
+        JAF     RD
+        JMP     EN
+RE,     STA     RA
+        SAA     122
+        JPL I   (OUT
+        LDA     RA
+        JPL I   (POCT
+EN,     JPL I   (NL
+        SAA     132
+        JPL I   (OUT
+        JPL I   (NL
+        MON     0
+RA,     0
+CH,     0
+CNT,    0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+)FILL
