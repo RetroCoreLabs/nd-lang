@@ -750,3 +750,94 @@ root, which only Ronny can approve) blocks these three rows, and the core lane i
 
 The rows are listed in `~/insn-lane/st/compare.txt`. Round 2 runs each of them alone. A NOTIS row runs on a copy of
 the NOTIS lane's NOTIS/UE pack, and any other row with its user's whole folder put on the pack.
+
+## 22. RT-LOADER's DUMP-SEGFILE-BITMAP, carved from the lane-2 pack (2026-12-24)
+
+Source: the lane-2 base pack. The RT-loader is two SINTRAN segments on it (`ndtool --segments`):
+`037 S3RTD` (base 000000, holds the command texts and the loader's data) and `004 S3RTL` (base 030000, holds the
+code). Names are from the L07 `RTLO-SYMBOLS` list (NDInsight `SINTRAN/NPL-SOURCE/SYMBOLS/L07`). The pack is
+SINTRAN version L, and every name below lands on code or text that fits it.
+
+**Marking:** **[C]** = carved, read in the bytes. **[G]** = a guess, NOT VALIDATED.
+
+### Where the command is
+
+- [C] The command table is in S3RTD. Each entry is three words: a flag, the text address, and the handler address.
+  The entry at 002241-002243 is `000000 003456 053010`, and the text at 003456 is
+  `DUMP-SEGFILE-BITMAP  (<SEGMENT FILE NO.>) (<OUTPUT FILE>)`.
+- [C] The handler at 053010 is `DUBIC` (RTLO `DUBIC=053010`). It runs to 053211 and returns with `JMP I ,B 154`.
+  Its pointer pool is 053212-053230.
+
+### Where the bit map comes from: no MON call in the command itself
+
+- [C] `DUBIC` has no MON instruction. It reads a bit map that the loader already holds in its own memory:
+  - `SGTBI` (001171) is a table of word addresses, indexed by segment-file number. The map for file `n` is the words
+    from `SGTBI[n]` up to, but not including, `SGTBI[n+1]`. On disc, `SGTBI[0]` = 013510 and the rest are 0.
+  - `SIZF` (001145) holds the number of pages in each segment file. It is 0 on disc, and 0 also means
+    "not defined".
+- [C] `MAPR` (041077) builds the map. It is called from `7LOAD` and `INBDR`, which is when the loader starts. Step by step:
+  1. It fills the buffer 013510-023510 with 177777, so every page reads as used.
+  2. For each file 0-4 it sets `SGTBI[n+1] = SGTBI[n] + ceil(SIZF[n]/16)`.
+  3. It calls `ISMAP` (041046), which clears the bits for pages 0 to `SIZF[n]`-1, so those pages read as free.
+  4. It walks the segment table and calls `SSEGM` (040776) for each entry. `SSEGM` reads three words of the entry
+     with `LDATX 3`, `LDATX 4` and `LDATX 5`, and sets the bits for those pages back to used. [C] Word 5 shifted
+     right 13 gives the segment-file number, and an entry is skipped unless that number is below 3.
+     [G] Word 3 is the length and word 4 is the first page: this is read from how the loop uses them. What
+     `LDATX` reads (which memory, which page table) is NOT VALIDATED. Which flag bits `MAPR` tests before calling
+     `SSEGM` (041163-041172) is NOT VALIDATED.
+- [C] Page `p` is bit `p & 15` of word `p >> 4`. A bit that is 1 means used.
+- [C] `SIZF[n]` is written in `FOPEN` (042320). For each file 0-3 that has an entry in `SGFTA` (001206):
+  - it opens the file (`OPENF`) and gives MON 76B (SETBS) at 042370;
+  - it reads word `+24B` of a record with `DLOAD` (041601), and stores the low word in `SIZF[n]`.
+  - [G] That record is the file's object entry, and word 24B is its page count. NOT VALIDATED: the routine that
+    fills the record is reached through `004177`, which has no RTLO name.
+
+### What `DUBIC` does, in order
+
+1. [C] It reads the segment-file number with the prompt text `TPSGF` (010552, `SEGMENT FILE NO.: `). It calls the
+   routine pointed to by B+145 for this.
+   - [G] That routine is the loader's parameter reader.
+   - The two characters `IO` stored in front of the prompt text are NOT VALIDATED: they may be flag bytes, not text.
+2. [C] Bit 1 of B+15 picks the mode:
+   - **Bit 1 is 0 (one file):** the number must be 0-3, or the command takes the error exit `JMP I ,B 144`.
+     A negative number fails `JAN`; for the upper limit, `SKP IF DT GRE SA` with T=3 means 3 >= number.
+   - **Bit 1 is 1 (every file):** the number is set to 0, and files 0, 1, 2 and 3 are done in turn.
+   - [G] Bit 1 is set when no number was typed. NOT VALIDATED.
+3. [C] It calls `RSFIL` (040526), stores the result in B+12, then calls B+123.
+   - `RSFIL` is a wrapper: it calls B+166 with A=B+11, T=B-27, X=B+64.
+   - [G] What `RSFIL` reads, and whether B+123 starts a new line, is NOT VALIDATED.
+4. [C] For each file, if `SIZF[n]` = 0, it prints `TSFNU` = `$SEGMENT FILE NO.`, then the number in octal (`NOCTU`,
+   T=3), then `T2SFN` = ` NOT DEFINED$`, and moves on to the next file.
+5. [C] If the file is defined and the mode is "every file", it prints the header `TSFNO` = `SEGMENT FILE NO:`, then the
+   number (`NOCTU`, T=2). In one-file mode no header is printed.
+6. [C] The rows. Each bit-map word is shown as one octal value (`OCTO`), eight words to a row.
+   - Before every eighth word, starting with the first, it calls B+123 and prints `word_index * 16` (`SHA 4`), which is
+     the first page of the row, in octal (`NOCTU`, T=5). A row covers 128 pages.
+   - [C] The printed word is the map word with its bits MIRRORED. Bit k of the map (k = 0-15) is tested with
+     `EXR 175205+10k`, and a used page sets bit 15-k with `EXR 174371-10k`. So the octal value reads from left to right
+     in page order, and a 1 means used.
+   - [C] The words beyond the file's size stay 177777 (step 1 of `MAPR`). They print as used and are not counted as
+     free.
+   - [G] B+123 is the newline. How `OCTO` pads its number, and the spaces between words, are NOT VALIDATED.
+7. [C] While walking the rows it keeps three counts:
+   - the free pages (B-172, plus 1 for each 0 bit);
+   - the current free run (B-173, plus 1 for each 0 bit, set to 0 on each 1 bit);
+   - the longest run (B-171, updated on each 1 bit and once more after the last word).
+8. [C] Then the three totals:
+   - `TXXSZ` = `$NUMBER OF PAGES IN SEGMENT FILE:`, then `SIZF[n]` (`NOCTU`, T=6);
+   - `TFRPA` = `$FREE PAGES ON SEGMENT FILE:     `, then the free count (`NOCTU`, T=6);
+   - `TLASE` = `$NUMBER OF CONTINUOUS FREE PAGES:`, then the longest run (`NOCTU`). [G] For this last one T is not
+     set again, so its width is whatever T was left at. NOT VALIDATED.
+9. [C] In "every file" mode, if the number is below 3 it adds 1, calls B+123 and loops back to step 4. At the end it
+   calls B+123 and returns.
+
+### Not settled by the carve
+
+- [G] That `$` in the loader's texts means a new line when `MESS` prints them. NOT VALIDATED.
+- [C] `DUBIC` never uses the `(<OUTPUT FILE>)` parameter. Where the output is sent is decided outside it.
+  [G] The command layer decides it. NOT VALIDATED.
+- Whether the numbers print as octal digits only, or with a `B`. `NOCTU` and `OCTO` were not carved.
+
+These open points need the lane-2 run that MON lane low asked for. It needs three forms: no number, file 0, and the
+form the NOTIS DS job types. The output must be read back byte for byte. `OCTO` (037553), `NOCTU` (037570), `MESS`
+(037201) and the routines behind B+123 and B+145 can be carved next, if the screen leaves a question open.
