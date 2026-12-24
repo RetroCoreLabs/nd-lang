@@ -496,6 +496,15 @@ instruction breakpoints at the carved ESCAPE routine (NDInsight `L-VSX-500` `ker
   carve reads as "skip return, the ESCAPE is a byte".
 - No hits on the break path: 007137, 007170, 033145 (USESC), 033156 (MESCA), 002170 and 002175 (ESCOP).
 
+The disassembly (DAP `disassemble` at `0007050@14`) confirms the reading. 007064 is `LDA ,B -12`, so DFLAG is word
+B-12 = 146033B. 007065 is `BSKP ONE 150 DA`, which skips when A bit 13 (5IESC) is set. 007066 is `JMP 2`, and
+007067 (`RADD AD1 CLD SL DP`) is the byte return. 007067 only runs when the skip was taken.
+A debugger read of `0146033@14` gave 044315B (bit 13 clear) at the same stop. So that read is not of the word the
+running code reads, and write watches given as `D:146033@14` never fired. Why the `@14` mapping differs is NOT VALIDATED.
+071075B (where MON lane high reads that SPLRE, the 323B code, sets 5IESC) is hit about 4 times a second during the
+loop, once per 323B, at PIL 1, PCR 041606B, X=142045B. That it is the writer of this DFLAG is NOT VALIDATED: the
+single-step from it did not run.
+
 So on lane 2 escape is off for the terminal while the program loops. The program does not turn it off by
 a MON call. The only 71B and 72B in the lane-2 MON trace come from the command processor before the program
 starts: 72B at P=047716 (trace lines 982 and 5439) and 71B at P=060746 (line 5380), and the last of them is 72B.
