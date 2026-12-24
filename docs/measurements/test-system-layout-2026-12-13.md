@@ -941,6 +941,20 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   - **Evidence:** ndmonlib BUGS M207 and commit 45896fe; new-planc `docs/measurements/nd500-registers-2026-12-23.md`
     section 27.
 
+- **Question 68: should the test files' USER-ENVIRONMENT folder be made the way a real UE install leaves it?
+  (core lane, 2026-12-24)**
+  - **What it is.** The test files' USER-ENVIRONMENT folder holds both UE C03 and the old Norwegian UE-*-NO-B0x
+    programs. It lacks UE's MODE and DATA files (UE-LOAD:MODE, the profiles). A real UE install leaves neither.
+  - **Why it fails.** With both versions there, UE's short names are ambiguous, so UE-LOAD fails. Real SINTRAN
+    answers AMBIGUOUS FILE NAME in that case.
+  - **Options:**
+    - (a) (recommended) let the UE installer make the test files right once Question 67 is answered: run
+      UE-INSTALL-C on sintranx and keep what it writes, moving the NO-B programs to a backup folder.
+    - (b) copy the 8 files from the Swedish lane-2 install and move the NO-B programs out now.
+    - (c) leave it as it is.
+  - **Blocks:** User Environment, NOTIS-WP and everything logged in through UE, on the test files.
+  - **Evidence:** new-planc `docs/measurements/notis-lane-2026-12-23.md` (runs swp4 and swp5).
+
 - **Question 65: should the test root's users get the same user numbers as on lane 2's pack? (core lane,
   2026-12-23)**
   - **What it is.** Every SINTRAN user has a number (its index in the user list). Some answers give that number,
