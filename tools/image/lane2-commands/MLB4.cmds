@@ -71,6 +71,9 @@ Nll: *$	60	LIST-ENTRIES-UNDEFINED
 # ---- 2: MONRJ with the RG floppy entered (its index should be 50B; LIST-DIRECTORIES shows it) ----------------------
 @|[:?] *$	60	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
 @	40	LIST-DIRECTORIES-ENTERED,,TERMINAL
+# LIST-FILES of the entered floppy's user at @ (the application lane's m7 case, ~/app-keep/bks-m7: sintranx stops)
+@|[:?] *$	40	LIST-FILES (210193C02-EN-01D:FLOPPY-USER)NOTIS-RG,,
+@|[:?] *$	40	LIST-FILES (210193C:FLOPPY-USER)RG-,,
 @|\? *$	60	PMONRJ
 @	40	RELEASE-DIRECTORY 210193C02-EN-01D
 #
