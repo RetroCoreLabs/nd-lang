@@ -3160,6 +3160,33 @@ here: which of the 52 were traced on lane 2.
   first, then the build.
 - Still open from before, and not about missing segments: ESCAPE timing in the loop (question 24).
 
+## Round 60 (core lane): all 253 rows on `~/m5-sxpin`, sintranx cf38678, ndmonlib 789670f (2026-12-24)
+
+- **Build:** `~/m5-sxpin/sintranx` (sintranx cf38678: nd100x ec6e3a8, nd500x 63b6b1f, ndmonlib 789670f), Release,
+  warnings as errors; ctest 122/123 (link_real_app, S118); md5 35aa78d587bf49ef2b79a8fcca348192. Not m4, as first
+  planned: m5 was ready first.
+- **Root:** a copy of the test root (`diff -rq` equal at the start), with `DEVICES.JSON` (type 93); runner and
+  counting rule of round 58, one machine on port 5897.
+- **How it ran:** side 1 was cut by its time limit at 21:07 after 105 of its 127 rows (the script gave both sides
+  one shared limit, too short for 253 rows on one machine), and side 2 then found the port still held by side 1's
+  last sintranx. Round 59 was cut the same way and is not counted. The script now gives each side its own limit
+  (200 s a row) and waits for the port first. The 22 rows left on side 1 ran 21:56-22:12, side 2 22:12-23:39.
+  All 253 rows have a result.
+- **Result** (WSL `~/ts60-work/res-r60-1all.json` and `res-r60-2.json`; compared with round 58,
+  `~/ts60-work/cmp-r58-r60.txt`): 102 start, 24 stop on a file, 86 print nothing, 2 part not built, 22 SINTRAN
+  error, 17 END OF FILE at load (round 58: 103 / 25 / 86 / 0 / 22 / 17). Moved:
+  - NC-A06:DOM (SYSTEM): starts -> a part not built: `GetTimeUsed (114B): the host gives no
+    instructions-a-second of this machine's CPU`. A stop by name for a part not built, newer than round 58's
+    build.
+  - PICDISP-07 (OTS-CRS-SOURC-1): stops on a file -> a part not built: `ReserveResource (122B) from an ND-100
+    program, wait flag 0: waiting for a busy device was not measured` (device 310B). In round 58 it passed that
+    call. Who holds 310B is not known: the call logs of the round are cut; a rerun with full logs is queued for
+    MON lane low.
+  - 14 rows differ only in what they wrote on terminal 1: in 13 only the date and time (checked by taking the
+    time stamps out), in TCCOM only where its endless message loop was cut.
+  - UE-PSERVER-C03 is in the result (side 2): SINTRAN error in both rounds, and terminal 1 gets the error-device
+    block `BAK13.146252B / SINTRAN III Runtime System / Illegal monitor call / Monitor call number...105B` in both.
+
 ## Root change 2026-12-23 14:12 (core lane): the Ada domain files in DOMAIN-USER
 
 - With the coordinator's leave, after round 57; no sintranx ran on the root (pgrep). Backup of the folder before:
