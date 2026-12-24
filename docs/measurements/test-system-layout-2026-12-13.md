@@ -728,6 +728,44 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
         `ND PLANC-500` stops with "PLANC-500 is in no DESCRIPTION-FILE:DESC".
     - Results are kept in WSL `~/app-ue/cmp-{cobol,fortran,ada,planc}.txt`; the MON logs are in
       `~/app-ue/logs-bas72-cmp-*`.
+  - **The same runs on the new build ~/m3-sxpin (application lane, 2026-12-24).** sintranx 8b76e8c, nd100x e54971d,
+    nd500x 5e68577, ndmonlib 44437d2; binary md5 d6d33a930f7f55192a1ca661926a15d0. One machine at a time.
+    - **FORTRAN-500-K02 and COBOL-85-K01** now stop at the first COMPILE: `GetTimeUsed (114B): the host gives no
+      instructions-a-second of this machine's CPU`, then 60B function 12B. This is the agreed stop by name until
+      Question 43 is answered. Evidence: `~/app-keep/fortran-m3`, `~/app-keep/cobol-m3`.
+    - **Ada A00** gets past S123. Typed as `ND (ADA-COMMON)ADA-COMPILER-A00`, it stops with "N500M (60B)
+      function 10B before 130B and 56B named the domain and its start: not measured". On lane 2 the same file
+      form starts the compiler, and its 60B list names the domain through 130B and gives the start with 56B
+      before 10B (measured by MON lane low). MON lane low has it. Evidence: `~/app-keep/ada-m3`.
+    - **PLANC-500 G00** gets past 161B. At `SET-DOMAIN "HELLO-N"` in LINKAGE-LOAD-H02, MON 70B CallCommand asks for
+      `LIST-FILES,DES-FIL:DESC,DESCRIPTION-FILE:DESC`, and ndmonlib stops with "the command LIST-FILES is not built
+      here". Lane 2 answers `Nll:` there. MON lane low has it. Evidence: `~/app-keep/plg-m3`.
+    - **UE-INSTALL-C01** gets past 243B. It then aborts with "Floppy directory not found", with no 244B after
+      243B. MON lane high read the program: the 18 words after the call test neither A nor T, so 243B most
+      likely took its error return (026B). NOT VALIDATED until ndmonlib 2c3d8b8, which logs 243B's answer and
+      the host's directory list, is pinned. Evidence: `~/app-keep/ue-m3`.
+    - **SIBAS INST-SIB-100-F02** leaves after "Sintran version L." (MON 0B), where lane 2 prints "Copying ...
+      OK." and asks Install or Change. The cause is not 12B. The installer's calls, lined up by address
+      against lane 2's trace, are the same up to call #78. At #79, 256B FullFileName of
+      `(SYSTEM)TEMP-FILE-36D'` (type `TEMP'`), lane 2 gives skip A=000720 and sintranx P+1 056B. At #80, 50B
+      OpenFile of `(SYSTEM)TEMP-FILE-36D:TEMP`, lane 2 gives skip A=000102, and sintranx 056B. The installer opens its
+      terminal's temp file. Lane 2 runs on terminal 1, and its pack holds `(SYSTEM)TEMP-FILE-1D:TEMP` (file 0044).
+      sintranx runs it on terminal 36, and the test root has no TEMP-FILE-36D. That lane 2's name is TEMP-FILE-1D
+      is NOT VALIDATED from the bytes; its 256B D is one lower (030B against 031B), which fits. ndmonlib answers
+      correctly for a missing file; how sintranx should give each terminal its TEMP-FILE is for the core lane.
+      Evidence: `~/app-keep/sib-m3`, the lane-2 run `~/app-keep/sib3/run`.
+    - **CC-100-A on a :SYMB source** (point 3 of round 10's byte comparison) now compiles. The page's source was
+      `tools/image/nd500-probes/HW.C` with CR LF, 42 bytes, read with even parity. It was put in as
+      `(SYSTEM)C1S:SYMB` with `{"ndfs.parity": true}` in its .xat. The answer was `Errors: none, Code 14w, Data
+      13w`. The scratch file is still `SCRATCH02.DATA` at 10240 bytes on the host, but 62B now answers 72 bytes
+      for file 100B. The fix is most likely ndmonlib 4410298 (2026-12-14, the file layer: a write at the byte
+      pointer, BUGS M141), which came four hours after this point was written. NOT VALIDATED by bisecting.
+    - **PASCAL:** no catalogued floppy holds a PASCAL compiler program. The search was floppies.json, every field,
+      for "PASCAL-ERR" and for file names with "PASC". The PASCAL floppies (ND-10076 I and J, ND-10133J,
+      ND-10187J) hold only PASCAL-COD, PASCAL-LIB and PASCAL-2LIB (BRF or NRF) and the error file
+      PASCAL-ERR-J:SYMB (7393 bytes; PASCAL-ERR-2350I on version I). The test root holds that file only under
+      GAMES (`PASCAL-ERR:SYMB` and `PASCAL-ERR-J:SYMB`, md5 9eb96931). MACMAN-32-NO and KERMIT open
+      `(SYSTEM)PASCAL-ERR:SYMB`, which is on no disc's SYSTEM, the same on both lanes.
   - **PLANC-500 H00 the same way, lane 2: the compiler does not start (application lane, 2026-12-23,
     `~/app-keep/plhi`).** Floppy 210310H00-XX-01D (catalogue md5 43b6e5ef) holds DESCRIPTION-FILE:DESC,
     PLANC-500-H00 and SCRATCH-SEG-01 (:PSEG/:DSEG/:LINK each) and PLANC-LIB-H00:NRF, and no installer. On a copy of
