@@ -1,0 +1,96 @@
+% M122O - ND-100 probe, MON lane low 2026-12-24 (ndmonlib BUGS M2): 122B ReserveResource with wait flag 0, OUTPUT
+% part (IOP 1), every device number 0 to 377B, from an ND-100 program. M122W with IOP 1 and the start at 0. For each
+% number that does not answer 177777B: CR LF, the number, N (P+1) or S (skip), A. A number reserved (A 0) is given back
+% at once with 123B (DEV, IOP). At the end: CR LF and E. A number that waits stops the run there.
+START,  SAA     1
+        STA     IOP
+        SAA     0
+        STA     DEV
+LP,     LDA     (PL2
+        MON     122
+        JMP     NS
+        STA     RA
+        SAA     123
+        STA     KIND
+        LDA     RA
+        AAA     1
+        JAZ     NX
+        JMP     PR
+NS,     STA     RA
+        SAA     116
+        STA     KIND
+PR,     JPL I   (NL
+        LDA     DEV
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     KIND
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        LDA     RA
+        JAF     NX
+        LDA     (PL3
+        MON     123
+        JMP     NX
+NX,     MIN     DEV
+        LDA     DEV
+        SUB     (400
+        JAF     LP
+        JPL I   (NL
+        SAA     105
+        JPL I   (OUT
+        MON     0
+DEV,    0
+IOP,    0
+WF,     0
+PL2,    DEV
+        IOP
+        WF
+PL3,    DEV
+        IOP
+RA,     0
+KIND,   0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+)FILL

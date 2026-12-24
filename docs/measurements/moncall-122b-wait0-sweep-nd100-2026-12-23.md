@@ -142,3 +142,22 @@ initialisation, Server stopped); whether they have anything to do with the call 
 
 140B (probe GTNU) shows 276B input held by one of the system's RT programs; nothing in this run gave it back, so the
 wait has no end but the ESCAPE. ndmonlib (BUGS M2): wait flag 0 on 276B waits with no limit until the run is stopped.
+
+## Output part, wait flag 0, 0 to 377B (probes M122O and M122P, 2026-12-24)
+
+`tools/image/nd100-probes/M122O.MAC` is M122W with the part set to 1 (output) and the start at 0; `M122P.MAC` is
+M122O started at 372B. One run each, fresh pack copy, SYSTEM on terminal 1, both assembled with 0 diagnostics.
+
+| Numbers (octal) | Answer |
+|---|---|
+| 1-3, 7, 17, 44-47, 52-77, 200-235, 276, 277 | N, A 0 (reserved, given back with 123B) |
+| 0, 4-6, 10-16, 20-43, 50, 51, 100-177, 236-275, 300-377 | N, A 177777B, at once |
+
+- The reserved numbers are the input part's up to 275B (M122W), plus 276B and 277B. 276B output was reserved at
+  once, where 276B input waits (M122W, M276A).
+- 300B-361B, reserved in the input part (M122X), gave A 177777B in the output part.
+- M122O came back to @ after the line for 371B, with no E printed and no message. M122P, started at 372B, printed
+  372B-377B (A 177777B) and E. Why M122O ended after 371B is not known.
+
+Built: ndmonlib (BUGS M2): wait flag 0, output part, 0 to 377B, from an ND-100 program, answered from this table.
+Above 377B, and a reserved number that another program holds, still stop by name.
