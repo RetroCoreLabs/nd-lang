@@ -727,7 +727,9 @@ STAR-TREK needed its terminal table `DDB999-G02:VTM` on the pack, in boot b19; s
 UE-MEMAIN-C03 (section 20) is SAME at type 93: the same screen set-up and `Open NDPF file` / 46D / NO SUCH FILE NAME.
 
 **DIFFERS, real, 3 rows: the CPU type.** Lane 2 runs as an ND-120CX; sintranx answers MON 262B as an ND-100, the word
-the MON lane low found for TCPP-D02.
+the MON lane low found for TCPP-D02. This is not a sintranx defect, and nothing gets built for it. sintranx's default
+is the ND-100/CX 48-bit, per Ronny's answer to Question 26. Plan-page Question 66 (an ND-120 machine file in the test
+root, which only Ronny can approve) blocks these three rows, and the core lane is adding them to its evidence.
 
 | Row | Lane 2 | sintranx |
 |---|---|---|
