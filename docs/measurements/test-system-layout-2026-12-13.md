@@ -3260,7 +3260,9 @@ here: which of the 52 were traced on lane 2.
       goes with Question 68 rather than as a lone copy.
     - STAR-TREK (GAMES), at round 57: prints `NO SUCH FILE NAME` before the terminal-type list. The call is NOT
       VALIDATED: the stored logs of rounds 58 and 60 keep only the last 64 KB of 837,235 bytes, and round 57's is
-      empty. Needs a run with the whole MON log.
+      empty. Needs a run with the whole MON log. Likely the case of Question 44 (with terminal type 93 STAR-TREK
+      opens `DDB093:VTM`, gets 56B NO SUCH FILE NAME and falls back to the plain list); that it is this call is
+      NOT VALIDATED until that run.
     - Both round-57 moves come at the round where the terminal type became 93 (DEVICES.JSON, round 57's heading);
       that they are linked is NOT VALIDATED.
 
