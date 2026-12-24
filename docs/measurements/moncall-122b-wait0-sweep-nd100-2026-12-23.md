@@ -125,3 +125,20 @@ table; 3403B reserves an RT description and its release stops the machine
 
 The script check of the five runs of this page: no number answered both ways, and every number 0 to 3377B was measured
 but 276B. ndmonlib answers 0 to 3377B from this set; 3400B and up stops by name.
+
+## 276B (probe M276A, 2026-12-24)
+
+`tools/image/nd100-probes/M276A.MAC`: 122B on 276B (190), input part, first with wait flag 1, then with wait flag 0.
+One run, SYSTEM on terminal 1, `lane2-nd100.sh` with RUN_TIMEOUT=120 (0 MAC diagnostics). What it printed:
+
+    A N 177777
+    B
+    USER BREAK AT      15B
+
+Wait flag 1: P+1, A 177777B at once. Wait flag 0: the call did not come back in 120 s; the run then typed ESCAPE and
+the program ended with USER BREAK AT 15B, the call's return address (the program is loaded at 0). Between the B and
+the USER BREAK, terminal 1 (the console) showed three PROMAN messages (Nucleus not started, Error in Nucleus
+initialisation, Server stopped); whether they have anything to do with the call is not known.
+
+140B (probe GTNU) shows 276B input held by one of the system's RT programs; nothing in this run gave it back, so the
+wait has no end but the ESCAPE. ndmonlib (BUGS M2): wait flag 0 on 276B waits with no limit until the run is stopped.

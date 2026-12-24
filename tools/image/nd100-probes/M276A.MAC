@@ -1,0 +1,111 @@
+% M276A - ND-100 probe, MON lane low 2026-12-24 (ndmonlib BUGS M2): 122B ReserveResource on device 276B (190),
+% input part, the one number 0 to 3377B M122W left out (both runs stopped there: no return). A = the address of
+% the list of the addresses of DEV, IOP, WF (as M122W). Line A: wait flag 1, CR LF, A, a space, N (P+1) or S
+% (skip), a space, A; a number reserved (A 0) is given back with 123B. Then CR LF, B and a space are printed and
+% 122B is called with wait flag 0: if it comes back, N or S, a space, A, CR LF and E. The run types ESCAPE when
+% it does not come back (lane2-nd100.sh, RUN_TIMEOUT).
+START,  SAA     1
+        STA     WF
+        SAA     101
+        STA     CAS
+        JPL I   (ONEC
+        SAA     0
+        STA     WF
+        JPL I   (NL
+        SAA     102
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     (PL2
+        MON     122
+        JMP     BN
+        STA     RA
+        SAA     123
+        JMP     BP
+BN,     STA     RA
+        SAA     116
+BP,     JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (NL
+        SAA     105
+        JPL I   (OUT
+        MON     0
+ONEC,   COPY    SL DA
+        STA     ORET
+        JPL I   (NL
+        LDA     CAS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     (PL2
+        MON     122
+        JMP     ON
+        STA     RA
+        SAA     123
+        JMP     OP
+ON,     STA     RA
+        SAA     116
+OP,     JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        LDA     RA
+        JAF     OX
+        LDA     (PL3
+        MON     123
+        JMP     OX
+OX,     JMP I   ORET
+DEV,    276
+IOP,    0
+WF,     0
+CAS,    0
+ORET,   0
+PL2,    DEV
+        IOP
+        WF
+PL3,    DEV
+        IOP
+RA,     0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+)FILL
