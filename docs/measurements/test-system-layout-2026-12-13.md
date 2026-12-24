@@ -924,6 +924,23 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   - **Blocks:** exact comparisons for every program that asks which computer it is on (TCPP-D02, IDB-XREF,
     NOTIS-BG among those seen).
 
+- **Question 67: should ndmonlib be able to read an entered disc's directory entry, so UE's installer can run?
+  (core lane, 2026-12-24)**
+  - **What it is.** UE's installer stops at MON 244B (read a directory's entry). On real SINTRAN the answer for an
+    entered floppy is 21 words. 16 of them are bytes 2016-2047 of the floppy's first page (checked byte for byte
+    against images 00178/00179). SINTRAN writes the other 5, and the A value, when the directory is entered.
+  - **Why it fails today.** ndmonlib cannot read those bytes. sintranx gives it the list of entered directories,
+    but no way to read a disc's directory entry. Since ndmonlib 45896fe, 244B stops with its own name in that case
+    and no longer answers "nothing entered".
+  - **Options:**
+    - (a) (recommended) add one host call (or field) that returns an entered disc's raw directory-entry bytes, and
+      the device flags behind A, so that ndmonlib builds the real answer. Cost: a new part of the interface between
+      sintranx and ndmonlib.
+    - (b) keep 244B stopping by name (ndmonlib BUGS M207). UE stays blocked.
+  - **Blocks:** the UE installer, and everything installed through UE.
+  - **Evidence:** ndmonlib BUGS M207 and commit 45896fe; new-planc `docs/measurements/nd500-registers-2026-12-23.md`
+    section 27.
+
 - **Question 65: should the test root's users get the same user numbers as on lane 2's pack? (core lane,
   2026-12-23)**
   - **What it is.** Every SINTRAN user has a number (its index in the user list). Some answers give that number,
