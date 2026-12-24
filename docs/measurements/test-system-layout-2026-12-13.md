@@ -1146,6 +1146,19 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     is Question 43 (Question 24 is the answered one about ESCAPE in a 323B loop).
   - **Evidence:** ndmonlib BUGS M129; plan row P2-2.
 
+- **Question 74: the NOTIS DS install's XMSG step (NOTIS lane, 2026-12-25)**
+  - **What it is.** Near its end the NOTIS DS install runs `XMSG-COMMAND DEFINE-REMOTE-NAME,,*DSSYSTEM,100`. That
+    gives the DS server a name other machines on the network can reach it by (NOTIS lane: lane 2 run ndsv9,
+    emulator.err line 88498; not re-read by the core lane).
+  - **Options:**
+    - (a) (recommended by the NOTIS lane) sintranx stops on that command by name, and the DS install is measured
+      up to it. Cost: the install does not finish on sintranx until XMSG has the command.
+    - (b) start XMSG work for this one command now. Cost: XMSG work out of its planned order.
+  - **To weigh:** Ronny's answer to Question 25 was that XMSG is "super important to get finished early with high
+    quality to unblock all systems needing missing functionality"; MON lane 2 is planning and building it.
+    Whether DEFINE-REMOTE-NAME is in that plan already was not checked.
+  - **Blocks:** the end of the NOTIS DS install.
+
 - **Question 65: should the test root's users get the same user numbers as on lane 2's pack? (core lane,
   2026-12-23)**
   - **What it is.** Every SINTRAN user has a number (its index in the user list). Some answers give that number,
