@@ -4,6 +4,18 @@ The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2
 
 **Next:** Phase 2 from the "Phase 2 work list" (round 25) in [mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md): MON lane 1 (below 200B) starts with 60B N500M (5 rows), 65B (4 rows), 142B (3), 44B (2). PICDISP-07/08/09 now get past 122B and 201B and stop on their own HDLC messages: run them on lane 2 to compare, and measure 201B with their sizes (USize 6). INSTALL-UNIQ stops on the disc's device name (BUGS M153, questions 21/22). Rounds 23 and 24 changed no row; round 25 moved NFS-PLACE-FS/PC/PM-A00 to "starts" (they now end at NO SUCH USER NAME IN MAIN DIRECTORY), and the SYSTEM log-in now stops at N500M function 23B. Question 27 is done: with ndmonlib f923689 (r24) DSDS and DSBS from DS-LOAD-SW-D04 are there after a sintranx restart (round 24 section). NOTIS rows now reach the UE server and SPRINT (WP-MAIN-N09, NOTIS-DS-SW-D04, WP-PRINT-N09, SSY-SERVER-A05): the next NOTIS step is the User Environment install (question on UE-RUN below). The 50 rows in the 27B/323B loop: open point is ESCAPE timing (question 24). Counts: round 25 below.
 
+**Status, night of 2026-12-24** (what each lane reported; only the items marked "checked" were checked by the core lane):
+- MON lane low's lane-2 boot 3: a reopen gives 101B; 133B from an ND-100 program of SYSTEM gives ILLEGAL MONITOR CALL
+  / 133, built in ndmonlib de3b177 (checked: the commit is there; its CI is NOT green yet, "Documentation site" and
+  "YAML copies equal" failed, so it is not pinned); RG texts 69 and 72 measured; what 251B answers with A = 3 is
+  still unknown.
+- The Ada installer's COPY-FILE onto ADA-COMMON's file works on lane 2 (checked: WSL `~/app-keep/l2cf/transcript.txt`,
+  `COPY-FILE (ADA-COMMON)ADA-INST-DD-A00:PROG (SYSTEM)ADASRC:PROG` gives `@` with no error, and FILE-STATISTICS then
+  shows the file opened for write). So ndmonlib M221's open case has its lane-2 answer.
+- Instruction lane, round 2: 14 the same as lane 2, 13 differ, 23 not run; round 3 is running.
+- Pins: ndmonlib 0398972 is pinned through nd500x 440695d and nd100x 9e7922f (CI green, checked); sintranx is being
+  pushed; test build `~/m7-sxpin` is being built from it.
+
 ## Living plan (from 2026-12-17; this page is the plan)
 
 
