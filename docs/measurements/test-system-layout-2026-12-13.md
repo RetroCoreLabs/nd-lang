@@ -905,6 +905,25 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     - (b) Make the board a setting, off by default, so the window matches lane 2. Cost: a change in sintranx and a
       new setting; NOTIS-DRAW then refuses to run until the setting is switched on.
 
+- **Question 66: should the test root run its ND-100 programs on the same machine as lane 2, an ND-120/CX?
+  (core lane, 2026-12-24)**
+  - **What it is.** A program can ask SINTRAN what computer it runs on (MON 262B). The test root has no machine
+    setting file (`SINTRANX/settings/ND100.json`), so sintranx uses Ronny's default from Question 26: an ND-100/CX
+    with the 48-bit floating point unit. It answers word 2 = 001002B. Lane 2 runs on an ND-120/CX with the 48-bit
+    unit (Ronny's choice for the compare machine, round 37) and answers 003010B.
+  - **Seen:** TCPP-D02 takes a different path on each (MON lane low, WSL `~/mlow-tcpp/run`): on sintranx it calls
+    125B, on lane 2 it goes on to XMSG and 267B. Rounds 26 and 37 on this page showed IDB-XREF and NOTIS-BG change
+    the same way with the setting. Any program that reads 262B can do this.
+  - **Not a sintranx fault:** sintranx does what Ronny chose for its default. The difference is in the test root.
+  - **Options:**
+    - (a) (recommended) put `ND100.json` = `{ "cpu": 120, "fpu": 48 }` in the test root (with a backup and md5s on
+      this page), so the test root runs the same machine as lane 2 and every comparison uses one machine. The
+      default for other roots stays the ND-100/CX. Cost: one small file in Ronny's root.
+    - (b) leave the root as it is and count rows that read 262B as "differs by machine" when rounds are compared.
+    - (c) change sintranx's default to the ND-120/CX for every root. This undoes Question 26's answer.
+  - **Blocks:** exact comparisons for every program that asks which computer it is on (TCPP-D02, IDB-XREF,
+    NOTIS-BG among those seen).
+
 - **Question 65: should the test root's users get the same user numbers as on lane 2's pack? (core lane,
   2026-12-23)**
   - **What it is.** Every SINTRAN user has a number (its index in the user list). Some answers give that number,
