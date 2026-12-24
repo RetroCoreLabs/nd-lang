@@ -1247,17 +1247,19 @@ OR-COMMAND-C00, OR-DISPLAY-C00, OR-EDITOR-C00, OR-JULIE-C00, OR-UTILITY-C00, PG-
 TELEFIX-A-RECE-C, TELEFIX-A-TRAN-C (these two print three ACK bytes, 006, in both: 2B OutByte A=6 in the log; 71B
 DisableEscape).
 
-**Differs (20), ranked as new Phase 2 items:**
+**Differs (20), ranked as new Phase 2 items.** Rechecked 2026-12-24 by the silent lane on `~/m2-sxpin` (sintranx
+fd2d585), `docs/measurements/silent-rows-2026-12-23.md` commit 99106cd5f; raw bytes in WSL `~/silent-lane/p2/`.
+Of the 16 programs: 4 are now the same as SINTRAN (P2-4's ACC-S-32-203900A, ACC-S-48-203899B and CPU-TYPE; P2-6
+TCCOM), so those rows are gone; 7 changed but still differ; P2-2's 5 still depend on timing. TLX-RP1-B00's ESCAPE
+echo is now the same.
 
 | # | Programs | sintranx | lane 2 | Points at |
 |---|---|---|---|---|
-| P2-1 | GREP, FONTLOAD (2; measured 2026-12-20, `escape-user-break-lane2-2026-12-20.md`: CC-COM-100 is the same as SINTRAN, FMAC-1920C, PG-EDITOR-K66 and TLX-RP1-B00 answer ESCAPE differently from run to run on lane 2 too) | ESCAPE in 1B line input: the program ends with CR LF `@` only | `USER BREAK AT    2176B`, `@` (both, both nights) | 1B InByte: "ESCAPE while MONED read the line, the program ends" prints no USER BREAK line; also: an ESCAPE not taken is echoed as the ESC byte in sintranx, not on lane 2 |
-| P2-2 | OR-INVEDIT-C00, PG-BATCH-2-K66, PG-BATCH-3-K66, PG-JULIE-K66, PG-UTILITY-K66 (5) | in the 27B/323B/34B/33B segment loop, some ESCAPEs taken (USER BREAK AT 22B, 23B, 271B), some not | in the same programs most ESCAPEs not taken, some are (PG-UTILITY-K66 37361B on the second) | no 71B called in sintranx (the PG files hold one 71B/72B pair each); timing-dependent on both sides; needs ESCAPE at known loop points with P seen on lane 2 (`escape-user-break-lane2-2026-12-20.md` section 6) |
-| P2-3 | NFS-PLACE-PC-A00, -PM-A00, -FS-A00 (3) | `BAK02:` / `NO SUCH USER NAME IN MAIN DIRECTORY` / `@` | `NO SUCH USER NAME IN MAIN DIRECTORY` / `NFSPC RT : Error 39D` / `@` (no `BAK02:`) | measured: p2-3-to-p2-7-lane2-2026-12-20.md. Error 39D is written by 2B to device 2 (error device), lost in sintranx; the extra `BAK02:` line is still open |
-| P2-4 | ACC-S-32-203900A, ACC-S-48-203899B, CPU-TYPE (3) | `NO SUCH FILE NAME` (CPU-TYPE: `NOT OPEN FOR SEQUENTIAL WRITE`), `@` | the same, then after `@`: `ERROR * 15B:35B * <date> * BAK01.66154B` / `SINTRAN III Runtime System` / `File-system error` / `No such file name` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. The block is printed for 65B ErrorMessage; `BAK01.<n>` = the 65B return address |
-| P2-5 | IDB-XREF (1) | `" A-DBSERV-IN ", status is` (no number) | `" A-DBSERV-IN ", status is  2` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. sintranx writes a NUL byte where lane 2 writes `2`; which 200B answer it is, not read yet |
-| P2-6 | TCCOM (1) | silent; 233419 x 2B OutByte (CR to file 2) in 25 s | `Reading from socket 0` / `SLrecv data error = 47403[TCCOM]:` / `(tail) start is odd number` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. All the text goes by 2B to device 2 (error device), the same cause as P2-3 |
-| P2-7 | FILE-PATCHER (1) | `'DDBTABLES-C :VTM' FILE DOES NOT EXIST`, `NO ROUTINEERROR HANDLER, ERRETURN=000056B` | gets past it and asks `What is your terminal type?` | measured: p2-3-to-p2-7-lane2-2026-12-20.md. Environment: no (SYSTEM)DDBTABLES-C in the test root |
+| P2-1 | GREP, FONTLOAD (2) | ESCAPE in a line read: `\r\nUSER BREAK AT    2176B\r\n\r\n@` | `\r\nUSER BREAK AT    2176B\r\n@` (raw session.log, WSL `~/silent-lane/pg1/run`) | one extra CR LF. sintranx adds its program-end CR LF unless ndmonlib marks the end text as written (`end_tail_written`); ndmonlib's USER BREAK path does not mark it. With MON lane low. CC-COM-100's break (1B) has no extra line |
+| P2-2 | OR-INVEDIT-C00, PG-BATCH-2-K66, PG-BATCH-3-K66, PG-JULIE-K66, PG-UTILITY-K66 (5) | in the 27B/323B/34B/33B segment loop, some ESCAPEs taken, some not; the ESC echo is now gone in OR-INVEDIT, PG-BATCH-2 and PG-UTILITY | in the same programs most ESCAPEs not taken, some are | timing-dependent on both sides; needs ESCAPE at known loop points with P seen on lane 2 (`escape-user-break-lane2-2026-12-20.md` section 6) |
+| P2-3 | NFS-PLACE-PC-A00, -PM-A00, -FS-A00 (3) | one extra empty line | as measured in p2-3-to-p2-7-lane2-2026-12-20.md | with MON lane low (27B) |
+| P2-5 | IDB-XREF (1) | `status is  \r\n`: the NUL is gone, nothing in the place of the number | `status is  2` | what fills that byte on lane 2 is not traced yet (silent lane) |
+| P2-7 | FILE-PATCHER (1) | gets past DDBTABLES-C, shows its own screen and `FP:` | asks `What is your terminal type?` | NOT VALIDATED: that this follows from terminal type 93, set on purpose in DEVICES.JSON; may be a set-up difference, not a defect |
 
 ## Round 37 (core lane): all 253 rows on `~/m2-sxpin` after the user entries (2026-12-21)
 
