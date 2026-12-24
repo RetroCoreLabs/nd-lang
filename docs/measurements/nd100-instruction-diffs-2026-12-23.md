@@ -563,7 +563,7 @@ row (`~/insn-lane/r57re/r1` to `r17`), all echo-checked clean:
 | UE-RENAME-A01, UEER-RENAME-D00 (SYSTEM); UE-MEMAIN-NO-B01 (USER-ENVIRONMENT) | nothing in 300 s; ESCAPE gives `@` | SAME |
 | Z (SYSTEM) | an empty line and the `@` at once | SAME |
 | LOAD-BINARY XMSG-KERNEL-L03 (UTILITY) | nothing; `USER BREAK AT 107224B` | SAME |
-| XBU0001R (UTILITY) | `XBU0001R, Text=Rutinfel, status=21` at once, then `@` | DIFFERS; which call gave status 21 is NOT VALIDATED |
+| XBU0001R (UTILITY) | `XBU0001R, Text=Rutinfel, status=21` at once, then `@`. With the MON trace (`~/insn-lane/xbu/l2`): MON 34B, then MON 315B from 027526B (in A=004052B D=3 T=4 X=004056B) comes back P+1 with A=000025B: that 25B is the "status=21" | SAME on sintranx 8b76e8c (`~/m3-sxpin`, `~/insn-lane/xbu/sx-monlog.txt`): the same text, and the same MON 315B (LAMUFunction) with the same inputs answers "error 25B", A=000025B. Round 57's silence came from an older build |
 | XMSG-FIDO-L03 (UTILITY) | `XMFIDO: ` / `Set_Privileged, position: 2, error # 16920` / `XMFIDO:  ABORTS, cannot initialize.`, then `@` | DIFFERS, parked (XMSG) |
 | TCCOM (SYSTEM) | `Reading from socket 0`..`3`, `SLrecv data error = 47403[TCCOM]:`, `(tail) start is odd number`, `Duplicated message`, over and over (50268 lines by the end of the boot). The runner does not look at the screen during its 300 s wait, so whether it began before ESCAPE is NOT VALIDATED | DIFFERS, parked (network, Phase 4) |
 
