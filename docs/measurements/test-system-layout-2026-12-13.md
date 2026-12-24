@@ -1035,8 +1035,8 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       (SYSTEM)TEMP-FILE-1D:TEMP. That the DS program reads the free-page lines from that file and compares them with
       1114 is NOT VALIDATED (not traced). If it does: (a) prints lane 2's numbers, so DS should say OK; (b) prints
       file 0 with almost nothing free and files 1-3 NOT DEFINED, so DS would most likely say there is not enough
-      space and the install would stop there; (c) stops by name, as today. **So (b) may not unblock DS.** A lane-2
-      run of DS with a debugger watch on the reads of TEMP-FILE-1D would settle it.
+      space and the install would stop there; (c) stops by name, as today. **So option (b) may not unblock DS (NOT
+      VALIDATED).** A watch on the reads of TEMP-FILE-1D in the NOTIS lane's lane-2 boot 5 settles it.
   - **Blocks:** the NOTIS DS install's batch job on sintranx.
   - **Evidence:** lane 2 screens WSL `~/notis-lane/l2/nrg3-rtl-screen.txt` (md5 ac4ff00933ef8707a5780ad87c814d77,
     the NOTIS lane's run l2/nrg3); the carve, new-planc `docs/measurements/nd100-instruction-diffs-2026-12-23.md`
@@ -3242,8 +3242,12 @@ here: which of the 52 were traced on lane 2.
       high (317B).
     - UE-MEMAIN-C03 (USER-ENVIRONMENT), at round 57: it no longer lists terminal types first and goes on to `UE Menu
       Editor. Error in: Open NDPF file / Status code: 46D / NO SUCH FILE NAME`, from #59, 50B OpenFile, error 56B, on
-      a name read as `(USER-ENVIRONMENT)UE-ME-EN-C'G`, type NDPF (the byte reading is NOT VALIDATED). Log
-      `g5897-00/UE-MEMAIN-C03-20261224-220319-T52-8.LOG`. MON lane low (50B), or a file the root lacks.
+      the name `(USER-ENVIRONMENT)UE-ME-EN-C'`, type NDPF (MON lane low's reading). The round-60 root copy
+      (`~/ts60-work/root-src/USER-ENVIRONMENT`) has no such file and no file of type NDPF, so 56B is the right answer
+      for this root; MON lane low sees no ndmonlib change. Why round 56 and before listed terminal types first cannot
+      be read (round 56's log keeps only the last 64 KB of 120,599 bytes, with no 50B left). That lane 2's pack
+      holds the file is NOT VALIDATED; if the UE install makes it, the row waits on Question 68. Log
+      `g5897-00/UE-MEMAIN-C03-20261224-220319-T52-8.LOG`.
     - STAR-TREK (GAMES), at round 57: prints `NO SUCH FILE NAME` before the terminal-type list. The call is NOT
       VALIDATED: the stored logs of rounds 58 and 60 keep only the last 64 KB of 837,235 bytes, and round 57's is
       empty. Needs a run with the whole MON log.
