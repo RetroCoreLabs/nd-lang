@@ -447,3 +447,33 @@ DS stops on sintranx at MON 317B `USER-STATISTICS NOTIS,(SYSTEM)TEMP-FILE-1D:TEM
 - I found no branch that stops or answers differently when a second user fits. The names of the called routines and the meaning of the bits are NOT VALIDATED. The measurement above agrees with this reading: every user whose name starts with the given text is printed.
 
 **For ndmonlib:** with the start of more than one name, list every user that fits, in user-index order, each with the same block as a single user. This goes to the terminal or to the file, and lane 2 shows no extra or different line. Sent to MON lane low.
+
+## Lane 2's calls after today's stop points, DS, ID and RG (2026-12-24)
+
+All three lane-2 runs went to the end of the install with ND100X_GUEST_MON_TRACE on:
+- DS (l2/ndsv9) ends with "Delete the file (SYSTEM)DS-INSTALL:XCOM".
+- ID (l2/nida5) ends with "Ignore the message NO SUCH FILE NAME!".
+- RG (l2/nrg1) ends with "E N D".
+
+So no new machine run was needed.
+
+The call lists are in `docs/measurements/notis-lane-calls-2026-12-24/`, as ds-, id- and rg-program-calls.txt. Each file holds every [GMON]/[GRET] pair after today's stop point:
+- DS from the 6th 317B of DS-XCOM, emulator.err line 16804;
+- ID from the first 50B at P=103325 A=000524, line 11205;
+- RG from the first 50B at P=103325 A=000660, line 12217.
+
+Two kinds of call are left out:
+- calls with B at 140000 or above, which is SINTRAN's own level-1 code: the command processor at B=1442xx to 1465xx, for example the 131B calls during a USER-STATISTICS and the only 261B calls;
+- the terminal byte calls 1B, 2B and 66B.
+
+That B tells a program apart from SINTRAN's own level-1 code is NOT VALIDATED: it is read from the B values in these traces.
+
+| Install | Lines | Call numbers in the list (count) |
+|---|---|---|
+| DS | 10057 | 0 3 4 11 12 13 16 33 34 41 43 44 50 54 57 62 64 70-76 104 117 120 134 143 164 200 206 213 214 215 220 241 242 244 250 254 256 257 262 263 267 300 312 317(88) 321 341 347 |
+| ID | 12747 | as DS without 254 257 263 300, plus 30 113 216 221 230 237 245 251 252 272 274; 317(44) |
+| RG | 11962 | a subset of DS's numbers, plus 113; 317(72) |
+
+- **Every 317B command in the three lists returns P+1 with A unchanged:** 85 of the 88 in DS (the trace ends before the other 3 answer), 44 in ID and 72 in RG.
+- **The 317B command texts are NOT in these lists.** The trace prints registers only. The texts can be read only with ND100X_GUEST_MON_DUMP, one call per run, through ..._DUMP_NTH. The sintranx MON logs show the texts up to each stop, and they agree with lane 2's order up to the stop (DS: the 5th and 6th are USER-STATISTICS).
+- **Every call number in the lists has a handler file in ndmonlib (0b17934, src/handlers).** The number alone does not say whether the form used here is built; the next sintranx run shows that.
