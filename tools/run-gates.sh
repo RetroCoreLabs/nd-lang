@@ -32,6 +32,9 @@ build="${1:-$src/build-gates}"
 : "${NDLINK_INTERF_LIB:=$HOME/npc-chat/root/SYSTEM/INTERF.NRF}"
 : "${NDLINK_SCREEN_LIB:=$HOME/npc-chat/root/SYSTEM/INTERF.NRF}"
 : "${NDLINK_VTM_LIB:=$HOME/npc-chat/root/SYSTEM/COBOL-85-LIB.NRF}"
+# (SYSTEM)PLANC-1BANK-F00:BRF from the ND-100 pack BIGDISK0-K-100.IMG (ndtool -x, md5
+# c4ac723104dd31395c78312c51f819ca); ndlink_prog_tutorial links the ND-100 programs with it.
+: "${NDLINK_PLANC1BANK_LIB:=$HOME/npc-oracle-root/SYSTEM/PLANC-1BANK-F00.BRF}"
 : "${ND500X:=$HOME/repos/nd500x/build/bin/nd500x}"
 : "${SINTRAN_ROOT:=$HOME/npc-oracle-root}"
 : "${ORACLE_TIMEOUT:=60}"
@@ -39,11 +42,11 @@ build="${1:-$src/build-gates}"
 : "${ND100_IMAGE:=$HOME/repos/nd100x/BIGDISK0-K-100.IMG}"
 : "${VTM_TABLE:=$HOME/npc-chat/root/SYSTEM/DDBTABLES-E.VTM}"
 export NDLINK_MON_LIB NDLINK_PLANC_LIB NDLINK_XMP_LIB NDLINK_INTERF_LIB NDLINK_SCREEN_LIB
-export NDLINK_VTM_LIB ND500X SINTRAN_ROOT ORACLE_TIMEOUT ND100X ND100_IMAGE VTM_TABLE
+export NDLINK_VTM_LIB NDLINK_PLANC1BANK_LIB ND500X SINTRAN_ROOT ORACLE_TIMEOUT ND100X ND100_IMAGE VTM_TABLE
 
 missing=0
 for v in NDLINK_MON_LIB NDLINK_PLANC_LIB NDLINK_XMP_LIB NDLINK_INTERF_LIB NDLINK_SCREEN_LIB \
-         NDLINK_VTM_LIB ND500X; do
+         NDLINK_VTM_LIB NDLINK_PLANC1BANK_LIB ND500X; do
     eval "p=\${$v}"
     if [ ! -e "$p" ]; then
         echo "gates: $v names a file that is not there: $p (the gates that need it say NOT RUN)"

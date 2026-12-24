@@ -5,6 +5,7 @@
  *            [--compress] [-m SOURCE.MAP] -o PROGRAM.DOM OBJECT ... [-l LIBRARY.NRF] ...
  *     ndlink [--language NAME] --emit-nrf -o OBJECT.NRF OBJECT.o ...
  *     ndlink --dump-nrf OBJECT.NRF   (what the file loads, one line per load: nrfdump.h)
+ *     ndlink --prog -o NAME.PROG OBJECT.BRF ... [-l LIBRARY.BRF] ...   (ND-100: prog.h)
  *
  * The files are loaded in the order they are written, the way one would type them to the
  * ND Linker:
@@ -71,6 +72,7 @@
 #include "linkinfo.h"
 #include "nrf.h"
 #include "nrfdump.h"
+#include "prog.h"
 #include "srcmap.h"
 
 /* Read a whole file. Returns the bytes (to be freed) and sets *len, or NULL. */
@@ -636,6 +638,12 @@ int main(int argc, char **argv)
     ndl_linker *l;
     ndl_domain d;
     FILE *map = NULL; /* -m */
+
+    /* ndlink --prog: the ND-100 program file from BRF objects (prog.h) */
+    if (argc > 1 && strcmp(argv[1], "--prog") == 0)
+    {
+        return prog_command(argc - 1, argv + 1);
+    }
 
     opt.out_path = NULL;
     opt.map_path = NULL;

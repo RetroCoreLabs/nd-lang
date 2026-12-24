@@ -167,7 +167,9 @@ the function and find the same sentence.
    `TRAP1.DOM`.
 3. `--emit-nrf`; round-trip tests; feed our NRF to the real linker.
 4. Walkthrough page and docs site.
-5. ND-100: a.out16 + BRF readers, `:PROG` writer, BRF-LINKER as oracle.
+5. ND-100: BRF reader and `:PROG` writer, built 2026-12-24 as `ndlink --prog` (`src/ndtools/ndlink/prog.h`; rules and
+   evidence in `docs/measurements/ndlink-prog-nd100-2026-12-24.md`; open parts BUGS.md F7a to F7d). Not built: the
+   a.out16 reader (objects go through `aout2brf` first), two-bank programs, COMMON.
 
 ## Corrections from measurements (2026-10-11)
 

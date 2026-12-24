@@ -12,10 +12,13 @@ add_library(ndlinklib STATIC
   link.c
   linkinfo.c
   dom.c
+  prog.c
 )
 target_include_directories(ndlinklib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 # The NRF format, reader and writer: the shared library src/ndtools/nrf.
 target_link_libraries(ndlinklib PUBLIC ndnrf)
+# The BRF format of the ND-100 (src/ndtools/brf), for the :PROG linker prog.c.
+target_link_libraries(ndlinklib PUBLIC ndbrf)
 
 add_executable(ndlink main.c)
 target_link_libraries(ndlink PRIVATE ndlinklib)
@@ -149,3 +152,17 @@ if(NDLINK_BASH)
             $<TARGET_FILE:planc_driver> $<TARGET_FILE:ndlink>)
   set_tests_properties(emitnrf_bytes_nd500 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 600)
 endif()
+
+# The ND-100 :PROG linker (prog.h). Part 1 needs nothing outside this repository: hand-made
+# BRF units, one loading rule each. Part 2 links the tutorial programs' real objects
+# (tests/nd100-golden/NAME.BRF) with the real PLANC-1BANK-F00 library and compares the
+# result with the :PROG the real BRF-LINKER wrote (tests/nd100-golden/NAME.PROG). Set
+# NDLINK_PLANC1BANK_LIB to the path of PLANC-1BANK-F00:BRF; without it the program prints
+# NOT RUN and exits with 77, which ctest shows as "Skipped".
+add_executable(ndlink_prog_tests tests/test_prog.c)
+target_link_libraries(ndlink_prog_tests PRIVATE ndlinklib)
+target_compile_definitions(ndlink_prog_tests PRIVATE
+  PROG_GOLDEN_DIR="${CMAKE_SOURCE_DIR}/tests/nd100-golden")
+add_test(NAME ndlink_prog_unit COMMAND ndlink_prog_tests)
+add_test(NAME ndlink_prog_tutorial COMMAND ndlink_prog_tests --real)
+set_tests_properties(ndlink_prog_tutorial PROPERTIES SKIP_RETURN_CODE 77)

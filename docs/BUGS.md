@@ -9557,3 +9557,29 @@ flags, a negative number beside other operands or above 201B, a jump behind a lo
 - **Left, refused by name:** planc-run `--on 100` refuses a source of several modules (each unit would need its
   own load address and source map); aout2brf `-S` takes one object only. tests/tutorial/nd100-gate.sh assembles the
   first text only; no program of tests/tutorial/ND100 has more than one module.
+
+## F7 - ndlink for the ND-100 (`ndlink --prog`): what is refused (OPEN, found 2026-12-24)
+
+`src/ndtools/ndlink/prog.c` links BRF objects and BRF libraries into a `:PROG` file. The measured rules and the
+evidence are in `docs/measurements/ndlink-prog-nd100-2026-12-24.md`. Four parts are not done; each is refused by name
+or explained:
+
+- **F7a - groups not built.** A loaded unit with any group but BEG, LONGF, LIBR, ENTR, MAIN, LF, LR, LNF, AFL, AFR,
+  SRL, REF, END is refused with the group's name: the COMMON groups (LC, ASF, ADS, INC ...), the other fix-ups (AFF,
+  ARF, ARR, SFL), the two-bank groups (PMO, DMO, LRP, LRD) and the rest. Two-bank programs (TB1, TB3 to TB6) stop
+  here at DMO; their file layout (bank 2 at 20000H, the data-bank copy at 40000H) is not written. A LIBR group in a
+  file loaded outside library mode is refused too: what BRF-LINKER does with it was not measured.
+- **F7b - undefined names.** The real BRF-LINKER writes the `:PROG` and says `Undefined entries`; what the REF words
+  of an undefined name then hold was not measured, so ndlink writes no file and names them.
+- **F7c - no MAIN.** No start address was measured for a program without one: refused.
+- **F7d - the bytes behind the last word: EXPLAINED 2026-12-24, nothing left to build.** The real file is
+  `512 + 2 * (last + 1)` bytes rounded up to 2048. Measured on the real BRF-LINKER C01 (SINTRAN lane of
+  `planc100-oracle.sh`, one session): HELLO.BRF linked as A1, then A2, then N100A, then A3. A1 and A2 are equal in
+  every byte and have zero behind the last word; A3 equals A1 up to the last word, and its 1364 non-zero bytes behind
+  it equal N100A.PROG byte for byte at the same offsets. So those bytes are the previous program of the session, left
+  in the linker's memory; the first link of a session has zero. ndlink makes one program per run and writes zero;
+  `ndlink_prog_tutorial` compares every byte up to the last word and checks that the rest is zero. The golden files
+  were made many to a session, which is why 1209 of 1441 have non-zero tails (HELLO's 445 bytes are shared by 12
+  goldens made on other days).
+- **Not measured:** whether BRF-LINKER goes through a library more than once (ndlink goes once, front to back;
+  PLANC-1BANK-F00 is ordered so that both give the same result for every program here).
