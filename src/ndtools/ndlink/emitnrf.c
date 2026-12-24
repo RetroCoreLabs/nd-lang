@@ -39,6 +39,8 @@ struct emit_pending
     int target_in_data;
     unsigned adi_nl; /* ADI numeric length: 4, with the target; 2, with target - field (a jump) */
     int32_t adi;     /* the value ADI adds */
+    uint32_t label;  /* a jump: the number of its label (aorder.h, struct aout_jump); an
+                        address, or a jump with the older mark: AOUT_NO_MARK */
 };
 
 /* The module being written. */
@@ -149,11 +151,20 @@ static uint32_t next_span_start(const struct emit *e, uint32_t from, uint32_t to
  * label runs from the last to the first (measured: GEN18). Each is PMO (always, even in
  * program mode), FMO back to the field, ADI; when any was done, the mode the stream was in
  * is set again. Called before anything is written at or behind the target. A reference
- * whose field is not written yet is not patched (the jump marks are listed in front). */
+ * whose field is not written yet is not patched (the jump marks are listed in front).
+ * The mode is set again after the patches of each LABEL, not once for the place: when the
+ * next patch is a jump to another label (or the one before was), the mode group stands
+ * between them, so two labels at one address give PMO FMO ADI PMO PMO FMO ADI PMO, and
+ * jumps to one label share the last PMO. Measured 2026-12-24 on PLANC-500 G: probes
+ * be/BE45, BE46, BE48, BE49 and TESTUI (two labels) against be/BE50 (three jumps to one
+ * ENDIF) and GEN18 (three addresses of one label), docs/measurements/
+ * cross-compiler-gaps-2026-12-17.md. Address patches carry no label (AOUT_NO_MARK) and
+ * share the last mode group, as before. */
 static int flush_pending(struct emit *e, int in_data)
 {
     int cur = e->w.mode;
     int done = 0;
+    uint32_t last_label = AOUT_NO_MARK;
     for (;;)
     {
         size_t i;
@@ -176,6 +187,12 @@ static int flush_pending(struct emit *e, int in_data)
         p = e->pend[best];
         memmove(e->pend + best, e->pend + best + 1, (e->npend - best - 1) * sizeof *e->pend);
         e->npend--;
+        if (done && p.label != last_label &&
+            put_group(e, cur == NRF_MODE_DATA ? NRF_DMO : NRF_PMO, 0, 0, NULL, 0) != 0)
+        {
+            return -1; /* the patches of the label before are done: its mode group */
+        }
+        last_label = p.label;
         if (put_group(e, NRF_PMO, 0, 0, NULL, 0) != 0 ||
             put_group(e, NRF_FMO, 4, -(int32_t)(e->pos[0] - p.field), NULL, 0) != 0 ||
             put_group(e, NRF_ADI, p.adi_nl, p.adi, NULL, 0) != 0)
@@ -365,6 +382,7 @@ static int emit_local_relocation(struct emit *e, const aout_reloc *r, uint32_t v
         p->len = 4;
         p->target = value;
         p->target_in_data = kind == AOUT_N_DATA;
+        p->label = AOUT_NO_MARK;
         p->adi_nl = 4;
         p->adi = (int32_t)(value - e->base[kind == AOUT_N_DATA]);
         e->npend++;
@@ -600,7 +618,7 @@ static int emit_forward_jumps(struct emit *e, const aout_file *f, const struct a
 
     for (m = 0; m < ol->njumps; m++)
     {
-        uint32_t at = ol->jumps[m];
+        uint32_t at = ol->jumps[m].at;
         int32_t dist = (int16_t)(((uint32_t)f->text[at] << 8) | f->text[at + 1]);
         struct emit_pending *p;
         if (dist <= 0)
@@ -622,6 +640,7 @@ static int emit_forward_jumps(struct emit *e, const aout_file *f, const struct a
         p->len = 2;
         p->target = at + (uint32_t)dist - 1u;
         p->target_in_data = 0;
+        p->label = ol->jumps[m].label;
         p->adi_nl = 2;
         p->adi = dist - 1;
         e->npend++;

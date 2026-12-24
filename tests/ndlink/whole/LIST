@@ -508,3 +508,11 @@ QP24       mon+planc
 STJ29      mon+planc
 STK29      mon+planc
 STL29      mon+planc
+# BE45 to TESTUI at the end (2026-12-24): tools/oracle/link-nrf.sh with ND500X_PIN_CLOCK=1 on
+# tests/bytes/golden/NAME.NRF (docs/measurements/cross-compiler-gaps-2026-12-17.md, 2026-12-24).
+BE45       planc
+BE46       planc
+BE48       planc
+BE49       planc
+BE50       planc
+TESTUI     planc

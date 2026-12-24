@@ -806,6 +806,7 @@ typedef struct
     int raw;          /* K_JUMP: written as bytes, see raw_jump() */
     int64_t dist;     /* K_JUMP: the distance, from the first byte of the jump */
     int64_t at;       /* offset in the text part */
+    size_t target;    /* K_JUMP: index of the K_LABEL item it goes to (set by place()) */
 } item;
 
 /* The label of a jump: the last operand, with ":b", ":h" or ":w" behind it or not. */
@@ -1587,6 +1588,7 @@ static int place(items *list, report *r)
                  "nd500 back end, jump sizes: a jump to a label that is not in the text");
             return -1;
         }
+        v[i].target = y;
         d = v[y].at - v[i].at;
         if (v[i].is_short && (d < -128 || d > 127))
         {
@@ -1688,9 +1690,15 @@ char *nd500_size_jumps(const char *text, size_t len, size_t *out_len, char *err,
                  * ADI when the label is defined; the object holds only the final distance.
                  * The label is no byte. Evidence: probes JMP01, JMP03, JMP05, GEN27, CS03,
                  * CS04 (docs/measurements/emit-nrf-2026-10-20.md). The name is a contract
-                 * with src/ndtools/ndlink/aorder.c (aout_read_extras). */
+                 * with src/ndtools/ndlink/aorder.c (aout_read_extras).
+                 * The mark is planc_jmpN_lL_t: L numbers the label the jump goes to (the
+                 * index of its label line), so that ndlink can tell two labels at one
+                 * address from one label jumped to twice. G restores the mode once per
+                 * label it defines (probes be/BE45, BE46, BE48, BE49 against BE50, and
+                 * TESTUI; docs/measurements/cross-compiler-gaps-2026-12-17.md). */
                 out[used++] = '\n';
-                used += (size_t)sprintf(out + used, "planc_jmp%u_t:", jump_marks++);
+                used += (size_t)sprintf(out + used, "planc_jmp%u_l%u_t:", jump_marks++,
+                                        (unsigned)it->target);
             }
         }
         else

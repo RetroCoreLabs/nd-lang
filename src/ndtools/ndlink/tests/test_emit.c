@@ -234,6 +234,42 @@ static void round_trip(void)
     }
 }
 
+/*
+ * Two forward jumps to two DIFFERENT labels that lie at one address: PLANC-500 G patches
+ * each with PMO, FMO, ADI and sets the mode again after EACH label (PMO), so two PMOs stand
+ * together; jumps to ONE label share that last PMO (probe be/BE50: three jumps to one
+ * ENDIF). BE45.o: planc + nd500-as of tests/oracle/be/BE45.PLNC (DO WHILE ... ENDDO straight
+ * before ENDIF), made 2026-12-24 with the jump marks planc_jmpN_lL_t. Its module must be the
+ * one G wrote, tests/bytes/golden/BE45.NRF, byte for byte
+ * (docs/measurements/cross-compiler-gaps-2026-12-17.md, section of 2026-12-24).
+ */
+static void one_mode_restore_per_label(void)
+{
+    size_t len = 0;
+    size_t glen = 0;
+    uint8_t *obj = ntest_read_data("BE45.o", &len);
+    uint8_t *gold = ntest_read_data("../bytes/golden/BE45.NRF", &glen);
+    uint8_t *out = NULL;
+    size_t outlen = 0;
+    char err[256];
+
+    CHECK(obj != NULL);
+    CHECK(gold != NULL);
+    if (obj != NULL && gold != NULL)
+    {
+        CHECK(ndl_emit_nrf(obj, len, "BE45.o", NRF_LANG_PLANC, &out, &outlen, err, sizeof err) ==
+              0);
+        CHECK_HEX(outlen, glen);
+        if (out != NULL && outlen == glen)
+        {
+            CHECK_BYTES(out, gold, glen);
+        }
+    }
+    free(out);
+    free(gold);
+    free(obj);
+}
+
 static void refused_objects(void)
 {
     uint8_t *out = NULL;
@@ -258,5 +294,6 @@ const ntest_case emit_cases[] = {
     {"the groups of a hand-made object", groups_of_a_hand_made_object},
     {"runs are cut like the real files", runs_are_cut_like_the_real_files},
     {"an object and its NRF module give one domain", round_trip},
+    {"one mode restore per label at one address", one_mode_restore_per_label},
     {"objects that are refused", refused_objects},
     {NULL, NULL}};

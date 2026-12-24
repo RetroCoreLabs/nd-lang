@@ -87,5 +87,7 @@ GUESS, NOT VALIDATED: it is the mark of an entry that is still undefined, since 
 
 Total: 4 + 1 + 1 = 6 rows of the table that are not equal and not refused by both, as the counts above.
 
+Construct 3 built 2026-12-24: the mode is set again after the patches of each label; TESTUI's NRF is now G's byte for byte (`docs/measurements/cross-compiler-gaps-2026-12-17.md`, section of 2026-12-24).
+
 Also seen, not a construct: the fresh real G objects of SPLITA and TESTUI are byte-equal to
 `tests/bytes/golden/SPLITA.NRF` and `TESTUI.NRF`.

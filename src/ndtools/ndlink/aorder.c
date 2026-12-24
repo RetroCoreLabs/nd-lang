@@ -450,6 +450,13 @@ static int aout_late_compare(const void *pa, const void *pb)
     return a < b ? -1 : (a > b ? 1 : 0);
 }
 
+static int aout_jump_compare(const void *pa, const void *pb)
+{
+    uint32_t a = ((const struct aout_jump *)pa)->at;
+    uint32_t b = ((const struct aout_jump *)pb)->at;
+    return a < b ? -1 : (a > b ? 1 : 0);
+}
+
 /* What aout_read_extras works on: the object list, the size of the per-number tables and the
  * two storage tables (start and end of each planc_stoN_d / planc_enoN_d pair). */
 struct extras_marks
@@ -470,7 +477,7 @@ static int extras_alloc(struct extras_marks *m)
 
     ld->spans = (struct aout_span *)calloc(n, sizeof *ld->spans);
     ld->lates = (uint32_t *)calloc(n, sizeof *ld->lates);
-    ld->jumps = (uint32_t *)calloc(n, sizeof *ld->jumps);
+    ld->jumps = (struct aout_jump *)calloc(n, sizeof *ld->jumps);
     ld->ends = (uint32_t *)calloc(n, sizeof *ld->ends);
     ld->rds = (uint32_t *)malloc(n * sizeof *ld->rds);
     ld->mod_t = (uint32_t *)malloc(n * sizeof *ld->mod_t);
@@ -525,15 +532,29 @@ static int extras_store_mark(struct extras_marks *m, const aout_symbol *s)
     return 0;
 }
 
-/* planc_jumpN_t. A name that is not one of ours is skipped. Returns 0, or -1 (reason in ld->err). */
+/* planc_jmpN_lL_t, or the older planc_jmpN_t (label AOUT_NO_MARK). A name that is not one of
+ * ours is skipped. Returns 0, or -1 (reason in ld->err). */
 static int extras_jump_mark(struct extras_marks *m, const aout_symbol *s)
 {
     struct aout_order_list *ld = m->ld;
     const aout_file *f = ld->f;
     const char *p = s->name + strlen(AOUT_JUMP_PREFIX);
     uint32_t number = 0;
+    uint32_t label = AOUT_NO_MARK;
 
-    if (!aout_mark_number(&p, &number) || strcmp(p, "_t") != 0)
+    if (!aout_mark_number(&p, &number))
+    {
+        return 0; /* not one of ours */
+    }
+    if (p[0] == '_' && p[1] == 'l')
+    {
+        p += 2;
+        if (!aout_mark_number(&p, &label))
+        {
+            return 0; /* not one of ours */
+        }
+    }
+    if (strcmp(p, "_t") != 0)
     {
         return 0; /* not one of ours */
     }
@@ -542,7 +563,9 @@ static int extras_jump_mark(struct extras_marks *m, const aout_symbol *s)
         aorder_fail(ld, "%s: the jump mark '%s' is wrong", ld->name, s->name);
         return -1;
     }
-    ld->jumps[ld->njumps++] = s->value - 2u;
+    ld->jumps[ld->njumps].at = s->value - 2u;
+    ld->jumps[ld->njumps].label = label;
+    ld->njumps++;
     return 0;
 }
 
@@ -772,7 +795,7 @@ static int aout_read_extras(struct aout_order_list *ld)
     }
     qsort(ld->spans, ld->nspans, sizeof *ld->spans, aout_span_compare);
     qsort(ld->lates, ld->nlates, sizeof *ld->lates, aout_late_compare);
-    qsort(ld->jumps, ld->njumps, sizeof *ld->jumps, aout_late_compare);
+    qsort(ld->jumps, ld->njumps, sizeof *ld->jumps, aout_jump_compare);
     qsort(ld->ends, ld->nends, sizeof *ld->ends, aout_late_compare);
     rc = 0;
 done:

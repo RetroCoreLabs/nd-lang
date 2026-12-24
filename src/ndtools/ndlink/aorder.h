@@ -45,7 +45,9 @@
 #define AOUT_STORE_START_PREFIX "planc_sto"
 #define AOUT_STORE_END_PREFIX "planc_eno"
 #define AOUT_LATE_PREFIX "planc_late"
-/* planc_jmpN_t: behind a jump with a two-byte distance; the distance is the two bytes in front. */
+/* planc_jmpN_lL_t: behind a jump with a two-byte distance; the distance is the two bytes in
+ * front, L numbers the label the jump goes to (src/planc/be-nd500/jumps.c). The older form
+ * planc_jmpN_t (no label number) is still read; its label is AOUT_NO_MARK. */
 #define AOUT_JUMP_PREFIX "planc_jmp"
 /* planc_rtN_t: the end of a routine that is declared inside another (text offset). */
 #define AOUT_NESTED_END_PREFIX "planc_rt"
@@ -55,6 +57,13 @@
 #define AOUT_MODULE_PREFIX "planc_mod"
 /* *data_ref of aout_reference_name when the name does not say its kind. */
 #define AOUT_REF_ANY (-1)
+
+/* A two-byte jump distance: where it lies and which label the jump goes to. */
+struct aout_jump
+{
+    uint32_t at;    /* text offset of the distance (the mark minus two) */
+    uint32_t label; /* the label number L of planc_jmpN_lL_t, or AOUT_NO_MARK */
+};
 
 /* One thing of an a.out object that is carried out at its place in the order. */
 struct aout_order
@@ -93,7 +102,7 @@ struct aout_order_list
     size_t nspans;
     uint32_t *lates; /* text offsets of four-byte late values (frame sizes), rising       */
     size_t nlates;
-    uint32_t *jumps; /* text offsets of two-byte jump distances (the mark minus two), rising */
+    struct aout_jump *jumps; /* two-byte jump distances, by rising text offset */
     size_t njumps;
     uint32_t *ends; /* text offsets of the ends of nested routines, rising */
     size_t nends;
