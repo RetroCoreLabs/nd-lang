@@ -309,3 +309,50 @@ does not tell the two apart.
 
 Not done: the callers' return addresses at each stop, which would settle the NOT VALIDATED rows; when the
 directory block reaches the disc.
+
+## Who calls the enter and leave code during a lane-2 boot (2026-12-24)
+
+How it was measured: three boots of lane 2 (SINTRAN III VSX/500 L on nd100x), each with instruction
+breakpoints on interrupt level 1 (`PIL == 1`). At every stop the run read P, L, the registers, the
+three words before L, and SYSTEM's working entry. File-system routine stops were kept only under
+PCR 021606B (the file-system segment 006-S3FS). Logs are in WSL `~/silent-lane/pc8.hits` and
+`~/silent-lane/pc9.hits`.
+
+**The resident gate.** Calls from the command processor reach the file system through a resident
+gate. Inside the file system, L is always `016615`, the gate's own return point. The real caller is
+the L that the gate receives at `016563` (`RADD CLD SL DX`). Each such call has the same shape in the
+caller: `LDX name / JPL I gate / <file-system routine address>`. At every stop the three words read
+from memory match the 003-S3CP carve word for word, so these callers are in segment 003-S3CP (the
+command processor), PCR 045606B.
+
+| Time (pc9) | Caller in 003-S3CP (return address) | File-system routine called | X | Result |
+|---|---|---|---|---|
+| 18.8 s | 051725 (the CMMON call, routine address from B-177) | ENDIR 140176 | 140176 | enters the main directory; inside it the per-user loop at 140510-140515 runs and JNALL is called from 140651 (pc8, L=140652): the enter-count reset |
+| 21.2 s | 106456 | ENSYS 114356 | 145414 | SYSTEM 0 -> 1 (first pair) |
+| 24.8 s | CLOFI (file close), inside the file system | - | 145116 | |
+| 25.5 s | 106530 | RLUSE 115020 | 0 | SYSTEM 1 -> 0 |
+| 27.4 s | 073327 | ENSYS 114356 | 010015 | RT 0 -> 1 |
+| 31.0 s | 061456 | ENSYS 114356 | 145414 | SYSTEM 0 -> 1 (second pair) |
+| 34.3-35.3 s | CLOFI twice, MENSY from OLDOP (103226) | - | | count stays 1 |
+| 36.6 s | 061576 | RLUSE 115020 | 0 | SYSTEM 1 -> 0 |
+| 38.7 s | 061676 | ENFUS 114340 | 145116 | SYSTEM 0 -> 1: this one stays. This is read as the batch log-in (`@ENTER SYSTEM` from the initial commands): NOT VALIDATED beyond its place, just before `061721` B-103 := 1 (batch job), item 5 of the command-processor carve |
+| 39.8 s | 061716 | DOPSC 072161 (open scratch file), then MENSY from OPSCR 072212 | 145401 | count stays 1 |
+| 78.4 s | 061153 | ENFUS 114340 | 144744 | console log-in, SYSTEM 1 -> 2; then 061242 DOPSC |
+
+Answers to the three questions:
+1. **Which step calls SBTPH:** SBTPH (140515) is not a separate routine here. It is the
+   continuation of ENDIR (ENDIR jumps into it, carve ROUTINE-INDEX). ENDIR is called once, by the
+   command processor at 003-S3CP 051725, at the start of boot, before any user enter. JNALL is called
+   from 140651, inside that code.
+2. **RTENTER:** RT's enter does **not** go through ENTRCORE (07-SINB-X 15.3; its call to FILSYS is at
+   061474 in its own segment, and no stop came from there). It is a direct `CALL FILSYS(ENSYS)` in the
+   command processor at 003-S3CP 073327 (X=010015), at 27.4 s. That is before the batch log-in at
+   38.7 s, so it does not come from the initial-commands file. Which command processor step owns
+   073327: NOT VALIDATED (the nearest symbol, STRET=073321, comes from a symbol list that does not
+   belong to this segment, so the name is not trusted).
+3. **SYSTEM's two +1/-1 pairs:** both are ENSYS ... RLUSE with X=145414, made by the command
+   processor. Pair 1 is at 106456/106530. Pair 2 is at 061456/061576, with file closes and an OLDOP
+   (open an old file) inside it, just before the batch log-in at 061676. What X=145414 points at, and
+   which file is opened inside pair 2: NOT VALIDATED (the text at X read through the level-1 virtual
+   map was not readable). The 0612xx-0620xx labels in SYMBOL-2-LIST (BD01R ... BD20W) are a regular
+   13-octal-word table from another segment, and they are not used as names here.
