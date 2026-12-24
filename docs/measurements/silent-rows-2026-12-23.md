@@ -427,3 +427,20 @@ Notes:
   27B U18 word (M43) or the name routine is NOT VALIDATED.
 - P2-7: the root now has the file. Lane 2 asks for a terminal type; sintranx does not. That this follows
   from the terminal type 93 set in DEVICES.JSON on purpose is NOT VALIDATED.
+
+### P2-5 and P2-7 measured on lane 2 (2026-12-24, after the WSL restart at 16:37)
+
+- **P2-5 IDB-XREF: the same as sintranx on this boot.** Lane 2 (boot pi1: SYSTEM on terminal 1,
+  IDB-XREF typed at the first @, guest MON trace on) printed `" A-DBSERV-IN ", status is  \r\n--- PROGRAM
+  TERMINATES ----`, raw from session.log. That is no `2` and no NUL, the same bytes sintranx now writes.
+  A write watch on the word that holds the byte (virtual 002212 on level 1) had every stop checked for
+  IDB-XREF's MON 200B word at 007433. No stop passed that check, so on this boot nothing wrote the byte.
+  The `2` kept from 2026-12-20 came from a different lane-2 run. What made the difference (for example,
+  how far XMSG and the servers had got in starting when the program ran) is NOT VALIDATED.
+- **P2-7 FILE-PATCHER: the same as sintranx at terminal type 93.** On lane 2, `SET-TERMINAL-TYPE,,93`
+  (then `GET-TERMINAL-TYPE 1` answered `TERMINAL TYPE:      93`), then FILE-PATCHER. It does not ask
+  `What is your terminal type?`. It prints the warning, the same screen set-up bytes (`\x1bQ\x1b[30;7;80l
+  \x1b[62;62h\x1bPL10...`) and `FP:`, exactly as sintranx. After ESCAPE it gives BEL and `FP:` again, as
+  sintranx does. So the earlier difference was the set-up: lane 2's terminal had no type set, and
+  sintranx's DEVICES.JSON gives 93 on purpose.
+- Kept: WSL `~/silent-lane/pi1/run` and `~/silent-lane/pf1/run` (session.log, transcript, emulator.err).
