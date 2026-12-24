@@ -344,12 +344,21 @@ Answers to the three questions:
    continuation of ENDIR (ENDIR jumps into it, carve ROUTINE-INDEX). ENDIR is called once, by the
    command processor at 003-S3CP 051725, at the start of boot, before any user enter. JNALL is called
    from 140651, inside that code.
-2. **RTENTER:** RT's enter does **not** go through ENTRCORE (07-SINB-X 15.3; its call to FILSYS is at
-   061474 in its own segment, and no stop came from there). It is a direct `CALL FILSYS(ENSYS)` in the
-   command processor at 003-S3CP 073327 (X=010015), at 27.4 s. That is before the batch log-in at
-   38.7 s, so it does not come from the initial-commands file. Which command processor step owns
-   073327: NOT VALIDATED (the nearest symbol, STRET=073321, comes from a symbol list that does not
-   belong to this segment, so the name is not trusted).
+2. **RTENTER:** corrected the same day. The RT enter **is** the RTENTER command. The caller at
+   003-S3CP 073327 is inside a routine at 073313 that matches ENTRCORE (07-SINB-X 15.3) step for
+   step. It saves X and L. It tests an RT-entered flag (word 004267) and skip-returns at once if
+   that is not 0. It calls a segment changer with T=5, then takes a lock. It sets X=010015 (the
+   word holding 'RT') and calls FILSYS(ENSYS) through the resident gate 016561. On success it steps
+   up the return address and the flag. Then it unlocks, changes the segment back and returns.
+   073313 is called from 073304, inside the routine at 073276. The command table names that
+   routine: entry 48 at 052377 is `RTENTER`, routine 073276, label ENTRT
+   (command-processor/cmdtable-L07.generated.md). The 07-SINB-X listing places ENTRCORE at 061453,
+   but this image has it at 073313 in S3CP. Earlier on this page it read "does not go through
+   ENTRCORE"; that was wrong. Whether RTENTER is one of the initial commands: NOT VALIDATED. The
+   console does not echo initial commands. "BATCH NUMBER = 1" (from the initial BATCH command) is
+   printed before the banner, so the initial commands were already running at 27.4 s. The earlier
+   sentence "so it does not come from the initial-commands file" was a timing guess and is
+   withdrawn. Reading the initial-command list on lane 2 settles it.
 3. **SYSTEM's two +1/-1 pairs:** both are ENSYS ... RLUSE with X=145414, made by the command
    processor. Pair 1 is at 106456/106530. Pair 2 is at 061456/061576, with file closes and an OLDOP
    (open an old file) inside it, just before the batch log-in at 061676. What X=145414 points at, and
