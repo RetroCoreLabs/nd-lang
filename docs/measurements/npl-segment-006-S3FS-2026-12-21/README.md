@@ -2770,10 +2770,12 @@ New command (the round-33 command without `--executed` and `--physical`):
 
 1. For the owner: A (cell values in `step`) and B (disk-reverse's code from the browser and its heuristics), above.
    Prove them, or take them out and accept the loss.
-2. The entries themselves: the round-14 JSON's routine starts come from the browser's routines. An entry is proved
-   when an NPL source (file and line) or the symbol list together with the words shows that it is entered.
-3. A proved bound on RTREF (004007) while S3FS runs would bring back the framed return (round 33).
-4. The 3,826 number words not reached (236 runs): read each run's reason in walk-not-reached.txt.
+2. A proved bound on RTREF (004007) while S3FS runs would bring back the framed return (round 33). It is also
+   what blocks 309 of the 420 number words not reached (round 2026-12-24, group A).
+3. The 294 round-14 entries with no proof (round 2026-12-24, item 2; 280 have an own-list name, 14 none): a proof for
+   each, or the owner decides whether an own-list name is enough.
+4. The four entries an NPL source calls by name only (XMRW, SINBT, SOUTB, R3BUF): tie the source file to the L07
+   words, as CC-P2-COMMON 020321 is tied.
 
 ## 35. Round 35: point A from the segment's write permit (not proved, A stays), point B's starts
 
@@ -3280,3 +3282,69 @@ Made again: pass B with the committed walk-summary.json, fresh kb-L07.json (1,01
 012-S3SFS = 006-S3FS: the carved .bin files compared word by word, 54,272 words, 0 differ (md5 4bf45e67... both); base
 026000 both (meta.json; 027-S3ISGT records LOGADR 000113 for 012 and 000413 for 006, first page 013 = 026000 in both).
 Same bytes and same base, so 012-S3SFS gets no folder of its own. The 012 symbol list is FILSYS-SYMBOLS, as 006.
+
+## Round 2026-12-24: who blocks the 420 number words not reached; which round-14 entries are proved
+
+No tool changed this round, so nothing was made again and no text changed. **Step 0:** with a fresh Release build
+of HEAD and a fresh kb-L07.json, the round-38 walk command (the round-14 JSON e113e5f63 as entries, `--not-reached`
+on the committed 006-S3FS.npl) gives walk-summary.json and walk-not-reached.txt byte-equal to the committed files
+(cmp, also against `git show HEAD:`). The Next list's 3,826 words in 236 runs was round 34's figure; since round 38
+the file holds **420 words in 39 runs**.
+
+**Item 4: the runs by what blocks them.** The reason printed in walk-not-reached.txt names only the word in front of
+a run. So each run was traced back here, over the flow (next words, calls, far jumps, the words after a call)
+through words not reached, to the reached words where the path stops. For each of those, the called code was walked
+with `Walk.returns` to the first path that comes back open. Runs reached only as operands were traced through the
+words that read them.
+
+| group: what blocks the run | runs | words | where (piece: blocking call -> first open path) | can it be proved now? |
+|---|---|---|---|---|
+| A. a far jump (JMP I) after the caller's L is lost. 8 such jumps: 5 through a cell holding SPOP 003776, 2 to a word `STA 2,B` (where it goes next was not followed), 1 to 071732 | 20 | 309 | RLPAG 050654 -> 050206 (SPOP); RSPAG 051151 -> 050206; FFILE 065154 -> 064712 -> 065121; SOFT 066130 -> 040303 (SPOP), 066715 -> 072007 (SPOP); FCON 067107 -> 071453 -> 071732; GPUPI 075002/075050 -> 051500 -> 052062; BCLOS 103370 -> 072602 (SPOP); CLEAS 141546 -> 053211 (SPOP) | **no.** SPOP stores through RTREF 004007 before it reads the return word (round 33). The words do not show where RTREF points while S3FS runs. This is Next item 2 |
+| B. POF in the called code (resident 000241, reached through LOGPH 010376 -> 010421 -> 000215) | 6 | 9 | SMAX family 103714, 103726, 103743, 103760, 103775 -> 072620; GPUPI starts 074510/074513 -> 074560 | **no.** After POF the words are fetched from physical memory, which the carve does not hold (round 34) |
+| C. `RADD ST DP` (P := P + T) at resident 000411 | 9 | 40 | 500MT: refused starts 026375-026407 and the call at 026362 -> 000352/000354; XMRW 026602 -> 000374 | **no.** T is set by the words (`SAT n` at the even entries 000340-000372, `COPY DT` at 000374). But `TRR PCR` at 000406 loads a paging control register from A, which is built from memory (`LDA 17,X`, `AND`, `ORA`). The words do not show which level it sets, so they do not show which words are fetched after it. The targets 000412-000417 are also `JMP I` through cells (point A) |
+| D. our own list names the code's only start, and that start is refused because its walk is open | 2 | 62 | SETAL 171272: starts SPORT 167463, ESCMA 170076, R1PAG 171014, DO1SU 171637 (calls not known, `JMP ,X`/`,B` at 171404); TRAPR 172700, 172770: start HEAPR 172330 (call at 172403, `JMP ,X`/`,B` at 172620); RSPAG 051431: starts LIUSE 145374, USEST 145376 (call at 145412) | **no.** No word of 006 or of the resident words jumps or calls into this code. Its callers are not in these words |
+| total | 39 | 420 | | |
+
+RSPAG 051400-051427 also lies after the refused starts 051353 and 051355, whose walk stops at `EXR SA` 051405. It
+is counted under A, its flow root (051151). The run 026435-026441 (500MT) is read only by words at 026342-026350,
+which lie behind the call at 026362 (group C).
+
+**No group has a proof, so no rule was built.** Each group stays open, named above with its reason.
+
+**Item 2: which round-14 entries are proved.** The round-14 JSON has 336 routine entries (pieces with status npl or
+npl with `*` lines). The walk adds 17 FENTR prologue starts. They are not counted here.
+
+| proof | entries |
+|---|---|
+| MCTAB slot with page table 4 proved (rounds 37-38; words of 044-S3IDPIT and 027-S3ISGT) | **36**: 500MT SLRMO CPUST SPCLO RDISK DOPEN BCLOS SETUP WCI SETW SMAX MROBJ DWOBJ MRUSE GUSNA GUIOI SFACC SETTF STEFI SPEFI MRNFI RSPQE APSPF SUSCN RUSCN FDFDI WDIEN RESDI 500RD COPAG DELPG MGFIL FOBJN SDRUS MFFSC TRTER (TRTER has no own-list name). Round 38 counted 9 starts taken by the table rule alone. That was a count over the 240 browser starts, and it was not compared with this one |
+| an NPL source line, tied to the L07 words | **2**: FOFT 066072 and RBUF 071771. NDInsight SINTRAN/NPL-SOURCE/NPL/CC-P2-COMMON.NPL line 433 (address 020321) is `CALL FOFT; GO NXBUF; CALL RBUF`. The L07 resident words there are 020321 `JPL I *+136` (cell 020457 = 066072) and 020323 `JPL I *+135` (cell 020460 = 071771), and each name has only that address in the L07 lists |
+| an NPL source calls the name, but the source file is not tied to L07 addresses | 4: XMRW (NPL-SOURCE-2/NPL/11-CDR3.NPL 375, `GO FAR XMRW`), SINBT and SOUTB (NPL-SOURCE-2/NPL/05-SSCOM.NPL 19 and 22, the MINBT/MOUTB macros `JPL I (SINBT` / `JPL I (SOUTB`), R3BUF (NPL-SOURCE-2/NPL/24-SYMBOLIC-DEBUGGER.NPL 1203, `CALL R3BUF`). Each name has only one L07 address. NOT counted as proved |
+| reached by the proved walk (no cell values) from the MCTAB entries, or from the other entries | 0. The segment's calls all go through pointer cells, which the proved walk does not follow |
+| no proof | **294**, 280 with an own-list name and 14 with none (RV1-RV7, RV10-RV14, LPL3A, ERLIS) |
+
+Searched and not counted: OUTST matched only in comments (`% MONITOR CALL OUTST:`, 11-CDR3.NPL 176,
+RP-P2-MONCALLS.NPL 3521). RDISK, RMAGT and SPARM matched labels of the same name defined inside the calling file
+(PH-P2-OPPSTART.NPL 710, 24-SYMBOLIC-DEBUGGER.NPL 1253 and 1308).
+
+The 294 by name: FCSTA UNLQ COMEN RSCAL SVCAL GETCH GTTCH PUTCH COPYS ACOPY SETBL CPTYP GDIRA GNAMA EULOC CABST
+BABST MABST FDABS SABST SUCPB BIOAC 7LOGG 7MCTY FBREL CDATF SDATF CTOWQ COLFI CLOUT MPYAT ATMUL DMULT DDMUL LOCKQ
+UNLCQ WRITQ READQ INITQ FINDQ RSPQB GDATE G3NWT GDEVB G3BUF CL1DB RBLOC RCBLO WBLOC WCBLO WTAPE COMPP SSIZE GSIZE
+RSSPG GSSIZ CHDEN RXDIR WXDIR REENB WDIRS CHDAV MOCTA DECIT DDECI TWODE OUTRC OUTST OUTTX LDATE LACCW APPST COMPS
+DUMP CHANG SEPST SEPPA SEPFS SEPUS CLPAR FERRO GNAMR SPACI TSTWP GDIRI GNAMI GMAIN GNEXM GDDRT GNFLA FBFBU RBFBL
+WBFBL WBFBU RLPAG TPAGF RSPAG GP5IX RV1 RV2 FINDX RV3 RV4 WINDX LPL3A RV5 TUSSY TUSRT TUSEN RUSPW FUSEB RUSER WUSER
+RUSEB GMFKN GMUSI COLUN GUSEN CUSED GDEFD GUSAC GSYSI FOBJB ROBJE WOBJE ROBJB GOBJI GFILI DIRUN GPREV GNEXV ERLIS
+GFILN MDEAB REMCH COBJE SHRIN JNALL CHNUS INSUS RMVAL RMUSF DLOBJ CRNEW GCFIL FFILE SOFT OFRND FCON FOPEN CHECP
+FCL1 FCL2 STDUO RBYTE SBLOP SBLSZ SETPO SMAXB CPFIL INSQB GPUPI RV6 RV7 WBACK GPAGE RV10 REBUF WRBUF FREA RV11 RV12
+FWRT FOPTB DECTS DEENT CHDUO CHLDN FGET FPUT RV13 RV14 MGFNA GTYPR GTOPF RDRUI CHNAM CALAB RMAGT SPARM OPENF CONNF
+CLOSF SBLOS SPERO SBYTP SBLOC RELFI WHEFI OPRTF XFPEN CORTF XFCNN CLRTF OPENS COPFI SAVDI SRESD GDIRE GPOOL CHRON
+RGPOO GDINA RGDIN QUINI CLTOT DCPOO RCPOO ECLCO WNKER WBDIO WERRE FPOOL CPOOL AREST OPARE CLALL DPOOL DSHIN GVACD
+CRPRT OPPRT CRMSG DCRPR DOPPR DCRMS CLPRT DCLPR WRMSG SNMSG RCMSG CRDIR ALBIT RNDIR ENDIR RLDIR CLEAS LIMAS DLMST
+CRUSE RNUSE DLUSE GIUSE TAUSE DUUSE CHUSE CHANP CLPAS CRFRI DLFRI SFRIA SIFRI LIFRI XRTRF DUPAG CHPAG DUBIT CHBIT
+DUOBJ CHOBJ RESFI UNDIR SMSSI LIALL LSTFI FILOG STARS STSPL STPRI LSPOQ FPERI FFILI MSPQE SNSPC BSPRI DSCON SSFOR
+LSFOR SETAL COPBF XCRLF SPRIN PRIFF TRAPR.
+
+**Checks.** No tool changed, so the regeneration of the L07, K05 and M06 folders, the probe set and the corpus were not
+run (they check tool changes). Fresh Release build /tmp/dec2-build-w1, ctest -R 'npl|mac' </dev/null: "100% tests
+passed, 0 tests failed out of 15". The folder was deleted afterwards.
+
+Files changed: this section and the Next list above.
