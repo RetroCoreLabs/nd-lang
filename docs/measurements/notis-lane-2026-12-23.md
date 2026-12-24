@@ -224,3 +224,17 @@ The pack after DS and DS/ID (normal LOGOUT) is kept as ~/notis-lane/base/wp1w-ds
 
 On a copy of wp1w-dsid, started as `(210193C02-EN-01D:FLOPPY-USER)INST-RG-100-C02` with no ndtool copying first. Answers: CR (continue), EN, C, then CR. It reports `User SYSTEM with room for 10 new files and 213 free pages` and `User NOTIS with room for 7 new files and 351 free pages`, then checks resources, copies the files, and loads the subsystems. The segment-file stop seen on wp1u (317B contiguous pages needed, 277B there) does not come back on wp1w. Ends: `The installation of NOTIS-RG & NOTIS-RP is completed at 09:37:45`, then `Include the following command in HENT-MODE: @MODE (PACK-ONE:NOTIS)RG-100-DUMP-C:MODE,,`, `A new revision of the DDBTABLES file is copied ... extension NEW`, `CLEANUP`, `E N D`, `@`.
 The pack with DS, DS/ID, RG and RP (normal LOGOUT) is kept as ~/notis-lane/base/wp1w-dsid-rg.img, md5 438d034f474a62de81c245de9ff4f552.
+
+## sintranx half: INSTALL-DS-C, first difference (run ~/notis-lane/sx/sds1)
+
+sintranx ~/m3-sxpin (md5 d6d33a930f7f55192a1ca661926a15d0), on a private copy of ~/sintranx-test/root. It is driven through the MCP server (notis-drive.py: console log-in as SYSTEM, each answer after the screen has been quiet 8 s, floppy changes by disc_unmount/disc_mount). The test root already has a user NOTIS-DS; the lane-2 pack had none.
+Same input as lane 2 run l2/ndsv9: `SET-TERMINAL-TYPE ,93`, floppy 210691C02-EN-01D in FLOPPY-DISC-1 unit 0, `ENTER-DIRECTORY,,FLOPPY-DISC-1,0`, `(210691C02-EN-01D:FLOPPY-USER)INSTALL-DS-C`.
+- Both sides print `Copying File DS-XCOM:PROG ...` and `Copying File DS-INSTALL-C:XCOM ...`.
+- Lane 2 then prints `Installation of NOTIS-DS for ND-100 Version C02`. sintranx prints `Undefined variable referenced` / `<EN>^CALL ABORT_INSTALL '"(<DSPRODNO>:FLOPPY-USER)<DSINSTALL>')"','<LVSTR(2:)>'` / `INSTALLATION ABORTS` / `"(:FLOPPY-USER)DS-INSTALL:XCOM`.
+- In the script (DS-INSTALL-C:XCOM, GET_INFO): `^LVSTR:='<_FULLFILENAME('(<DSPRODNO_100>:FLOPPY-USER)<DSINSTALL>')>'`, then `^DS100==LVSTR(1:1).NEQS.'!'`, then the same for `DSPRODNO_500`, then `^IF DS100 THEN ^DSPRODNO:==DSPRODNO_100`. When both names fail, DSPRODNO is never set.
+- **The MON call.** MON 256B FullFileName, called by DS-XCOM-A05 from 074373B. Name `(210691:FLOPPY-USER)DS-INSTALL`, default type `XCOM`.
+  - lane 2 (emulator.err line 11721): `[GMON 256B] P=074373 A=001411 D=000061 T=001272 X=001275 B=001442` -> `[GRET 256B] skip A=001411 D=000061 T=001272 X=001275`
+  - sintranx (MON log DS-XCOM-A05-20261224-124635-T1-2.LOG, #98): in `A=001411B D=000061B T=001272B X=001275B L=074722B B=001442B` -> `return P+1, error 26B`, out A=000026B.
+  - The next call, `(210794:FLOPPY-USER)DS-INSTALL` (the ND-500 product number), returns P+1 with A=000026 on BOTH sides, as the script expects.
+- So on lane 2 the directory `210691`, short for `210691C02-EN-01D`, and/or the file `DS-INSTALL`, short for `DS-INSTALL-C`, are found. On sintranx they are not. Which of the two shortenings sintranx misses is NOT VALIDATED, and so is the exact text lane 2 writes back as the full name.
+- Sent to the MON lane high. The sintranx DS half stops here until it is fixed.
