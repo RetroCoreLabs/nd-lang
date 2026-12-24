@@ -1000,6 +1000,29 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     the NOTIS lane's run l2/nrg3); the carve, new-planc `docs/measurements/nd100-instruction-diffs-2026-12-23.md`
     section 22; ndmonlib `src/support/mon_rt_loader.c` (mon_rt_segfile_first_fit).
 
+- **Question 71: when sintranx stops a program because a part is not built, should it close the program's files?
+  (core lane, 2026-12-24)**
+  - **What it is.** When a program asks for something sintranx cannot do yet, sintranx stops it and prints
+    `[STOP]` with the name of the missing part. Real SINTRAN never ends a program this way, so lane 2 cannot say
+    what should happen to the files the program had open. Today they stay open until CLOSE-FILE -1, log-out, or the
+    next program on the terminal ending normally (its end closes every file of that level, by the code; not run). On
+    every real ending (the program's own end, an ERROR line, ESCAPE in a monitor call) sintranx closes them at once,
+    as SINTRAN does.
+  - **What it costs today.** A file's last half-filled word is written when the file is closed (the application
+    lane's reading; the close code was not read for this). DMAC stops at
+    monitor call 133B, so its BRF file is one byte short, 1642 against lane 2's 1643 (the application lane's
+    reading) when the next program (here BRF-LINKER) reads it. What a second open of the still-open file does
+    was not checked.
+  - **Options:**
+    - (a) (recommended) close the files at a stop, as at a real ending; the scratch file stays open, as it does then.
+      The file then holds everything the program wrote up to the stop. Cost: the output of a stopped program
+      looks complete on disc, although the program never finished; the `[STOP]` line is still printed.
+    - (b) leave it as it is. Cost: the last byte is missing for any program that reads the file before it is
+      closed, and the file is open in the session meanwhile.
+  - **Blocks:** nothing urgent. Building 133B makes DMAC run to its own end and fixes its file either way.
+  - **Evidence:** sintranx BUGS S127 (the code read: nd100x `nd100_run.c` run_finish, ndmonlib `mon_file_table.c`
+    mon_end_program and release_session).
+
 - **Question 65: should the test root's users get the same user numbers as on lane 2's pack? (core lane,
   2026-12-23)**
   - **What it is.** Every SINTRAN user has a number (its index in the user list). Some answers give that number,
