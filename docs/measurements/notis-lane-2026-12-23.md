@@ -296,3 +296,20 @@ Separately (DS-XCOM probe, run l2/prb1): `^callfile (999:FLOPPY-USER)NPRB-ONE:XC
 - Logged in as NOTIS (blank password), `SET-TERMINAL-TYPE ,93`, then `NOTIS-WP`. The answer was:
   `You must log in via USER-ENVIRONMENT`, and then `@`.
 - So on lane 2, NOTIS-WP does not run from a plain login. It needs a USER-ENVIRONMENT login first. That set-up (UE-LOAD:MODE, and adding the user to USER-ENVIRONMENT) is NOT VALIDATED and has not been done yet. That is the next step for a reference run.
+
+## Lane 2: NOTIS-WP runs after a User Environment login (2026-12-24, runs l2/nwp2 to l2/nwp8)
+
+Every run starts from a copy of `wp1w-dsid-rg.img` (md5 438d034f474a62de81c245de9ff4f552), as SYSTEM on the console. The steps that work (run nwp8, disk afterwards efe50d2dc6672a6c479a34dfa5314a73):
+
+1. `@MODE (USER-ENVIRONMENT)UE-LOAD:MODE,,,`
+2. `UE-FUNC-C START-PROFILE-MANAGER` prints `UE P.server is started`. `RT UEXPS` alone (nwp2) left the server passive, and UE-PMAN-C then said "Profile server not available".
+3. `UE-AUTOMATIC-LOGIN N,1,1` turns UE on for the console, then `LOGOUT` and ESC. The UE login form asks for user name, password and project password.
+4. User SYSTEM, password UEPASS, empty project password. The UE installer says the first UE login is SYSTEM with any password, and that password then becomes SYSTEM's (application lane run `~/app-l2/uer1`). A blank password is refused with "Lösenord måste anges", a password must be given (nwp4).
+5. The main menu (HUVUDMENY) comes up. Its word-processing entry, "Skapa ett nytt dokument", asks for the program `NOTIS-WP-SW` and says it is not installed. The pack has the English NOTIS-WP (nwp6, nwp7).
+6. Menu 7 "Gå till SINTRAN" gives `@` inside the UE session. There `NOTIS-WP` starts. It shows "Initializing", the menu bar (Fetch Update Store Append List Inspect Delete) and `NOTIS-WP - EDITOR -Version N09-100  1988-12-28`. NTEST typed into the menu line opened Store and gave "0 lines stored".
+
+The full transcript and the [GMON] trace are in WSL `~/notis-lane/l2/nwp8/`: 773 [GMON] lines in `emulator.err`. This is the reference that sintranx must match. Kept pack step: `~/notis-lane/base/wp1w-ue1.img` (b4f8d613dedcfacd4201ffde03a18d03), the disk after steps 1 to 4 (run nwp5).
+
+**UE language is not the same on both sides.** The lane-2 pack has the Swedish UE C03, from 210518C03-SW-01D (UE-LOGIN-C03:PROG md5 7373ebbb0e04c261d711eb6a8cc49e37). The sintranx test root has an English UE C03 (`USER-ENVIRONMENT/UE-LOGIN-C03.PROG` md5 94fd9c01966931785c31c4d70b6d43bf, "Enter password for user SYSTEM"). The floppy catalogue has English UE texts only for C02 (210518C02-EN-01D) and C01, and Swedish only for C03. So the two sides are compared only where text language does not matter: MON calls, files and flow.
+
+**Open point:** where the test root's English UE C03 came from is not known.
