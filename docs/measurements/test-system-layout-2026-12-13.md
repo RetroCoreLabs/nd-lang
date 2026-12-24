@@ -441,8 +441,15 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       measured, and not from SINTRAN itself. The source is nd100x `src/machine/mfbus_bridge.c:72-77` and `:879-881`,
       whose comments cite SINTRAN L07 MP-P2-N500.NPL routine 500H2 (every 20 ms of the ND-100 clock, add 1 to
       500TU of the process holding the ND-5000); the NPL was not read (`nd500-registers-2026-12-23.md` section 23).
-      The lane-2 machine's set-up (`~/n500-lane/rt1/machine.ini`) has no instructions-a-second key. So (a) copies
-      nd100x's model of SINTRAN; that SINTRAN does it this way is NOT VALIDATED until the NPL is read.
+      The lane-2 machine's set-up (`~/n500-lane/rt1/machine.ini`) has no instructions-a-second key.
+      **Since read in SINTRAN's NPL (ND-500 lane, `nd500-registers-2026-12-23.md` section 31i, new-planc 02fe7197b;
+      the core lane read the two places below in NDInsight `SINTRAN/NPL-SOURCE/NPL/MP-P2-N500.NPL`):** 500HIST
+      (132623B) is the "level 2 routine called each basic time unit", called from ICLCK; 500H2 (133021B-133056B)
+      goes through every ND-500 CPU and, when it is alive, running and has an active process, adds 1 to the double
+      word 500TU of that process ("Increment nd-500 cpu time used"). So SINTRAN counts one tick for whichever process
+      is current at each tick, which is what (a) copies. By the ND-500 lane's reading, TIME-USED from an ND-500
+      program gives that count unchanged. NOT VALIDATED: that the call's symbol 2TUSED is 114B (the NPL never
+      defines it), and how long a basic time unit is on L07.
     - **Alternatives to (a) that need an instructions-a-second figure, not ranked between them:**
       - Ronny gives a figure for a real ND-5000 model.
       - Measure it on lane 2: a program with a known instruction count, then TIME-USED. But lane 2's ND-500 is
