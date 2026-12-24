@@ -437,7 +437,13 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       NC-A06:DOM (`GetTimeUsed (114B): the host gives no instructions-a-second of this machine's CPU`), and the
       first COMPILE of FORTRAN-500-K02 and COBOL-85-K01. The ND-100 side has a figure (0.5275 million instructions a
       second, nd100x's speed setting; sintranx BUGS S28).
-    - **If the answer is a figure (instructions a second for an ND-500 program), two ways to get it, not ranked:**
+    - **How "lane 2 counts ND-100 ticks" is known (checked by the core lane, 2026-12-24):** read in code, not
+      measured, and not from SINTRAN itself. The source is nd100x `src/machine/mfbus_bridge.c:72-77` and `:879-881`,
+      whose comments cite SINTRAN L07 MP-P2-N500.NPL routine 500H2 (every 20 ms of the ND-100 clock, add 1 to
+      500TU of the process holding the ND-5000); the NPL was not read (`nd500-registers-2026-12-23.md` section 23).
+      The lane-2 machine's set-up (`~/n500-lane/rt1/machine.ini`) has no instructions-a-second key. So (a) copies
+      nd100x's model of SINTRAN; that SINTRAN does it this way is NOT VALIDATED until the NPL is read.
+    - **Alternatives to (a) that need an instructions-a-second figure, not ranked between them:**
       - Ronny gives a figure for a real ND-5000 model.
       - Measure it on lane 2: a program with a known instruction count, then TIME-USED. But lane 2's ND-500 is
         nd500x too, and nd500x has no default figure (it reads `cpu-instructions-per-second` from its set-up, sintranx
