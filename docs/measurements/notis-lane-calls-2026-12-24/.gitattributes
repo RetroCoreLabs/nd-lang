@@ -1,0 +1,4 @@
+# Captures from lane 2, kept byte for byte (CR LF line ends as the machine wrote them)
+rtl-*.txt binary
+rtl-*.SYMB binary
+rg-default-directory-screen.txt binary

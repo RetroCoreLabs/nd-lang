@@ -572,3 +572,69 @@ These were read with the same debugger method as the DS texts. The full list, in
 - **Not saved on lane 2:** lane 2's TEMP file for this step. The installer overwrote it later, and back/ holds the XMSG-COMMAND output of a later step. So the bitmap text lane 2 printed is NOT VALIDATED here.
 - **Also NOT VALIDATED:** what "EXIT" then "ILLEGAL COMMAND" means. It suggests sintranx's RT-LOADER had already ended at the unbuilt command, so EXIT went to the command processor.
 - **Owner:** the core lane (sintranx RT-LOADER).
+
+## RG on lane 2: DUMP-SEGFILE-BITMAP, the default directory, and all 73 RG 317B command texts (2026-12-24, run l2/nrg3)
+
+**Setup:** base wp1w-dsid.img (md5 a9b749a9d90040a9de9edceedabfc810), floppy rg-c02, as SYSTEM, with the debugger breakpoint on 317B.
+- **Hand typing:** the language answer `EN` and the final "Hit CR" were typed with `keys`.
+- **Other hand steps:** the debugger needed one continue after attaching before the machine ran. A first try without it timed out with 0 instructions run.
+
+### RT-LOADER DUMP-SEGFILE-BITMAP (for sintranx S126 / ndmonlib M220)
+
+These files are in `notis-lane-calls-2026-12-24/` and are kept byte for byte by a `.gitattributes` in that folder:
+
+| File | What it holds | Size and md5 |
+|---|---|---|
+| `rtl-dump-segfile-bitmap-screen.txt` | the console, CR LF, from `@RT-LOADER` through `EXIT` | 313 lines, md5 ac4ff00933ef8707a5780ad87c814d77 |
+| `rtl-bitmap-file-0.SYMB` | `DUMP-SEGFILE-BITMAP 0,"ZQBMAP0:SYMB"` | 5134 bytes, md5 8e084ccf9f4266c93bebdd30c2d3a7a6 |
+| `rtl-bitmap-file-all.SYMB` | `DUMP-SEGFILE-BITMAP ,"ZQBMAPA:SYMB"` | 6240 bytes, md5 def55336a0d0c434c0a9935358310077 |
+
+The two .SYMB files were extracted with ndtool and have no parity bit set.
+
+**What each form prints:**
+- **`DUMP-SEGFILE-BITMAP,,,,`**, the DS job's own form, and **no parameters** with both questions (`SEGMENT FILE NO.: `, `OUTPUT FILE: `) left blank:
+  - every segment file, each headed `SEGMENT FILE NO:  n`;
+  - rows of an octal page offset, right-aligned in 6, then 8 six-digit octal words, each with one space before it;
+  - three totals, octal and right-aligned;
+  - then a blank line, `SEGMENT FILE NO.   3 NOT DEFINED`, and a blank line.
+- **`0,TERMINAL`:** segment file 0 only, after two blank lines, with no header line.
+- **To a file:** nothing on the screen; the next `*` comes at once.
+- **`EXIT`:** a blank line, then `@`.
+
+**The totals on this pack:**
+
+| Segment file | Pages | Free | Longest free run |
+|---|---|---|---|
+| 0 | 23420 | 74 | 35 |
+| 1 | 764 | 177 | 177 |
+| 2 | 1750 | 1750 | 1750 |
+
+**NOT VALIDATED:** that the free counts agree with the zero bits in the map.
+
+### The default directory, typed at @ as SYSTEM (`rg-default-directory-screen.txt`)
+
+- **The two commands:** `SET-DEFAULT-DIRECTORY 210193C02-EN-01D` and `CLEAR-DEFAULT-DIRECTORY 210193C02-EN-01D` print nothing.
+- **The directory list:** LIST-DIRECTORIES-ENTERED is the same before and after each: `DIR INDEX 0 : DISC-75MB-1 UNIT 0 : PACK-ONE` and `DIR INDEX 40 : FLOPPY-DISC-1 UNIT 0 : 210193C02-EN-01D`.
+- **New files:** `CREATE-FILE ZQDEFn:DATA,0` makes `(PACK-ONE:SYSTEM)ZQDEFn:DATA;1` in all three states: before, after CLEAR, and with the default set. `LIST-FILES (210193C02-EN-01D:FLOPPY-USER)ZQDEFn` lists nothing.
+- **A bare name:** `FILE-STATISTICS INST-RG-100-C02,TERMINAL` names a file that exists only on the floppy. It prints nothing at all, with the default set and after it is cleared: no file line and no error text.
+- **NOT VALIDATED:** why it prints nothing. No MON trace was read for it.
+
+### The 73 RG 317B texts (`rg-317-texts.txt`)
+
+**The pattern for each file:**
+1. `CREATE-FILE (:)NAME:TYPE 0` (the user is empty, `(:)`);
+2. `SET-FILE-ACCESS`;
+3. `RENAME-FILE (:)NAME:TYPE NAME-C02:TYPE`;
+4. `COPY-FILE (:)NAME-C02:TYPE (210193C-EN-01D:FLOPPY-USER)NAME:TYPE`;
+5. `SET-FILE-ACCESS ...,,,RWACD`.
+
+**Other commands it uses:**
+- LIST-TERMINATION-HANDLING, DEFINE-TERMINATION-HANDLING with `?/CONT`, and NEXT-TERMINATION-COMMAND twice, the second time with the text `NO TERMINATION DEFINED!`;
+- LIST-OPEN-FILES, LIST-USER, LIST-FILES and LIST-DIRECTORIES-ENTERED into `(SYSTEM)INSTALL-RG-C:TEMP`;
+- RELEASE-DIRECTORY 210193C-EN-01D.
+
+**Names in the texts:**
+- The floppy is named by a short form: `210193C` and `210193C-EN-01D`, not `210193C02-EN-01D`.
+- The last text is `CLOSE 000000B`.
+
+This list has not yet been checked against ndmonlib's ND-100 70B door.
