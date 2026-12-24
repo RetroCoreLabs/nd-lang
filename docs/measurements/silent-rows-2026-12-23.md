@@ -365,3 +365,28 @@ Answers to the three questions:
    which file is opened inside pair 2: NOT VALIDATED (the text at X read through the level-1 virtual
    map was not readable). The 0612xx-0620xx labels in SYMBOL-2-LIST (BD01R ... BD20W) are a regular
    13-octal-word table from another segment, and they are not used as names here.
+
+### What runs RTENTER at boot (2026-12-24, lane-2 boot pc10)
+
+- **The initial-command list** has no RTENTER. It was read offline from the lane-2 base pack
+  (`~/repos/nd100x/ND5000.IMG`), using NDInsight SINTRAN/OS/26-INITIAL-COMMAND-BUFFER-ON-DISK.md.
+  The list is the buffer at INIBU (074123), in the command segment's copy inside
+  (SYSTEM)SEGFIL0:DATA: segment-table page 1275, segment 3, MADR 1408, byte 0x2C90A6, length cell
+  120. It holds:
+  - `ENTER-DIRECTORY PACK-ONE DISC-75MB-1 0`
+  - `SET-ERROR-DEVICE 1`
+  - `1BATCH` (exactly as decoded; read as BATCH with one stray byte: NOT VALIDATED)
+  - `APPEND-BATCH 1 (SYSTEM)LOAD-MODE:BATC SYSTEM-OUTPUT-1`
+- **(SYSTEM)LOAD-MODE:BATC** has no RTENTER either.
+- **The breakpoint at ENTRT (073276)** stopped once, at 13.9 s, with L=106534 and RTREF=147421. It
+  went on into ENTRCORE (073313), with L=073305.
+- **So the start-up routine in 003-S3CP calls ENTRT itself, at 106533; RTENTER is not run as a
+  typed command.** That routine (106422-106540) works in this order:
+  1. It enters SYSTEM: CALL FILSYS(ENSYS) at 106456 (the first SYSTEM pair's +1).
+  2. It walks a text whose commands end with `'` (the LBYT loop at 106465-106523) and runs each one
+     with MON 70 (run a command), at 106452 and 106521. That is the initial-command buffer's format.
+     That the text is INIBU is NOT VALIDATED, because the byte pointer was not traced.
+  3. It leaves SYSTEM: CALL FILSYS(RLUSE) at 106530 (the first pair's -1).
+  4. It calls ENTRT at 106533: RT +1.
+  5. It does MON 104 (HOLD) at 106536.
+- RTREF=147421 is CSTCK in the L07 symbol lists. Which RT program that names: NOT VALIDATED.
