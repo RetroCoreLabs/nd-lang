@@ -401,3 +401,16 @@ This is a measuring set-up again. It is the swp4 private root, plus the five Nor
 - `UE-LOGIN` is a short name. With the reentrant UE-LOGIN-C there (nwp5), the command starts it. Without it (nwp10), the command opens a file with MON 50B and reads it. Which file is NOT VALIDATED; the name at 50B's A=145707 is not dumped yet.
 - Who draws the header is still NOT VALIDATED. In nwp10 the header came out while the login fields did not.
 - **Which user UE-LOGIN runs as (nwp5 trace).** The UE login program calls MON 143B ExecutionInfo again and again from P=100451. Every answer has X=000011. 143B's X out was measured above to be the logged-in user's index: NOTIS gave 12B on lane 2 and 17B on sintranx, SYSTEM gave 0. Index 011 on the lane-2 pack is **USER-ENVIRONMENT** (ndtool -u: `[011] USER-ENVIRONMENT`). So on lane 2, UE-LOGIN runs with USER-ENVIRONMENT as the logged-in user, on a terminal where nobody had logged in. That matches NDInsight `Operations/SINTRAN/USER-ENVIRONMENT-GUIDE.md` ("automatically logs in as SINTRAN user USER-ENVIRONMENT"). These calls gave T values other than 3; that X means the same with any T is read from these answers, not separately measured.
+
+## DS, ID and RG reruns on sintranx 0a633a9 (2026-12-24)
+
+These runs used a private copy of the binary built from sintranx 0a633a9 (md5 1a991a914ace1041b90551ebcc80aced, checked here). The items and set-up were the same as in sds1, sid1 and srg1. The runs are in WSL ~/notis-lane/sx/sds2, sid2 and srg2. The lane-2 runs compared are l2/ndsv9 (DS), l2/nida5 (ID) and l2/nrg1 (RG). All three installs get further than before.
+
+| Install | sintranx stops at | Registers in | Lane 2 answers |
+|---|---|---|---|
+| DS | MON 317B ExecuteCommand `USER-STATISTICS NOTIS,(SYSTEM)TEMP-FILE-1D:TEMP`. ndmonlib: "USER-STATISTICS with the start of more than one user name: not measured". This comes after the questions on the database user and the domain user. | P=076076 A=000125 D=000001 T=000000 X=076067 B=000310 L=076206 | not measured yet: lane 2's answer to this command is still to be found in ndsv9 |
+| ID | MON 50B OpenFile `(211093A00-EN-01D:FLOPPY-USER)IN-DS-ID-EN-A00:INIT` on the entered floppy. sintranx: "the host does not say which file ndfs:0/FLOPPY-USER/IN-DS-ID-EN-A00.INIT is (device and inode)". The name lookup works now; the host-side open fails. | P=103325 A=000524 D=000004 T=000003 X=000527 B=000677 L=004001 | skip, A=000102 (the file is opened) |
+| RG | MON 50B OpenFile `(:)INST-RG-100-C:PROG'`, an empty directory and user part. sintranx: "a directory or user part of this length in (DIR:USER); what SINTRAN III answers was not measured". | P=103325 A=000660 D=000004 T=000003 X=000663 B=001033 L=004001 | P+1, A=000056 (error 56B); the install goes on with MON 66B |
+
+- Routed: ID and RG to MON lane low; ID also to the core lane, because the stop is in the host file layer; DS to the core lane.
+- That 56B is NO SUCH FILE NAME is NOT VALIDATED here; it is taken from the error number only.
