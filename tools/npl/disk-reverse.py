@@ -1747,6 +1747,20 @@ def join_forward_pieces(a, p, kimg, seg, pieces, by_start, listed, segsym, vname
 CALL_USE_RE = r"(?:CALL\s+|GO\s+FAR\s+|JPL\s+I\s+\(|JMP\s+I\s+\()(%s)(?![A-Z0-9])"
 
 
+# folders under --sources that hold no real source: NDInsight SINTRAN/kernel-browser holds the kernel browser's data and
+# its decompiled NPL (npl/<ver>/*.json, made from the carved words, partly by these tools). Read as a source, a text
+# made by this tool counted its own names: L07 025-S3IRPIT 215 was ERRFA in one run and ER126 in the next, with the
+# same tools, as that folder changed (2026-12-23)
+NOT_SOURCE_DIRS = ("kernel-browser",)
+
+
+def source_walk(root):
+    """(folder, file names) under root in a fixed order, without the NOT_SOURCE_DIRS folders"""
+    for d, sub, files in os.walk(root):
+        sub[:] = sorted(x for x in sub if x not in NOT_SOURCE_DIRS)
+        yield d, sorted(files)
+
+
 def source_call_counts(root, names):
     """name -> how often the real sources under root write it as the target of a call or far jump (CALL NAME,
     GO FAR NAME, JPL I (NAME, JMP I (NAME), for the names given"""
@@ -1755,8 +1769,8 @@ def source_call_counts(root, names):
         return counts
     alt = "|".join(sorted((re.escape(n) for n in names), key=len, reverse=True))
     rx = re.compile(CALL_USE_RE % alt)
-    for d, _sub, files in sorted(os.walk(root)):
-        for fn in sorted(files):
+    for d, files in source_walk(root):
+        for fn in files:
             try:
                 txt = open(os.path.join(d, fn), encoding="latin-1").read()
             except OSError:
@@ -1773,8 +1787,8 @@ def source_use_counts(root, names):
         return counts
     alt = "|".join(sorted((re.escape(n) for n in names), key=len, reverse=True))
     rx = re.compile(r"(?<![A-Z0-9])(%s)(?![A-Z0-9])" % alt)
-    for d, _sub, files in sorted(os.walk(root)):
-        for fn in sorted(files):
+    for d, files in source_walk(root):
+        for fn in files:
             if not fn.upper().endswith(".NPL"):
                 continue
             try:
@@ -1850,7 +1864,12 @@ def note_literal_names(lines, notes):
 
 
 def pick_by_count(names, counts):
-    """the one name of names with the most uses in counts; None when the most is 0 or two names share it"""
+    """the one name of names with the most uses in counts; None when the most is 0 or two names share it
+
+    A CHOICE, NOT A PROOF (Ronny, 2026-12-24): when several list names share one address, the name the real
+    sources use most is taken. Nothing in the words proves that this is the name the source line wrote; it is
+    the most likely one by use count. The other rule (one name with two addresses names neither,
+    drop_names_with_two_addresses) is a proof rule; this one is kept as a choice on purpose."""
     best = sorted(((counts.get(n, 0), n) for n in names), reverse=True)
     if not best or best[0][0] == 0 or (len(best) > 1 and best[1][0] == best[0][0]):
         return None
@@ -1963,6 +1982,30 @@ def star_reason(line, ops, labels=None, nxt=None, subrs=None, ints=None, iptrs=N
     if t[0] not in ops:
         return "%s in no probe output" % t[0]
     return noform_reason(t, labels, nxt, subrs, ints, iptrs) or "no npl-rev statement yet"
+
+
+def drop_names_with_two_addresses(segsym):
+    """(the list without them, {name: [addresses]}): a name the segment's own symbol list gives two or more addresses
+    names none of them. K05's SYMBOL-1-LIST and SYMBOL-2-LIST give 9ERR 013261 and 013361, 9ERRA 013253 and 013352,
+    9FLEA 013326 and 013404, 9FLER 013333 and 013412, FYLLI 013451 and 013673, NW9ER 013555 and 013672, FMCOM, CHMEM and
+    NSTOP, every pair inside the resident common code. An NPL text defines a name once; with both, the second was a
+    label inside another routine: DOUBLE DEF -9ERR- (K05 resident, 2026-12-23). Nothing in the words or the lists shows
+    which address the name is right for (both lists are the version's own, both values are in the placed range), so
+    neither keeps it and both words get the names any unnamed word gets. Addresses outside the segment are not in the
+    list (segment-symbols.py writes the placed range only), so a name inside once and outside once keeps its name."""
+    where = {}
+    for x, ns in segsym.items():
+        for n in ns:
+            where.setdefault(n, set()).add(x)
+    two = {n: sorted(v) for n, v in where.items() if len(v) > 1}
+    if not two:
+        return segsym, {}
+    out = {}
+    for x, ns in segsym.items():
+        keep = [n for n in ns if n not in two]
+        if keep:
+            out[x] = keep
+    return out, two
 
 
 def segment_label(ln, segsym):
@@ -3422,6 +3465,7 @@ def whole_segment(a, p, kb):
         for nm in ns:
             syms.setdefault(nm, set()).add(v)
     segsym = read_symbols(a.symbols)
+    segsym, two_places = drop_names_with_two_addresses(segsym)
     # round 37 of the 006-S3FS README: only proved starts, and only the proved walk's words as code. proved: the code
     # words of segment-walk.py's proved walk (proved_code: no pointer cell's carved value, no EXR value, entries a list
     # names); without --walk nothing is proved code but a taken start itself
@@ -4004,6 +4048,10 @@ def whole_segment(a, p, kb):
                              "mismatches": len(lc["mismatches"]),
                              "first_mismatches": lc["mismatches"][:40]}
         print(json.dumps({k: v for k, v in doc["line_check"].items() if k != "first_mismatches"}), file=sys.stderr)
+    if two_places:
+        # named only when there is one, so a text without such a name writes what it wrote (drop_names_with_two_addresses)
+        doc["list names with two addresses (no name at either)"] = {n: ["%06o" % x for x in v]
+                                                                    for n, v in sorted(two_places.items())}
     with open(os.path.join(a.out_dir, file_stem(seg) + ".json"), "w") as f:
         json.dump(doc, f, indent=1)
     print(json.dumps(counts), json.dumps({k: v for k, v in proof.items() if k != "first_differences"}),

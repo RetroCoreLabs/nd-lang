@@ -47,5 +47,9 @@ The not-reached run's walk JSON is byte-equal to walk-summary.json.
 
 The carve catalogue gives this segment's source column as "L?", and the system json says "the pack has no name for this
 segment". Measured: these 65,536 words are NOT the L07 065-S3SIPIT words (L07's .bin is 52,224 words, md5 61be6de0...;
-cmp differs from the first byte), and not M06's 065 (md5 5ee8f892...). Where they come from is not known. GUESS, NOT
-VALIDATED: they may be from another state of the pack.
+cmp differs from the first byte), and not M06's 065 (md5 5ee8f892...). They are K05's own words: the carver's
+`K-VSX-500/segment-facts.json` record 0065 S3SIPIT gives madr 6712, segle 64, load address 0, flag 000121, confidence
+"K (correct disk SINTRAN-K05-XMSG-2026)", name_source "L-derived" (only the NAME was taken from L07 by number; that is
+the "L?"). The disk's own segment-table record (carved 027-S3ISGT.bin, record 065, read word for word) agrees:
+`000000 000000 000100 000100 015070 000121 160000 000000` (base 0, 64 pages, page 015070 = 6712, flag 000121). So these
+are 64 pages from page 6712 of K05's SEGFIL0. Why they differ from L07's and M06's 065 is not known.

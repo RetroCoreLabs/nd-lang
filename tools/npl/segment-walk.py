@@ -239,6 +239,9 @@ class Walk:
         # 167321-167346 through 167317 CALL 034062).
         self.cell_words = set()
         self.cell_hits = set()
+        # run(): the pointer cells of a swing that no final code reads, and the sets of the swing (empty: no swing)
+        self.unsettled = set()
+        self.unsettled_sets = []
 
     def st(self, a):
         if a not in self.cache:
@@ -939,7 +942,8 @@ def run(p, mem, proved, starts, assume_return=False, cell_values=True):
     """the walk with the written cells settled: walk, collect the cells reached code writes, walk again until the set
     no longer grows. Returns the final state."""
     wk = Walk(p, mem, assume_return, cell_values)
-    cell_sets = {frozenset()}
+    cell_sets = [frozenset()]
+    union_mode = False
     while True:
         code, data, opens, stops = wk.closure(proved)
         from_proved = set(code)
@@ -979,15 +983,28 @@ def run(p, mem, proved, starts, assume_return=False, cell_values=True):
             s = wk.st(a)
             if s["cell"] is not None and (s["call"] is not None or s["tail"] is not None):
                 cells.add(s["cell"])
+        if union_mode:
+            # after a swing the cells only grow: a cell the code of the union walk reads is added to the union
+            cells = cells | wk.cell_words
         if cells != wk.cell_words:
             # the pointer cells changed: walk again before any write of this pass is kept, so that no word walked
             # past a cell (006-S3FS 167327 STZ *-143, after the cell 167322) counts as writing a cell. The cells are
             # those of this pass's code (not a union: a cell read only by words an earlier pass walked past a cell
-            # is no cell); a set of cells met twice is a loop the walk cannot settle, and it stops loudly
+            # is no cell).
+            # A set of cells met twice is a swing (K05 006-S3FS: 281 and 278 cells, 154755, 155042 and 155044 come
+            # and go; the only path to each one's reader runs through the cell word itself). The words do not show
+            # which set holds, so neither is picked: the cells become the union of the sets of the swing. Blocking
+            # more cells only removes paths, so the code of the union walk is reached under every set of the swing;
+            # a word reached only under some of them lies past a word that reached code reads as a pointer cell, and
+            # stays open (cell_hits). The cells of the union that no final code reads are named (unsettled)
             key = frozenset(cells)
-            if key in cell_sets:
-                raise RuntimeError("segment-walk: the pointer cells do not settle (%d sets)" % len(cell_sets))
-            cell_sets.add(key)
+            if not union_mode and key in cell_sets:
+                swing = cell_sets[cell_sets.index(key):]
+                cells = set().union(*swing)
+                union_mode = True
+                wk.unsettled_sets = swing
+            else:
+                cell_sets.append(key)
             wk.cell_words = set(cells)
             wk.cell_hits.clear()
             wk.cache.clear()
@@ -1015,6 +1032,8 @@ def run(p, mem, proved, starts, assume_return=False, cell_values=True):
                 if e in code and a not in region and any(x in region and x != lo for x in succ):
                     bad.add(e)
         if written <= wk.written and bad <= wk.exr_bad :
+            if union_mode:
+                wk.unsettled = wk.cell_words - final_cells(wk, code)
             return wk, code, data, opens, stops, accepted, refused, from_proved
         wk.written |= written
         wk.exr_bad |= bad
@@ -1313,6 +1332,12 @@ def main():
            "proved_code": sorted("%06o" % x for x in code_p if mem.lo <= x <= mem.hi),
            "from_proved_entries":sorted("%06o" % x for x in from_proved if x >= mem.lo),
            "data_reason": {"%06o" % x: data_all[x] for x in sorted(data_all) if mem.lo <= x <= mem.hi}}
+    # a swing of the pointer cells (run): named only when there is one, so a walk without one writes what it wrote
+    for nm, w in (("walk", wk), ("walk if calls return", wl), ("proved walk", _wp)):
+        if w.unsettled_sets:
+            doc["pointer cells that do not settle (%s)" % nm] = {
+                "sets of the swing (sizes)": [len(x) for x in w.unsettled_sets],
+                "cells taken as the union, read by no final code": sorted("%06o" % x for x in w.unsettled)}
     with open(a.o, "w") as f:
         json.dump(doc, f, indent=1)
     print(json.dumps({"browser lines": n, "browser differences": len(diff), "resident lines": nr,

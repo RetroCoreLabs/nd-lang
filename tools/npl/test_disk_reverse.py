@@ -389,6 +389,20 @@ def main():
         check("pick SPUSH over EMCOM", dr.pick_by_count({"SPUSH", "EMCOM"}, cnt) == "SPUSH")
         check("tie ESCOF FCPUN: no name", dr.pick_by_count({"ESCOF", "FCPUN"}, cnt) is None)
         check("no use: no name", dr.pick_by_count({"COPYT", "EMCOM"}, cnt) is None)
+        # the kernel browser's decompiled NPL (NDInsight SINTRAN/kernel-browser/npl/<ver>/*.json, made from the carved
+        # words, partly by these tools) is no real source. Counted, L07 025-S3IRPIT 215 went from ERRFA to ER126 between
+        # two runs with the same tools, as that folder changed (2026-12-23). A file there changes no count
+        kd = os.path.join(sd, "kernel-browser", "npl", "L07")
+        os.makedirs(kd, exist_ok=True)
+        with open(os.path.join(kd, "025-S3IRPIT.json"), "w") as f:
+            f.write('{"npl": "CALL EMCOM\\nCALL EMCOM\\n"}\n')
+        with open(os.path.join(kd, "X.NPL"), "w") as f:
+            f.write("CALL EMCOM\n% EMCOM\n")
+        cnt2 = dr.source_call_counts(sd, {"SPUSH", "EMCOM", "ESCOF", "FCPUN", "COPYT"})
+        check("source call counts: the kernel browser's decompiled NPL is not counted", cnt2 == cnt)
+        check("source use counts: the kernel browser's decompiled NPL is not counted",
+              dr.source_use_counts(sd, {"EMCOM"}) == {"EMCOM": 1})
+        shutil.rmtree(os.path.join(sd, "kernel-browser"))
         # the reasons of literal lines (real NPL-1896D: LQ01-LQ05 round 13, LC01 LC02 round 14 ERROR IN JUMP)
         check("call of a data word", dr.literal_reason(["JPL", "I", "(101120"], 0o101120, "data", 0) == dr.LIT_CALL_DATA)
         check("far jump inside another SUBR",
@@ -523,6 +537,13 @@ def main():
         # name as its label (LEAVE 054624 inside a routine)
         check("segment_label adds the list's name to an unlabelled word",
               dr.segment_label({"addr": "054624", "kind": "code"}, {0o54624: ["LEAVE"]}).get("label") == "LEAVE")
+        # K05 resident: SYMBOL-1-LIST and SYMBOL-2-LIST give 9ERR two addresses (013261, 013361), both in the placed
+        # range; with a name at each the text had DOUBLE DEF -9ERR-. Nothing proves which is right: no name at either
+        dn = getattr(dr, "drop_names_with_two_addresses", None)
+        got = dn({0o13261: ["9ERR"], 0o13361: ["9ERR", "X1"], 0o13400: ["Y"]}) if dn else None
+        check("a list name with two addresses names neither", got == ({0o13361: ["X1"], 0o13400: ["Y"]},
+                                                                    {"9ERR": [0o13261, 0o13361]}))
+        check("a list with no such name is unchanged", dn is not None and dn({1: ["A"], 2: ["B"]}) == ({1: ["A"], 2: ["B"]}, {}))
         # hand check D: a data piece whose address has several list names takes the one the real sources use most
         # (054330 SDATA 9 uses, SPOOD 8); a tie keeps no name
         # a list name of the form npl-rev gives a routine's DISP fields (nplrev.c disp_name: D3, DM22, DD6, TD4, Q1,

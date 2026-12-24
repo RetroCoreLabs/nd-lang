@@ -40,8 +40,10 @@ the not-reached run's walk JSON is byte-equal to walk-summary.json. Fresh Releas
 |---|---|---|---|---|
 | 010-S3RTFIL | 000000 | 65,536 | 0 | 6,235 |
 | 037-S3RTD | 000000 | 65,536 | 0 | 6,235 |
+| resident SINTRAN-DATA_commoncode | 000000 | 64,512 | 308 | 13,593 |
 | 065-S3SIPIT | 000000 | 65,536 | 84 | 8,857 |
 | 020-S3SDT5 | 000000 | 64,512 (all zero) | 0 | 6,305 |
+| 006-S3FS | 026000 | 54,272 | 283 | 7,576 |
 | 013-S3OPCSV | 026000 | 54,272 | 35 | 5,896 |
 | 016-S3SRPIT | 026000 | 54,272 | 60 | 7,567 |
 | 017-S3SMPIT | 026000 | 54,272 | 123 | 10,161 |
@@ -71,32 +73,35 @@ the not-reached run's walk JSON is byte-equal to walk-summary.json. Fresh Releas
 Counts in each folder's `<SEG>.json`; each folder has its own round-1 README. 065-S3SIPIT: the carve's catalogue gives its source column as "L?",
 and the system json says the pack has no name for it, but its record and base agree. Measured: its 65,536 words are not
 L07's 065-S3SIPIT (52,224 words, md5 61be6de0...) nor M06's (md5 5ee8f892...): cmp differs from the first byte.
-GUESS, NOT VALIDATED: the words may be from another state of the pack. The text is equal to the carved words either way.
+They are K05's own: segment-facts.json record 0065 (madr 6712, segle 64, load 0, flag 000121, confidence "K (correct
+disk SINTRAN-K05-XMSG-2026)", name_source "L-derived": only the name came from L07) and the 027-S3ISGT record 065
+(`000000 000000 000100 000100 015070 000121 160000 000000`) agree; 64 pages from page 6712 of K05's SEGFIL0 (065 README).
+Why they differ from L07's and M06's is not known.
 
 ## Twins (same bytes and same base, within K05: md5 of every .bin, bases from load_images): not made again
 
 | made | twin not made |
 |---|---|
-| 006-S3FS (open, below) | 012-S3FSSV |
+| 006-S3FS | 012-S3FSSV |
 | 017-S3SMPIT | 026-S3IMPIT |
 | 020-S3SDT5 | 021-S3NMS5 |
 | 030-S3SM5 | 062-S3SSM5 |
 | 046-S3S5PIT | 050-S3I5PIT |
 
-## Open (not made)
+## Fixed this round (tool changes, each with a test seen failing first)
 
-| image | why |
-|---|---|
-| 006-S3FS (and its twin 012) | segment-walk.py stops in the proved walk (run(), `cell_values=False`): `the pointer cells do not settle (3 sets)`. Measured with the cell sets of each pass: pass 1 0 cells, pass 2 281, pass 3 278 (154755, 155042, 155044 dropped). With those three as cells, the words that read them are not reached, so they are no cells. Without them, those words are reached again and they are cells again: a two-set swing, and the tool stops loudly by design. Not fixed: which set is right needs a rule for a cell whose own reader is reached only when it is not a cell, with a test and the L07 check. That did not fit this round |
-| resident SINTRAN-DATA_commoncode | run again after the WSL restart: it finishes, but the text is NOT equal: 4 npl errors (DOUBLE DEF of 9ERR, 9FLEA, FYLLI; ILL. ELEM 9FLER) and 34,817 of 64,512 words differ. Folder `npl-segment-K05-resident-SINTRAN-DATA_commoncode-2026-12-23` holds the failing result and its README. Tool defect, not fixed this round |
+| image | cause | fix |
+|---|---|---|
+| 006-S3FS | segment-walk.py stopped with `the pointer cells do not settle`: cells 154755, 155042, 155044 are reached only through themselves, so the cell set swings between 281 and 278 | when a cell set comes back, the cells are the union of the sets in the swing. Blocking more cells only removes paths, so the code then reached is reached under every set of the swing. The words past those cells are open, and the walk JSON names them under "pointer cells that do not settle". Test in test_segment_walk.py |
+| resident SINTRAN-DATA_commoncode | SYMBOL-1-LIST and SYMBOL-2-LIST give 9 names two addresses inside the range (9ERR, 9ERRA, 9FLEA, 9FLER, FYLLI, NW9ER, CHMEM, FMCOM, NSTOP); the second became a label inside another routine: DOUBLE DEF, ILL. ELEM., 34,817 words wrong | nothing in the list proves which address is right, so the name goes at neither (`drop_names_with_two_addresses`, disk-reverse.py). Tests in test_disk_reverse.py. This also changes the L07 resident text (MINBT, MSTOR, ST); see its README, round 3 |
 
 ## Checks
 
 | check | result |
 |---|---|
 | each done image | as in the table heading |
-| L07 regeneration (pass B with the committed walk-summary.json, fresh kb-L07.json, compared with `git --no-optional-locks show HEAD:` and cmp) | 003, 006, 066, resident: .npl and .json byte-equal to HEAD. 077: .npl byte-equal; .json differs in one count only, `browser routines also of the segments with equal words and base`: HEAD [] , now ["075-S3SXROU"]. 075 moved to base 0 by the record rule in the same commit d504cfe62, so the committed 077 .json predates that rule taking effect for it. No tool of this round touches it |
+| L07 regeneration (pass B with the committed walk-summary.json, fresh kb-L07.json, compared with `git --no-optional-locks show HEAD:` and cmp) | all 81 L07 and K05 folders, after this round's changes: 79 byte-equal. 077: .npl equal, .json differs in `browser routines also of the segments with equal words and base` only (HEAD [], now ["075-S3SXROU"]; 075 moved to base 0 by the record rule in commit d504cfe62); the new .json is written. L07 resident: changed by the two-address rule (MINBT, MSTOR, ST lose their names), still 64,512 words equal, 0 npl errors, 0 mac diagnostics, 358 of 358 routines proved, line check 0; the new text is written. L07 025: byte-equal after the kernel-browser fix (its README) |
 | probe set (npl_rev_unit_tests) | 663 checks, 0 failed |
-| corpus | NOT RUN: decompile-corpus.py needs --units-mac, --symbols, --work, --npl, --npl-rev, and the round-27 values are not written down where this round found them |
+| corpus | `decompile-corpus.py CORPUS MAC OUT --hold U41,U42,U43,U44,U45 --units-mac <npl_rev_units_tests output> --symbols <NDInsight>/SINTRAN/NPL-SOURCE/SYMBOLS --work <dir> --npl --npl-rev`: output byte-equal between HEAD's tools and this round's. The totals no longer match the old 757/3196 and 545/3179, so the corpus data has changed since round 27 |
 | test_segment_symbols.py | 0 failed |
-| fresh Release build, ctest -R 'npl\|mac' </dev/null | "100% tests passed, 0 tests failed out of 14"; the folder was deleted afterwards |
+| fresh Release build, ctest -R 'npl\|mac' </dev/null | "100% tests passed, 0 tests failed out of 15" (after every change of this round); the folder was deleted afterwards |

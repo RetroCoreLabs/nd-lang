@@ -1,0 +1,27 @@
+026432-026432     1 XWFIL    after a far jump (JMP I); word before: 026431 JMP I *+12
+026434-026435     2 XWFIL    after a data word; word before: 026433 STA *+4
+026437-026440     2 XWFIL    after a data word; word before: 026436 STT I 177,B
+026574-026574     1 XRPAG    after a word not reached (not a number line: a statement or declaration of the text); word before: 026573 LDT *+47
+026576-026576     1 XRPAG    after a word not reached (not a number line: a statement or declaration of the text); word before: 026575 LDT *+46
+026776-026776     1 XRPAG    after a data word; word before: 026775 LDD I 2,B
+044572-044574     3 SETOL    (code only if calls return) after a far jump (JMP I); word before: 044571 JMP I *+35
+044576-044602     5 SETOL    after a word not reached (not a number line: a statement or declaration of the text); word before: 044575 MIN 6,B
+044604-044617    12 SETOL    after a word not reached (not a number line: a statement or declaration of the text); word before: 044603 JAF *+3
+044627-044627     1 SETOL    after a data word; word before: 044626 LDA -54,B
+045325-045332     6 RSIO     after a data word; word before: 045324 LDA I *-36
+046364-046366     3 TUSRT    after a data word; word before: 046363 AAA -103
+046372-046375     4 TUSRT    (code only if calls return) after a direct jump (JMP); word before: 046371 JMP *+11
+046401-046401     1 TUSRT    (code only if calls return) after a far jump (JMP I); word before: 046400 JMP I *+15
+061011-061012     2 UEADM    (code only if calls return) after a direct jump (JMP); word before: 061010 JMP *+122
+061071-061072     2 UEADM    (code only if calls return) after a direct jump (JMP); word before: 061070 JMP *+42
+061077-061127    25 UEADM    (code only if calls return) after a direct jump (JMP); word before: 061076 JMP *+34
+070472-070473     2 DFPAG    after a word not reached (not a number line: a statement or declaration of the text); word before: 070471 BSET ONE 70
+076773-076774     2 SMAX     (code only if calls return) after a direct jump (JMP); word before: 076772 JMP *+15
+077004-077004     1 SMAX     (code only if calls return) after a direct jump (JMP); word before: 077003 JMP *+4
+077020-077020     1 SMAX     (code only if calls return) after a direct jump (JMP); word before: 077017 JMP *+4
+077034-077034     1 SMAX     (code only if calls return) after a direct jump (JMP); word before: 077033 JMP *+4
+077050-077051     2 SMAX     (code only if calls return) after a direct jump (JMP); word before: 077047 JMP *+5
+132226-132232     5 CLEAS    (code only if calls return) after EXIT; word before: 132225 EXIT
+132235-132235     1 CLEAS    after a data word; word before: 132234 LDF 64,B
+157607-157620    10 SETAL    after EXIT; word before: 157606 EXIT
+161254-161277    20 TRAPR    after EXIT; word before: 161253 EXIT

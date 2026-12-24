@@ -291,6 +291,20 @@ def main():
     src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "segment-walk.py"), encoding="utf-8").read()
     check("proved walk entries: from entry_table_starts, no SYMBOL-1-LIST set", "entry_table_starts(" in src and
           'n.get("file") == "SYMBOL-1-LIST"' not in src)
+    # cells that do not settle (K05 006-S3FS 154755, 155042, 155044): the only path to the reader of a cell runs
+    # through the cell word itself. 026000 SAA 1; 026001 SAA 2 (the cell); 026002 JMP I *-1 (cell 026001). Cells {}:
+    # 026002 is reached and reads 026001 as a cell. Cells {026001}: 026001 is not walked, so 026002 is not reached and
+    # 026001 is no cell. The code proved under both sets is the code of the walk with their union as cells: 026000;
+    # 026001 and 026002 are open (whether 026001 runs as an instruction is not in the words), no stop
+    sc = [0o170401, 0o170402, 0o125377, 0o0]
+    try:
+        r = sw.run(p, memory(sc), [0o26000], [], cell_values=False)
+        swing_ok = (r[1] == {0o26000} and 0o26001 in r[0].cell_words and any(x == 0o26001 for x, _w in r[3])
+                    and getattr(r[0], "unsettled", None) == {0o26001})
+    except RuntimeError as ex:
+        print("     ", ex)
+        swing_ok = False
+    check("cells that swing between two sets: the union is the cells, the words past it are open, named", swing_ok)
     print("%d failed" % len(FAILS))
     return 1 if FAILS else 0
 

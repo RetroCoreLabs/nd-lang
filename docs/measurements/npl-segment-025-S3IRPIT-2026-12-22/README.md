@@ -186,3 +186,16 @@ Made again: pass B with the committed walk-summary.json, fresh kb-L07.json (1,01
 |---|---|
 | words equal, npl errors, line check mismatches | all equal, 0, 0 |
 | routines proved | all |
+
+## 2026-12-23: why the text could change from run to run, and the fix
+
+Cause: `--sources` points at NDInsight's SINTRAN folder, and that folder also holds `kernel-browser/npl/<version>/`,
+the kernel browser's own decompiled NPL (partly made from our texts). `source_call_counts` and `source_use_counts`
+(disk-reverse.py) read every file there, so our own output was counted as real source. When those files changed, the
+value at 215 flipped between ERRFA and ER126, and the R-numbers in the comments moved with it. The real sources outside
+kernel-browser use neither name in a call, so no count picks one. Fix: `source_walk` skips the kernel-browser folder and
+walks folders and files in sorted order. Tests: two cases in test_disk_reverse.py (calls and uses in a kernel-browser
+file are not counted), seen failing before the fix.
+
+Regenerated after the fix with pass B and the committed walk-summary.json: the .npl and .json are byte-equal to the
+committed files, so the committed text is the one with no kernel-browser counts.

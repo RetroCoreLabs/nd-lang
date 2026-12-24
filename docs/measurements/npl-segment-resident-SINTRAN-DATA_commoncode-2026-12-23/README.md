@@ -78,3 +78,23 @@ Command: as round 1 (pass A, the walk, pass B, the not-reached run with pass A's
 | number words not reached | 76 runs | 76 runs |
 
 The section "The 7 words (open)" and "Next" above are done by this round.
+
+## Round 3: list names with two addresses get no name (rule from the K05 resident)
+
+Tool change (disk-reverse.py, `drop_names_with_two_addresses`): a name that SYMBOL-1-LIST and SYMBOL-2-LIST give two
+different addresses names neither address, because nothing in the list says which one is right. Found on the K05
+resident (DOUBLE DEF and ILL. ELEM. there). Here it drops three names: MINBT 055110/146345, MSTOR 062400/074577 and
+ST 000007/172000. The .json lists them under "list names with two addresses (no name at either)".
+
+What changed in this text, regenerated with pass B and the committed walk-summary.json: the word at 000007 is now
+named ZPREG (the other list name at that address); the words at 055110, 062400 and 074577 join the data piece before
+them, so the made D-names after them move by 3 (for example D0746 is now D0743). 4,335 diff lines, 5,873 pieces (was
+5,876), 5,515 data pieces (was 5,518).
+
+| check | result |
+|---|---|
+| words equal | 64,512 of 64,512 |
+| npl errors | 0 |
+| mac diagnostics | 0 |
+| routines proved | 358 of 358 |
+| line check | 14,156 lines, 0 mismatches |

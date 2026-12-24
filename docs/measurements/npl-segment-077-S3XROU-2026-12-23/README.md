@@ -62,3 +62,8 @@ it is byte-equal to walk-summary.json. Fresh Release build.
 2. Which segment is on page table 2 at a given time is not in the words.
 3. Source links: not tried this round.
 
+
+## 2026-12-23: .json regenerated
+
+Only one line changed: "browser routines also of the segments with equal words and base" was `[]` and is now
+`["075-S3SXROU"]`. The .npl is byte-equal.
