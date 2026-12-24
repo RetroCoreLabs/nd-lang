@@ -488,6 +488,31 @@ AAX 1 ; STX I i ; LDA ,X I ia ; STA I k`; XI13 `-- a4 + ++ b4 =: c4` keeps the f
 DT ; COPY SA DL ; LDD ,B -172 ; RADD ST DD ; RADD ADC SL DA`; T0510 `(5 =: c) > 3` inside OR is `SAA 5 ; STA I c ; SAT
 3 ; SKP DT LST SA`. Each is one probe.
 
+### Moves of the round after (2026-12-23): linked lists, ++ as an index and in 32-bit pairs, NV07
+
+Each name was seen refused by ours first, measured on PLANC-100 F (`planc100-oracle.sh --batch`, listings on, the
+program run), and is equal to F's object by cmp.sh after the round; real objects and program files in
+tests/nd100-golden, the names on the `must` list of e2e_nd100. New probes: tests/oracle100 LP01 to LP06, XP01 to XP06,
+XP11 to XP14, NV09 to NV11; the tutorials T1203, T1208, T1213 copied there.
+
+| Group | Rule (where) | Evidence (F) | Built | Left |
+|---|---|---|---|---|
+| FOR over a linked list | the front end's form (cur := head, test, body, cur := cur.link, test) with a pointer of ONE word on the ND-100 (lower.c `for_linked_list`) | `LDA I head ; STA I cur ; JAZ past ; body ; LDX I cur ; LDA ,X 1 ; STA I cur ; JAF top` (LP01, LP06: no LDX when the body left X on cur; LP02: `NIL =: head` before it gives `STZ I cur`) | LP01 LP02 LP06, T1203 | - |
+| INSERT, APPEND, REMOVE | the pointer into A (COPY SX DA when X holds it), `LDX *` the address of the head; INSERT in line `LDT ,X 0 ; STA ,X 0 ; COPY SA DX ; STT ,X k`; APPEND and REMOVE `SAT k ; JPL I (5APPD` / `(5REMV`, no error exit word (emit100.c `list_statement`) | LP03, LP04, LP05; T1203, T1208, T1213 | LP03 LP04 LP05, T1203 T1208 T1213 | T1209 now DIFFERS (BUGS.md nd100 D56): `last.link =: q.link ; q =: last.link` takes q from X (`COPY SX DA`) where ours loads it - an ordinary store, not a list statement; a head that is not a data-element of the module is refused by name |
+| `++ i` / `-- i` as the index of a word element | `LDX I i ; AAX 1 (-1) ; STX I i`, A kept; for a store into the element the index first (emit100_data.inc `index_to_x`, `index_form`) | XI10, XP01 (--), XP02 (`+ 5` behind), XP04 (`99 =: ia(++ i)`), XP05 | XI10 XP01 XP02 XP04 XP05 | XP03 (index of a 32-bit array: `LDA I i ; AAA 1 ; STA I i ; SHA 1 ; COPY SA DX`, one probe), XP06 (two such indexes, each saved with `STX ,B t`, one probe): refused by name |
+| two 32-bit ++ / -- as the operands of + or - | the left one's pair waits in the stack element (`STD ,B -172`), saved right in front of the right one's LDD (behind its `SAT -1 ; COPY CM1 DL`); `b4 - -- a4` the general minus (emit100_long.inc `long_incr_left`, `long_incr`; emit100.c `incr_site` counts the ++) | XI13, XP11, XP12, XP13, XP14 | XI13 XP11 XP12 XP13 XP14 | `++ a4 + b4` (a ++ on the left with a plain place on the right) not measured, refused |
+| a pointer call with two parameters, stored | the ordinary call, value in A (emit100.c `ptr_two`, `call_prelim`); F's wrong code of D44 is for ONE parameter only | NV07 (`IND(fq)(3, 4) =: g` prints 7), NV09 (`(h, 4)`), NV10 (`+ 1`: AAA 1 behind the call), NV11 (`(ia(2), h)`) | NV07 NV09 NV10 NV11 | two parameters in an IF or as an argument: not measured, refused |
+
+Not built in this round:
+- **Start values SVC, T0902** (`book : b1 := ('PLANC manual', (1986, 5, 17), 310)`): the start value is not the
+  problem. F lays the record out in another way than ours (the INTEGER2 at byte 14, each INTEGER1 a word of its own,
+  BUGS.md T5; this comes from the comment in lower.c `init_nested` and was not measured again in this round), so
+  every use of such a record would be wrong too. That is a layout job and was not started; it stays refused by name.
+- T1208 on F prints "this line is never printed": `q REMOVE head:link` of a record that is not in the list did not
+  stop the program on the shell lane (measured; why was not read). Ours calls the same 5REMV.
+- **The REAL rows (D45)**: not reached in this round.
+- **Single names** of the table above: not reached.
+
 ## Emulator / monitor-call faults
 
 - **ND-100 shell lane, MON 1B (INBT):** three tutorial compiles stop in shell mode, every time at the same place,

@@ -228,4 +228,8 @@ value of a call through a routine pointer (7, F writes wrong code, D44: built 20
 "ND-100, measured again 2026-12-23, second time", which is the fresh table: 28 probes and 19 tutorials refused after
 that round, largest left the inline assembly forms (3+1, B42), then ++ as a value (XI10, XI13) and the REAL rows
 (D45)); after the round of its section "Built in the round after" (2026-12-23: T1402, T1202, T1207, BE10 built) those three are built in its section "Built in the second round" (2026-12-23: pointers to arrays and BYTES with the descriptor laid out per target, SW03 and DBP1; NEW without IN, SW07 to SW10 and T1210; `:=:` of a worked-out value, SW06; BUGS.md D55), largest left the inline assembly forms not measured (166 probes, A1)); ND-100 inline assembly, 4 left (IM138,
-IQ138, IN30, IO24; BUGS.md B42).
+IQ138, IN30, IO24; BUGS.md B42). Built 2026-12-23 (the page's section "Moves of the round after"): linked lists with a
+one-word pointer (T1203, T1208, T1213; LP01-LP06), `++ i` as a word index (XI10), two 32-bit ++ in + or - (XI13), a
+pointer call with two parameters (NV07). Left on the ND-100: the start value of a record with BYTES and INTEGER1/2
+components (SVC, T0902: F's record layout differs, BUGS.md T5), the REAL rows (D45), T1209 now differs (D56), XP03 and
+XP06 (one probe each), then the single names of the table.

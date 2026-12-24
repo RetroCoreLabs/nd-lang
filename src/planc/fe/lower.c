@@ -7653,7 +7653,9 @@ static ir_expr *std_list_op(lowerer *lw, const fe_node *n, const char *key)
     {
         return NULL;
     }
-    if (!link->placed || head->size != 4)
+    /* ND-100: the head is a pointer of one word (PLANC-100 F, tests/oracle100 LP03 to LP05;
+     * emit100.c list_statement) */
+    if (!link->placed || head->size != (lw->res->opt.data_layout == 100 ? 2u : 4u))
     {
         refuse(lw, n, "this kind of linked list");
         return NULL;
@@ -10741,7 +10743,9 @@ static void for_linked_list(lowerer *lw, const fe_node *n, ir_expr *var, int rev
     ir_expr *head = lower_expr(lw, n->kids[1]->kids[0]);
     int top = new_label(lw);
     int past = new_label(lw);
-    if (reverse || !link->placed || var->size != 4 || !head)
+    /* ND-100: a pointer is one word (PLANC-100 F, tests/oracle100 LP01 to LP06) */
+    uint32_t psize = lw->res->opt.data_layout == 100 ? 2u : 4u;
+    if (reverse || !link->placed || var->size != psize || !head)
     {
         if (head)
         {
@@ -10750,7 +10754,7 @@ static void for_linked_list(lowerer *lw, const fe_node *n, ir_expr *var, int rev
     }
     else
     {
-        ir_expr *next = new_expr(lw, IRX_AT, 4);
+        ir_expr *next = new_expr(lw, IRX_AT, psize);
         next->a = copy_expr(lw, var);
         next->value = (int32_t)link->offset;
         /* "record . name" through a pointer (ir.h, shape 1): the next record is

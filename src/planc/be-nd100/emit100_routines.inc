@@ -504,6 +504,11 @@ static int call_prelim(emitter *em, const ir_expr *e, int used)
      * measured and stays refused. */
     int as_arg = em->ptr_arg;
     em->ptr_arg = 0;
+    if (e->b != NULL && e->nargs == 2 && em->ptr_two && used == 1)
+    {
+        as_arg = 1; /* two parameters in a store: the ordinary value (statement_incr_flag) */
+        em->ptr_two = 0;
+    }
     if (e->b != NULL && callee->out_size != 0 && !(e->arg_in_a && used == 0) &&
         !(as_arg && used == 1))
     {

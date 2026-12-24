@@ -857,10 +857,17 @@ static int elem_of(emitter *em, const ir_expr *e, elem *el)
 }
 
 /* 1 if the index can be put into X without the A register (index_to_x). */
+/* 1 if idx is "++ i" or "-- i" of a one-word data-element of the module (index_to_x). */
+static int index_incr(const emitter *em, const ir_expr *idx)
+{
+    return idx != NULL && (idx->kind == IRX_INCR || idx->kind == IRX_DECR) && idx->size == 2 &&
+           idx->b != NULL && idx->b->size == 2 && is_global(em, idx->b);
+}
+
 static int index_keeps_a(const emitter *em, const ir_expr *idx)
 {
     int32_t v;
-    if (is_const(idx, &v) || is_place(em, idx))
+    if (is_const(idx, &v) || is_place(em, idx) || index_incr(em, idx))
     {
         return 1;
     }
@@ -983,6 +990,22 @@ static void index_to_x(emitter *em, const ir_expr *idx)
         }
         index_to_x(em, inner.idx);
         elem_op(em, "ldx", &inner);
+        return;
+    }
+    /* RULE: "++ i" or "-- i" of a one-word data-element of the module as the index of an
+     * element of a word array is worked out in X: LDX I i ; AAX 1 (or AAX -1) ; STX I i,
+     * and A is left as it is.
+     * WHY: PLANC-100 F, measured 2026-12-23 (tests/oracle100, real objects): `ia(++ i) =:
+     * k` is LDX I i ; AAX 1 ; STX I i ; LDA ,X I ia ; STA I k (XI10, XP05); `ia(-- i) =: k`
+     * the same with AAX -1 (XP01); `ia(++ i) + 5 =: k` ... LDA ,X I ia ; AAA 5 (XP02);
+     * `99 =: ia(++ i)` LDX I i ; AAX 1 ; STX I i ; SAA 143 ; STA ,X I ia (XP04).
+     * LIMIT: one such index in the statement (incr_site); two of them (XP06) and the index
+     * of a 32-bit array (XP03, the ++ in A, then SHA 1) go other ways and are refused. */
+    if (index_incr(em, idx))
+    {
+        ref(em, "ldx i", address_of_x(em, idx->b));
+        insn(em, "aax %d", idx->kind == IRX_INCR ? 1 : -1);
+        ref(em, "stx i", address_of_x(em, idx->b));
         return;
     }
     eval(em, idx);
@@ -1616,7 +1639,9 @@ static int index_form(const emitter *em, const ir_expr *idx)
     {
         return 2;
     }
-    return idx->kind == IRX_ADD || idx->kind == IRX_SUB ? 1 : 0;
+    /* "++ i" as the index is worked out into X like "i + 1" (index_to_x; XP04: `99 =:
+     * ia(++ i)` is LDX I i ; AAX 1 ; STX I i ; SAA 143 ; STA ,X I ia) */
+    return idx->kind == IRX_ADD || idx->kind == IRX_SUB || index_incr(em, idx) ? 1 : 0;
 }
 
 /* The element a value is, when it is one this file reaches through X (a word element,

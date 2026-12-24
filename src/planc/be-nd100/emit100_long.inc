@@ -85,6 +85,13 @@ static int long_is_place(const ir_expr *e)
     return e->kind == IRX_LOCAL && !e->addr_slot;
 }
 
+/* 1 if e is "++ a4" or "-- a4" of a plain 32-bit place (long_is_place). */
+static int long_incr_place(const ir_expr *e)
+{
+    return e != NULL && (e->kind == IRX_INCR || e->kind == IRX_DECR) && e->size == 4 &&
+           long_is_place(e->b);
+}
+
 /* The name the pair memory has for a 32-bit place, or NULL: the data-element, or the
  * stand-in for the first of its two words of the frame (emit100_regs.inc, frame_var). A
  * component of a record that is a local has none, as for 16 bits (emit100.c, place_var). */
@@ -621,8 +628,7 @@ static void long_gen(emitter *em, const ir_expr *e, lop *d)
                        "XI01 to XI23 that were measured are built: incr_site)");
             return;
         }
-        em->incr_ok = 0;
-        long_free_a(em);
+        em->incr_ok--; /* "++ a4 + ++ b4": two (incr_site) */
         long_incr(em, e);
         d->kind = LK_PLACE;
         d->e = e->b;
@@ -792,6 +798,27 @@ static void long_const_add(emitter *em, int32_t v)
 }
 
 /*
+ * RULE: the value of "++ a4" or "-- a4" on the LEFT of + or - is the pair in A,D, and it
+ * waits in two words of the stack element (STD ,B t) while the right side is worked out;
+ * it is not read again from a4.
+ * WHY: PLANC-100 F, measured 2026-12-23 (tests/oracle100, real objects): `++ a4 + ++ b4 =:
+ * c4` is LDD I a4 ; RINC DD ; RADD ADC DA ; STD I a4 ; STD ,B -172 ; LDD I b4 ; RINC DD ;
+ * RADD ADC DA ; STD I b4 ; COPY SD DT ; COPY SA DL ; LDD ,B -172 ; RADD ST DD ; RADD ADC SL
+ * DA ; STD I c4 (XP11); `-- a4 + ++ b4` (XI13) and `-- a4 - ++ b4` (XP12, the minus into
+ * L,T) the same; in `++ a4 + -- b4` the save stands behind the SAT -1 ; COPY CM1 DL of
+ * the -- (XP13), as long_free_a has it.
+ * LIMIT: the left side a ++ or -- and the right side one too (incr_site); "++ a4 + b4"
+ * was not measured.
+ */
+static void long_incr_left(const ir_expr *x, lop *a)
+{
+    if (long_incr_place(x) && a->kind == LK_PLACE)
+    {
+        a->kind = LK_REG;
+    }
+}
+
+/*
  * a + b (LP 2). The first operand goes into L,T, the second into A,D, and the two are
  * added. Which is "the first":
  *   - a constant on the right is added from the list (long_const_add);
@@ -857,6 +884,7 @@ static void long_add(emitter *em, const ir_expr *e)
         y = e->a;
     }
     long_gen(em, x, &a);
+    long_incr_left(x, &a);
     long_hold(em, &a);
     long_gen(em, y, &b);
     if (em->why)
@@ -972,6 +1000,7 @@ static void long_sub(emitter *em, const ir_expr *e)
     lop b;
 
     long_gen(em, e->a, &a);
+    long_incr_left(e->a, &a);
     long_hold(em, &a);
     long_gen(em, e->b, &b);
     if (em->why)
@@ -1659,6 +1688,7 @@ static void long_incr(emitter *em, const ir_expr *e)
     long_gen(em, e->b, &v);
     if (e->kind == IRX_INCR)
     {
+        long_free_a(em); /* what waits in A,D is saved in front of the LDD (XP11) */
         long_load(em, &v);
         insn(em, "rinc dd");
         insn(em, "radd adc da");
@@ -1669,6 +1699,7 @@ static void long_incr(emitter *em, const ir_expr *e)
          * (XF26: SAT -1 ; COPY CM1 DL ; RADD ST DD ; RADD ADC SL DA ; STD I) - not the
          * "SAT -1 ; RADD ST DD ; RADD ADC DA ; AAA -1" of the loop that counts down */
         long_small_lt(em, -1);
+        long_free_a(em); /* behind the SAT -1 ; COPY CM1 DL, in front of the LDD (XP13) */
         long_load(em, &v);
         long_add_lt(em);
     }

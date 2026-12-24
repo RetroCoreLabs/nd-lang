@@ -729,6 +729,17 @@ static const char *const must[] = {
      * a", the inner change waiting in a word of the stack element (tutorial T0302;
      * change_data) */
     "XI18", "XI20", "XI07", "T0302",
+    /* "++ i" / "-- i" as the index of a word element: LDX I i ; AAX 1 ; STX I i (index_to_x;
+     * XI10, XP01, XP02, XP04, XP05); two 32-bit ++ / -- as the operands of + or -, the left
+     * one waiting in the stack element (long_incr_left; XI13, XP11 to XP14); a call through
+     * a routine pointer with two parameters stored, the ordinary call (ptr_two; NV07, NV09
+     * to NV11) */
+    "XI10", "XP01", "XP02", "XP04", "XP05", "XI13", "XP11", "XP12", "XP13", "XP14",
+    "NV07", "NV09", "NV10", "NV11",
+    /* linked lists with a pointer of one word: FOR over a list (lower.c for_linked_list;
+     * LP01, LP02, LP06), INSERT in line, APPEND and REMOVE through 5APPD and 5REMV
+     * (emit100.c list_statement; LP03 to LP05; tutorials T1203, T1208, T1213) */
+    "LP01", "LP02", "LP03", "LP04", "LP05", "LP06", "T1203", "T1208", "T1213",
     // clang-format on
     /* the room cache test: its source imports the cache of CHAT, so the real BRF-LINKER
      * loads it with CHAT, CHATARR and CHATLIB and the same libraries (no build file of

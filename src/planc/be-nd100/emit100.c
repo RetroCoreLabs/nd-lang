@@ -469,6 +469,10 @@ typedef struct
     int ptr_arg;           /* 1 while an argument that is a call through a routine pointer
                               is worked out in call_args: its value is the ordinary one in
                               PLANC-100 F (NP6, NV04, NV05, T1204; BUGS.md nd100 D44) */
+    int ptr_two;           /* 1 while the statement is a store whose value is a call through
+                              a routine pointer with two parameters, alone or the left operand
+                              of one operator: F's value is the ordinary one (NV07, NV09 to
+                              NV11; statement_incr_flag, call_prelim) */
     int call_kept;         /* call_routine with used == 2: the word of the stack element the
                                    out-value of the call waits in, 0 if it stands in A */
     int fwd_label;         /* 1 + a label of this back end's own that is being put
@@ -973,6 +977,7 @@ static void r8_return(emitter *em, const ir_expr *e);
 static void statement_output_text(emitter *em, const ir_stmt *s);
 static void new_value(emitter *em, const ir_expr *e);         /* NEW ... IN array */
 static void dispose_statement(emitter *em, const ir_expr *e); /* DISPOSE */
+static void list_statement(emitter *em, const ir_expr *e);     /* INSERT, APPEND, REMOVE */
 static void change_statement(emitter *em, const ir_stmt *s);  /* ":=:" */
 static void change_value(emitter *em, const ir_expr *e);
 static void statement_eval(emitter *em, const ir_stmt *s);
@@ -991,6 +996,7 @@ static void long_cond_jump(emitter *em, const ir_expr *e, int l, int when);
 static int long_has_store(const ir_expr *e);
 static int long_keeps_x(const char *op);
 static int long_is_place(const ir_expr *e);
+static int long_incr_place(const ir_expr *e);
 static int long_const(const ir_expr *e, int32_t *v);
 static void long_loop_step(emitter *em, const ir_stmt *s, int down);
 static void long_incr(emitter *em, const ir_expr *e);
@@ -2375,6 +2381,21 @@ static void incr_site(emitter *em, const ir_expr *e)
         }
         return;
     }
+    /* 32 bits, "++ a4 + ++ b4", "-- a4 - ++ b4", "++ a4 + -- b4", "b4 - -- a4": each
+     * side a ++ or -- of a 32-bit data-element or a plain one, at least one ++ or --
+     * (tests/oracle100 XI13, XP11 to XP14; long_add, long_sub). incr_ok counts the ++. */
+    if ((v->kind == IRX_ADD || v->kind == IRX_SUB) && v->a != NULL && v->b != NULL &&
+        v->size == 4)
+    {
+        int na = long_incr_place(v->a);
+        int nb = long_incr_place(v->b);
+        if ((na || long_is_place(v->a)) && (nb || long_is_place(v->b)) && (na || nb) &&
+            !(na && !nb))
+        {
+            em->incr_ok = na + nb;
+            return;
+        }
+    }
     if (v->kind == IRX_ADD && v->a != NULL && v->b != NULL && v->size == 4)
     {
         int32_t c;
@@ -3296,6 +3317,12 @@ static void statement_eval(emitter *em, const ir_stmt *s)
         incr_word(em, s->e);
         return;
     }
+    if (s->e->kind == IRX_LIST_INSERT || s->e->kind == IRX_LIST_APPEND ||
+        s->e->kind == IRX_LIST_REMOVE)
+    {
+        list_statement(em, s->e);
+        return;
+    }
     if (s->e->kind == IRX_DISPOSE)
     {
         dispose_statement(em, s->e);
@@ -3754,6 +3781,66 @@ static void dispose_statement(emitter *em, const ir_expr *e)
     error_exit(em, e->handler);
 }
 
+/*
+ * p INSERT head:link, p APPEND head:link, p REMOVE head:link, statements (IRX_LIST_*).
+ * RULE: the record pointer into A, X := the address of the head (LDX * through the word with
+ * it), then
+ *     INSERT   LDT ,X 0 ; STA ,X 0 ; COPY SA DX ; STT ,X k     (in line: the old head into
+ *              the link of the new record, the new record into the head)
+ *     APPEND   SAT k ; JPL I (5APPD
+ *     REMOVE   SAT k ; JPL I (5REMV
+ * k the word of the link component in the record. No error exit word behind 5APPD or 5REMV.
+ * WHY: PLANC-100 F, measured 2026-12-23 (tests/oracle100, real objects): `ADDR n1 =: q ; q
+ * APPEND head:link` is LDA * ; STA I q ; LDX * ; SAT 1 ; JPL I (5APPD (LP03, LP05, A holds q
+ * from the store); `q INSERT head:link` LDA * ; STA I q ; LDX * ; LDT ,X 0 ; STA ,X 0 ; COPY
+ * SA DX ; STT ,X 1 (LP04); `q REMOVE head:link` ... SAT 1 ; JPL I (5REMV (LP05).
+ * LIMIT: the head a data-element of the module, the pointer one word; a head that is a
+ * component or a local was not measured and is refused.
+ */
+static void list_statement(emitter *em, const ir_expr *e)
+{
+    const ir_expr *p = e->a;
+    const ir_expr *h = e->b != NULL ? e->b->a : NULL;
+    int k = (int)e->value / 2;
+    if (p != NULL && p->kind == IRX_WIDEN)
+    {
+        p = p->a;
+    }
+    if (p == NULL || p->size != 2 || h == NULL || h->kind != IRX_VAR || h->size != 2 ||
+        h->var == NULL || h->var->external || h->value != 0 || (e->value & 1) != 0)
+    {
+        refuse(em, "INSERT, APPEND or REMOVE with a head that is not a data-element of the "
+                   "module (not measured)");
+        return;
+    }
+    /* X still holds the pointer: COPY SX DA, as for DISPOSE (tutorials T1203, T1209, T1213:
+     * `i =: q.num ; q APPEND head:link` is LDX I q ; STA ,X 0 ; COPY SX DA ; LDX * ...) */
+    if (p->kind == IRX_VAR && p->var != NULL && !p->var->external && p->value == 0 &&
+        em->a_var != p->var && rec_ptr_in_x(em, p->var))
+    {
+        insn(em, "copy sx da");
+    }
+    else
+    {
+        eval(em, p);
+    }
+    if (em->why)
+    {
+        return;
+    }
+    ref(em, "ldx", base_word(em, h->var, 0));
+    if (e->kind == IRX_LIST_INSERT)
+    {
+        insn(em, "ldt ,x 0");
+        insn(em, "sta ,x 0");
+        insn(em, "copy sa dx");
+        insn(em, "stt ,x %d", k);
+        return;
+    }
+    insn(em, "sat %d", k);
+    ref(em, "jpl i", library(em, e->kind == IRX_LIST_APPEND ? "5APPD" : "5REMV"));
+}
+
 /* OUTPUT of a text. Split out of statement(); the code is unchanged. */
 static void statement_output_text(emitter *em, const ir_stmt *s)
 {
@@ -3939,9 +4026,27 @@ static void statement_fatal(emitter *em, const ir_stmt *s)
 static void statement_incr_flag(emitter *em, const ir_stmt *s)
 {
     em->incr_ok = 0;
+    em->ptr_two = 0;
     if (s->kind == IRS_EVAL)
     {
         incr_site(em, s->e);
+        /* RULE: "IND(fq)(x, y) =: place" and "IND(fq)(x, y) op v =: place" (two
+         * parameters) are the ordinary call, its value in A, then the operator and the
+         * store. WHY: PLANC-100 F, measured 2026-12-23 (real objects): `IND(fq)(3, 4) =: g`
+         * is SAA 3 ; LDX ,B -176 ; STA ,X 6 ; SAA 4 ; STA ,X 7 ; LDX I fq ; JPL ,X 0 ; JPL I
+         * (5ERET ; STA I g, prints 7 (NV07); `(h, 4)` (NV09), `(ia(2), h)` (NV11), `+ 1`
+         * AAA 1 behind the call (NV10). With ONE parameter F writes wrong code (D44,
+         * lower.c ptr_value_store100). LIMIT: those two shapes of a store. */
+        if (s->e != NULL && s->e->kind == IRX_STORE && s->e->a != NULL)
+        {
+            const ir_expr *c = s->e->a;
+            if (c->kind != IRX_CALL && c->a != NULL && c->b != NULL &&
+                (c->kind == IRX_ADD || c->kind == IRX_SUB || c->kind == IRX_MUL))
+            {
+                c = c->a;
+            }
+            em->ptr_two = c->kind == IRX_CALL && c->b != NULL && c->nargs == 2;
+        }
     }
     else if (s->kind == IRS_OUTPUT_INT && s->e2 != NULL && s->e2->size == 4 &&
              (s->e2->kind == IRX_INCR || s->e2->kind == IRX_DECR))

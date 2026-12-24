@@ -1,0 +1,22 @@
+MODULE notthere
+TYPE node = RECORD
+  INTEGER : num
+  node POINTER : link
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+node : n1, n2, stranger
+node POINTER : head, q
+PROGRAM : main
+  INISTACK stack
+  NIL =: head
+  ADDR n1 =: q ; q APPEND head:link
+  ADDR n2 =: q ; q APPEND head:link
+  OUTPUT(1,'A','two records in the list$')
+  NIL =: q
+  q REMOVE head:link
+  OUTPUT(1,'A','removing NIL did nothing$')
+  ADDR stranger =: q
+  q REMOVE head:link
+  OUTPUT(1,'A','this line is never printed$')
+ENDROUTINE
+ENDMODULE

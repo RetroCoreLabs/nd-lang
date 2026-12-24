@@ -6312,6 +6312,16 @@ through an array pointer: an index that is worked out, a BYTES element with an i
 constant, a store into BYTES, the constant 0 stored, an element while another operand waits in A,
 a pointer imported, inside a record or in a routine, one pointer stored into another.
 
+### D56 - Tutorial T1209 differs on the ND-100: a record pointer that X holds is loaded again (OPEN, 2026-12-23)
+
+T1209 compiles since the linked lists were built (gaps page, "Moves of the round after"), and its
+object differs from PLANC-100 F's in ONE place, lines 27-28 `last.link =: q.link ; q =: last.link`:
+F writes `LDX I q ; STA ,X 1 ; COPY SX DA ; LDX I last ; STA ,X 1` (real code 1071-1075, X still
+holds q after the store into q.link, so q comes from X), ours writes `LDA I q` for the second
+statement. The same rule is built for DISPOSE and for INSERT/APPEND/REMOVE (`rec_ptr_in_x`); for
+the value of an ordinary store it is not. Seen in this one program only: a probe of its own is
+needed before it is built. T1209 is on no e2e list.
+
 ## The tutorial programs ours does not compile or run (T numbers), found by the gate `tutorial_nd500` on 2026-10-13
 
 The gate `tutorial_nd500` (card T46; `src/ndtools/ndlink/tests/e2e_nd500.c` in its tutorial mode) puts every program

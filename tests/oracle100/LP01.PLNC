@@ -1,0 +1,23 @@
+MODULE lp01
+TYPE node = RECORD
+  INTEGER : num
+  node POINTER : link
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+node : n1, n2, n3
+node POINTER : head, cur, q
+PROGRAM : main
+  INISTACK stack
+  1 =: n1.num
+  2 =: n2.num
+  3 =: n3.num
+  ADDR n1 =: head
+  ADDR n2 =: n1.link
+  ADDR n3 =: n2.link
+  NIL =: n3.link
+  FOR cur IN head:link DO
+    OUTPUT(1,'I4',cur.num)
+  ENDFOR
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE
