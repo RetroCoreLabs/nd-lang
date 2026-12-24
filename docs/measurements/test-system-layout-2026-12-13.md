@@ -3188,6 +3188,19 @@ here: which of the 52 were traced on lane 2.
     time stamps out), in TCCOM only where its endless message loop was cut.
   - UE-PSERVER-C03 is in the result (side 2): SINTRAN error in both rounds, and terminal 1 gets the error-device
     block `BAK13.146252B / SINTRAN III Runtime System / Illegal monitor call / Monitor call number...105B` in both.
+- **Round 60 against round 44** (lane 7, 2026-12-24; both rounds re-sorted with round 60's `kind_of()`, which gives
+  round 44's stored kinds for all 253 rows; files `~/ts44-work/res-r44-1.json`, `-2.json` and the round-60 files):
+  starts 121 -> 102, prints nothing 86 -> 86, stops on a file 23 -> 24, SINTRAN error 22 -> 22, END OF FILE at
+  load 0 -> 17, a part not built 1 -> 2. 25 rows moved:
+  - 17 :BPUN rows, starts -> END OF FILE at load: CONFIGURATIO-C08, DMAC-1915G, ENCOS-SER-B0/B1/B2/B3-B01,
+    ENCOSE0-DUMP, FS, INSTRUCTION-B, MEMTOF-2326A, RONNY, RTC, TCP-SER-B0/B1/B2/B3-D02, XDA0002. These follow the
+    round 53 and 54 changes to how a :BPUN row is started and counted (see those rounds' headings below); that
+    every one of the 17 moved there is NOT VALIDATED.
+  - starts -> stops on a file: INSTALL-DS-D, UE-MEMAIN-C03, STAR-TREK.
+  - starts -> a part not built: NC-A06:DOM (114B); stops on a file -> a part not built: PICDISP-07 (122B).
+  - a part not built -> SINTRAN error: INSTALL-FH-C01.
+  - stops on a file -> starts: PED-ENG-J:BPUN; SINTRAN error -> starts: BM-FILERE-B02:DOM.
+  - Which round between 45 and 58 made each move, and why: NOT VALIDATED (only 44 and 60 were compared).
 
 ## Root change 2026-12-23 14:12 (core lane): the Ada domain files in DOMAIN-USER
 
