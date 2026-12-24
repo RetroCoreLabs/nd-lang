@@ -445,7 +445,7 @@ Notes:
   sintranx's DEVICES.JSON gives 93 on purpose.
 - Kept: WSL `~/silent-lane/pi1/run` and `~/silent-lane/pf1/run` (session.log, transcript, emulator.err).
 
-## P2-2: the five programs are stuck in a 323B loop in sintranx (2026-12-24)
+## P2-2: ESCAPE during the programs' 323B loop (2026-12-24)
 
 Steps on both sides: the program name, 25 s, ESCAPE, 20 s, ESCAPE, 10 s. sintranx ran from a private copy
 of the test root (link removed from XMSG.json), with the Console terminal logged in as SYSTEM, a fresh
@@ -473,9 +473,23 @@ The MON log of every sintranx run shows the same thing from call #1 on: the prog
 - Every ESCAPE address above is inside that loop. 71B (the call that turns ESCAPE off, which the PG files
   hold) is never reached in sintranx.
 
-So the spread is not "same by timing": in sintranx the program never gets past its first 323B. What real
-SINTRAN's 323B does here is NOT VALIDATED. The guess is that it loads segment 77B/101B over the program's
-own addresses, so the code at 13B changes. The lane-2 MON trace run on PG-BATCH-2 is the check.
+So the spread is not "same by timing". It is not 323B either: the lane-2 MON trace below shows lane 2
+runs the same loop. An earlier version of this section guessed that real 323B loads new code over the
+program. That guess was wrong.
+
+Lane-2 MON trace, one boot of PG-BATCH-2-K66 with `ND100X_GUEST_MON_TRACE=1` (registers only, no memory):
+- From trace line 9902 on, the program repeats 34B at P=13B, 33B at 15B, 27B at 46B and 323B at 304B,
+  2,798 times each in about 55 s. It calls nothing else until the machine is stopped.
+- 27B returns P+1 with A=0. 323B is called with A=3 D=5 T=47 X=26 L=57 and returns P+1 with
+  A=3 D=5 T=47 X=26. Both are the same as in sintranx.
+- Whether lane 2's 323B writes memory is NOT VALIDATED: the trace has no memory.
+
+So the difference is what ESCAPE does during this loop:
+- On lane 2, neither ESCAPE gives a byte back.
+- In sintranx, ESCAPE breaks the loop in 9 of 15 runs.
+
+Why lane 2 ignores ESCAPE here is NOT VALIDATED.
 
 Kept (WSL): `~/silent-lane/p22sx` (15 runs: json with the bytes, sx.out, MON logs in `log.<prog>.<run>`),
-`~/silent-lane/p22l2` (the 3 lane-2 runs, session.log and transcript).
+`~/silent-lane/p22l2` (the 3 lane-2 runs, session.log and transcript; the traced run is
+`r.PG-BATCH-2-K66.t/run/emulator.err`).
