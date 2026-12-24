@@ -207,3 +207,15 @@ How each block was found and cleared:
 Answers in order: Enter (database here), Enter (backup system), N (WP version M), Enter (user NOTIS-DS), Enter (400 pages), Enter (user NOTIS), N (no old version), Enter, floppy 2, Enter, floppy 3, then Enter for the rest (accounting Yes, make ready Yes).
 End of the run: `@MODE (NOTIS)DS-LOAD-EN-C02:MODE,(NOTIS)DS-LOAD-EN-C02:LIST`, `Wait ... defining *DSSYSTEM`, `The installation of NOTIS-DS for ND-500  version C02 completed.` Then the lines to add to XMSG-START:MODE (`DEFINE-REMOTE-NAME,,*DSSYSTEM,100`), HENT-MODE (`@MODE (NOTIS)DS-LOAD-EN-C02:MODE,,`) and LOAD-MODE (`@(NOTIS)DS-SERVICE` / `START-SERVER` / `SELECT-SERVER BS` / `START-SERVER`). (The start banner says "for ND-100", the end banner says "for ND-500".)
 The pack after DS (normal LOGOUT) is kept as ~/notis-lane/base/wp1w-ds.img, md5 b5eeb338e2f78058c6b72b5260a5a67f, for IN-DS-ID-EN-A00 and RG.
+
+## IN-DS-ID-EN-A00 (ND-211093 A00) completes on lane 2 (run l2/nida5)
+
+On a copy of wp1w-ds. Started as `(211093A00-EN-01D:FLOPPY-USER)IN-DS-ID-EN-A00` with no ndtool copying before the boot. It is a menu installer (`INSTALLATION OF NOTIS-DS/ID for BUTTERFLY - 110`) with 5 modules, run in order 1 to 5.
+- Module 1 (start information) shows messages answered with CR: `The DS/ID user interface files will be copied to sintran user NOTIS`.
+- Module 2: `Do you want to delete the previous version of the product :` and `... the current version ...` have **no default**. CR gives `This is a YES/NO question!` and loops. Answered N and N: `No files deleted!`.
+- Module 3: `The computer's SINTRAN version is ok.`, `Subsystem BACKUP-SYSTEM exist.`, enough free pages on SYSTEM and NOTIS, `There is enough continous pages free on SEGFILE.`, `There is enough free segments.`, `The environment is OK.`
+- Module 4: UE-ERMSG-EN-C01:ERR, DDBTABLES-E06:VTM and UE-RENAME-A01:PROG are `not ... copied. Existing version is ok.` It copies NOTIS-DS-EN-C01:NDPF (to SYSTEM), NOTIS-DS-EN-C01, DS-BACKUP-EN-C01, DS-UTIL-EN-C01 and DS-LIST-EN-C01 (to NOTIS). Then `Remove floppy 211093A--01D` / `Insert floppy 211093A--02D`, done with the \377mount method, then CR. Floppy 2 copies NOTIS-ID-EN-B01 and ID-UTIL-EN-B01. Then `COPYING FINISHED`, and the mode files DS-LOAD-EN-C01:MODE and ID-LOAD-EN-B01:MODE run.
+- Module 5: `INSTALLATION - FINISHED`. `Do you want to copy the parameterfile to floppy no. 1, and delete the file on user SYSTEM :` also has no default. Answered N. It ends with the HENT-MODE lines (`@MODE (NOTIS)DS-LOAD-EN-C01:MODE ...`, `@MODE (NOTIS)ID-LOAD-EN-B01:MODE ...`), the XMSG-START lines (`DEFINE-REMOTE-NAME,,*DSSYSTEM,<DSsystem>`, `...*IDSYSTEM,<IDsystem>`), `Remember to run the UE-RENAME program on user SYSTEM.` and `Ignore the message NO SUCH FILE NAME!`, then `NO SUCH FILE NAME`, then `@`.
+
+Answers in order: 7 CR, N, N, 5 CR, floppy 2, 3 CR, N, then CR.
+The pack after DS and DS/ID (normal LOGOUT) is kept as ~/notis-lane/base/wp1w-dsid.img, md5 a9b749a9d90040a9de9edceedabfc810. RG-C02 runs next on a copy of it.
