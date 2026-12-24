@@ -288,3 +288,11 @@ Probe `tools/image/nd100-probes/MONFN.MAC` is MONFG's code with a new table. It 
 Control run l2/prbfnb, the same program with no floppy entered: every floppy name gives P+1, A=26B; f as above.
 The whole octal buffers went to the MON lane high (256B) and the MON lane low (50B).
 Separately (DS-XCOM probe, run l2/prb1): `^callfile (999:FLOPPY-USER)NPRB-ONE:XCOM` prints `DIRECTORY NOT ENTERED`.
+
+## Lane 2: starting NOTIS-WP on the pack with DS, ID and RG installed (2026-12-24, run l2/nwp1)
+
+- Pack: copy of `wp1w-dsid-rg.img` (md5 438d034f474a62de81c245de9ff4f552). Disk after the run: 517525a4b0f7a88c94e0c4a732e7face.
+- As SYSTEM: `@MODE (NOTIS)WP-100-DUMP-N:MODE,,,,,` returned to `@`. Its own text says it dumps NOTIS-WP from `(NOTIS)WP-MAIN-N0` and NOTIS-TF from `(NOTIS)TF-MAIN-N`. LIST-REENTRANT then showed `NOTIS-WP` on segment 152B and `NOTIS-TF` on 153B, beside WP-PRINT 143B, NOTIS-DS 160B, DS-BACKUP-EN-C02 163B, NOTIS-RG-EN-C 164B, NOTIS-RP-EN-C 166B and the UE-* programs.
+- Logged in as NOTIS (blank password), `SET-TERMINAL-TYPE ,93`, then `NOTIS-WP`. The answer was:
+  `You must log in via USER-ENVIRONMENT`, and then `@`.
+- So on lane 2, NOTIS-WP does not run from a plain login. It needs a USER-ENVIRONMENT login first. That set-up (UE-LOAD:MODE, and adding the user to USER-ENVIRONMENT) is NOT VALIDATED and has not been done yet. That is the next step for a reference run.
