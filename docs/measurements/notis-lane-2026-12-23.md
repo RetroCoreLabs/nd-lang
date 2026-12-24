@@ -482,3 +482,15 @@ That B tells a program apart from SINTRAN's own level-1 code is NOT VALIDATED: i
 
 - **Where the text is.** A DAP instruction breakpoint at the MON 317B instruction 076076B (level 1, condition `PIL == 1 && [0x7C3E] == 0xD6CF && A == 0x55`) stopped at DS's first 317B. The command text is in the caller's data space at the address in A (000125B), read with `dspace:0x55@1`, and it ends with an apostrophe. The first DS command: `SET-FILE-ACCESS (SYSTEM)TEMP-FILE-1D:TEMP,RWACD,RWACD,RWACD'`. This agrees with the nwp11 dump, where the UE-LOGIN text was also at A in data space.
 - **Why the run was stopped.** The dap-debugger tools keep one connection shared by every agent. Another agent connected to its own machine meanwhile, and the next continue went to that machine. The run was stopped by its PIDs. Reading all the texts needs the debugger to one agent for the length of each run; asked of the coordinator.
+
+## All 88 DS 317B command texts from lane 2 (2026-12-24, run l2/ndsd3)
+
+The full list, in order, is in `docs/measurements/notis-lane-calls-2026-12-24/ds-317-texts.txt`.
+
+- I used the debugger method in the section above, with a command file that waits for each question to appear on screen instead of sending at fixed times. Breakpoint stops no longer put the run out of step. The install ran to "The installation of NOTIS-DS for ND-500 version C02 completed."
+- The trace has 88 `[GMON 317B]` lines with P=076077. I read 87 texts. I missed number 53 because I continued twice without reading in between. By the pattern it is the SET-FILE-ACCESS for `(NOTIS)DS-BDSEG-C02:BPUN`, but that is NOT VALIDATED.
+- Text 21 is `USER-STATISTICS NOTIS,(SYSTEM)TEMP-FILE-1D:TEMP`, today's sintranx stop point (fixed in ndmonlib 3a282e9, M216). After it come:
+  - LIST-DIRECTORIES-ENTERED and DIRECTORY-STATISTICS;
+  - CREATE-FRIEND and SET-FRIEND-ACCESS;
+  - DELETE-FILE;
+  - for each floppy: ENTER-DIRECTORY, then CREATE-FILE, SET-FILE-ACCESS and COPY-FILE for each file, then CLEAR-DEFAULT-DIRECTORY and RELEASE-DIRECTORY.
