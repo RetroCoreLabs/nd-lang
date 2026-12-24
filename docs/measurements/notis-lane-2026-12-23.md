@@ -262,3 +262,29 @@ The same set-up as sds1. Input as lane 2 run l2/nida5: floppy 211093A00-EN-01D, 
   - sintranx (#80): in `A=000524B D=000004B T=000003B X=000527B B=000677B` -> `return P+1, error 73B`, which is the `NO SPACE IN DEFAULT DIRECTORIES` printed.
 - This is the same kind of failure as the DS stop (MON 256B on `(210691:FLOPPY-USER)DS-INSTALL`): lane 2 finds shortened directory, user and file names; sintranx does not. That it is one cause is NOT VALIDATED.
 - Sent: MON 256B to the MON lane high, MON 50B to the MON lane low.
+
+## Set-up difference: the sintranx test root already has user NOTIS-DS
+
+~/sintranx-test/root holds a folder NOTIS-DS (a user) before any install. The lane-2 packs (wp1u, wp1v, wp1w) had no NOTIS-DS until INSTALL-DS-C made it (`Creating user NOTIS-DS ...`). So on sintranx the installer's `checking user NOTIS-DS` step meets an existing user, where lane 2 created one. No sintranx run has got that far yet (sds1 stops earlier, at MON 256B).
+
+## Lane 2: MON 256B and 50B on shortened directory, user and file names (probe MONFN, run l2/prbfn1)
+
+Probe `tools/image/nd100-probes/MONFN.MAC` is MONFG's code with a new table. It is not committed: only this page is committed from this lane. As SYSTEM, with floppy 210691C02-EN-01D in FLOPPY-DISC-1 unit 0 and 211093A00-EN-01D in unit 1 (private copies with one extra file each), both entered. For 256B, A is the 40-word buffer filled with 177777 first, D=22. On success, A D T X come back unchanged.
+
+| | name (type) | 256B | written back |
+|---|---|---|---|
+| a | `(210691:FLOPPY-USER)DS-INSTALL` (XCOM) | skip | `(210691C02-EN-01D:FLOPPY-USER)DS-INSTALL-C:XCOM;1'` |
+| b | `(210691C02-EN-01D:FLOPPY-USER)DS-INSTALL-C:XCOM` (XCOM) | skip | the same |
+| c | `(210691:F)DS-INSTALL` (XCOM) | skip | the same |
+| d | `(210691:FLOPPY-USER)NOSUCH` (XCOM) | P+1, A=56B | buffer untouched |
+| e | `(210691:NOUSER)DS-INSTALL` (XCOM) | P+1, A=46B | untouched |
+| f | `(PACK:SYSTEM)SINTRAN:DATA` (DATA) | skip | `(PACK-ONE:SYSTEM)SINTRAN:DATA;1'` |
+| g | `(211093:f)in-` (init) | skip | `(211093A00-EN-01D:FLOPPY-USER)IN-DS-ID-EN-A00:INIT;1'` (type in capitals; the last word 023777 keeps the fill's 377 byte) |
+| h | `(21:FLOPPY-USER)UE-RENAME-A01:PROG` (21 fits both floppies) | P+1, A=27B | untouched |
+| i | `(999:FLOPPY-USER)DS-INSTALL` (no such directory) | P+1, A=26B | untouched |
+| j | `(210691:FLOPPY-USER)DS-` (PROG; several files fit) | P+1, A=57B | untouched |
+
+50B OpenFile (A type, D=4, T=3, X name; each followed by a 43B close-all, which skips): a's name skip, A=101B; c's skip, A=101B; g's skip, A=101B; h's P+1, A=27B; i's P+1, A=26B.
+Control run l2/prbfnb, the same program with no floppy entered: every floppy name gives P+1, A=26B; f as above.
+The whole octal buffers went to the MON lane high (256B) and the MON lane low (50B).
+Separately (DS-XCOM probe, run l2/prb1): `^callfile (999:FLOPPY-USER)NPRB-ONE:XCOM` prints `DIRECTORY NOT ENTERED`.
