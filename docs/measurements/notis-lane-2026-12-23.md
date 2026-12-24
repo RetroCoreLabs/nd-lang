@@ -414,3 +414,4 @@ These runs used a private copy of the binary built from sintranx 0a633a9 (md5 1a
 
 - Routed: ID and RG to MON lane low; ID also to the core lane, because the stop is in the host file layer; DS to the core lane.
 - That 56B is NO SUCH FILE NAME is NOT VALIDATED here; it is taken from the error number only.
+- Core lane's reading of the ID stop: ndmonlib's `share_key` (mon_file_table.c) calls the host's `stat()` on the `ndfs:` path of a file inside a disc image. Only sintranx's file layer can open that path, so the open is refused. So the stop is ndmonlib's (MON lane low). I have not read that code myself; NOT VALIDATED by this lane.
