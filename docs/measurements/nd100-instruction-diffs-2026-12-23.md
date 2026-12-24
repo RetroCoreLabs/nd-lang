@@ -701,3 +701,50 @@ gate is holding it (commit 126-143 GB).
   gets 56B, and prints NO SUCH FILE NAME and the terminal-type list (`~/insn-lane/sxrow/STAR-TREK/sx-monlog.txt`).
   At type 0, lane 2 prints nothing for 60 s.
 - **UE-MEMAIN-C03:** at type 0, lane 2 shows the terminal-type list; sintranx sets up its type-93 screen.
+
+## 21. Round 58's "starts" rows on lane 2, round 1 (2026-12-24)
+
+**Rows.** 103 rows start on sintranx in round 58.
+- 16 are parked as XMSG/network: the 6 TCP-IP rows, XCOM-L02, COS-FAU-VSX-E03, NFS-PLACE-PC/-FS/-PM-A00,
+  ECHOMA, ECHOUD and ECHOPL (socket SLinit), FINGER and SNA-3270-SW-C032.
+- The other 87 ran on lane 2 in 21 boots (`~/insn-lane/st`, `jobs.txt`, one user per boot, up to 8 programs).
+
+**Method.**
+- Each boot types SET-TERMINAL-TYPE 1,93 first, because round 58 ran at type 93. Then each program is typed
+  (LOAD-BINARY for :BPUN, `ND name` for :DOM), followed by 30 s of waiting and ESCAPE.
+- The sintranx side is round 58's start text (`~/ts58-work/res-r58-[12].json`).
+- The comparison (`~/insn-lane/st/compare.txt`) ignores clock times and dates, ESC and BEL characters, and the
+  `ESC [ ...` screen sequences, which lane 2's transcript drops.
+- Only the program file was put on the lane-2 pack.
+
+**SAME, 35 rows:** TNCT-2039B, CONVERT-DOM-A03, XKATTEJAKT, SPILL-32, TRON-48-NO, KERMIT, TPE-MON-100-B00, CASTLE,
+OEA-AREAS-A00, OES-MAIN-A00, IR-SPADOK-SW-G03, TF-LIB-COMPRESS, BACKUP-SYSTEM-B, FM-SIN-EN-C01, GREP, INST-BASY-I05,
+INSTALL-GAMES-NO, INSTALL-UNIQ, STOP-OSEBERG, ADA-INST-DD-A00, GPM-2365B:PROG, NC-A06, DRAW-PDRIVER-B04,
+ER-S3WD-LOG-D01, P-BACKUP-25I, BACKUP-SERV-I05, ERFAR-S, PC-FT-B00, XIN0001U-A00, TO-B06, GPM-2365B:BPUN,
+TPE-MON-100-B01, STAR-TREK, plus IR-UPDATE-SW-G03 and UE-INST-C07 (only the printed date differs).
+
+STAR-TREK needed its terminal table `DDB999-G02:VTM` on the pack, in boot b19; sintranx opens it as `DDB999:VTM`.
+UE-MEMAIN-C03 (section 20) is SAME at type 93: the same screen set-up and `Open NDPF file` / 46D / NO SUCH FILE NAME.
+
+**DIFFERS, real, 3 rows: the CPU type.** Lane 2 runs as an ND-120CX; sintranx answers MON 262B as an ND-100, the word
+the MON lane low found for TCPP-D02.
+
+| Row | Lane 2 | sintranx |
+|---|---|---|
+| SYSTEM-CONFIG (N500-USER-TEST) | `Local CPU......: Illigal !!` | `Local CPU......: ND-100/CX - 48 bit` |
+| NEW-SYSTEM (SYSTEM) | `Computer : ND-120 with 48 bit floating point arithmetic` | `Computer : ND-100 with 48 bit ...` |
+| MULTI-FUNCTION (SYSTEM) | `Computer : Commercial extended (CE)` | `Computer : ND-100 with 48 bit ...` |
+
+**Not settled, 50 rows.** Their lane-2 run is not a fair compare. Three reasons:
+- **The boot was spoiled.** A program before them kept the terminal, so their command reached that program:
+  - b07 after OEA-AREAS-A00, where the echo is `@EC-MAIN-A00`;
+  - b10 after BG-UI0-EN-C04, then `No such command`;
+  - b13 after FM-SIN-EN-C01, then nothing;
+  - b20 after TPE-MON-100-B01, then NO SUCH FILE NAME.
+- **The pack lacks what the program needs:** NOTIS segments (`NO SUCH SEGMENT NAME`), BM-FILERE-XX-B02:SEG, files
+  (SPRINT error 56, FILE-MAN error 46 against 59, ZSB0001 `Error in read`), UE set-up (UE-LOGIN, UE-RUN,
+  UE-FUNC, UE-MENU, NCALC, WP-MAIN, NOTIS-DS) or a floppy directory (UE-INSTALL-C).
+- **The text is longer on one side:** SPILL-48 and BACKGAMMON start the same but print more on sintranx within the time.
+
+The rows are listed in `~/insn-lane/st/compare.txt`. Round 2 runs each of them alone. A NOTIS row runs on a copy of
+the NOTIS lane's NOTIS/UE pack, and any other row with its user's whole folder put on the pack.
