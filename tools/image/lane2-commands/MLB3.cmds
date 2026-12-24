@@ -1,5 +1,5 @@
 # MLB3: MON lane low's boot 3 (2026-12-24), user SYSTEM on terminal 1. Needs LANE2_FILES (as SYSTEM): CPDLA, M133A,
-# M133B, M133C, TDH, RLDA, RLDB as :MAC (SINTRAN text form, )9BEG ... )LINE, parity), and LANE2_FLOPPY the RG floppy
+# M133B, M133C, TDH, RLDA, RLDB, REOP as :MAC (SINTRAN text form, )9BEG ... )LINE, parity), and LANE2_FLOPPY the RG floppy
 # 210193C02-EN-01D (the NOTIS lane's image). Parts: text 72 (RLDA, RLDB, RELEASE-DIRECTORY with the floppy entered,
 # short name then full name, for the NOTIS lane); assemble and link; CPDLA again with
 # its far words through literals (251B 272B 252B, MON lane high, BUGS M219); MON 133B from a background program with
@@ -18,6 +18,7 @@ DIAGNOSTICS	120	)9ASSM M133C:MAC,,"M133C:BRF"
 DIAGNOSTICS	120	)9ASSM TDH:MAC,,"TDH:BRF"
 DIAGNOSTICS	120	)9ASSM RLDA:MAC,,"RLDA:BRF"
 DIAGNOSTICS	120	)9ASSM RLDB:MAC,,"RLDB:BRF"
+DIAGNOSTICS	120	)9ASSM REOP:MAC,,"REOP:BRF"
 @	30	)9TSS
 Brl: 	120	BRF-LINKER-C01
 Brl: 	120	PROGRAM-FILE "PCPDLA"
@@ -47,6 +48,10 @@ Brl: 	120	BRF-LINKER-C01
 Brl: 	120	PROGRAM-FILE "PRLDB"
 Brl: 	120	LOAD RLDB
 @	60	EXIT
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PREOP"
+Brl: 	120	LOAD REOP
+@	60	EXIT
 #
 # ---- CPDLA: 251B CopyPage, 272B DeletePage, 252B BackupClose (M219) --------------------------------------
 @	30	LIST-FILES ZQ,TERMINAL
@@ -62,6 +67,8 @@ Brl: 	120	LOAD RLDB
 @	30	OPEN-FILE ZQRE:DATA,RW
 @	30	LIST-OPEN-FILES,,
 @	30	CLOSE-FILE -1
+@|BACK	60	PREOP
+@	30	LIST-OPEN-FILES,,
 #
 # ---- 133B from a background program, three T (M181)-----------------------------------------------------
 @|\? *$	60	PM133A
