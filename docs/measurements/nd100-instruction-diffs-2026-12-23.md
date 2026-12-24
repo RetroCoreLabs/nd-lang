@@ -606,3 +606,42 @@ Lane 2 has one boot per row, `~/insn-lane/r58/<row>`: 60 s after start, then ESC
 
 Two things are NOT VALIDATED: whether the BAK segment number (01 on lane 2, 07/09 on sintranx) matters, and
 whether lane 2's `ERROR 00 AT` line is also on round 58's user terminal.
+
+## 18. Round 58's 22 "SINTRAN error" rows on lane 2 (2026-12-24)
+
+The rows come from `~/ts58-work/res-r58-*.json` (the start text). Lane 2 has one boot per row, `~/insn-lane/se/<row>`,
+with only the program file put on the pack. The row's command was typed, then 60 s of waiting, then ESCAPE.
+
+**SAME, 13 rows:** the same error at the same address. ERROR 24 (privileged instruction):
+
+| Row | Address |
+|---|---|
+| ACCOUN-SERV-PROG | 67402 |
+| COP-VERIFY-H00 | 11512 |
+| FILE-MAN-EN-C00 | 1404 |
+| FLOPPY-FU-1986F | 5073 |
+| MCOPY-HP-1650G | 5725 |
+| WINCH-TO-FLO-E00 | 54214 |
+| DS-BDSEG-D04 | 17505 |
+| DS-DDSEG-D04 | 72235 |
+| FLOPP-TO-WIN-E00 | 60037 |
+| FLOPPY-MON-H01 | 3 |
+| INSTALL-FH-C01 | 24373, after the same user list and File Handling notice |
+
+ERROR 14 (outside segment bounds, page 100): DEBUGGER-F01 and DEBUGGER, both at 7.
+
+**Section 17:** COS-COSP-VSX-E02 and COS-FSART-E02 are SAME (MON 142B). TCPP-D02 DIFFERS: sintranx reaches MON 125B
+and lane 2 never does. MON lane low traced it on lane 2 (`~/mlow-tcpp/run`) and holds it.
+
+**Parked (XMSG/TAD), 2 rows:** XMSG-XROUT-L03 and COS-TADADM.
+
+**Already compared on other pages, 2 rows:** `dmac-f32-error24-lane2-2026-12-17.md` covers both.
+- **F32-MAC-1628C:** ERROR 24 at 145316 on sintranx, at 145622 on lane 2 here. That page's section 4 has the core lane's lane-2 breakpoint run.
+- **DMAC-1915E:** both machines print `* DMAC-1915E *` and wait for input. On sintranx the error comes after HELP is typed; this lane-2 run typed nothing.
+
+**Not settled, 2 rows:**
+- **UE-PSERVER-C03:** both end with `ERROR 00 AT 146252; ILLEGAL MONITOR CALL` / `105`. The text before it differs: sintranx gives
+  "ISAM error ... Open User Profile Database ... 56B No such file name", lane 2 "Cannot open the error message file:
+  UE-ERMSG-EN-D:ERR". This lane-2 pack lacks the user-environment files, so the text is NOT a fair compare.
+- **TEST-REAL:DOM:** typing the bare name on lane 2 gives `NO SUCH FILE NAME`, because an ND-500 domain is not started that
+  way. NOT COMPARED: sintranx gives `"(SYSTEM)FORTRAN-LIB-K02:SEG"` / `FREE SEGMENT NOT FOUND`.
