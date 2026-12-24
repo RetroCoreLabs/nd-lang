@@ -368,3 +368,19 @@ This is a measuring set-up again. It is the swp4 private root, plus the five Nor
 - `UE-FUNC-C START-PROFILE-MANAGER` prints `UE P.server is started`, then `UE is started if no ERROR messages have yet appeared on this terminal`. Lane 2 printed the same in Swedish. UEXPS runs (MON log `UEXPS-20261224-152717-RT-1.LOG`).
 - **Next stop: `UE-AUTOMATIC-LOGIN`,** which sintranx does not have yet (swp3). It is sent to the core lane and queued after its current pin. Until it is in, the UE login form cannot be reached on sintranx, and neither can NOTIS-WP.
 - (The `UE-PMAN-C` line arrived as `E-PMAN-C`. The "press any key" prompt took the first letter, which is my driver's timing, not a sintranx difference.)
+
+## Lane 2: what UE-AUTOMATIC-LOGIN sets, and what ESC runs (2026-12-24, carve L07 plus run l2/nwp10)
+
+**The command routine, from the carve.** NDInsight `tools/sintran-segment-carver/versions/L-VSX-500/re/`: command table entry 239 is `UE-AUTOMATIC-LOGIN`, routine `115537` = `UELGN` in segment `003-S3CP` (`003-S3CP.asm` line 28796). Reading its words:
+- It reads the first parameter (all terminals) into `,B -174`, then the second (1 = on, 0 = off) into `,B -173`. A second value of 2 or more goes to the error message (MON 64).
+- With "all" = N, it reads the terminal number into `,B -200`. A value of 0 there takes the caller's own terminal (from `,B -147`). It then calls 010376 (LOGPH) and 037572.
+- With "all" = Y, it walks a terminal list and calls the per-terminal routine at `115322` for each, until an entry of -1.
+- The per-terminal routine at `115322` sets or clears one bit, `BSET ONE/ZRO 130` (bit 13 octal = bit 11), in two places, according to `,B -173`:
+  - a word read and written through `LDATX 2`/`STATX 2` at a table entry indexed by terminal (`MPY 125`);
+  - word 25 (octal) of a second record, through the routines at 115466/115467.
+- **NOT VALIDATED:** which datafields those two words are, and what 037572 does. This is read from the code only, with no trace.
+
+**What ESC runs, run nwp10.** Same steps as nwp5: UE-LOAD, START-PROFILE-MANAGER, UE-AUTOMATIC-LOGIN N,1,1. Then `DELETE-REENTRANT UE-LOGIN-C`; LIST-REENTRANT then shows no UE-LOGIN-C. Then LOGOUT and ESC.
+- The UE screen still comes up, with the header (`Vänta ...`, date, `ND-210518-C03`, the `U S E R  E N V I R O N M E N T` box).
+- But the field line seen in nwp5 (`Användarnamn : Lösenord : Projektlösenord :`) does **not** appear. A Return gave no answer, and nothing more came in 60 s.
+- So ESC on a UE terminal starts something other than the reentrant UE-LOGIN-C, which draws the header. The login fields need UE-LOGIN-C. **NOT VALIDATED:** which program draws the header (UE-RUN-C? or SINTRAN itself?), and how SINTRAN starts it at ESC. That needs a trace break on the ESC log-in path.
