@@ -457,6 +457,10 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
         BUGS S28), and the lane-2 reading above says lane 2 counts 20 ms ticks of the ND-100 clock instead. So it is
         not known whether lane 2 has a real figure to measure; what it gave would be lane 2's emulated speed, not a
         real ND-5000's.
+      - SINTRAN itself counts ticks (500H2), so these two do not copy SINTRAN; they are listed only as
+        alternatives. (a) stays the recommendation; Ronny decides.
+      - NOT VALIDATED: the length of one basic time unit on L07. MON lane low gives 20 ms, but that has not been
+        read in the L07 code.
 - **Question 44: which DDB093 terminal file should STAR-TREK get in GAMES? (core lane, 2026-12-22)**
   - **What it is.** With terminal type 93 (DEVICES.JSON), STAR-TREK opens `DDB093:VTM` (50B), gets 56B "NO SUCH FILE
     NAME", falls back to DDB999 and shows the plain terminal list. The owner's root has no DDB093 file anywhere.
