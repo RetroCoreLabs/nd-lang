@@ -477,3 +477,8 @@ That B tells a program apart from SINTRAN's own level-1 code is NOT VALIDATED: i
 - **Every 317B command in the three lists returns P+1 with A unchanged:** 85 of the 88 in DS (the trace ends before the other 3 answer), 44 in ID and 72 in RG.
 - **The 317B command texts are NOT in these lists.** The trace prints registers only. The texts can be read only with ND100X_GUEST_MON_DUMP, one call per run, through ..._DUMP_NTH. The sintranx MON logs show the texts up to each stop, and they agree with lane 2's order up to the stop (DS: the 5th and 6th are USER-STATISTICS).
 - **Every call number in the lists has a handler file in ndmonlib (0b17934, src/handlers).** The number alone does not say whether the form used here is built; the next sintranx run shows that.
+
+## Reading the 317B command text on lane 2 with the debugger (2026-12-24, run l2/ndsd1)
+
+- **Where the text is.** A DAP instruction breakpoint at the MON 317B instruction 076076B (level 1, condition `PIL == 1 && [0x7C3E] == 0xD6CF && A == 0x55`) stopped at DS's first 317B. The command text is in the caller's data space at the address in A (000125B), read with `dspace:0x55@1`, and it ends with an apostrophe. The first DS command: `SET-FILE-ACCESS (SYSTEM)TEMP-FILE-1D:TEMP,RWACD,RWACD,RWACD'`. This agrees with the nwp11 dump, where the UE-LOGIN text was also at A in data space.
+- **Why the run was stopped.** The dap-debugger tools keep one connection shared by every agent. Another agent connected to its own machine meanwhile, and the next continue went to that machine. The run was stopped by its PIDs. Reading all the texts needs the debugger to one agent for the length of each run; asked of the coordinator.
