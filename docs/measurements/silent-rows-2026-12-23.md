@@ -488,8 +488,20 @@ So the difference is what ESCAPE does during this loop:
 - On lane 2, neither ESCAPE gives a byte back.
 - In sintranx, ESCAPE breaks the loop in 9 of 15 runs.
 
-Why lane 2 ignores ESCAPE here is NOT VALIDATED.
+Does the ESCAPE reach SINTRAN on lane 2? Yes. One more lane-2 boot of PG-BATCH-2-K66 with the debugger, and
+instruction breakpoints at the carved ESCAPE routine (NDInsight `L-VSX-500` `kernel-carving/TERMINAL-ESCAPE`):
+- 007050 (ESCAPE): 2 hits, one per ESCAPE. PIL 14B, B=146045B (the terminal input datafield), L=055135B,
+  so the call comes from the input driver at 026-S3IMPIT 055134.
+- 007064 (the 5IESC test): 2 hits. 007067: 2 hits, A=020000B. That is DFLAG bit 13 (5IESC) set, which the
+  carve reads as "skip return, the ESCAPE is a byte".
+- No hits on the break path: 007137, 007170, 033145 (USESC), 033156 (MESCA), 002170 and 002175 (ESCOP).
 
-Kept (WSL): `~/silent-lane/p22sx` (15 runs: json with the bytes, sx.out, MON logs in `log.<prog>.<run>`),
+So on lane 2 escape is off for the terminal while the program loops. The program does not turn it off by
+a MON call. The only 71B and 72B in the lane-2 MON trace come from the command processor before the program
+starts: 72B at P=047716 (trace lines 982 and 5439) and 71B at P=060746 (line 5380), and the last of them is 72B.
+What sets 5IESC is NOT VALIDATED. The next step is a write watch on the DFLAG word of datafield 146045B from
+the program's start. Which offset from B the test at 007064 reads has not been read yet.
+
+Kept (WSL): `~/silent-lane/p22l2/r.PG-BATCH-2-K66.e/dap.txt` (the hits with registers), `~/silent-lane/p22sx` (15 runs: json with the bytes, sx.out, MON logs in `log.<prog>.<run>`),
 `~/silent-lane/p22l2` (the 3 lane-2 runs, session.log and transcript; the traced run is
 `r.PG-BATCH-2-K66.t/run/emulator.err`).
