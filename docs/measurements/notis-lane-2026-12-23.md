@@ -324,3 +324,15 @@ The full transcript and the MON trace are in WSL `~/notis-lane/l2/nwp8/`: 10083 
   - **First difference: MON 143B ExecutionInfo** (sintranx call #11, return to 125224B). In: A=000000 D=000001 T=000003 X=000001 on both sides. Out on lane 2: A=000000 D=000001 T=000001 **X=000012**, P+1. Out on sintranx: A=000000B D=000001B T=000001B **X=000000B**, P+1.
   - 257B gives error 255B and 50B skips with A=101B on both sides. 76B skips with A=200B on both sides.
   - (An earlier count here said nwp1 had no MON trace lines. That came from a pattern that matched only the bare `[GMON]` form. It was wrong.)
+
+## sintranx: NOTIS-WP as NOTIS, and the UE set-up steps (2026-12-24, runs sx/swp2, sx/swp3)
+
+Binary `~/m2-sxpin/sintranx` md5 3326235d1b38c0024b39ee21015f235d (fd2d585), private copy of the test root each time.
+
+- **swp2, logged in as NOTIS:** `NOTIS-WP` gives `You must log in via USER-ENVIRONMENT`, as on lane 2. MON 143B (call #11) now returns X=000017B. The test root's USERS.JSON has NOTIS at index 17B and SYSTEM at 0. On the lane-2 pack, NOTIS is user [012], and lane 2 returned X=000012. So 143B's X with T=3 is the logged-in user's index on both sides. The earlier difference came from the user, and **there is no gap here**.
+- **swp3, nwp8's UE steps as SYSTEM:**
+  1. `@MODE (USER-ENVIRONMENT)UE-LOAD:MODE,,,` gives `NO SUCH FILE NAME`. **This is the first difference, and it is a set-up difference.** The test root's `USER-ENVIRONMENT` folder has no MODE and no DATA files: no UE-LOAD:MODE, no UE-ENABLE:MODE, no UE-USER-PROFILE:DATA and no UE-TERM-PROFILE:DATA. The lane-2 pack has all of them after the UE install. The test root holds the UE programs only.
+  2. `UE-FUNC-C START-PROFILE-MANAGER` gives `"UE-FUNC-C" NO SUCH FILE NAME`. That follows from step 1: UE-LOAD is what dumps UE-FUNC-C reentrant.
+  3. `UE-AUTOMATIC-LOGIN N,1,1` gives `UE-AUTOMATIC-LOGIN: not in sintranx yet`. This is a command-processor gap (core lane).
+  4. After `LOGOUT` and ESC, SINTRAN's own `ENTER` prompt came up, not the UE form. That is expected, since UE was neither on nor loaded.
+- The MODE job here was typed at `@`. It ended on the missing file, so this run says nothing yet about MODE jobs as such.
