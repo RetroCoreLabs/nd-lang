@@ -432,6 +432,15 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       emulated ND-100 clock while the ND-500 program runs, as lane 2 does; (b) count real host time while it runs;
       (c) leave 114B from an ND-500 program stopping by name.
     - **Blocks:** every ND-500 program that asks for its own CPU time (114B).
+    - **Now (2026-12-24, core lane, checked):** nd500x 30bd09b counts ND-500 CPU time for the program's own
+      session, and is in the pins (nd500x 440695d). So 114B from an ND-500 program now stops by name: round 60's
+      NC-A06:DOM (`GetTimeUsed (114B): the host gives no instructions-a-second of this machine's CPU`), and the
+      first COMPILE of FORTRAN-500-K02 and COBOL-85-K01. The ND-100 side has a figure (0.5275 million instructions a
+      second, nd100x's speed setting; sintranx BUGS S28). A further option was raised: (d) measure an
+      instructions-a-second figure on lane 2 with a program of known instruction count and TIME-USED. Per the
+      lane-2 reading above, lane 2 has no such figure (it counts 20 ms ticks of the ND-100 clock while the ND-500
+      runs), so (d) would give lane 2's emulated speed, not a real ND-5000's; (e) Ronny names a figure for a real
+      ND-5000 model.
 - **Question 44: which DDB093 terminal file should STAR-TREK get in GAMES? (core lane, 2026-12-22)**
   - **What it is.** With terminal type 93 (DEVICES.JSON), STAR-TREK opens `DDB093:VTM` (50B), gets 56B "NO SUCH FILE
     NAME", falls back to DDB999 and shows the plain terminal list. The owner's root has no DDB093 file anywhere.
