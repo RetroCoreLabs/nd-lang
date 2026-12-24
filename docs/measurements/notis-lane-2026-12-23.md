@@ -474,7 +474,7 @@ That B tells a program apart from SINTRAN's own level-1 code is NOT VALIDATED: i
 | ID | 12747 | as DS without 254 257 263 300, plus 30 113 216 221 230 237 245 251 252 272 274; 317(44) |
 | RG | 11962 | a subset of DS's numbers, plus 113; 317(72) |
 
-- **Every 317B command in the three lists returns P+1 with A unchanged:** 85 of the 88 in DS (the trace ends before the other 3 answer), 44 in ID and 72 in RG.
+- **Whether every 317B command returns P+1 with A unchanged is NOT VALIDATED.** I wrote that here at first, but the call lists hold only 3 `[GRET 317B]` lines for DS, 3 for ID and 1 for RG. The trace drops the return of any call that waits, so the other returns were never seen. (Correction pointed out by MON lane high.)
 - **The 317B command texts are NOT in these lists.** The trace prints registers only. The texts can be read only with ND100X_GUEST_MON_DUMP, one call per run, through ..._DUMP_NTH. The sintranx MON logs show the texts up to each stop, and they agree with lane 2's order up to the stop (DS: the 5th and 6th are USER-STATISTICS).
 - **Every call number in the lists has a handler file in ndmonlib (0b17934, src/handlers).** The number alone does not say whether the form used here is built; the next sintranx run shows that.
 
@@ -518,3 +518,22 @@ Lane 2, logged in as SYSTEM, on the pre-DS base (wp1w.img), with floppy 210691C0
 
 - LIST-DIRECTORIES is no command of its own. It is LIST-DIRECTORIES-ENTERED shortened (L07 command table entry 139), and a directory name in its first field limits the list to that directory.
 - Because SYSTEM may not be its own friend, DS's text 24 (CREATE-FRIEND SYSTEM) cannot have run as SYSTEM. Which user the installer was on at that point is NOT VALIDATED.
+
+## All 45 ID 317B command texts from lane 2 (2026-12-24, runs l2/nid6 and l2/nid7)
+
+These were read with the same debugger method as the DS texts. The full list, in order, is in `notis-lane-calls-2026-12-24/id-317-texts.txt`. There are 45 texts, not 44. Texts 1-16 came out the same in both runs.
+
+- **Short command names:** the installer uses several shortened names, which the command processor has to accept: `DISABLE-ESCAPE-FUNC`, `SET-FIL-ACC`, `DEFINE-TERM-HANDL`, `DEL-FIL`, `DELET-FILE` and `SET-PERMANENT-OPE`.
+- **Directories:** `LIST-DIRECTORIES 211093A--01D,(SYSTEM)TEMP-FILE-1D:TEMP` comes before floppy 1 is released. `LIST-DIRECTORIES 211093A--02D,...` and `LIST-DIRECTORIES ,...` are asked before floppy 2 is in. Then come `ENTER-DIRECTORY 211093A--02D,FLOPPY-DISC-1,0` and, straight after it, `RELEASE-DIRECTORY 211093A--02D`.
+- **Copies:** the NOTIS program files (DS-LIST-EN-C01:PROG, NOTIS-ID-EN-B01:PROG, ID-UTIL-EN-B01:PROG) were copied with no 317B COPY-FILE. How they were copied is NOT VALIDATED. The only COPY-FILE texts after text 9 are `COPY-FILE (NOTIS)DS-LOAD-EN-C01:LIST (SYSTEM)TEMP-FILE-1D:TEMP` and the same for ID-LOAD-EN-B01.
+- **End of the run:** `DELETE-FILE (SYSTEM)TEMP-FILE-1D:TEMP` comes after `CLOSE-FILE 102`. The run ends with `DEL-FIL IN-DS-ID-EN-A00:XCOM` and `DELET-FILE IN-DS-ID-EN-A00:PROG`. The last lines on the console are "Ignore the message NO SUCH FILE NAME!", then NO SUCH FILE NAME, then `@`.
+
+### The "Press CR" screens that swallow a CR (lane 2)
+
+**Where it happens:** on the ID installer's "Press "CR" to continue" screens, after the IN-DS-ID-EN-A00:INST and LOGG message screens.
+
+**What was measured:**
+- In runs nid6 and nid7, a CR typed by a REGEX line of lane2-commands.sh (nd-session.sh `send`, `printf '%s\r'`) never moved a screen on, not even after a 3-second SLEEP first.
+- A CR typed with nd-session.sh `keys "\r"` moved the screen on every time: 6 screens and 4 menu defaults in nid7.
+
+**NOT VALIDATED:** the cause. Both ways write a CR to the console. Whether `send` writes something else too is not checked. This is a lane-2 typing question, not yet a sintranx difference.
