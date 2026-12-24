@@ -219,3 +219,8 @@ On a copy of wp1w-ds. Started as `(211093A00-EN-01D:FLOPPY-USER)IN-DS-ID-EN-A00`
 
 Answers in order: 7 CR, N, N, 5 CR, floppy 2, 3 CR, N, then CR.
 The pack after DS and DS/ID (normal LOGOUT) is kept as ~/notis-lane/base/wp1w-dsid.img, md5 a9b749a9d90040a9de9edceedabfc810. RG-C02 runs next on a copy of it.
+
+## RG-C02 (ND-210193 C02) completes on lane 2 (run l2/nrg1)
+
+On a copy of wp1w-dsid, started as `(210193C02-EN-01D:FLOPPY-USER)INST-RG-100-C02` with no ndtool copying first. Answers: CR (continue), EN, C, then CR. It reports `User SYSTEM with room for 10 new files and 213 free pages` and `User NOTIS with room for 7 new files and 351 free pages`, then checks resources, copies the files, and loads the subsystems. The segment-file stop seen on wp1u (317B contiguous pages needed, 277B there) does not come back on wp1w. Ends: `The installation of NOTIS-RG & NOTIS-RP is completed at 09:37:45`, then `Include the following command in HENT-MODE: @MODE (PACK-ONE:NOTIS)RG-100-DUMP-C:MODE,,`, `A new revision of the DDBTABLES file is copied ... extension NEW`, `CLEANUP`, `E N D`, `@`.
+The pack with DS, DS/ID, RG and RP (normal LOGOUT) is kept as ~/notis-lane/base/wp1w-dsid-rg.img, md5 438d034f474a62de81c245de9ff4f552.
