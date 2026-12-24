@@ -1,0 +1,399 @@
+% MONFN - MON 256B FullFileName and 50B OpenFile from an ND-100 program, on names with a shortened
+% directory, user or file (2026-12-24, NOTIS lane), with two floppies entered: 210691C02-EN-01D in
+% FLOPPY-DISC-1 unit 0 and 211093A00-EN-01D in unit 1. The loop and row form of MONFG.MAC (256B: A the
+% 40-word buffer, filled with 177777 first; D 22 as in MONFG). 50B rows copy the NOTIS installer's call
+% (A the type, D 4, T 3, X the name); each is followed by a 43B with T 177777 that closes the files.
+% a (210691:FLOPPY-USER)DS-INSTALL' type XCOM  b (210691C02-EN-01D:FLOPPY-USER)DS-INSTALL-C:XCOM'
+% c (210691:F)DS-INSTALL' type XCOM  d (210691:FLOPPY-USER)NOSUCH' type XCOM
+% e (210691:NOUSER)DS-INSTALL' type XCOM  f (PACK:SYSTEM)SINTRAN:DATA' type DATA
+% g (211093:f)in-' type init  h (21:FLOPPY-USER)UE-RENAME-A01:PROG' (21 fits both floppies)
+% i (999:FLOPPY-USER)DS-INSTALL' type XCOM (no such directory)  j (210691:FLOPPY-USER)DS-' type PROG
+% (several files fit)  k 50B on a's name  m 50B on c's  o 50B on g's  q 50B on h's  s 50B on i's
+% l n p r 43B close
+START,  LDA     KTAB
+        STA     TP
+LOOP,   LDA I   TP
+        JAZ     DONE
+        STA     CL
+        MIN     TP
+        LDA I   TP
+        STA     MI
+        MIN     TP
+        LDA I   TP
+        JPL     MARK
+        STA     A0
+        MIN     TP
+        LDA I   TP
+        STA     D0
+        MIN     TP
+        LDA I   TP
+        STA     T0
+        MIN     TP
+        LDA I   TP
+        JPL     MARK
+        STA     X0
+        MIN     TP
+        LDA I   TP
+        STA     RP0
+        MIN     TP
+        LDA I   TP
+        STA     PO
+        MIN     TP
+        LDA     RP0
+        JAZ     NOB
+        AAA     -1
+        JAZ     R1
+        LDA     KNAX
+        STA     RP0
+        JMP     NOB
+R1,     JPL     FIL
+        LDA     KBUF
+        STA     RP0
+        STA     A0
+NOB,    LDD     A0
+        LDT     T0
+        LDX     X0
+MI,     MON     0
+        JMP     GN
+        STA     RA
+        SAA     123
+        JMP     GC
+GN,     STA     RA
+        SAA     116
+GC,     STA     NS
+        STT     RT
+        STX     RX
+        COPY    SD DA
+        STA     RD
+        JPL I   KROW
+        LDA     PO
+        JAZ     LOOP
+        AAA     -1
+        JAZ     PO1
+        LDA     RA
+        STA     OWN
+        STA     RTZ
+        JMP     LOOP
+PO1,    LDA     RA
+        STA     FNO
+        JMP     LOOP
+DONE,   MON     0
+% MARK: A 177776 gives FNO, 177775 gives OWN, anything else is kept.
+MARK,    STA     FV
+        AAA     2
+        JAZ     F1
+        LDA     FV
+        AAA     3
+        JAZ     F2
+        LDA     FV
+        EXIT
+F1,     LDA     FNO
+        EXIT
+F2,     LDA     OWN
+        EXIT
+% FIL: 177777 into the 40 words of BUF.
+FIL,    LDA     KBUF
+        STA     FP
+        SAA     -50
+        STA     FCN
+FL,     SAA     -1
+        STA I   FP
+        MIN     FP
+        MIN     FCN
+        JMP     FL
+        EXIT
+KTAB,   TAB
+KBUF,   BUF
+KNAX,   NAX
+KROW,   ROW
+TP,     0
+FV,     0
+FP,     0
+FCN,    0
+PO,     0
+A0,     0
+D0,     0
+T0,     0
+X0,     0
+CL,     0
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+RP0,    0
+FNO,    0
+OWN,    0
+PL,     RTZ
+RTZ,    0
+)FILL
+TAB,    141
+        153256
+        11
+        22
+        TXC
+        NA
+        1
+        0
+        142
+        153256
+        11
+        22
+        TXC
+        NB
+        1
+        0
+        143
+        153256
+        11
+        22
+        TXC
+        NC
+        1
+        0
+        144
+        153256
+        11
+        22
+        TXC
+        ND
+        1
+        0
+        145
+        153256
+        11
+        22
+        TXC
+        NE
+        1
+        0
+        146
+        153256
+        11
+        22
+        TDA
+        NF
+        1
+        0
+        147
+        153256
+        11
+        22
+        TIN
+        NG
+        1
+        0
+        150
+        153256
+        11
+        22
+        TPR
+        NH
+        1
+        0
+        151
+        153256
+        11
+        22
+        TXC
+        NI
+        1
+        0
+        152
+        153256
+        11
+        22
+        TPR
+        NJ
+        1
+        0
+        153
+        153050
+        TXC
+        4
+        3
+        NA
+        0
+        0
+        154
+        153043
+        0
+        0
+        177777
+        0
+        0
+        0
+        155
+        153050
+        TXC
+        4
+        3
+        NC
+        0
+        0
+        156
+        153043
+        0
+        0
+        177777
+        0
+        0
+        0
+        157
+        153050
+        TIN
+        4
+        3
+        NG
+        0
+        0
+        160
+        153043
+        0
+        0
+        177777
+        0
+        0
+        0
+        161
+        153050
+        TPR
+        4
+        3
+        NH
+        0
+        0
+        162
+        153043
+        0
+        0
+        177777
+        0
+        0
+        0
+        163
+        153050
+        TXC
+        4
+        3
+        NI
+        0
+        0
+        0
+TXC,    'XCOM'''
+TDA,    'DATA'''
+TIN,    'init'''
+TPR,    'PROG'''
+NA,     '(210691:FLOPPY-USER)DS-INSTALL'''
+NB,     '(210691C02-EN-01D:FLOPPY-USER)DS-INSTALL-C:XCOM'''
+NC,     '(210691:F)DS-INSTALL'''
+ND,     '(210691:FLOPPY-USER)NOSUCH'''
+NE,     '(210691:NOUSER)DS-INSTALL'''
+NF,     '(PACK:SYSTEM)SINTRAN:DATA'''
+NG,     '(211093:f)in-'''
+NH,     '(21:FLOPPY-USER)UE-RENAME-A01:PROG'''
+NI,     '(999:FLOPPY-USER)DS-INSTALL'''
+NJ,     '(210691:FLOPPY-USER)DS-'''
+NAX,    'F56A'''
+        *+40/
+)FILL
+% ROW: letter, N/S, A D T X after, and 16 words of BUF when RP0 is not 0, new line
+ROW,    COPY    SL DA
+        STA     RRET
+        LDA I   KCL
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA I   KNS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA I   KRA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   KRD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   KRT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   KRX
+        JPL I   KPOCT
+        LDA I   KRP0
+        JAZ     RE
+        STA     RP
+        SAA     -40
+        STA     RCN
+RL,     JPL I   KSPC
+        LDA I   RP
+        JPL I   KPOCT
+        MIN     RP
+        MIN     RCN
+        JMP     RL2
+        JMP     RE
+RL2,    LDA     RCN
+        AAA     20
+        JAZ     RNL
+        JMP     RL
+RNL,    JPL I   KNL
+        JMP     RL
+RE,     JPL I   KNL
+        JMP I   RRET
+RRET,   0
+RCN,    0
+RP,     0
+KCL,    CL
+KNS,    NS
+KRA,    RA
+KRD,    RD
+KRT,    RT
+KRX,    RX
+KRP0,   RP0
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL2,    LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL2
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BUF,    0
+        *+47/
+)FILL
