@@ -1,0 +1,21 @@
+MODULE rly11
+TYPE inr = RECORD
+  INTEGER2 : v
+  INTEGER1 : w
+ENDRECORD
+TYPE rt = RECORD
+  BYTES : t(1:2)
+  inr : s
+  INTEGER : c
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+rt : r1 := ('ab', (1986, 5), 7)
+rt : r2
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A',r1.t) ; OUTPUT(1,'I6',r1.s.v) ; OUTPUT(1,'I6',r1.s.w) ; OUTPUT(1,'I6',r1.c)
+  'cd' =: r2.t ; 11 =: r2.s.v ; 12 =: r2.s.w ; 13 =: r2.c
+  OUTPUT(1,'A',r2.t) ; OUTPUT(1,'I6',r2.s.v) ; OUTPUT(1,'I6',r2.s.w) ; OUTPUT(1,'I6',r2.c)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

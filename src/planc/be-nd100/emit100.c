@@ -925,6 +925,7 @@ static int rec_addr_has_store(const ir_expr *e);
 static void rec_check(emitter *em);
 static int reca_text_t(emitter *em, const ir_expr *arr); /* emit100_data.inc */
 static int velem_text_prep(emitter *em, const ir_expr *e); /* emit100_data.inc */
+static int incr_index_pair(emitter *em, const ir_expr *e); /* emit100_data.inc */
 /* emit100_mon.inc, included further down: the words of a MONITOR_CALL parameter, used by the
  * call of a STANDARD routine (emit100_routines.inc) */
 static void mon_const(emitter *em, int32_t v);
@@ -1675,6 +1676,11 @@ static int binary_early(emitter *em, const ir_expr *e, const ir_expr *a, const i
             binary_div(em, e, a, b->b);
             return 1;
         }
+    }
+    /* "ia(++ i) + ia(++ j)": emit100_data.inc, incr_index_pair (XP06, XP10, XP15) */
+    if (has_store(a) && has_store(b) && incr_index_pair(em, e))
+    {
+        return 1;
     }
     if (has_store(a) || has_store(b))
     {
@@ -3354,6 +3360,25 @@ static void statement_eval(emitter *em, const ir_stmt *s)
     if (is_global(em, s->e->b) && is_global(em, s->e->a) && s->e->a->var == s->e->b->var)
     {
         return;
+    }
+    /* RULE: a one-word pointer data-element of the module that X is known to hold
+     * (rec_ptr_in_x: X was loaded with its value for a component of the record it points
+     * at, a store or a load) is taken from X when it is the value of a store statement:
+     * COPY SX DA, then the store as always.
+     * WHY: PLANC-100 F, measured 2026-12-24 (tests/oracle100 QL01-QL06, QL08; tutorial
+     * T1209 1071-1075): `p.link =: q.link ; q =: p.link` is LDX I p ; LDA ,X 1 ; LDX I q ;
+     * STA ,X 1 ; COPY SX DA ; LDX I p ; STA ,X 1; `7 =: q.num ; q =: r` is SAA 7 ; LDX I
+     * q ; STA ,X 0 ; COPY SX DA ; STA I r; `q.num =: i ; q =: p.link` (a load through X)
+     * the same. Another pointer is loaded as always: `8 =: q.num ; r =: p.link` is LDA I r
+     * (QL07).
+     * LIMIT: the value of a store statement only. Other reads of such a pointer (in a
+     * relation, an argument, OUTPUT) were not measured here and go the general way. */
+    if (s->e->a != NULL && s->e->a->kind == IRX_VAR && s->e->a->size == 2 &&
+        is_global(em, s->e->a) && !s->e->a->var->external && s->e->a->value == 0 &&
+        em->a_var != s->e->a->var && rec_ptr_in_x(em, s->e->a->var))
+    {
+        insn(em, "copy sx da");
+        em->a_var = s->e->a->var;
     }
     eval(em, s->e);
 }

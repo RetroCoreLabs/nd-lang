@@ -562,9 +562,31 @@ static void long_gen(emitter *em, const ir_expr *e, lop *d)
             d->xv = x;
             return;
         }
+        /* RULE: "++ i" or "-- i" (a one-word data-element of the module) as the index is the
+         * ++ as a value, then as any worked-out index: LDA I i ; AAA 1 (-1) ; STA I i ; SHA 1,
+         * and from there as for "la(i)" - COPY SA DX for a value, the index waiting in
+         * STA ,B t while the value is worked out for a store into the element.
+         * WHY: PLANC-100 F, measured 2026-12-24 (tests/oracle100, real objects): `la(++ i) =:
+         * c4` LDA I i ; AAA 1 ; STA I i ; SHA 1 ; COPY SA DX ; LDD ,X I la ; STD I c4 (XP03,
+         * XP08 with j); `la(-- i)` AAA -1 (XP07); `la(++ i) + b4` the same, then COPY SD DT ;
+         * COPY SA DL ; LDD I b4 ; RADD ST DD ; RADD ADC SL DA (XP16); `c4 =: la(++ i)` ...
+         * SHA 1 ; STA ,B -172 ; LDD I c4 ; LDX ,B -172 ; STD ,X I la (XP09, XP17, XP18).
+         * LIMIT: only the ++ or -- of a module data-element as the whole index; any other
+         * store or call inside the index was not measured. */
         if (has_store(d->el.idx))
         {
-            refuse(em, "a store inside the index of an element of a 32-bit array");
+            int keep = em->incr_ok;
+            if (!index_incr(em, d->el.idx))
+            {
+                refuse(em, "a store inside the index of an element of a 32-bit array");
+                return;
+            }
+            long_free_a(em);
+            em->incr_ok = 1;
+            eval(em, d->el.idx);
+            em->incr_ok = keep;
+            insn(em, "sha 1");
+            d->ix = 1;
             return;
         }
         long_free_a(em);

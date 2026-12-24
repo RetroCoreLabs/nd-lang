@@ -1,0 +1,34 @@
+MODULE sorted
+% Exercise: read numbers from an array and build a list that is kept in
+% rising order; then print it.
+TYPE node = RECORD
+  INTEGER : num
+  node POINTER : link
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : heap(0:199)
+INTEGER ARRAY : numbers := (42, 7, 19, 3, 25)
+node POINTER : head, cur, last, q
+INTEGER : i
+PROGRAM : main
+  INISTACK stack
+  NIL =: head
+  FOR i IN numbers DO
+    NEW node IN heap =: q
+    numbers(i) =: q.num
+    NIL =: last
+    FOR cur IN head:link DO
+      WHILE cur.num < q.num
+      cur =: last            % last = the record the new one goes behind
+    ENDFOR
+    IF last = NIL THEN
+      q INSERT head:link
+    ELSE
+      last.link =: q.link
+      q =: last.link
+    ENDIF
+  ENDFOR
+  FOR cur IN head:link DO OUTPUT(1,'I4',cur.num) ENDFOR
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

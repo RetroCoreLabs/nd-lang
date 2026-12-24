@@ -1,0 +1,17 @@
+MODULE rly6
+TYPE rt = RECORD
+  INTEGER1 : a
+  INTEGER2 : y
+  INTEGER1 : b
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+rt : r1 := (1, 1986, 2)
+rt : r2
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I6',r1.a) ; OUTPUT(1,'I6',r1.y) ; OUTPUT(1,'I6',r1.b)
+  5 =: r2.a ; 1987 =: r2.y ; 6 =: r2.b
+  OUTPUT(1,'I6',r2.a) ; OUTPUT(1,'I6',r2.y) ; OUTPUT(1,'I6',r2.b)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

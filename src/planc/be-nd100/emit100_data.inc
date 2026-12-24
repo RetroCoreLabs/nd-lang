@@ -1044,6 +1044,60 @@ static void elem_op(emitter *em, const char *op, const elem *el)
     }
 }
 
+/*
+ * "ia(++ i) + ia(++ j)", "ia(++ i) - ia(-- j)": both operands of + or - a word element of an
+ * array of the module whose index is "++ x" or "-- x" of a one-word data-element of the
+ * module. Returns 0 (nothing written) for any other form.
+ * RULE: each index in turn into X (LDX I x ; AAX +-1 ; STX I x) and saved in its own word of
+ * the stack element, the left one first; then the left one into X, LDA the element, the
+ * right one into X, ADD or SUB the element:
+ *     LDX I i ; AAX 1 ; STX I i ; STX ,B t1 ; LDX I j ; AAX 1 ; STX I j ; STX ,B t2 ;
+ *     LDX ,B t1 ; LDA ,X I ia ; LDX ,B t2 ; ADD ,X I ia
+ * WHY: PLANC-100 F, measured 2026-12-24 (tests/oracle100, real objects): XP06 (`ia(++ i) +
+ * ia(++ j)`), XP15 (`ia(++ j) + ia(++ i)`, the order of the source), XP10 (`ia(++ i) - ia(--
+ * j)`: AAX -1, SUB), t1 = -172 and t2 = -171.
+ * LIMIT: + and - only, both operands of this form; one such element beside another operand
+ * was not measured and stays refused (binary_early).
+ */
+static int incr_index_pair(emitter *em, const ir_expr *e)
+{
+    elem ea;
+    elem eb;
+    int ta;
+    int tb;
+    if (e->size != 2 || (e->kind != IRX_ADD && e->kind != IRX_SUB) || e->a == NULL ||
+        e->b == NULL || e->a->kind != IRX_ELEM || e->b->kind != IRX_ELEM || e->a->size != 2 ||
+        e->b->size != 2 || !index_incr(em, index_16(e->a->b)) ||
+        !index_incr(em, index_16(e->b->b)))
+    {
+        return 0;
+    }
+    if (!elem_of(em, e->a, &ea) || !elem_of(em, e->b, &eb))
+    {
+        return 1; /* refused there */
+    }
+    if (ea.bytes || eb.bytes || ea.rec || eb.rec || ea.ptr != NULL || eb.ptr != NULL ||
+        ea.through_frame || eb.through_frame)
+    {
+        refuse(em, "two elements with ++ or -- as the index, not both word elements of arrays "
+                   "of the module (not measured)");
+        return 1;
+    }
+    ta = temp_get(em);
+    index_to_x(em, ea.idx);
+    insn(em, "stx ,b %d", ta);
+    tb = temp_get(em);
+    index_to_x(em, eb.idx);
+    insn(em, "stx ,b %d", tb);
+    insn(em, "ldx ,b %d", ta);
+    elem_op(em, "lda", &ea);
+    insn(em, "ldx ,b %d", tb);
+    elem_op(em, e->kind == IRX_ADD ? "add" : "sub", &eb);
+    temp_put(em);
+    temp_put(em);
+    return 1;
+}
+
 /* X (T) := the address for index 0 of the array of records an element lies in: a word of a
  * list, or the word of the frame of an array declared in a routine (E7, LX3) */
 static void reca_arr_x(emitter *em, const elem *el)

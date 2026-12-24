@@ -1,0 +1,16 @@
+MODULE rly4
+TYPE rt = RECORD
+  BYTES : t(1:5)
+  INTEGER : c
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+rt : r1 := ('abcde', 7)
+rt : r2
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A',r1.t) ; OUTPUT(1,'I4',r1.c)
+  'fghij' =: r2.t ; 8 =: r2.c
+  OUTPUT(1,'A',r2.t) ; OUTPUT(1,'I4',r2.c)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

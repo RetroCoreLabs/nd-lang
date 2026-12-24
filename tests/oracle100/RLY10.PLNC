@@ -1,0 +1,21 @@
+MODULE rly10
+TYPE inr = RECORD
+  INTEGER : v
+  BOOLEAN : w
+ENDRECORD
+TYPE rt = RECORD
+  BYTES : t(0:4)
+  inr : s
+  INTEGER : c
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+rt : r1 := ('abcde', (300, TRUE), 7)
+rt : r2
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A',r1.t) ; OUTPUT(1,'I6',r1.s.v) ; IF r1.s.w THEN OUTPUT(1,'A','T') ENDIF ; OUTPUT(1,'I6',r1.c)
+  'fghij' =: r2.t ; 11 =: r2.s.v ; TRUE =: r2.s.w ; 13 =: r2.c
+  OUTPUT(1,'A',r2.t) ; OUTPUT(1,'I6',r2.s.v) ; IF r2.s.w THEN OUTPUT(1,'A','T') ENDIF ; OUTPUT(1,'I6',r2.c)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

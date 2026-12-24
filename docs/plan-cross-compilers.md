@@ -174,10 +174,12 @@ written down with the program and the monitor call and sent to the sintranx sess
 | [X] 2 | Commit the half-done ND-100 nested start values (E20) after `e2e_nd100` | E20 committed, gate green |
 | [_] 3 | Build group by group, largest first, from the step 1 table, on both machines (candidates already known: ND-100 set operations E21, record layout E22, REAL and REAL8 B3-B6, ND-500 inline assembly D4, the ND-100 refusal places) | each group's programs equal the real object |
 | [ ] 4 | Larger real programs (phase R), on both machines | table rows equal |
-| [ ] 5 | ndlink for the ND-100 (`:PROG`) (F7) | our `:PROG` equals the real one for the tutorial |
+| [ ] 5 | ndlink for the ND-100 (`:PROG`) (F7) | our `:PROG` equals the real one for the tutorial. Built: `ndlink --prog`, one-bank; `ndlink_prog_tutorial` 15 of 15 equal up to the last word, zero behind it as the real linker writes for the first link of a session (BUGS.md F7d, measured); left: two-bank and COMMON groups (F7a), undefined names (F7b) |
 | [ ] 6 | Gates green on GitHub; the four tests of section 2 measured and written down | the ND-500 and ND-100 compilers called finished |
 | [ ] 7 | Later: PLANC for the PC, in a focused round | the same four tests on the PC |
 | [ ] 8 | Later, low priority: the NDInsight language chapters and the SINTRAN disk input and output research | chapters written |
+
+Step 4 input: `docs/measurements/phase-r-programs-2026-12-24.md` (the eight non-chat corpus programs on both machines: ND-500 6 equal, 1 differs; ND-100 2 equal, 1 differs, 4 refused; the constructs, largest first).
 Each step: one agent at a time, a progress line every 20 minutes, stopped when silent, checked and committed by the
 coordinating session; a running cost note in each report.
 
@@ -230,6 +232,9 @@ that round, largest left the inline assembly forms (3+1, B42), then ++ as a valu
 (D45)); after the round of its section "Built in the round after" (2026-12-23: T1402, T1202, T1207, BE10 built) those three are built in its section "Built in the second round" (2026-12-23: pointers to arrays and BYTES with the descriptor laid out per target, SW03 and DBP1; NEW without IN, SW07 to SW10 and T1210; `:=:` of a worked-out value, SW06; BUGS.md D55), largest left the inline assembly forms not measured (166 probes, A1)); ND-100 inline assembly, 4 left (IM138,
 IQ138, IN30, IO24; BUGS.md B42). Built 2026-12-23 (the page's section "Moves of the round after"): linked lists with a
 one-word pointer (T1203, T1208, T1213; LP01-LP06), `++ i` as a word index (XI10), two 32-bit ++ in + or - (XI13), a
-pointer call with two parameters (NV07). Left on the ND-100: the start value of a record with BYTES and INTEGER1/2
-components (SVC, T0902: F's record layout differs, BUGS.md T5), the REAL rows (D45), T1209 now differs (D56), XP03 and
-XP06 (one probe each), then the single names of the table.
+pointer call with two parameters (NV07). Built 2026-12-24 (the page's section "Moves of 2026-12-24"): T1209 (D56, a
+pointer X holds as the value of a store; QL01-QL08), XP03 and XP06 with more probes (++ in a 32-bit index, two
+elements with ++ indexes), the record layout measured (RLY1-RLY11; a record component starts on a word) and SVC's
+start value (BUGS.md T5). Left on the ND-100: a component of a record inside a record (D57, RLY9, RLY10), the REAL rows (D45), T0902 (OUTPUT of a BYTES component of an array of
+records), OUTPUT of BYTES whose lowest index is 1, the not-measured forms named on the page, then the single names of
+the table.

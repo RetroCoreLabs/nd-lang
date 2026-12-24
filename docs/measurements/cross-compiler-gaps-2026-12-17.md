@@ -513,6 +513,37 @@ Not built in this round:
 - **The REAL rows (D45)**: not reached in this round.
 - **Single names** of the table above: not reached.
 
+### Moves of 2026-12-24: a pointer X holds (D56), ++ in 32-bit and two-element indexes, the record layout (T5)
+
+Each name was seen refused or differing in ours first, measured on PLANC-100 F (`planc100-oracle.sh --batch`, shell
+lane, listings on, the program run, 0 diagnostics each), and is on the `must` list of e2e_nd100; real objects and
+program files in tests/nd100-golden. New probes in tests/oracle100: QL01 to QL08, XP07 to XP10, XP15 to XP18, RLY1 to
+RLY11; T1209 copied there.
+
+| Group | Rule (where) | Evidence (F) | Built | Left |
+|---|---|---|---|---|
+| a pointer that X holds as the value of a store (D56) | when X holds the value of a one-word pointer data-element of the module (`rec_ptr_in_x`: X was loaded with it for a component, by a store or a load), `q =: place` takes it with COPY SX DA (emit100.c `statement_eval`) | `p.link =: q.link ; q =: p.link` LDX I q ; STA ,X 1 ; COPY SX DA ; LDX I p ; STA ,X 1 (QL01, T1209); a store into q.num before (QL02, QL03, QL08), a load `q.num =: i` (QL04), a store of another pointer (QL05, QL06); the target a plain pointer (QL02, QL06, QL08) or a component (QL01, QL03 to QL05); another pointer is LDA I r (QL07) | QL01-QL08, T1209 | other reads of such a pointer (a relation, an argument, OUTPUT): not measured, the general way |
+| `++ i` / `-- i` as the index of a 32-bit element | the ++ as a value, then as any worked-out index: LDA I i ; AAA +-1 ; STA I i ; SHA 1 ; COPY SA DX for a value, the index waiting in STA ,B t for a store into the element (emit100_long.inc) | XP03, XP07 (--), XP08 (j), XP16 (`+ b4` behind); stores XP09 (`c4 =: la(++ i)` ... SHA 1 ; STA ,B -172 ; LDD I c4 ; LDX ,B -172 ; STD ,X I la), XP17 (--), XP18 (a sum stored: the sum first in STD ,B -172, then the index in STA ,B -170, as for a plain index) | XP03 XP07 XP08 XP09 XP16 XP17 XP18 | any other store or call inside such an index: refused by name |
+| two word elements with ++ / -- indexes, + or - | each index LDX I x ; AAX +-1 ; STX I x and saved (STX ,B -172, STX ,B -171), the left first; then LDX ,B -172 ; LDA ,X I ia ; LDX ,B -171 ; ADD / SUB ,X I ia (emit100_data.inc `incr_index_pair`) | XP06, XP15 (the order of the source, j first), XP10 (`-` and `--`) | XP06 XP10 XP15 | one such element beside another operand: not measured, refused |
+| the record layout (BUGS.md T5) and start values | a record component starts on a word on the ND-100 (layout.inc, TY_RECORD); a start value fills BYTES of one dimension with lowest index 0 or 1 from their first used byte, and records inside (lower.c `init_nested`) | see the layout measurement below | SVC, RLY1, RLY3, RLY6 | RLY9, RLY10 differ: a component of the inner record is LDX * ; AAX 2 ; LDA ,X 0 in F (BUGS.md D57, open); T0902 now stops at OUTPUT of a BYTES component of an array of records; RLY2, RLY4, RLY5, RLY7, RLY8, RLY11 stop at OUTPUT of BYTES whose lowest index is 1 (both refused by name; probes kept, not on the list) |
+
+**The record layout, measured (F's data words of the start values, octal).** Every component starts on a word;
+INTEGER1 and INTEGER2 are a word each, INTEGER4 two, high word first (RLY1 `(1, 2, 3)` is 1 2 3; RLY6 INTEGER1,
+INTEGER2, INTEGER1 is 1 3702 2; RLY8 INTEGER1, BYTES (1:2), INTEGER4 is 4 000141 061000 1 103240). BYTES lie from the
+start of their word with index 0 in the high byte: lowest index 1 leaves the high byte of the first word unused
+(RLY2 t(1:12) 000141 061143 ... 066000, seven words; RLY4 t(1:5) three; RLY5 t(1:4) between two INTEGERs 000141
+061143 062000), lowest index 0 does not (RLY3 t(0:11) six words 060542 ...). The component behind BYTES that end in
+a high byte starts on the next word (RLY5: 062000 then the INTEGER 11; RLY7 t(1:3), which end in a low byte, then
+INTEGER1: 000141 061143 4). A record as a component starts on
+a word as well: BYTES t(0:2) then a record of INTEGER2 and INTEGER1 is 060542 061400 3702 5 (RLY9), t(0:4) then
+INTEGER and BOOLEAN 060542 061544 062400 454 1 (RLY10), t(1:2) 000141 061000 3702 5 (RLY11), and SVC's
+`('PLANC manual', (1986, 5, 17), 310)` 000120 ... 066000 3702 5 21 466. Ours laid a record component at the next
+byte (SVC's date at byte 13, RLY9's at byte 3, refused as "not a whole word"); now at the word. Not measured: BYTES
+with a lowest index other than 0 or 1 as a component with a start value, an array other than BYTES as a component
+with a start value (both refused by name).
+
+Not reached in this round: the REAL rows (D45), the not-measured forms named above, the single names.
+
 ## Emulator / monitor-call faults
 
 - **ND-100 shell lane, MON 1B (INBT):** three tutorial compiles stop in shell mode, every time at the same place,
@@ -714,3 +745,36 @@ The 11 built probes (23 with rows 4 and 10) are NOT on `tests/bytes/MATCH` yet: 
 in `tests/ndlink/whole`, and the domain files of the 2026-12-17 run differ from the ones kept so far in byte 1
 of the file header (03 there, 01 in a new oracle run of QF19 the same day, 00 in the kept files), while our
 linker writes 00. What sets that byte was not read. The real objects are in `tests/bytes/golden`.
+
+## ND-500: the mode group after jump patches at one place (2026-12-24)
+
+Found in TESTUI (phase-R construct 3, `docs/measurements/phase-r-programs-2026-12-24.md`): at ENDFOR
+straight before ENDIF our NRF was one PMO short; the loaded bytes were the same.
+
+Measured on PLANC-500 G with new probes (`tests/oracle/be`, real NRF and LIST in `tests/bytes/golden`, all
+compile with 0 diagnostics and print 24). The bodies are 23 statements long, so the jumps take the two-byte
+form that G patches; with short bodies G writes no patch at these places.
+
+| Probe | What lands at one place | G writes |
+|---|---|---|
+| BE45 | DO WHILE ... ENDDO, then ENDIF: two labels | PMO FMO ADI PMO, PMO FMO ADI PMO |
+| BE46 | ENDIF, then ENDIF: two labels | the same |
+| BE48 | ENDFOR, ENDIF, ENDIF: two patches | the same |
+| BE49 | FOR with a WHILE exit, then ENDIF: two labels | the same |
+| TESTUI | the loop's exit and the IF's jump: two labels | the same |
+| BE50 | IF / ELSIF / ELSIF / ELSE: three jumps to ONE ENDIF | PMO FMO ADI, PMO FMO ADI, PMO FMO ADI PMO |
+| GEN18 (kept golden) | three address patches to one address, twice | PMO FMO ADI three times, then PMO |
+| BE44, BE47 | ENDFOR then ENDIF; nested FORs | one forward patch or none; kept as G's answer |
+
+The rule: each patch is PMO, FMO back to the field, ADI; the mode is set again after the patches of each
+LABEL. Jumps to one label share the last mode group; a second label at the same address gets its own.
+Ours set the mode once for the place, which is right for one label only.
+
+Built: the jump mark of the ND-500 back end is now `planc_jmpN_lL_t`, L the number of the label the jump
+goes to (`src/planc/be-nd500/jumps.c`); `src/ndtools/ndlink/aorder.c` reads it (the older `planc_jmpN_t`
+is still read, with no label), and `flush_pending` in `src/ndtools/ndlink/emitnrf.c` writes the mode group
+between the patches of two labels. Unit test: ndlink_unit "one mode restore per label at one address"
+(`tests/ndlink/BE45.o` against `tests/bytes/golden/BE45.NRF`); it failed before the change. BE45, BE46,
+BE48, BE49, BE50 and TESTUI are on `tests/ndlink/REALNRF` and `tests/bytes/MATCH`, with their real domain
+files in `tests/ndlink/whole` (made by `tools/oracle/pack-domain.py` from G's link on 2026-12-24).
+Not measured: a jump patch and an address patch at the same place.

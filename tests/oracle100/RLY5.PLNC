@@ -1,0 +1,17 @@
+MODULE rly5
+TYPE rt = RECORD
+  INTEGER : c
+  BYTES : t(1:4)
+  INTEGER : d
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+rt : r1 := (7, 'abcd', 9)
+rt : r2
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I4',r1.c) ; OUTPUT(1,'A',r1.t) ; OUTPUT(1,'I4',r1.d)
+  8 =: r2.c ; 'efgh' =: r2.t ; 10 =: r2.d
+  OUTPUT(1,'I4',r2.c) ; OUTPUT(1,'A',r2.t) ; OUTPUT(1,'I4',r2.d)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

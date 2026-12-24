@@ -6312,7 +6312,15 @@ through an array pointer: an index that is worked out, a BYTES element with an i
 constant, a store into BYTES, the constant 0 stored, an element while another operand waits in A,
 a pointer imported, inside a record or in a routine, one pointer stored into another.
 
-### D56 - Tutorial T1209 differs on the ND-100: a record pointer that X holds is loaded again (OPEN, 2026-12-23)
+### D56 - Tutorial T1209 differs on the ND-100: a record pointer that X holds is loaded again (BUILT 2026-12-24)
+
+**Built 2026-12-24** after eight probes of its own on PLANC-100 F (tests/oracle100 QL01 to QL08, real objects in
+tests/nd100-golden): when X holds the value of a one-word pointer data-element of the module because it was just
+loaded for a component (a store into it or a load from it), the value of a store statement `q =: place` is COPY SX
+DA - into a plain pointer (QL02, QL06, QL08) or a component (QL01, QL03 to QL05); another pointer is LDA I (QL07).
+emit100.c `statement_eval`. T1209 and QL01 to QL08 are on the must list of e2e_nd100. Not measured, the general way:
+other reads of such a pointer (a relation, an argument, OUTPUT). The entry as it was opened:
+
 
 T1209 compiles since the linked lists were built (gaps page, "Moves of the round after"), and its
 object differs from PLANC-100 F's in ONE place, lines 27-28 `last.link =: q.link ; q =: last.link`:
@@ -6321,6 +6329,16 @@ holds q after the store into q.link, so q comes from X), ours writes `LDA I q` f
 statement. The same rule is built for DISPOSE and for INSERT/APPEND/REMOVE (`rec_ptr_in_x`); for
 the value of an ordinary store it is not. Seen in this one program only: a probe of its own is
 needed before it is built. T1209 is on no e2e list.
+
+### D57 - A component of a record inside a record of the module: F moves X to the inner record first (OPEN, 2026-12-24)
+
+Found when the record layout was fixed (T5; tests/oracle100 RLY9, RLY10, real objects measured 2026-12-24).
+`r1.s.v` with `s` a record component at word 2 of the module record r1 is, in PLANC-100 F, LDX * (the word with
+r1's address) ; AAX 2 ; LDA ,X 0, and `r1.s.w` LDX * ; AAX 2 ; LDA ,X 1; the stores `11 =: r2.s.v` are SAA 13 ;
+LDX * ; AAX 2 ; STA ,X 0 (RLY9 real code 533-535 for the first; the others in the same listing). A plain component of r1 stays LDA ,X 4.
+Ours writes LDX * ; LDA ,X 2 - the same address, other words, so RLY9 and RLY10 run right and differ in the
+object. Seen in two programs of one form; the rule for a record at word 0, deeper nesting and a pointer to the
+outer record were not measured. Not built; RLY9 and RLY10 are on no e2e list.
 
 ## The tutorial programs ours does not compile or run (T numbers), found by the gate `tutorial_nd500` on 2026-10-13
 
@@ -6414,6 +6432,14 @@ object, data area included; the tutorial programs `ch08/T0802`, `ch09/T0902` and
 `tutorial_nd500`; `ch08/T0810` gets past its start value and stops at T15. Unit case
 `be_nd500.start_values_nested`. Not built: a component of some bits or one declared `= another` inside such
 a start value. The text below is the entry as it was opened.
+
+**ND-100, 2026-12-24: the record layout measured and fixed** (tests/oracle100 RLY1 to RLY11, F's data words; the gaps page
+section "Moves of 2026-12-24"): every component starts on a word, a record as a component too (ours put it at the
+next byte: layout.inc, TY_RECORD); BYTES with lowest index 1 have the unused byte in front, as ours had. Start values
+of such records are built for BYTES of one dimension with lowest index 0 or 1 and records inside (lower.c
+`init_nested`): SVC, RLY1, RLY3, RLY6 equal F's objects; RLY9, RLY10 differ (D57). T0902 gets past its start value and stops at
+OUTPUT of a BYTES component of an array of records (refused by name). Still refused: an array other than BYTES as a
+component with a start value, BYTES with another lowest index.
 
 **ND-100, built 2026-12-14** for what PLANC-100 F was measured on (`docs/measurements/real-programs-2026-12-14.md`,
 section "start value"): an array of arrays (`tests/oracle100` SVA), an array of records of whole-word components

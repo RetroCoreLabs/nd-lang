@@ -1,0 +1,17 @@
+MODULE rly8
+TYPE rt = RECORD
+  INTEGER1 : a
+  BYTES : t(1:2)
+  INTEGER4 : l
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+rt : r1 := (4, 'ab', 100000)
+rt : r2
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I4',r1.a) ; OUTPUT(1,'A',r1.t) ; OUTPUT(1,'I8',r1.l)
+  5 =: r2.a ; 'cd' =: r2.t ; 200000 =: r2.l
+  OUTPUT(1,'I4',r2.a) ; OUTPUT(1,'A',r2.t) ; OUTPUT(1,'I8',r2.l)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

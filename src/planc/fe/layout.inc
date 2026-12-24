@@ -406,7 +406,13 @@ static int type_size_of(const target_layout *L, const fe_type *t, int element, u
             return 0;
         }
         *size = t->rec_size;
-        *align = 1;
+        /* A record starts on a whole unit: on the ND-100 a record component behind BYTES
+         * that end on the high byte of a word starts at the next word. PLANC-100 F, data
+         * words of the start values (measured 2026-12-24): "BYTES : t(0:2) ; inr : s" puts
+         * s at byte 4 (tests/oracle100 RLY9; RLY10 with t(0:4) at byte 6), "BYTES : t(1:2)"
+         * with its unused byte in front at byte 4 (RLY11), and "BYTES : title(1:12) ; date :
+         * bought" at byte 14 (SVC). On the ND-500 the unit is 1 and nothing changes. */
+        *align = L->unit;
         return t->rec_size != 0;
     case TY_SET:
         return set_size_of(L, t, size, align);

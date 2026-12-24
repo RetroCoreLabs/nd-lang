@@ -15531,14 +15531,27 @@ static int init_nested(lowerer *lw, const init_shape *sh, const fe_node *init, u
             {
                 return 0;
             }
-            /* ND-100: only components of whole words at a word are measured (tests/oracle100
-             * SVB). PLANC-100 F gives "BYTES : title(1:12)" then INTEGER2 and INTEGER1
-             * components other places than our record layout does: the INTEGER2 at byte 14,
-             * each INTEGER1 a word of its own (SVC, BUGS.md T5) - so those stay refused. */
-            if (lw->res->opt.data_layout == 100 && ((f->offset & 1u) || (f->size & 1u) ||
-                                                    (f->type && f->type->kind == TY_ARRAY)))
+            /* ND-100: components of whole words at a word (tests/oracle100 SVB; INTEGER1 and
+             * INTEGER2 a word each, INTEGER4 two: RLY1, RLY6, RLY8), a record (RLY9 to RLY11,
+             * SVC) and BYTES of one dimension with lowest index 0 or 1. BYTES are filled
+             * from where their first used byte lies, so the unused byte in front of BYTES
+             * whose lowest index is 1 and the byte behind an odd length stay 0: PLANC-100 F,
+             * data words of the start values (measured 2026-12-24): "BYTES : t(1:12) :=
+             * 'abcdefghijkl'" is 000141B 061143B ... 066000B and the next component at word
+             * 7 (RLY2), t(0:11) six words (RLY3), t(1:5) three (RLY4), t(1:4) between two
+             * INTEGERs 000141B 061143B 062000B (RLY5), t(1:3) then INTEGER1 (RLY7), INTEGER1
+             * then t(1:2) then INTEGER4 (RLY8). Any other array as a component, and BYTES
+             * with another lowest index, were not measured and stay refused. */
+            if (lw->res->opt.data_layout == 100)
             {
-                return 0;
+                int bytes1 = f->type && f->type->kind == TY_ARRAY && f->type->base &&
+                             f->type->base->kind == TY_BYTE && f->nbounds == 1 &&
+                             (f->bound_lo[0] == 0 || f->bound_lo[0] == 1);
+                if (!bytes1 && ((f->offset & 1u) || (f->size & 1u) ||
+                                (f->type && f->type->kind == TY_ARRAY)))
+                {
+                    return 0;
+                }
             }
             sub.t = f->type;
             sub.lo = f->bound_lo;

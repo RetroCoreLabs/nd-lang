@@ -1,0 +1,20 @@
+MODULE ql03
+TYPE node = RECORD
+  INTEGER : num
+  node POINTER : link
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+node : n1, n2, n3
+node POINTER : p, q, r
+INTEGER : i
+PROGRAM : main
+  INISTACK stack
+  1 =: n1.num ; 2 =: n2.num ; 3 =: n3.num
+  ADDR n1 =: p ; ADDR n2 =: q ; ADDR n3 =: r
+  NIL =: n1.link ; NIL =: n2.link ; NIL =: n3.link
+  7 =: q.num
+  q =: p.link
+  OUTPUT(1,'I4',p.num) ; OUTPUT(1,'I4',q.num) ; OUTPUT(1,'I4',r.num)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

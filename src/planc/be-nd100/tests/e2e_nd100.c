@@ -740,6 +740,17 @@ static const char *const must[] = {
      * LP01, LP02, LP06), INSERT in line, APPEND and REMOVE through 5APPD and 5REMV
      * (emit100.c list_statement; LP03 to LP05; tutorials T1203, T1208, T1213) */
     "LP01", "LP02", "LP03", "LP04", "LP05", "LP06", "T1203", "T1208", "T1213",
+    /* a pointer that X holds as the value of a store statement: COPY SX DA (emit100.c
+     * statement_eval; QL01 to QL08, QL07 the other pointer; tutorial T1209) */
+    "QL01", "QL02", "QL03", "QL04", "QL05", "QL06", "QL07", "QL08", "T1209",
+    /* "++ i" / "-- i" as the index of a 32-bit element (emit100_long.inc; XP03, XP07, XP08,
+     * XP16, a store into it XP09, XP17, XP18) and two word elements with such indexes as
+     * the operands of + or - (emit100_data.inc incr_index_pair; XP06, XP10, XP15) */
+    "XP03", "XP07", "XP08", "XP16", "XP09", "XP17", "XP18", "XP06", "XP10", "XP15",
+    /* a record component starts on a word (layout.inc); start values of records with BYTES
+     * (lowest index 0 or 1) and records inside (lower.c init_nested; SVC, RLY1, RLY3, RLY6,
+     * RLY9 and RLY10 differ: BUGS.md D57) */
+    "SVC", "RLY1", "RLY3", "RLY6",
     // clang-format on
     /* the room cache test: its source imports the cache of CHAT, so the real BRF-LINKER
      * loads it with CHAT, CHATARR and CHATLIB and the same libraries (no build file of

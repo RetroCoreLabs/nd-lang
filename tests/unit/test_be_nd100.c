@@ -673,12 +673,11 @@ static void t_asm_round_1223(void)
  * init_nested). The words are the data words of the real PLANC-100 F objects of the probes
  * (NAME.CODE of tools/oracle/planc100-oracle.sh, words 456 on): SVA an array of arrays in the
  * order of the first index, SVB an array of records, SVD rows of BYTES behind the unused byte
- * in front (000117B 071554B ... 067400B). SVC, a record with an INTEGER2 and INTEGER1
- * components behind a BYTES, stays refused (F lays the record out otherwise). */
+ * in front (000117B 071554B ... 067400B), SVC a record with BYTES (1:12), a record of an
+ * INTEGER2 and two INTEGER1 (a word each, from the next word on) and an INTEGER (measured
+ * 2026-12-24; layout.inc, TY_RECORD). */
 static void t_start_values_nested(void)
 {
-    const char *why = NULL;
-    char *text;
     char *as = compile_probe("SVA");
     if (as)
     {
@@ -702,17 +701,15 @@ static void t_start_values_nested(void)
                    "\t.word 0x6d73\n\t.word 0x6f00\n");
         free(as);
     }
-    text = probe_text("SVC");
-    CHECK(text != NULL);
-    if (!text)
+    as = compile_probe("SVC");
+    if (as)
     {
-        return;
+        expect_run("SVC", as,
+                   "\t.word 0x0050\n\t.word 0x4c41\n\t.word 0x4e43\n\t.word 0x206d\n"
+                   "\t.word 0x616e\n\t.word 0x7561\n\t.word 0x6c00\n\t.word 0x07c2\n"
+                   "\t.word 0x0005\n\t.word 0x0011\n\t.word 0x0136\n");
+        free(as);
     }
-    as = compile100("SVC", text, &why);
-    free(text);
-    CHECK(as == NULL);
-    CHECK(why != NULL && strstr(why, "this kind of start value") != NULL);
-    free(as);
 }
 
 /* A data-element of the module as the index inside a record of an array of records whose
