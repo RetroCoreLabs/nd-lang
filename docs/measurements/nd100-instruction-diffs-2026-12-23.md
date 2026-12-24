@@ -674,3 +674,30 @@ So the sintranx test root lacks the data files that the User Environment install
 until a sintranx root has the same User Environment files as the lane-2 pack.
 
 Not validated: whether lane 2's "must be user SYSTEM" check would also stop the program on sintranx once those files exist.
+Status: waits on the UE install. When the application lane's UE installer finishes on sintranx and writes those files, run this row again. Per the NOTIS lane (its run l2/nwp3), SINTRAN normally starts the server with
+`@MODE (USER-ENVIRONMENT)UE-LOAD:MODE,,,` and then `UE-FUNC-C START-PROFILE-MANAGER`, not by typing its name; that run
+printed "UE P.server is started". The UE error-message files are under SYSTEM on that pack. For the rerun, use a copy of the NOTIS lane's fully set-up
+lane-2 pack, `~/notis-lane/base/wp1w-ue1.img` (md5 b4f8d613dedcfacd4201ffde03a18d03). On it the profile server is
+already started.
+
+## 20. Round 58's 25 "stop on a file" rows on lane 2 (2026-12-24)
+
+Method as section 18: one lane-2 boot per row, `~/insn-lane/sf/<row>`. Each row's start text was compared with round
+58's (`~/ts58-work/res-r58-[12].json`), ignoring clock times.
+
+**SAME, 23 rows:** ACC-S-48-203899B, ACC-S-32-203900A, DATABASE-GENERAT, IN-LINK-XX-B01, IN-CONV-XX-A03,
+IN-NLL-XX-H02, INSTALL-DS-D, MELD-LINKER, NORA-LINKER, NORA-FRANZ-LINK, PICASSO-LINKER, IDB-SIMULATOR, and PICDISP-01,
+-02, -03, -05, -06, -07, -08, -09, -11, -12 and -22.
+- On sintranx, both ACC-S rows print the runtime error report on terminal 1; lane 2 prints it on the program's own
+  terminal, which is terminal 1 there.
+- PICDISP-02 only looked different. The three bytes after `+` ^C are the clock's seconds, minutes and hours:
+  - sintranx: MON 113B GetCurrentTime returns 013 006 020, and the program writes 013 006 020 (`~/insn-lane/sxrow/PICDISP-02`);
+  - lane 2 (clock 09.35.17) writes 021 043 011, which is 17, 35 and 9 in decimal.
+
+**The terminal type, 2 rows.** Lane 2 starts every terminal at type 0; the test root starts them at 93 (DEVICES.JSON,
+question 54, kept on purpose). Both rows wait for a lane-2 boot with `SET-TERMINAL-TYPE 1,93` typed first; the memory
+gate is holding it (commit 126-143 GB).
+- **STAR-TREK (GAMES):** sintranx's MON 16B returns type 135B (93). The program then opens `DDB093:VTM` with MON 50B,
+  gets 56B, and prints NO SUCH FILE NAME and the terminal-type list (`~/insn-lane/sxrow/STAR-TREK/sx-monlog.txt`).
+  At type 0, lane 2 prints nothing for 60 s.
+- **UE-MEMAIN-C03:** at type 0, lane 2 shows the terminal-type list; sintranx sets up its type-93 screen.
