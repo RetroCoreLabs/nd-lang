@@ -415,3 +415,35 @@ These runs used a private copy of the binary built from sintranx 0a633a9 (md5 1a
 - Routed: ID and RG to MON lane low; ID also to the core lane, because the stop is in the host file layer; DS to the core lane.
 - That 56B is NO SUCH FILE NAME is NOT VALIDATED here; it is taken from the error number only.
 - Core lane's reading of the ID stop: ndmonlib's `share_key` (mon_file_table.c) calls the host's `stat()` on the `ndfs:` path of a file inside a disc image. Only sintranx's file layer can open that path, so the open is refused. So the stop is ndmonlib's (MON lane low). I have not read that code myself; NOT VALIDATED by this lane.
+
+## The DS stop: USER-STATISTICS with a name that starts two user names (lane 2 run nust1, 2026-12-24)
+
+DS stops on sintranx at MON 317B `USER-STATISTICS NOTIS,(SYSTEM)TEMP-FILE-1D:TEMP`. ndmonlib stops there because `NOTIS` is the start of two user names, NOTIS and NOTIS-DS.
+
+**Lane 2, the DS run (l2/ndsv9).** The command is the 6th MON 317B from DS-XCOM, at return address 076077 with A=000125 D=000001 X=076067. The 5th one is the NOTIS-DS check.
+- During the command, SINTRAN makes MON 131B calls.
+- The command returns P+1, with A, D, T and X as they were loaded.
+- Nothing is printed on the terminal, and the install goes on with the question "Is there already a version of NOTIS-DS on this computer?".
+
+**Lane 2, typed at @** (base wp1w-ds.img md5 b5eeb338e2f78058c6b72b5260a5a67f, which holds NOTIS as user 10 and NOTIS-DS as user 11; ND_WORK_USER=SYSTEM; run in WSL ~/notis-lane/l2/nust1, commands in the scratchpad file notis-nust1.cmds):
+
+| Typed | Lane 2 output |
+|---|---|
+| `USER-STATISTICS NOTIS,TERMINAL` | two blocks, in user-index order: `USER 10 : PACK-ONE:NOTIS` (CREATED 00.00.00  ?0, 1950; LAST DATE ENTERED 09.40.10  DECEMBER 16, 1988; PUBLIC READ; FRIEND READ, WRITE, APPEND; OWN READ, WRITE, APPEND, COMMON, DIRECTORY; 8188 PAGES USED OUT OF 9400 PAGES; MAXIMUM NUMBER OF FILES : 256), then `USER 11 : PACK-ONE:NOTIS-DS` (CREATED 09.36.22  DECEMBER 16, 1988; LAST DATE ENTERED 09.36.45; PUBLIC NONE; FRIEND and OWN READ, WRITE, APPEND, COMMON, DIRECTORY; 1 PAGES USED OUT OF 400 PAGES; 256) |
+| `USER-STATISTICS NOTIS-DS,TERMINAL` | the USER 11 block only, which shows that an exact name gives one user |
+| `USER-STATISTICS NOT,TERMINAL` | the same two blocks as NOTIS |
+| `USER-STATISTICS NOTIS,(SYSTEM)TEMP-FILE-1D:TEMP` with no such file | CR LF, `NO SUCH FILE NAME` |
+| `SET-TEMPORARY-FILE "(SYSTEM)TEMP-FILE-1D:TEMP"`, then the same command | nothing on the terminal; the file is FILE 97 `(PACK-ONE:SYSTEM)TEMP-FILE-1D:TEMP;1` |
+| `SET-TEMPORARY-FILE "(SYSTEM)NOTIS-UST2:TEMP"`, `USER-STATISTICS NOTIS-DS,(SYSTEM)NOTIS-UST2:TEMP` | nothing on the terminal; FILE 104 |
+
+**The file's bytes** (taken off with ndtool -x into nust1/back):
+- TEMP-FILE-1D.TEMP: 829 bytes, md5 ce9a7e2bddd9a80e51fcda7bc782eaab. It holds both blocks, the same text as on the terminal: 16 lines, each ending CR LF (8D 0A), with even parity on every byte. It starts `55 53 C5 D2 A0 B1 30 A0 3A A0` ("USER 10 : ") and ends `... B2 35 36 8D 0A` ("256" CR LF).
+- NOTIS-UST2.TEMP: 428 bytes, md5 9e06dafda64259f50a0584e6909a0100, the NOTIS-DS block only.
+- Before the file, the terminal output starts with CR LF, as in round 39. Whether the file also starts with CR LF: the file's first byte is 55 ("U"), so no.
+
+**Carve (L07 USEST 145376B, 006-S3FS, disassembled from the 006-S3FS.npl words with NDInsight nd100_disasm.py).**
+- One loop goes over the user entries: 74,B is counted up with MIN, and 75,B steps by 30 octal per entry, from 145444 to 145550.
+- For each entry, the code tests bits 15, 11 and 12 of word 0 and compares the name through JPL I (145577) with T=16. A user that fits is printed through JPL I (145605) at 145542, and the loop goes on to the next entry.
+- I found no branch that stops or answers differently when a second user fits. The names of the called routines and the meaning of the bits are NOT VALIDATED. The measurement above agrees with this reading: every user whose name starts with the given text is printed.
+
+**For ndmonlib:** with the start of more than one name, list every user that fits, in user-index order, each with the same block as a single user. This goes to the terminal or to the file, and lane 2 shows no extra or different line. Sent to MON lane low.
