@@ -572,3 +572,58 @@ exit. NOT VALIDATED: what 071607 and 071717 test, and what bits 170 and 100 in `
 
 Evidence (WSL): `~/silent-lane/p22l2/r.PG-BATCH-2-K66.m/dap.txt` and `~/silent-lane/p22l2/r.PG-BATCH-2-K66.m2/dap.txt`,
 plus the trace ring dumps `ring.1`-`ring.3` in the `.m2` folder. In `ring.1` the n90 set starts at entry 56369.
+
+## Round 58 against round 60, Phase 2 and Phase 3 (2026-12-24)
+
+Files (WSL, read only, the core lane's):
+- round 58: `/home/ronny/ts58-work/res-r58-1.json`, `/home/ronny/ts58-work/res-r58-2.json`;
+- round 60: `/home/ronny/ts60-work/res-r60-1all.json`, `/home/ronny/ts60-work/res-r60-2.json`;
+- the core lane's comparison: `/home/ronny/ts60-work/cmp-r58-r60.txt`.
+
+Each row's `start`, `help`, `esc`, `term1` and `state` fields were compared after blanking out dates and times.
+The MON-call sets below come from the end of each row's MON log, as kept in the result file.
+
+### Phase 2 (SYSTEM tools, 16 rows): 1 new, 1 fixed, 3 changed but the same kind, 11 unchanged
+
+- **New: NC-A06:DOM.** It used to start, and now stops as "a part not built". The first differing byte is
+  byte 8 of `start`:
+  - round 58: `Norsk Data C - Version: A06 - D`, then `NC: `;
+  - round 60: `[STOP] MON halt: GetTimeUsed (114B): the host gives no instructions-a-second of this machine's CPU`.
+  - The call is ND-500 MON 114B GetTimeUsed, call #2, after MON 11B GetBasicTime. Because of the stop, the
+    help prompt is SINTRAN's `COMMAND:`, ESCAPE gives `\r\n@`, and the state is ended.
+  - MON log: `/home/ronny/ts60-work/g5897-02/MON-LOG/NC-A06-20261224-222631-T38-2.LOG`. It has gone to MON lane low.
+- **Fixed: PLANC-100-C:PROG.** ESCAPE now gives `\r\nUSER BREAK AT    2176B\r\n@`: the extra CR LF is gone
+  (first differing byte: 26 of `esc`), the same as GREP/FONTLOAD (P2-1). Lane 2's bytes for PLANC-100-C itself
+  are NOT VALIDATED (see the wish list below).
+- **Changed, but the same kind:**
+  - CONVERT-DOM-A03: only the date and time in its header differ.
+  - FMAC-1920C: the break address moved from 111127B to 76415B. That address already depended on timing.
+  - PLANC-100-B-I01: round 58 had no ESCAPE break, round 60 breaks at 21B. Its MON log shows the
+    34B/33B/27B/323B loop, which is the P2-2 case.
+
+### Phase 3 (UE, the compilers, NOTIS; 44 rows): 0 new, 7 fixed, 14 changed but the same kind, 23 unchanged
+
+- **Fixed (7):** ID-SERVICE-B03, ID-SETLNG-1-B03, IR-SERVICE-SW-G3, IR-SPADOK-SW-G03, IR-UPDATE-SW-G03,
+  TF-LIB-COMPRESS and TF-MAIN-N09. ESCAPE went from `\r\nUSER BREAK AT    2176B\r\n\r\n@` to
+  `\r\nUSER BREAK AT    2176B\r\n@`. The first differing byte is byte 26 of `esc`, where the extra CR LF was.
+  This is the same fix as P2-1. Lane 2's bytes for these programs are NOT VALIDATED.
+- **Changed, but the same kind (P2-2, 10 rows):** BG-PR2-EN-C04, BG-UI1-EN-C04, DS-SEG2-D04, ID-UTIL-B04N,
+  IR-DB-SW-G03, IR-START-SW-G03, WP-CMD-N09, WP-EDITOR-N09, WP-IO-N09 and WP-RES-N09.
+  - In one round ESCAPE breaks the program (21B, 22B, 23B or 54B); in the other it gives nothing, or a
+    different address in that loop.
+  - In both rounds the MON logs show only 27B, 323B, 33B and 34B, which is the P2-2 loop.
+- **Changed, but the same kind (break address, 2 rows):**
+  - DS-BSSEG-D04: 21041B became 164007B;
+  - DS-DSSEG-D04: 101602B became 20610B.
+  - Both break inside LOAD-BINARY (MON 220B, 262B, 33B, 34B), so the address depends on when the ESCAPE arrives.
+- **Changed, but the same kind (date/time only):** IR-UPDATE-SW-G03's start header (`18:41: 1` against `22:43:36`).
+- **Not explained: IR-MAIN-SW-G03.** The ESCAPE bytes are the same. The state after the second ESCAPE was
+  `running` in round 58 and is `waits in 310B In8AndFlag` in round 60. The MON calls are the same set in both
+  (3B, 4B, 22B, 310B). Why the state differs is NOT VALIDATED.
+
+### Lane-2 wish list (NOT VALIDATED until measured)
+
+- The ESCAPE bytes on lane 2 for PLANC-100-C, ID-SERVICE-B03, ID-SETLNG-1-B03, IR-SERVICE-SW-G3, IR-SPADOK-SW-G03,
+  IR-UPDATE-SW-G03, TF-LIB-COMPRESS and TF-MAIN-N09. sintranx now writes
+  `\r\nUSER BREAK AT    2176B\r\n@`, which matches lane 2's GREP bytes. Whether lane 2 writes the same for
+  these programs has not been measured.
