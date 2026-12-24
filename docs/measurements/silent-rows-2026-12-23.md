@@ -267,3 +267,45 @@ The 31 rows of job29 to job35 were run by the instruction lane the same way (nd1
 section 15). As it reports them: four print on lane 2 where round 57's sintranx printed nothing. NFS-FSTAD-A00 and
 XMSG-FIDO-L03 are parked with XMSG, and TCCOM is parked with the network. XBU0001R (`Text=Rutinfel, status=21`) has
 a cause that is NOT VALIDATED. The other 27 are SAME. These are that lane's results; this lane has not checked them.
+
+## Enter counts: who writes them on lane 2 (2026-12-24)
+
+Lane 2 (SINTRAN III VSX/500 L on nd100x), its own debugger port, private pack copies. Measured with
+physical write watches and instruction breakpoints set before the CPU started. Disassembly taken at the
+stops. Hit logs: WSL `~/silent-lane/pc4.hits`, `pc5.hits` and `pc6.hits`.
+
+**First, the watch itself.** A physical write watch works when it is set as `P:<octal word>`: a word seen
+changing (010741) stopped the CPU at P=010761 with EA=010741. The form `phys:<octal>` does not work.
+setDataBreakpoints refuses it, and dataBreakpointInfo and libdap's memoryReference parser read the
+number as decimal. That is nd100x BUGS.md D12. It is why the earlier watches here never fired.
+
+**Where the count lives.** All the code below runs on level 1 (PCR 021606B), in segment 006-S3FS (the file
+system). It works on one user entry copied to virtual 007575 (`X`=007550B, word `,X 25`). After each change,
+MOVEW at P=001337 (resident common code) copies the 32-word entry into the directory block buffer
+(phys 1076000 for SYSTEM, 1076240 for RT in these runs).
+
+| What | Code (006-S3FS) | Routine (L07 FILSYS symbols) | What it does |
+|---|---|---|---|
+| reset | 062114-062116 `LDA ,X 25` / `AND 60` / `STA ,X 25` | JNALL (062061), called from SBTPH | loops over every user entry and clears the count byte |
+| +1 | 114542-114551 `LDA ,X 25` / `AAA 1` / `AND 63` / ... / `STA ,X 25` | ENUSE (114361); entries MENSY 114350, MRENU 114353, ENSYS 114356 | adds 1 to the count byte, flag byte kept |
+| -1 | 115057-115066 the same with `AAA -1` / `AND 124` / `AND 122` | RLUSE (115020); entry RRLUS 115016 | takes 1 off |
+
+**Boot sequence** (seconds from CPU start, run pc6):
+
+| Time | Change | Who calls it (from the carve's caller lists and the NPL source) |
+|---|---|---|
+| 13.8-17.7 s | every user 0, in directory order (SYSTEM, FLOPPY-USER, UTILITY, BPUN-FILES, SCRATCH, RT, ...) | JNALL, called from SBTPH. Which start-up step calls SBTPH: NOT VALIDATED |
+| 20.1 s | SYSTEM +1 | ENUSE through one of its entries. MENSY is called by OPSCR, OLDOP and CRALF (file opens) |
+| 21.1 s | SYSTEM -1 | RLUSE. Its callers include FCLOS (file close). So the pair is one file opened as SYSTEM and closed again: GUESS, NOT VALIDATED |
+| 21.7 s | RT +1 | ENSYS, called from ENTRCORE (07-SINB-X.NPL 15.3, `X:="RTUS"; CALL FILSYS(ENSYS)`), the core part of RTENTER. Its flag RTENFL stops a second enter, so RT is never left. That RTENTER comes from the initial commands: NOT VALIDATED |
+| 23.3 s / 24.3 s | SYSTEM +1, then -1 | the same open-and-close pair as at 20.1 s: GUESS, NOT VALIDATED |
+| 25.2 s | SYSTEM +1, kept | the batch processor. LOAD-MODE:BATC (run by the initial commands, BATCH and APPEND-BATCH 1) begins `@ENTER SYSTEM,,,`. Its output says "USER SYSTEM ENTERED", and the job stays (TERM-STAT shows 670 SYSTEM HOLD). That this is the enter at 25.2 s: NOT VALIDATED (no caller address taken) |
+| 52.4 s | SYSTEM +1 (to 2) | the console log-in by lane2-commands |
+
+After the start-up SYSTEM is 1, RT is 1 and every other user is 0. A log-in adds 1 and a log-out takes 1 off,
+at the same two places (seen for terminal-2 log-ins, run pc4). Breakpoints at 114551 and 115067 also
+stopped under PCR 004404B, from another program at the same address, so the condition `PIL == 1` alone
+does not tell the two apart.
+
+Not done: the callers' return addresses at each stop, which would settle the NOT VALIDATED rows; when the
+directory block reaches the disc.
