@@ -238,3 +238,13 @@ Same input as lane 2 run l2/ndsv9: `SET-TERMINAL-TYPE ,93`, floppy 210691C02-EN-
   - The next call, `(210794:FLOPPY-USER)DS-INSTALL` (the ND-500 product number), returns P+1 with A=000026 on BOTH sides, as the script expects.
 - So on lane 2 the directory `210691`, short for `210691C02-EN-01D`, and/or the file `DS-INSTALL`, short for `DS-INSTALL-C`, are found. On sintranx they are not. Which of the two shortenings sintranx misses is NOT VALIDATED, and so is the exact text lane 2 writes back as the full name.
 - Sent to the MON lane high. The sintranx DS half stops here until it is fixed.
+
+## sintranx half: RG-C02, first difference (run ~/notis-lane/sx/srg1)
+
+The same set-up as sds1. Input as lane 2 run l2/nrg1: floppy 210193C02-EN-01D, `ENTER-DIRECTORY,,FLOPPY-DISC-1,0`, `(210193C02-EN-01D:FLOPPY-USER)INST-RG-100-C02`.
+- Both sides print the banner `Installation of NOTIS-RG & NOTIS-RP version C on ND-100` and `Initializing WAIT approx. 60 seconds.......`.
+- Lane 2 goes on to `TERMINAL-STATUS (T), CONTINUE (CR) or ABORT (A) >`. sintranx stops:
+  `[STOP] ExecuteCommand (317B) from an ND-100 program: the command CREATE-FILE (line CREATE-FILE (:)INST-RG-100-C:PROG 0) is not built here: CREATE-FILE (user) of a user that is not there (not measured)`, `at P=076076: A=000125 D=000001 T=000000 X=076067 B=000310 L=076206`.
+- lane 2, the same call (l2/nrg1/emulator.err line 12118, the first 317B): `[GMON 317B] P=076077 A=000125 D=000001 T=000000 X=076067 B=000310 L=076206` -> `[GRET 317B] P+1 A=000125 D=000001 T=000000 X=076067`. (The lane-2 trace prints P one higher than sintranx; that both name the same MON instruction is NOT VALIDATED.) The command text on lane 2 is not in its trace; that it is the same line is NOT VALIDATED, though the registers and buffer address match.
+- `(:)NAME` is the current user's file (lane B's finding above). sintranx takes the empty name before `:)` as a user that does not exist.
+- Sent to the core lane (command processor). The sintranx RG half stops here until it is fixed.
