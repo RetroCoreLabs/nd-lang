@@ -766,6 +766,20 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       PASCAL-ERR-J:SYMB (7393 bytes; PASCAL-ERR-2350I on version I). The test root holds that file only under
       GAMES (`PASCAL-ERR:SYMB` and `PASCAL-ERR-J:SYMB`, md5 9eb96931). MACMAN-32-NO and KERMIT open
       `(SYSTEM)PASCAL-ERR:SYMB`, which is on no disc's SYSTEM, the same on both lanes.
+    - **Round 58's "END OF FILE at load" rows on lane 2: all 18 SAME (2026-12-24).** There are 18 rows, not 17:
+      17 are `LOAD-BINARY <file>` and one is `ZSB0001` typed at @. One boot of a copy of nd100x ND5000.IMG
+      took them all, with the 18 files put under SYSTEM from the test root by ndtool. DMAC-1915G:BPUN was
+      already on that pack, with the same bytes as the test root's (md5 fb303fb0). The same 18 commands were
+      typed in 8-byte pieces; the echo check found 0 mismatches in 19 lines.
+      - The 17 `LOAD-BINARY` rows: lane 2 answers `END OF FILE` and @ for every one, as sintranx did:
+        ENCOS-SER-B0/B1/B2/B3-B01, ENCOSE0-DUMP, TCP-SER-B0/B1/B2/B3-D02, FS, RONNY, DMAC-1915G,
+        CONFIGURATIO-C08, INSTRUCTION-B, MEMTOF-2326A, RTC and XDA0002.
+      - `ZSB0001`: lane 2 prints `ZSB0001> Error in read`, `END OF FILE`, `USER BREAK AT 3616B`. sintranx gave
+        the same lines, but `Error in read` came out on terminal 1, not on the program's terminal 39. The
+        program writes it with 2B to device 2, the error device; ndmonlib sends that to the console when the
+        program is on another terminal. Lane 2 ran on terminal 1, so this run cannot tell the two terminals apart.
+        Only the text is the same; where SINTRAN sends device 2 from terminal 39 was not measured here.
+      - Evidence: `~/app-keep/eof` (the lane-2 transcript and the row list).
   - **PLANC-500 H00 the same way, lane 2: the compiler does not start (application lane, 2026-12-23,
     `~/app-keep/plhi`).** Floppy 210310H00-XX-01D (catalogue md5 43b6e5ef) holds DESCRIPTION-FILE:DESC,
     PLANC-500-H00 and SCRATCH-SEG-01 (:PSEG/:DSEG/:LINK each) and PLANC-LIB-H00:NRF, and no installer. On a copy of
