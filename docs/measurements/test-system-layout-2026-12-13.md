@@ -1251,15 +1251,16 @@ DisableEscape).
 fd2d585), `docs/measurements/silent-rows-2026-12-23.md` commit 99106cd5f; raw bytes in WSL `~/silent-lane/p2/`.
 Of the 16 programs: 4 are now the same as SINTRAN (P2-4's ACC-S-32-203900A, ACC-S-48-203899B and CPU-TYPE; P2-6
 TCCOM), so those rows are gone; 7 changed but still differ; P2-2's 5 still depend on timing. TLX-RP1-B00's ESCAPE
-echo is now the same.
+echo is now the same. P2-5 (IDB-XREF) and P2-7 (FILE-PATCHER) were measured again on lane 2 after the WSL
+restart (commit 1ecea4a6d) and now match sintranx: IDB-XREF writes no number on lane 2 either; FILE-PATCHER asked
+the terminal type only because lane 2's terminal had none (with type 93, as DEVICES.JSON gives, it does not ask).
+Those rows are gone.
 
 | # | Programs | sintranx | lane 2 | Points at |
 |---|---|---|---|---|
 | P2-1 | GREP, FONTLOAD (2) | ESCAPE in a line read: `\r\nUSER BREAK AT    2176B\r\n\r\n@` | `\r\nUSER BREAK AT    2176B\r\n@` (raw session.log, WSL `~/silent-lane/pg1/run`) | one extra CR LF. sintranx adds its program-end CR LF unless ndmonlib marks the end text as written (`end_tail_written`); ndmonlib's USER BREAK path does not mark it. With MON lane low. CC-COM-100's break (1B) has no extra line |
 | P2-2 | OR-INVEDIT-C00, PG-BATCH-2-K66, PG-BATCH-3-K66, PG-JULIE-K66, PG-UTILITY-K66 (5) | in the 27B/323B/34B/33B segment loop, some ESCAPEs taken, some not; the ESC echo is now gone in OR-INVEDIT, PG-BATCH-2 and PG-UTILITY | in the same programs most ESCAPEs not taken, some are | timing-dependent on both sides; needs ESCAPE at known loop points with P seen on lane 2 (`escape-user-break-lane2-2026-12-20.md` section 6) |
 | P2-3 | NFS-PLACE-PC-A00, -PM-A00, -FS-A00 (3) | one extra empty line | as measured in p2-3-to-p2-7-lane2-2026-12-20.md | with MON lane low (27B) |
-| P2-5 | IDB-XREF (1) | `status is  \r\n`: the NUL is gone, nothing in the place of the number | `status is  2` | what fills that byte on lane 2 is not traced yet (silent lane) |
-| P2-7 | FILE-PATCHER (1) | gets past DDBTABLES-C, shows its own screen and `FP:` | asks `What is your terminal type?` | NOT VALIDATED: that this follows from terminal type 93, set on purpose in DEVICES.JSON; may be a set-up difference, not a defect |
 
 ## Round 37 (core lane): all 253 rows on `~/m2-sxpin` after the user entries (2026-12-21)
 
