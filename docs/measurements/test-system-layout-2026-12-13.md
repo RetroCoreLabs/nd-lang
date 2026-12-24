@@ -443,13 +443,21 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       500TU of the process holding the ND-5000); the NPL was not read (`nd500-registers-2026-12-23.md` section 23).
       The lane-2 machine's set-up (`~/n500-lane/rt1/machine.ini`) has no instructions-a-second key.
       **Since read in SINTRAN's NPL (ND-500 lane, `nd500-registers-2026-12-23.md` section 31i, new-planc 02fe7197b;
-      the core lane read the two places below in NDInsight `SINTRAN/NPL-SOURCE/NPL/MP-P2-N500.NPL`):** 500HIST
-      (132623B) is the "level 2 routine called each basic time unit", called from ICLCK; 500H2 (133021B-133056B)
-      goes through every ND-500 CPU and, when it is alive, running and has an active process, adds 1 to the double
+      the core lane read the two places below in NDInsight `SINTRAN/NPL-SOURCE/NPL/MP-P2-N500.NPL`; the addresses
+      are the NPL listing's, not L07's):** 500HIST (132623B) is the "level 2 routine called each basic time unit",
+      called from ICLCK; 500H2 (133021B-133056B) goes through every ND-500 CPU and, when it is alive, running and has an active process, adds 1 to the double
       word 500TU of that process ("Increment nd-500 cpu time used"). So SINTRAN counts one tick for whichever process
-      is current at each tick, which is what (a) copies. By the ND-500 lane's reading, TIME-USED from an ND-500
-      program gives that count unchanged. NOT VALIDATED: that the call's symbol 2TUSED is 114B (the NPL never
-      defines it), and how long a basic time unit is on L07.
+      is current at each tick, which is what (a) copies.
+      **Checked since in the L07 carve (ND-500 lane, section 31j, new-planc 82c0ebe30; carve NDInsight
+      `tools/sintran-segment-carver/versions/L-VSX-500/re/segments-ref/017-S3SMPIT/017-S3SMPIT.asm`; not re-read by
+      the core lane):** (1) 2TUSED is 114B: at L07 137242B-137255B the MON number is compared with SAT 114, and the
+      next test (137302B) is SAT 113, 2CLOCK. (2) TIME-USED gives 500TU back unchanged: L07 137256B-137266B load
+      500TU into AD and restart the process with nothing in between; the 500H2 increment in L07 is at
+      133251B-133255B. (3) One basic time unit is 1/50 s, 20 ms: the time-out code's unit table 8CLCN (004115B) holds
+      1, 50, 3000 and 180000 (unit, second, minute, hour; carve 053-S3SDPIT.asm lines 133-145), the M-version release
+      notes say "Basic time units (20 ms)", and CH5MXTIME multiplies minutes by 5670B = 3000. NOT VALIDATED: that the
+      S3SDPIT copy is the page mapped at 004115B when that code runs, and that the real clock ticks every 20 ms (the
+      code only says 50 units make a second).
     - **Alternatives to (a) that need an instructions-a-second figure, not ranked between them:**
       - Ronny gives a figure for a real ND-5000 model.
       - Measure it on lane 2: a program with a known instruction count, then TIME-USED. But lane 2's ND-500 is
@@ -459,8 +467,8 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
         real ND-5000's.
       - SINTRAN itself counts ticks (500H2), so these two do not copy SINTRAN; they are listed only as
         alternatives. (a) stays the recommendation; Ronny decides.
-      - NOT VALIDATED: the length of one basic time unit on L07. MON lane low gives 20 ms, but that has not been
-        read in the L07 code.
+      - The length of one basic time unit: 20 ms by the L07 code's own unit table (point (3) above); that the clock
+        really ticks at that rate is NOT VALIDATED.
 - **Question 44: which DDB093 terminal file should STAR-TREK get in GAMES? (core lane, 2026-12-22)**
   - **What it is.** With terminal type 93 (DEVICES.JSON), STAR-TREK opens `DDB093:VTM` (50B), gets 56B "NO SUCH FILE
     NAME", falls back to DDB999 and shows the plain terminal list. The owner's root has no DDB093 file anywhere.
