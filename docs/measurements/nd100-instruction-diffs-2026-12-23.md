@@ -645,3 +645,32 @@ and lane 2 never does. MON lane low traced it on lane 2 (`~/mlow-tcpp/run`) and 
   UE-ERMSG-EN-D:ERR". This lane-2 pack lacks the user-environment files, so the text is NOT a fair compare.
 - **TEST-REAL:DOM:** typing the bare name on lane 2 gives `NO SUCH FILE NAME`, because an ND-500 domain is not started that
   way. NOT COMPARED: sintranx gives `"(SYSTEM)FORTRAN-LIB-K02:SEG"` / `FREE SEGMENT NOT FOUND`.
+
+## 19. TEST-REAL:DOM and UE-PSERVER-C03, compared properly (2026-12-24)
+
+**TEST-REAL:DOM: SAME.** Lane 2 ran as SYSTEM, with the domain put as `SYSTEM/TEST-REAL:DOM` and started as
+`ND TEST-REAL`, the form in `core-round33-2026-12-14.md`. Run folder: `~/insn-lane/tr`.
+- Lane 2 prints `"(SYSTEM)FORTRAN-LIB-K02:SEG"` / `FREE SEGMENT NOT FOUND`, the same as sintranx round 58.
+- This also measures core-round33's open case, a SYSTEM domain started by SYSTEM: the name keeps the `(SYSTEM)`
+  prefix. It is not printed bare.
+
+**UE-PSERVER-C03: the difference is in the files, not in a monitor call.**
+
+Lane 2 ran on a copy of the NOTIS lane's pack, which has User Environment installed: `~/notis-lane/base/wp1w-dsid-rg.img`,
+md5 438d034f474a62de81c245de9ff4f552, unchanged after the runs. User USER-ENVIRONMENT, MON trace on, folder `~/insn-lane/uept`.
+- Lane 2 prints `UE P.SERVER: Error in:` / `You must be user SYSTEM when running in back-gr.` / `You are not authorized to do this`.
+
+sintranx ran on 8b76e8c (`~/m3-sxpin`), on a copy of `~/sintranx-test/root`, with the MON log in `~/insn-lane/uesx/sx-monlog.txt`.
+- sintranx prints `ISAM error in: UP Isopf: Open User Profile Database` / `000056B: No such file name`, as in round 58.
+
+Both machines end with `ERROR 00 AT 146252; ILLEGAL MONITOR CALL` / `105`.
+
+The call lists part at the program's first MON 50B (from 153155B), the same call with the same inputs on both:
+- On sintranx, `(USER-ENVIRONMENT)UE-LOG-FILE:DATA` answers error 56B (no such file name).
+- Then both MON 220B calls (from 146366B), for `(USER-ENVIRONMENT)UE-IS75B-POOL:DATA`, also answer 56B.
+- On lane 2 the open works, and the file is read (76B, 117B) and closed (43B).
+
+So the sintranx test root lacks the data files that the User Environment install creates. The row cannot be compared
+until a sintranx root has the same User Environment files as the lane-2 pack.
+
+Not validated: whether lane 2's "must be user SYSTEM" check would also stop the program on sintranx once those files exist.
