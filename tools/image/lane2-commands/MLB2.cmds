@@ -1,0 +1,69 @@
+# MLB2: MON lane low's boot 2 (2026-12-24), user SYSTEM on terminal 1. Needs LANE2_FILES (as SYSTEM): MSCL, NIDPO,
+# CPDLA, RGT as :MAC (SINTRAN text form, )9BEG ... )LINE, parity) and DMAC-1915E:PROG (the sintranx test root's).
+# Boot 1 (MLB1) showed MSCL's 43B on 100B closes the terminal's scratch file for the rest of the session, and
+# RT-LOADER then answers "NO SCRATCH FILE OPENED WITH FILE NO. 100" and leaves. So here nothing closes 100B
+# before RT-LOADER, NIDPO and DMAC-1915E run. Parts: assemble and link; RT-LOADER DUMP-SEGFILE-BITMAP 3 and 4 in
+# the one-line form (BUGS M220); NIDPO with 101 and 102 open (BUGS M217/M215); CPDLA, 251B 272B 252B (MON lane
+# high, BUGS M219); RGT, the RG installer's 317B texts (the NOTIS lane); DMAC-1915E on MSCL:MAC with 100B open
+# (BUGS M181, 133B).
+#
+# ---- assemble and link -------------------------------------------------------------------------------
+@	30	LIST-OPEN-FILES,,
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM NIDPO:MAC,,"NIDPO:BRF"
+DIAGNOSTICS	120	)9ASSM CPDLA:MAC,,"CPDLA:BRF"
+DIAGNOSTICS	120	)9ASSM RGT:MAC,,"RGT:BRF"
+@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PNIDPO"
+Brl: 	120	LOAD NIDPO
+@	60	EXIT
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PCPDLA"
+Brl: 	120	LOAD CPDLA
+@	60	EXIT
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PRGT"
+Brl: 	120	LOAD RGT
+@	60	EXIT
+@	30	LIST-OPEN-FILES,,
+#
+# ---- RT-LOADER DUMP-SEGFILE-BITMAP, files 3 and 4, one line each (M220) --------------------------------
+\*|@	60	RT-LOADER
+\*|@	60	DUMP-SEGFILE-BITMAP 3,TERMINAL
+\*|@	60	DUMP-SEGFILE-BITMAP 4,TERMINAL
+@	60	EXIT
+@	30	LIST-OPEN-FILES,,
+#
+# ---- NIDPO: NOTIS-ID's 317B texts with 101 and 102 open at @ ------------------------------------------
+@|[:?] *$	30	CREATE-FILE PO1:DATA,0
+@|[:?] *$	30	CREATE-FILE PO2:DATA,0
+@	30	OPEN-FILE PO1:DATA,RW
+@	30	OPEN-FILE PO2:DATA,RW
+@	30	LIST-OPEN-FILES,,
+@|BACK	60	PNIDPO
+@	30	LIST-OPEN-FILES,,
+@	30	CLOSE-FILE -1
+@	30	LIST-OPEN-FILES,,
+#
+# ---- CPDLA: 251B CopyPage, 272B DeletePage, 252B BackupClose (M219) --------------------------------------
+@	30	LIST-FILES ZQ,TERMINAL
+@	120	PCPDLA
+@	30	LIST-OPEN-FILES,,
+@	30	FILE-STATISTICS ZQSRC:DATA,TERMINAL
+@	30	FILE-STATISTICS ZQDST:DATA,TERMINAL
+#
+# ---- RGT: the RG installer's 317B texts (the NOTIS lane) -------------------------------------------------
+@|[:?] *$	30	CREATE-FILE INSTALL-RG-C:TEMP,0
+@	120	PRGT
+@	30	LIST-OPEN-FILES,,
+@	30	FILE-STATISTICS INSTALL-RG-C:TEMP,TERMINAL
+@	30	FILE-STATISTICS RG-DUMMY:DATA,TERMINAL
+#
+# ---- DMAC-1915E on MSCL:MAC, 100B open (133B) --------------------------------------------------------
+DMAC	60	DMAC-1915E
+DIAGNOSTICS	120	)9ASSM MSCL:MAC,,"MSCLD:BRF"
+@	300	)9TSS
+@	30	FILE-STATISTICS MSCLD:BRF,TERMINAL
+@	30	LIST-OPEN-FILES,,
