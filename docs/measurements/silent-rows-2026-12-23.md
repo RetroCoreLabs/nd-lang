@@ -390,3 +390,40 @@ Answers to the three questions:
   4. It calls ENTRT at 106533: RT +1.
   5. It does MON 104 (HOLD) at 106536.
 - RTREF=147421 is CSTCK in the L07 symbol lists. Which RT program that names: NOT VALIDATED.
+
+## "Differs (20)" rechecked on the current binary (2026-12-24)
+
+How it was measured:
+- **sintranx:** a private copy of `~/m2-sxpin/sintranx`, with a fresh copy of the test root for each
+  program and the XMSG link removed. No window (`SDL_VIDEODRIVER=dummy`), `--mon-log`. Each program was
+  run on the Console window logged in as SYSTEM (terminal 1, the same kind of terminal as the lane-2
+  runs). Steps: type the name, wait 25 s, ESCAPE, wait 20 s, ESCAPE, wait 10 s. Raw bytes were read
+  from the MCP and are kept in WSL `~/silent-lane/p2/<NAME>.json`.
+- **Lane 2:** the bytes kept in `escape-user-break-lane2-2026-12-20.md` and
+  `p2-3-to-p2-7-lane2-2026-12-20.md`, plus two raw session.logs. One is a new GREP run, WSL
+  `~/silent-lane/pg1/run`. The other is another lane's kept NFS-PLACE-PC-A00 console run, WSL
+  `~/insn-lane/pn/S3/session.log`, which was only read. No new lane-2 run was made beyond GREP, because
+  commit charge was 139.8 GB.
+
+| Row | Program | Now | sintranx now | lane 2 |
+|---|---|---|---|---|
+| P2-1 | GREP, FONTLOAD | changed, still differs | `\r\nUSER BREAK AT    2176B\r\n\r\n@`, then `\r\n@` | `\r\nUSER BREAK AT    2176B\r\n@`, then `\r\n@` |
+| P2-1 (echo) | TLX-RP1-B00, OR-INVEDIT-C00, PG-BATCH-2-K66, PG-UTILITY-K66 | now same (no ESC byte) | an ESCAPE not taken writes nothing | nothing |
+| P2-2 | OR-INVEDIT-C00, PG-BATCH-2/3-K66, PG-JULIE-K66, PG-UTILITY-K66 | still differs, depends on timing (as before) | breaks at 302B; nothing, nothing; nothing, then 22B; 20B; nothing, nothing | mostly not taken (12-20) |
+| (sweep) | CC-COM-100 | same | `USER BREAK AT  154020B` | the same |
+| (sweep) | FMAC-1920C, PG-EDITOR-K66 | same kind, depends on timing | 36450B; nothing, nothing | 54300B or 144046B; nothing, then 304B or 37313B |
+| P2-3 | NFS-PLACE-PC/PM/FS-A00 | changed, still differs | name, then `\r\n` four times, `NO SUCH USER NAME IN MAIN DIRECTORY\r\nNFSPC RT : Error 39D\r\n\r\n@` | name, then `\r\n` three times, the same lines |
+| P2-4 | ACC-S-32-203900A, ACC-S-48-203899B, CPU-TYPE | now same | the message, `@`, then the `ERROR   * 15B:35B * <date> * BAK01.66154B` block (CPU-TYPE `BAK01.215B`) | the same; only the date differs, from the clock |
+| P2-5 | IDB-XREF | changed, still differs | `status is  \r\n`: the NUL is gone and nothing is written in its place | `status is  2` |
+| P2-6 | TCCOM | now same on terminal 1 | its loop text on the Console (the error device), then `USER BREAK AT  116351B` | the loop text on terminal 1 (the break address is not kept) |
+| P2-7 | FILE-PATCHER | changed, still differs | gets past DDBTABLES-C, sets up the screen and shows `FP:` | asks `What is your terminal type?` |
+
+Notes:
+- P2-1: the extra CR LF is written after the program ends. ndmonlib's mon_print_error_line writes CR LF,
+  the text, CR LF, and mon_end_program writes nothing (MON lane low, read in ndmonlib). So the extra
+  line comes from sintranx's prompt at program end. Where in sintranx: NOT VALIDATED. CC-COM-100's break
+  (a single-character 1B) has no extra line.
+- P2-3: the `  BAK02: ` line is gone, but one empty line is left where it was. That this comes from the
+  27B U18 word (M43) or the name routine is NOT VALIDATED.
+- P2-7: the root now has the file. Lane 2 asks for a terminal type; sintranx does not. That this follows
+  from the terminal type 93 set in DEVICES.JSON on purpose is NOT VALIDATED.
