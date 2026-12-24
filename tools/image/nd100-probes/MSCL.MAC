@@ -1,0 +1,218 @@
+% MSCL - ND-100 probe: a program closes the terminal scratch file 100B itself with 43B.
+%   01 62B on 100B
+%   02 43B, T = 100B
+%   03 62B on 100B (is 100B still open for the program)
+%   04 117B block 0, 40B words on 100B, the first word printed
+% After the program: LIST-OPEN-FILES (is 100B still listed), then run MONSC (does 100B open again,
+% and is its first word still the mark of the last MONSC).
+START,  SAA     1
+        STA I   (CN
+        SAA     62
+        JPL I   (GTF
+        SAA     2
+        STA I   (CN
+        SAA     43
+        JPL I   (GTF
+        SAA     3
+        STA I   (CN
+        SAA     62
+        JPL I   (GTF
+        SAA     4
+        STA I   (CN
+        SAA     0
+        STA I   (BLKN
+        SAA     40
+        STA I   (CNTW
+        JPL I   (R117
+        MON     0
+V,      0
+FNO,    100
+WFLG,   0
+BLKN,   0
+CNTW,   0
+        0
+PLO,    0
+WLST,   FNO
+        WFLG
+        BUFW
+        BLKN
+        CNTW
+RLST,   FNO
+        WFLG
+        BUFR
+        BLKN
+        CNTW
+)FILL
+% FILW: BUFW word n := A + n, n 0 to 77B
+FILW,   STA     V
+        COPY    SL DA
+        STA     FRET
+        LDX     (BUFW
+W1,     LDA     V
+        STA     ,X
+        MIN     V
+        AAX     1
+        COPY    SX DA
+        SUB     (BUFW+100
+        JAF     W1
+        JMP I   FRET
+FRET,   0
+% W120: 120B with A = WLST
+W120,   COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        LDA     (WLST
+        SAT     0
+        SAX     0
+        MON     120
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+% R117: fill BUFR with 7777B, 117B with A = RLST, the first word
+R117,   COPY    SL DA
+        STA     R7
+        LDX     (BUFR
+F7,     LDA     (7777
+        STA     ,X
+        AAX     1
+        COPY    SX DA
+        SUB     (BUFR+100
+        JAF     F7
+        JPL I   (HEAD
+        LDA     (RLST
+        SAT     0
+        SAX     0
+        MON     117
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDX     (BUFR
+        JPL I   (PW
+        JMP I   R7
+R7,     0
+)FILL
+% GTF: the call whose number is in A (62B, 43B, 73B, 74B or 75B) with T = FNO, A 0, D = PLO. The MON
+% instruction is built in MINS, so one routine serves them all.
+GTF,    ADD     (153000
+        STA     MINS
+        COPY    SL DA
+        STA     R7B
+        JPL I   (HEAD
+        LDT     FNO
+        LDA     PLO
+        COPY    SA DD
+        SAA     0
+        SAX     0
+MINS,   MON     0
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7B
+        JPL I   (NRMR
+        JMP I   R7B
+R7B,    0
+)FILL
+% PW: a space and the word at X
+PW,     COPY    SL DA
+        STA     PWR
+        STX     PWX
+        JPL I   (SPC
+        LDX     PWX
+        LDA     ,X
+        JPL I   (POCT
+        JMP I   PWR
+PWR,    0
+PWX,    0
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BUFW,   *+100/
+BUFR,   *+100/
