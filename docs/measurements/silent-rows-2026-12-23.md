@@ -531,3 +531,40 @@ the program's start. Which offset from B the test at 007064 reads has not been r
 Kept (WSL): `~/silent-lane/p22l2/r.PG-BATCH-2-K66.e/dap.txt` (the hits with registers), `~/silent-lane/p22sx` (15 runs: json with the bytes, sx.out, MON logs in `log.<prog>.<run>`),
 `~/silent-lane/p22l2` (the 3 lane-2 runs, session.log and transcript; the traced run is
 `r.PG-BATCH-2-K66.t/run/emulator.err`).
+
+### The 323B code that turns escape off and on (carve, read in the code, not run)
+
+Segment 025-S3IRPIT, SPLRE at 071066B (level 1, PCR 041606B):
+- 071072-071074: reads the terminal datafield (X), loads DFLAG (`LDA ,X -12`) and keeps the old value at 071042B.
+- 071075-071076: `BSET ONE 150 DA`, `STA ,X -12`. This turns escape off.
+- The normal end (071512-071515) jumps through 071522 to the restore at 071043. The restore loads the kept value:
+  - if escape was already off at entry, it leaves it off (`BSKP ZRO 150 DA`, `JMP` to 071056);
+  - otherwise it clears bit 13 through the common routines 004475 (read DFLAG) and 004515 (write DFLAG). The write is at
+    004532 with L=071055.
+- MON lane high's correction, which I accept: the exits at 071143, 071150 and 071161 (and CCHLIMS 071036) go to
+  071040 and then ERROR 15, so the program stops there. An earlier version of this page said they leave escape off,
+  which was wrong.
+
+### Escape-off time per call, and where the off/on pairs stop (measured, 2 lane-2 boots)
+
+Two boots of PG-BATCH-2-K66 with a physical write watch on DFLAG (01334033B). At each write the CPU instruction
+counter (getCpuTraceRing `totalInstructionsExecuted`) and the kept word at 071042B were read. In the second boot the
+trace ring was on.
+- Off time per call: 44 calls timed, from the set at 071077 to the clear at 004532. The range is 54,390 to
+  157,682 instructions, with a median of 58,020 and a mean of 69,944.
+- The kept word is 000000 at the first 45 sets, and a clear follows each of them. Call n90 sets escape off with the
+  kept word at 000000, and no clear follows it. From n91 on, every set keeps 020000 and there are no more clears.
+  Boot 1 had 295 sets against 45 clears; boot 2 had 349 against 45.
+- Neither boot had a write at 061243 (level 14). The 071115 exit was not taken: the trace skips from 071114 to 071116.
+- The path of call n90, read in the trace ring: 071105-071136, then `JPL I 45` to 071607, then 071633,
+  071717-071762 and 071646. At 071646-071651 it sets bits 170 and 100 in `,X 1`. At 071701-071705 it moves the
+  program's saved P back by one, from 000304 to 000303, the MON 323 itself. It then leaves through `JMP I 66` to
+  010335 and never reaches the restore at 071043.
+- About 7,800 instructions later the program runs MON 323 at 000303 again. That new call keeps "off" (020000), so the
+  restore leaves escape off from then on.
+
+So the call that loses the "on" is one that SINTRAN sets up to run again. It is not an ERROR 15 exit and not the 071115
+exit. NOT VALIDATED: what 071607 and 071717 test, and what bits 170 and 100 in `,X 1` mean. MON lane high is carving them.
+
+Evidence (WSL): `~/silent-lane/p22l2/r.PG-BATCH-2-K66.m/dap.txt` and `~/silent-lane/p22l2/r.PG-BATCH-2-K66.m2/dap.txt`,
+plus the trace ring dumps `ring.1`-`ring.3` in the `.m2` folder. In `ring.1` the n90 set starts at entry 56369.
