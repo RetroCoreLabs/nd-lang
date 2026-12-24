@@ -627,3 +627,20 @@ The MON-call sets below come from the end of each row's MON log, as kept in the 
   IR-UPDATE-SW-G03, TF-LIB-COMPRESS and TF-MAIN-N09. sintranx now writes
   `\r\nUSER BREAK AT    2176B\r\n@`, which matches lane 2's GREP bytes. Whether lane 2 writes the same for
   these programs has not been measured.
+- The script for this is written and was tested without the machine: `~/silent-lane/wish/run.sh` (WSL), with
+  `wish.cmds`, `files` and `md5.txt` beside it. All 8 programs are taken from the test root and put under SYSTEM.
+  Putting them onto a copy of the lane-2 pack worked for all 8, and the copy was then deleted. For each program it
+  types the name, waits 25 s, types HELP, waits 10 s, then ESCAPE. It is queued after boot 4, the ND-500 lane's run
+  and COB-GEN. NOT VALIDATED: whether the NOTIS programs, run as SYSTEM, reach the same input prompt as in sintranx.
+
+### IR-MAIN-SW-G03, round 58 against round 60: no MON-call difference
+
+The two MON logs (WSL `/home/ronny/ts58-work/mon-logs/g5897-00/IR-MAIN-SW-G03-20261223-183836-T38-2.LOG` and
+`/home/ronny/ts60-work/mon-logs/g5897-03/IR-MAIN-SW-G03-20261224-201837-T38-2.LOG`) are the same byte for byte
+(`diff` finds nothing), 210 calls each. Both end with call #210, `MON 310B In8AndFlag`, which returns "waits", and then
+"aborted". So the program did the same thing in both rounds.
+
+The state comes from the runner (`/home/ronny/ts60-work/scripts/runner.py`, `rest()`). It reports "waits in CALL" only
+when the MON log's last record is NEWER than the one there when the step began; otherwise it reports "running" after
+the time limit. NOT VALIDATED: that in round 58 the #210 wait was already logged when the third step began (the log
+has no times). So this is timing in the runner, not a MON difference, and it goes to no MON lane.
