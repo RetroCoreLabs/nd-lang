@@ -566,3 +566,21 @@ row (`~/insn-lane/r57re/r1` to `r17`), all echo-checked clean:
 | XBU0001R (UTILITY) | `XBU0001R, Text=Rutinfel, status=21` at once, then `@` | DIFFERS; which call gave status 21 is NOT VALIDATED |
 | XMSG-FIDO-L03 (UTILITY) | `XMFIDO: ` / `Set_Privileged, position: 2, error # 16920` / `XMFIDO:  ABORTS, cannot initialize.`, then `@` | DIFFERS, parked (XMSG) |
 | TCCOM (SYSTEM) | `Reading from socket 0`..`3`, `SLrecv data error = 47403[TCCOM]:`, `(tail) start is odd number`, `Duplicated message`, over and over (50268 lines by the end of the boot). The runner does not look at the screen during its 300 s wait, so whether it began before ESCAPE is NOT VALIDATED | DIFFERS, parked (network, Phase 4) |
+
+## 16. Two things found about the dap-debugger MCP tool on lane 2's nd100x (2026-12-24)
+
+Found while trying to read DFLAG (terminal 1's input datafield word 146033B) around OR-ADUTILITY-C00's first MON 323B, with
+nd100x's debugger on a private port and the dap-debugger MCP tool. The point itself was dropped by MON lane high (M129 has what it
+needs), so neither is chased further here.
+
+1. **`dspace:ADDR@N` did not read through level N's page table.** At a stop on level 1 (the program's MON 323B at 000303B) and at a
+   stop on level 14 (072175B, PT 10, APT 7), `dspace:0xCC1B@12`, `dspace:0xCC1B@14` and `D:0xCC1B` all gave C806, in a block that
+   holds the text `UE-LOGIN'`. At a level-12 stop in another boot (a DFLAG write watch, EA=146033B, B=146045B), the same address gave
+   0001. The tool's reply shows the address without the `@N`. nd100x's own `cmd_read_memory` (src/debugger/debugger.c) does take a
+   PIL for `dspace`; whether the `@N` is lost in the MCP tool or on the way is NOT VALIDATED. The section 14 readings came from a
+   separate DAP client stopped on level 12 itself, and are not affected.
+2. **A condition on a memory watch is not applied.** A write watch on `dspace:0xCC1B@12` with the condition `bit 13 -> 1` stopped at
+   a write that left 0001 (bit 13 clear). Stopping on every write (each echoed key writes DFLAG) held the CPU while keys were typed:
+   the typed program name was lost in one boot, and the log-in failed in the next (`lane2-commands: no log in as SYSTEM`). The tool
+   also refused an empty list or a register watch (`No valid data breakpoints could be set`), so the watch could not be cleared
+   without disconnecting.
