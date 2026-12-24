@@ -359,3 +359,12 @@ What happened, as SYSTEM on sintranx fd2d585 (md5 3326235d...):
   - **What lane 2 does with an ambiguous name (nwp9, measured):** `DUMP-PROGRAM-REENTRANT NTEST-X (NOTIS)NOTIS-D` prints `AMBIGUOUS FILE NAME`, then `@`. `LOAD-REENTRANT-SEGMENT (NOTIS)NOTIS-D NTSEGX` prints the same. `DUMP-PROGRAM-REENTRANT NTEST-Y (NOTIS)NOSUCHPROG` prints `NO SUCH FILE NAME`. sintranx stops by name for these cases instead (core lane).
 - Then `UE-FUNC-C START-PROFILE-MANAGER` gives `NO SUCH FILE NAME`, because ue-func-c was not dumped.
 - Not compared: lane 2 did not echo the MODE file's lines on the terminal (nwp2, nwp8), while sintranx echoes every line. Whether the `,,,` parameters decide this is NOT VALIDATED.
+
+## sintranx: UE-LOAD and the UE server with lane 2's UE folder layout (2026-12-24, run sx/swp5)
+
+This is a measuring set-up again. It is the swp4 private root, plus the five Norwegian NO-B programs taken out of the private copy's `USER-ENVIRONMENT` (UE-RUN-NO-B02, UE-LOGIN-NO-B00, UE-FUNC-NO-B01, UE-MEUTIL-NO-B01, UE-MEMAIN-NO-B01, each with its .xat). Its UE folder then has one file per short name, as on the lane-2 pack. `~/sintranx-test/root` was not changed.
+
+- `@MODE (USER-ENVIRONMENT)UE-LOAD:MODE,,,` now runs to the end. Every dump-program-reent and load-reentrant-segment line goes through. The messages left are SINTRAN's own answers for things not there yet (`NO SUCH NAME`, `SEGMENT NAME NOT DEFINED`), plus `ILLEGAL SEGMENT NAME` on `@unfix ueseg`. Lane 2 did not show the mode lines, so these could not be compared one by one.
+- `UE-FUNC-C START-PROFILE-MANAGER` prints `UE P.server is started`, then `UE is started if no ERROR messages have yet appeared on this terminal`. Lane 2 printed the same in Swedish. UEXPS runs (MON log `UEXPS-20261224-152717-RT-1.LOG`).
+- **Next stop: `UE-AUTOMATIC-LOGIN`,** which sintranx does not have yet (swp3). It is sent to the core lane and queued after its current pin. Until it is in, the UE login form cannot be reached on sintranx, and neither can NOTIS-WP.
+- (The `UE-PMAN-C` line arrived as `E-PMAN-C`. The "press any key" prompt took the first letter, which is my driver's timing, not a sintranx difference.)
