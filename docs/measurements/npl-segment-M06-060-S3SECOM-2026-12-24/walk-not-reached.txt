@@ -1,0 +1,4 @@
+026664-026666     3          after EXIT; word before: 026663 EXIT
+026712-026736    21          after EXIT; word before: 026711 EXIT
+027036-027063    22          after code; word before: 027035 COPY AD1 SL DP
+027345-027347     3          after EXIT; word before: 027344 EXIT

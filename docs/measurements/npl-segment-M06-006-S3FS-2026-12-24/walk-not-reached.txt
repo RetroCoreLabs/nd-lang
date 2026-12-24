@@ -1,0 +1,32 @@
+026433-026433     1 XWFIL    (code only if calls return) after a far jump (JMP I); word before: 026432 JMP I *+12
+026435-026441     5 XWFIL    after a data word; word before: 026434 STA *+4
+026575-026575     1 XRPAG    after a word not reached (not a number line: a statement or declaration of the text); word before: 026574 LDT *+47
+026577-026577     1 XRPAG    after a word not reached (not a number line: a statement or declaration of the text); word before: 026576 LDT *+46
+053361-053363     3 TSTUP    after code; word before: 053360 EXR SA
+053401-053403     3 TSTDW    after code; word before: 053400 EXR SA
+053405-053437    27 TSTDW    after EXIT; word before: 053404 EXIT
+056535-056547    11 DLE      after a direct jump (JMP); word before: 056534 JMP *+70
+056551-056560     8 DLE      after a data word; word before: 056550 JMP *+22
+056562-056600    15 DLE      after a word not reached (not a number line: a statement or declaration of the text); word before: 056561 STA 1,B
+057264-057266     3 GMUSI    (code only if calls return) after a direct jump (JMP); word before: 057263 JMP *+144
+057270-057311    18 GMUSI    after a word not reached (not a number line: a statement or declaration of the text); word before: 057267 SAT 47
+057313-057332    16 GMUSI    after a word not reached (not a number line: a statement or declaration of the text); word before: 057312 STA 27,B
+071646-071651     4 TER20    after a far jump (JMP I); word before: 071645 JMP I *+5
+071653-072010    94 TER20    after a data word; word before: 071652 AND 31,X
+072015-072030    12 TER20    (code only if calls return) after a direct jump (JMP); word before: 072014 JMP *-3
+072044-072056    11 TER20    (code only if calls return) after a direct jump (JMP); word before: 072043 JMP *-32
+072061-072061     1 TER20    after a data word; word before: 072060 ORA I *-156
+072600-072600     1 TST22    (code only if calls return) after a direct jump (JMP); word before: 072577 JMP *-73
+106341-106351     9 IOPEN    (code only if calls return) after a far jump (JMP I); word before: 106340 JMP I *+166
+106354-106360     5 IOPEN    (code only if calls return) after a far jump (JMP I); word before: 106353 JMP I *+153
+107271-107272     2 SMAX     (code only if calls return) after a direct jump (JMP); word before: 107270 JMP *+16
+107303-107303     1 SMAX     (code only if calls return) after a direct jump (JMP); word before: 107302 JMP *+4
+107320-107320     1 SMAX     (code only if calls return) after a direct jump (JMP); word before: 107317 JMP *+4
+107335-107335     1 SMAX     (code only if calls return) after a direct jump (JMP); word before: 107334 JMP *+4
+107352-107353     2 SMAX     (code only if calls return) after a direct jump (JMP); word before: 107351 JMP *+5
+137177-137177     1 RSINF    after a data word; word before: 137176 STT I *-130
+146003-146007     5 CLEAS    (code only if calls return) after EXIT; word before: 146002 EXIT
+146012-146012     1 CLEAS    after a data word; word before: 146011 MIN -37,X
+174707-174720    10 SETAL    after EXIT; word before: 174706 EXIT
+176316-176342    21 TRAPR    after a direct jump (JMP); word before: 176315 JMP *+26
+176406-176431    20 TRAPR    after EXIT; word before: 176405 EXIT

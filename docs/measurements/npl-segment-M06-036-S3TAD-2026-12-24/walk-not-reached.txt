@@ -1,0 +1,2 @@
+110230-110230     1          after EXIT; word before: 110227 EXIT
+113442-113442     1          after EXIT; word before: 113441 EXIT

@@ -1,0 +1,2 @@
+113537-113574    30          after a direct jump (JMP); word before: 113536 JMP *+53
+113616-114456   417          after EXIT; word before: 113615 EXIT

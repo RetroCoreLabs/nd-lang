@@ -1,0 +1,5 @@
+007712-007777    54          after EXIT; word before: 007711 EXIT
+010311-010317     7          after code; word before: 010310 COPY AD1 SL DP
+016734-016742     7          after EXIT; word before: 016733 EXIT
+016761-016771     9          after EXIT; word before: 016760 EXIT
+017326-017347    18          after EXIT; word before: 017325 EXIT

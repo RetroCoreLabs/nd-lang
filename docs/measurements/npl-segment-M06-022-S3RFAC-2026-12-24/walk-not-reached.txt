@@ -1,0 +1,7 @@
+042442-042456    13          after code; word before: 042441 COPY AD1 SL DP
+042465-042466     2          after code; word before: 042464 COPY AD1 SL DP
+112550-112565    14          after a direct jump (JMP); word before: 112547 JMP *+17
+112567-112640    42          after a direct jump (JMP); word before: 112566 JMP *+53
+112646-113051   132          after EXIT; word before: 112645 EXIT
+113523-113606    52          after EXIT; word before: 113522 EXIT
+115070-115123    28          after code; word before: 115067 COPY AD1 SL DP

@@ -1,0 +1,3 @@
+044643-044671    23          after EXIT; word before: 044642 EXIT
+044673-044711    15          after EXIT; word before: 044672 EXIT
+044717-044727     9          after EXIT; word before: 044716 EXIT

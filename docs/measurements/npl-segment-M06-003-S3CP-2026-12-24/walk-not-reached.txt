@@ -1,0 +1,4 @@
+041423-041433     9          after EXIT; word before: 041422 EXIT
+042171-042171     1          after a direct jump (JMP); word before: 042170 JMP *+0
+042662-042706    21          after a direct jump (JMP); word before: 042661 JMP *+0
+127305-127317    11          after a direct jump (JMP); word before: 127304 JMP *+25

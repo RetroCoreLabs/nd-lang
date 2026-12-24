@@ -1,0 +1,23 @@
+042375-042402     6          after a direct jump (JMP); word before: 042374 JMP *+0
+045530-045530     1          after a far jump (JMP I); word before: 045527 JMP I *+7
+045572-045603    10          after a direct jump (JMP); word before: 045571 JMP *+13
+045607-045620    10          after a direct jump (JMP); word before: 045606 JMP *-102
+050274-050274     1          after EXIT; word before: 050273 EXIT
+066542-066542     1          after EXIT; word before: 066541 EXIT
+067461-067536    46          after EXIT; word before: 067460 EXIT
+075747-075751     3          after EXIT; word before: 075746 EXIT
+076657-076661     3          after a direct jump (JMP); word before: 076656 JMP *+4
+076673-076704    10          after EXIT; word before: 076672 EXIT
+076735-076736     2          after a direct jump (JMP); word before: 076734 JMP *+3
+076742-076773    26          after a data word; word before: 076741 STT -156,B
+104213-104347    93          after a direct jump (JMP); word before: 104212 JMP *+145
+104361-104361     1          after a direct jump (JMP); word before: 104360 JMP *+2
+104365-104365     1          after EXIT; word before: 104364 EXIT
+113053-113056     4          after a direct jump (JMP); word before: 113052 JMP *-75
+115204-115225    18          after EXIT; word before: 115203 EXIT
+115505-115542    30          after code; word before: 115504 COPY AD1 SL DP
+116761-117221   161          after EXIT; word before: 116760 EXIT
+117724-120335   266          after a data word; word before: 117723 STZ *-64
+126527-126532     4          after EXIT; word before: 126526 EXIT
+127026-127114    55          after EXIT; word before: 127025 EXIT
+130242-130346    69          after EXIT; word before: 130241 EXIT

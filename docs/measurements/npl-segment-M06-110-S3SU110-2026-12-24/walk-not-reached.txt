@@ -1,0 +1,1 @@
+073433-073464    26          after a direct jump (JMP); word before: 073432 JMP *+0

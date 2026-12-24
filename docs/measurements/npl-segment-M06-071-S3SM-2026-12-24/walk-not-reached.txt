@@ -1,0 +1,8 @@
+041440-041441     2          after EXIT; word before: 041437 EXIT
+041512-041513     2          after a direct jump (JMP); word before: 041511 JMP *+37
+041517-041521     3          after a direct jump (JMP); word before: 041516 JMP *+26
+041546-041547     2          after code; word before: 041545 COPY AD1 SL DP
+041552-041552     1          after a direct jump (JMP); word before: 041551 JMP *-35
+077727-077741    11          after code; word before: 077726 COPY AD1 SL DP
+101022-101022     1          after EXIT; word before: 101021 EXIT
+101673-102010    78          after code; word before: 101672 COPY AD1 SL DP

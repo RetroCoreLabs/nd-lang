@@ -1,0 +1,35 @@
+032027-032027     1 WT11     after a word not reached (not a number line: a statement or declaration of the text); word before: 032026 WAIT
+035314-035323     8          after a direct jump (JMP); word before: 035313 JMP *+142
+035434-035434     1          after a direct jump (JMP); word before: 035433 JMP *+2
+035436-035437     2          after a direct jump (JMP); word before: 035435 JMP *+3
+035461-035463     3          after EXIT; word before: 035460 EXIT
+035475-035505     9          after a data word; word before: 035474 STZ *+0
+035522-035523     2          after EXIT; word before: 035521 EXIT
+035666-035666     1          after EXIT; word before: 035665 EXIT
+035702-035703     2          after EXIT; word before: 035701 EXIT
+040056-040067    10          after a direct jump (JMP); word before: 040055 JMP *+13
+040071-040074     4          after a direct jump (JMP); word before: 040070 JMP *+5
+040100-040117    16          after EXIT; word before: 040077 EXIT
+040122-040127     6          after a data word; word before: 040121 STZ *+0
+044027-044035     7 NSPIT    after code; word before: 044026 JPL I -12,B
+044045-044056    10 NSPIT    (code only if calls return) after a far jump (JMP I); word before: 044044 JMP I *+15
+046254-046276    19 TFRGE    after EXIT; word before: 046253 EXIT
+047703-047704     2          after a direct jump (JMP); word before: 047702 JMP *+63
+047735-047742     6          after a direct jump (JMP); word before: 047734 JMP *+45
+050306-050313     6          after EXIT; word before: 050305 EXIT
+052404-052404     1          after EXIT; word before: 052403 EXIT
+052412-052454    35          after a data word; word before: 052411 LDT ,B ,X 130
+052536-052537     2          after a far jump (JMP I); word before: 052535 JMP I *+3
+052541-052554    12          after a data word; word before: 052540 LDT 106,X
+055277-055277     1 DBSPR    after EXIT; word before: 055276 EXIT
+055455-055555    65          after EXIT; word before: 055454 EXIT
+061312-061313     2 EESYS    after a direct jump (JMP); word before: 061311 JMP *+3
+062750-062754     5          after a direct jump (JMP); word before: 062747 JMP *+6
+062774-063077    68          after EXIT; word before: 062773 EXIT
+067545-070330   372 MAIL     after a far jump (JMP I); word before: 067544 JMP I *-17
+071103-071127    21          after a direct jump (JMP); word before: 071102 JMP *+26
+071131-071300   104          after EXIT; word before: 071130 EXIT
+071322-071330     7          after a direct jump (JMP); word before: 071321 JMP *+10
+075476-075532    29          after EXIT; word before: 075475 EXIT
+075773-076036    36          after EXIT; word before: 075772 EXIT
+076661-076666     6          after a direct jump (JMP); word before: 076660 JMP *+11

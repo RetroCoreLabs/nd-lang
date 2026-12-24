@@ -1,0 +1,1 @@
+073613-073613     1          after a direct jump (JMP); word before: 073612 JMP *+0

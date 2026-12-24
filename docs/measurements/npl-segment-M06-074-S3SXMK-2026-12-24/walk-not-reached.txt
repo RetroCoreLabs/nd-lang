@@ -1,0 +1,9 @@
+103754-103772    15          after EXIT; word before: 103753 EXIT
+104171-104347   111          after EXIT; word before: 104170 EXIT
+112201-112202     2          after a direct jump (JMP); word before: 112200 JMP *+3
+112206-112311    68          after EXIT; word before: 112205 EXIT
+113221-113362    98          after a data word; word before: 113220 FMU I -177,X
+115200-115200     1          after a direct jump (JMP); word before: 115177 JMP *+12
+121251-121313    35          after code; word before: 121250 COPY AD1 SL DP
+122011-122035    21          after code; word before: 122010 COPY AD1 SL DP
+124147-124205    31          after EXIT; word before: 124146 EXIT

@@ -1,0 +1,2 @@
+124571-124571     1          after EXIT; word before: 124570 EXIT
+146001-146004     4          after EXIT; word before: 146000 EXIT
