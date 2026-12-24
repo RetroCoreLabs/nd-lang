@@ -1023,6 +1023,27 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   - **Evidence:** sintranx BUGS S127 (the code read: nd100x `nd100_run.c` run_finish, ndmonlib `mon_file_table.c`
     mon_end_program and release_session).
 
+- **Question 72: should a monitor call be able to send an ND-100 program back two words after the call?
+  (MON lane high, 2026-12-24)**
+  - **What it is.** After a monitor call, SINTRAN can send a program back to different places to tell it how the
+    call went. For MON 251B (copy pages of a file), MON lane high read three in SINTRAN's own code (COPAG in
+    006-S3FS, L07 carve): right after the call means an error on the target file; one word further on means an
+    error on the source file or the end of the file; two words further on means the copy went well (MON lane
+    high's reading; not checked by the core lane).
+  - **Why it needs a decision.** The connection between ndmonlib (the monitor calls) and nd100x (the ND-100
+    machine) can say only "right after the call" or "one word further on" (nd100x `src/ndmon/nd100x_ndmon.c`,
+    `if (c.skip == 1) gPC++`, checked). So the "went well" answer cannot be given, and 251B stops by name
+    (ndmonlib BUGS M219). Changing what that connection can carry is a change to the shared interface.
+  - **Options:**
+    - (a) (recommended) let the call say how many words to skip: 0, 1 or 2. A small change in ndmonlib's calling
+      header and its generator, and one line in nd100x. sintranx has no copy of that step of its own (checked:
+      its only use is `run/mon175.c`, which sets 0). Every call that skips today keeps 1, so nothing else changes.
+      Cost: a pin move through nd500x, nd100x and sintranx, with tests in each.
+    - (b) keep the connection as it is, and leave 251B stopped by name. Cost: every program that copies file
+      pages stops there; the NOTIS ID install calls 251B 19 times (MON lane high's count).
+  - **Blocks:** 251B from ND-100 programs, and with it the NOTIS ID install past its page copies on sintranx.
+  - **Evidence:** ndmonlib BUGS M219.
+
 - **Question 65: should the test root's users get the same user numbers as on lane 2's pack? (core lane,
   2026-12-23)**
   - **What it is.** Every SINTRAN user has a number (its index in the user list). Some answers give that number,
