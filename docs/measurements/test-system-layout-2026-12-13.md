@@ -3249,6 +3249,14 @@ here: which of the 52 were traced on lane 2.
       SINTRAN's own. Whether round 45 already stopped there is NOT VALIDATED (its stored text is cut). What lane 2
       prints for that floppy user is NOT VALIDATED. Log `g5897-04/INSTALL-DS-D-20261224-203532-T42-13.LOG`. MON lane
       high (317B).
+      **Settled (MON lane high; round-60 text checked by the core lane, 2026-12-24): ROUND SET-UP, SAME as lane 2, not
+      a sintranx defect.** The round never enters floppy 210691D. Round 60's start text is exactly: INSTALL-DS-D /
+      `--->  Start Installation of  NOTIS-DS` / `Please Wait     (Copying Two Files)` / `Copying File  DS-XCOM:PROG
+      ...` / `"(210691D:F-U)DS-XCOM:PROG"` / `DIRECTORY NOT ENTERED` / `Error Message: ` / `DIRECTORY NOT ENTERED` /
+      `NO SUCH FILE NAME` / `NO SUCH FILE NAME` / `@`, with no NO SUCH PAGE and no "Error When Starting" (those were
+      round 54's). Lane 2 without the floppy gives the same lines in the same order
+      (`ue-installer-commands-lane2-2026-12-21.md` section 5.31; empty lines not compared). With the floppy entered
+      lane 2 copies both files; that comparison is the NOTIS lane's DS work.
     - UE-MEMAIN-C03 (USER-ENVIRONMENT), at round 57: it no longer lists terminal types first and goes on to `UE Menu
       Editor. Error in: Open NDPF file / Status code: 46D / NO SUCH FILE NAME`, from #59, 50B OpenFile, error 56B, on
       the name `(USER-ENVIRONMENT)UE-ME-EN-C'`, type NDPF (MON lane low's reading). The round-60 root copy
