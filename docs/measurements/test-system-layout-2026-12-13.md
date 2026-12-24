@@ -1317,13 +1317,16 @@ compare row for row.
 | # | Call | Case | Programs |
 |---|---|---|---|
 | 1 | 70B | CallCommand of a command not built here: RELEASE-DIRECTORY without one directory name (not measured); TERMINAL-STATUS with another terminal or batch process in the list | UE-INST-C07, INSTALL-FH-C01 |
-| 2 | 122B | ReserveResource: this device, part or wait flag was not measured | SERVER-ADM |
-| 3 | 245B | GetNameEntry name index 23B not measured | INST-BASY-I05 |
-| 4 | 321B | UEAdministrator function 7 after a program that ended neither by 0B, 65B nor a user break (2026-12-22: a 317B chain now keeps the last error, measured by M2BK; ndmonlib 56be30e; rerun to see which end is left) | ADA-INST-DD-A00 |
-| 5 | loader | "Cannot open the program file: the file is empty, or the host gave no size" | INSTALL-DS-D |
-| 6 | loader | AIM:PROG: Bank1 needs words to 025260B, the file ends at 011400B (6065 words short) | AIM |
-| 7 | - | DEBUGGER: ERROR 14 AT 7; OUTSIDE SEGMENT BOUNDS (not compared with lane 2) | DEBUGGER |
-| 8 | - | TEST-REAL:DOM needs `(SYSTEM)FORTRAN-LIB-K02:SEG` | TEST-REAL:DOM |
+| 2 | 245B | GetNameEntry name index 23B not measured | INST-BASY-I05 |
+| 3 | 321B | UEAdministrator function 7 after a program that ended neither by 0B, 65B nor a user break (2026-12-22: a 317B chain now keeps the last error, measured by M2BK; ndmonlib 56be30e; rerun to see which end is left) | ADA-INST-DD-A00 |
+| 4 | loader | "Cannot open the program file: the file is empty, or the host gave no size" | INSTALL-DS-D |
+| 5 | loader | AIM:PROG: Bank1 needs words to 025260B, the file ends at 011400B (6065 words short) | AIM |
+| 6 | - | DEBUGGER: ERROR 14 AT 7; OUTSIDE SEGMENT BOUNDS (not compared with lane 2) | DEBUGGER |
+| 7 | - | TEST-REAL:DOM needs `(SYSTEM)FORTRAN-LIB-K02:SEG` | TEST-REAL:DOM |
+
+Taken off 2026-12-24 (core lane, checked in ndmonlib's history): SERVER-ADM's 122B, built in ndmonlib e09aebf
+(SERVER-ADM's part and wait flag as lane 2 gave them); it is in every pin since. The sweep's count of 15 stopped
+programs above is the measurement of that day and is left as it was; not run again since.
 
 **Ended with an error text** (each still to be compared with lane 2 before it counts as right or wrong): `DIRECTORY
 NOT ENTERED` from a callfile of `(211229:f)`, `(211224:f)`, `(210319:f)` (IN-CONV-XX-A03, IN-LINK-XX-B01,
@@ -1365,11 +1368,13 @@ TCCOM), so those rows are gone; 7 changed but still differ; P2-2's 5 still depen
 echo is now the same. P2-5 (IDB-XREF) and P2-7 (FILE-PATCHER) were measured again on lane 2 after the WSL
 restart (commit 1ecea4a6d) and now match sintranx: IDB-XREF writes no number on lane 2 either; FILE-PATCHER asked
 the terminal type only because lane 2's terminal had none (with type 93, as DEVICES.JSON gives, it does not ask).
-Those rows are gone.
+Those rows are gone. P2-1 (GREP and FONTLOAD, one CR LF too many after USER BREAK in a line read) is fixed in
+ndmonlib as BUGS M211 ("fixed 2026-12-24", checked in ndmonlib's BUGS.md), pinned from ndmonlib 9e1b385 on; its row
+stays, marked, until a round shows the fix, and is then taken off. Differs now open: P2-2 and P2-3 (8 programs).
 
 | # | Programs | sintranx | lane 2 | Points at |
 |---|---|---|---|---|
-| P2-1 | GREP, FONTLOAD (2) | ESCAPE in a line read: `\r\nUSER BREAK AT    2176B\r\n\r\n@` | `\r\nUSER BREAK AT    2176B\r\n@` (raw session.log, WSL `~/silent-lane/pg1/run`) | one extra CR LF. sintranx adds its program-end CR LF unless ndmonlib marks the end text as written (`end_tail_written`); ndmonlib's USER BREAK path does not mark it. With MON lane low. CC-COM-100's break (1B) has no extra line |
+| P2-1 (fixed, M211) | GREP, FONTLOAD (2) | ESCAPE in a line read: `\r\nUSER BREAK AT    2176B\r\n\r\n@` | `\r\nUSER BREAK AT    2176B\r\n@` (raw session.log, WSL `~/silent-lane/pg1/run`) | one extra CR LF. sintranx adds its program-end CR LF unless ndmonlib marks the end text as written (`end_tail_written`); ndmonlib's USER BREAK path does not mark it. With MON lane low. CC-COM-100's break (1B) has no extra line |
 | P2-2 | OR-INVEDIT-C00, PG-BATCH-2-K66, PG-BATCH-3-K66, PG-JULIE-K66, PG-UTILITY-K66 (5) | the programs run a loop of 34B, 33B, 27B, 323B; ESCAPE during it breaks the loop in 9 of 15 runs | the same loop; ESCAPE reaches SINTRAN but is taken as a plain byte, because the terminal's escape-off bit (5IESC) is set | measured on lane 2 (silent lane, physical write watch, WSL `~/silent-lane/p22l2/r.PG-BATCH-2-K66.pt2/dap.txt`): SINTRAN's 323B code sets the bit (P=071077B, level 1) and common code clears it (P=004532B, called from 071055B). sintranx keeps escape off only for the instant of the call. With MON lane high as ndmonlib BUGS M129 (how long 323B holds escape off). NOT measured: how long it stays off per call |
 | P2-3 | NFS-PLACE-PC-A00, -PM-A00, -FS-A00 (3) | one extra empty line | as measured in p2-3-to-p2-7-lane2-2026-12-20.md | with MON lane low. Read 2026-12-24 (MON lane low, sintranx call log WSL `~/silent-lane/p2/NFS-PLACE-PC-A00-20261224-155320-T1-1.LOG`): the `BAK02:` line is gone (27B U18 written, M43); the program's own 2B bytes to terminal 1 are `\r\n\r\nNO SUCH USER NAME IN MAIN DIRECTORY\r\n`, the same as lane 2. The extra CR LF comes before them, from ndmonlib's 60B function 15B (call #2), which prints CR LF at the first 15B since the start (mon_60B_N500M.c, measured with MRVA, MRVC, MRVD). On lane 2's run (WSL `~/insn-lane/pn/S3/session.log`, a fresh boot, NFS-PLACE-PC-A00 the first program typed) no such CR LF came. Why not is NOT VALIDATED: the boot's batch job may have started the ND-500 first, or that CR LF has another cause. FRES5 (5P-P2-MON60.NPL 035152B) prints nothing itself, so the line comes from the ND-500 monitor. Needs a lane-2 run: MON lane low's boot list |
 
@@ -1813,7 +1818,7 @@ build with ndmonlib af4c373 (257B short names) is in. Logs: `~/app-ue/logs-9` to
 | FIND-FILE, LOOK-FILE-2244E, SORT-MERGE, BRF-EDITOR, INDX, DITAP | banner and first prompt (Filename:, >>, *, COMMAND:, DESTINATION FILE:) | none found up to the first prompt | - |
 | CPU-TYPE | 262B, then 2B OutByte T=107B gives error 123B: "NOT OPEN FOR SEQUENTIAL WRITE" | 2B | MON lane low, lane B |
 | GREP | waits in 1B for input | none found | - |
-| FIND-FILE with a name | given "GREP" at Filename:, it makes a 70B "LIST-FILE ()GREP,," call | LIST-FILES from an ND-100 program with no output file is not built | MON lane low |
+| FIND-FILE with a name | given "GREP" at Filename:, it makes a 70B "LIST-FILE ()GREP,," call | LIST-FILES from an ND-100 program with no output file is not built; built since in ndmonlib e09aebf (probe M70LF, with a unit test; checked 2026-12-24), not run again here | MON lane low |
 | FILE-MAN-EN-C00 | "ERROR 24 AT 1404; PRIVILEGED INSTRUCTION", no MON call before it | not compared with lane 2 | lane B |
 | DEBUGGER | one 205B Debug call, then "ERROR 14 AT 7; OUTSIDE SEGMENT BOUNDS" | not compared with lane 2 | lane B |
 | FINGER | "SLinit not ready, retrying in 10 s, status 20229", the same as lane 2; ESC breaks it (corrected in round 8) | no network service (network is parked) | - |
@@ -1845,7 +1850,7 @@ question and waits in 1B.
 | INST-BG-500-C02 | 33B in a loop (49 305 calls), ESC stops it (USER BREAK AT 5401B) | none: lane 2 also prints nothing and breaks on ESC | - |
 | FM-SIN-EN-C01 | "PROGRAM STARTS AS 1-BANK", then 34B, 33B, 27B, 323B SegmentOverlay ok, and back to the start, forever | 323B does not change what runs | MON lane high |
 | INST-ENCRYPT-A01, K2, SNPCAL | "WARNING; NO SUCH PAGE IN DATA BANK, PROGRAM STARTS AS 1-BANK", then no MON call (K2: one 33B); ESC gives USER BREAK (K2 at 303B, SNPCAL at 134204B) | the same shape as BACKUP-SYSTEM-B:BPUN; NOT VALIDATED on lane 2 | lane B, core lane |
-| SERVER-ADM | 5 calls, then 122B ReserveResource | "this device, part or wait flag was not measured" | MON lane low |
+| SERVER-ADM | 5 calls, then 122B ReserveResource | "this device, part or wait flag was not measured"; built since in ndmonlib e09aebf (checked 2026-12-24), not run again here | MON lane low |
 | S3-CONFIG-E01 | terminal type question | none | - |
 | MULTI-FUNCTION | prints the machine ("Sintran-III VSX-500 L-version, generated 88.12.16"), ends | none | - |
 | FILE-HANDLER-C00 | its form screen, waits | none | - |
