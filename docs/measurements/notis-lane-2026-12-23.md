@@ -384,3 +384,14 @@ This is a measuring set-up again. It is the swp4 private root, plus the five Nor
 - The UE screen still comes up, with the header (`Vänta ...`, date, `ND-210518-C03`, the `U S E R  E N V I R O N M E N T` box).
 - But the field line seen in nwp5 (`Användarnamn : Lösenord : Projektlösenord :`) does **not** appear. A Return gave no answer, and nothing more came in 60 s.
 - So ESC on a UE terminal starts something other than the reentrant UE-LOGIN-C, which draws the header. The login fields need UE-LOGIN-C. **NOT VALIDATED:** which program draws the header (UE-RUN-C? or SINTRAN itself?), and how SINTRAN starts it at ESC. That needs a trace break on the ESC log-in path.
+
+**What ESC does on a UE terminal, from the MON trace** (lane 2 runs nwp5 and nwp10, `emulator.err`; GMON/GRET lines, no breakpoint):
+- **nwp5 (normal), lines 12323 to 12800:** the last program ends (0B at line 12323). Then only terminal waits (267B/347B at P=031372/031401) until ESC. After ESC, calls come from code with B=144200 and P 047227 to 065347. There is no program start (no 34B/312B/33B) in that stretch:
+  - 122B ReserveResource ×2, 123B ReleaseResource, 13B ClearInBuffer, 71B DisableEscape, 113B GetCurrentTime ×2, 11B GetBasicTime;
+  - then **MON 317B ExecuteCommand (UECOM) at P=065347, A=146034 D=020533 T=000002 X=145401**. No GRET follows, because the command runs.
+  - Then a program starts: 315B LAMUFunction, 167B AttachSegment, 4B, 3B, 34B, 312B, 33B, 71B. That program then calls 321B from P=121156: A=3, 7, 6, 5, 1, 2, 1. Those are the UE login program's calls.
+- **nwp10 (UE-LOGIN-C deleted):** the same 317B at P=065347 is followed by **50B OpenFile** (A=145707 D=177777 T=3), which skips with A=101B. Then 167B, 315B, and 117B ReadFromFile from P=070422 and P=002117. So the command takes a file when the reentrant program is not there.
+- **Reading so far:**
+  - At ESC, SINTRAN-side code (segment and routine NOT VALIDATED) runs one SINTRAN command through MON 317B. That command starts the reentrant UE-LOGIN-C.
+  - **NOT VALIDATED:** the command text at A=146034 (it needs a memory read at the 317B). Which file the 50B in nwp10 opened. Which code prints the header. In nwp10 the header came out without UE-LOGIN-C running from its reentrant segment.
+  - Next measurement: break at P=065347 (MON 317B) on lane 2 and read the string at A (146034), and the 50B name at A=145707 in the nwp10 case.
