@@ -976,6 +976,30 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   - **Evidence:** new-planc `docs/measurements/notis-lane-2026-12-23.md` (runs swp4 and swp5).
 
 
+- **Question 70: what should RT-LOADER's DUMP-SEGFILE-BITMAP print on sintranx? (MON lane low, 2026-12-24)**
+  - **What it is.** DUMP-SEGFILE-BITMAP prints which pages of each segment file are in use: the files SINTRAN keeps
+    its programs' segments in. On lane 2 it prints files 0, 1 and 2 (10000, 500 and 1000 pages; file 0 nearly all
+    in use by SINTRAN's own segments), then `SEGMENT FILE NO.   3 NOT DEFINED`. The NOTIS DS install's batch job
+    types it, and on sintranx the job ends there today because the command is not built (ndmonlib BUGS M220,
+    sintranx S126).
+  - **Why it needs a decision.** The output format is known (lane 2 screens, and the instruction lane's carve of the
+    loader). The numbers are not in sintranx: it keeps only its own count of the pages the RT loader has given out
+    in file 0. It has no segment-file sizes, no files 1 and 2, and no record of SINTRAN's own segments.
+  - **Options:**
+    - (a) give the test files a record of the segment files as lane 2 has them: the three sizes, and the pages
+      SINTRAN's own segments take, copied once from lane 2's dump. The command then prints what lane 2 prints,
+      plus the pages sintranx's RT loader gives out. Cost: new data in the test files that only this command uses,
+      and the RT loader's page count (today from page 0, as Ronny decided) would have to start after SINTRAN's
+      pages to stay true, which changes the MASS ADDR. numbers sintranx prints elsewhere.
+    - (b) (recommended) print sintranx's own state: file 0 with the pages its RT loader has given out, sized to
+      them, and files 1 to 3 NOT DEFINED, in lane 2's format. Cost: the numbers differ from lane 2's, because
+      sintranx really has no SINTRAN segments in a segment file; nothing new is added to the test files.
+    - (c) leave it as it is: the command stops by name and the NOTIS DS batch job ends there.
+  - **Blocks:** the NOTIS DS install's batch job on sintranx.
+  - **Evidence:** lane 2 screens WSL `~/notis-lane/l2/nrg3-rtl-screen.txt` (md5 ac4ff00933ef8707a5780ad87c814d77,
+    the NOTIS lane's run l2/nrg3); the carve, new-planc `docs/measurements/nd100-instruction-diffs-2026-12-23.md`
+    section 22; ndmonlib `src/support/mon_rt_loader.c` (mon_rt_segfile_first_fit).
+
 - **Question 65: should the test root's users get the same user numbers as on lane 2's pack? (core lane,
   2026-12-23)**
   - **What it is.** Every SINTRAN user has a number (its index in the user list). Some answers give that number,
