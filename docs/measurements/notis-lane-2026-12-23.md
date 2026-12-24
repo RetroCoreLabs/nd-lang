@@ -336,3 +336,26 @@ Binary `~/m2-sxpin/sintranx` md5 3326235d1b38c0024b39ee21015f235d (fd2d585), pri
   3. `UE-AUTOMATIC-LOGIN N,1,1` gives `UE-AUTOMATIC-LOGIN: not in sintranx yet`. This is a command-processor gap (core lane).
   4. After `LOGOUT` and ESC, SINTRAN's own `ENTER` prompt came up, not the UE form. That is expected, since UE was neither on nor loaded.
 - The MODE job here was typed at `@`. It ended on the missing file, so this run says nothing yet about MODE jobs as such.
+
+## sintranx: UE-LOAD:MODE with the lane-2 UE files (2026-12-24, run sx/swp4, lane 2 run l2/nwp9)
+
+**This is a measuring set-up, not the test root.** The UE MODE and DATA files were taken out of the lane-2 pack `wp1w-dsid-rg.img` (Swedish UE C03 install, before UE-LOAD was run) with `ndtool -x`. They were copied into the private root copy `~/notis-lane/sx/swp4/root/USER-ENVIRONMENT/` only, with no .xat side files. `~/sintranx-test/root` was not changed. Kept in WSL `~/notis-lane/uefiles/`:
+
+| File | Bytes | md5 |
+|---|---|---|
+| UE-LOAD.MODE | 1353 | ccf64672d85cea29d9bffdf203518ba8 |
+| UE-ENABLE.MODE | 0 | d41d8cd98f00b204e9800998ecf8427e |
+| UE-LOG-FILE.DATA | 0 | d41d8cd98f00b204e9800998ecf8427e |
+| UE-USER-PROFILE.DATA | 208128 | 36a0f25470452c29869d2386b1528212 |
+| BE-USER-PROFILE.DATA | 208896 | fe57aece9f1e4dd85f32c9f8de15432b |
+| UE-TERM-PROFILE.DATA | 207104 | f5687d42fa44ef9f35b87f95bb323a83 |
+| BE-TERM-PROFILE.DATA | 208896 | 5ba2111364e0194fc165a5a0a947b43c |
+| UE-IS75B-POOL.DATA | 20480 | 25c220481fd778eed687760164f541f1 |
+
+What happened, as SYSTEM on sintranx fd2d585 (md5 3326235d...):
+- `@MODE (USER-ENVIRONMENT)UE-LOAD:MODE,,,` runs. The RT-loader part makes segment UESEG (216) and declares UEXPS. `dump-program-reent ue-menu-c` and `ue-pman-c` go through.
+- **Next stop:** `dump-program-reent ue-run-c (user-environment)ue-run:prog` gives `DUMP-PROGRAM-REENTRANT: not done: ... a file whose open answers -47 (not measured)`. The same happens for ue-login, ue-func and ue-memain, and for `load-reentrant-segment ... ue-meutil`.
+  - **Why the open fails, a set-up difference:** the test root's `USER-ENVIRONMENT` holds two files for each of those five names, the C03 one and an old Norwegian one: UE-RUN-NO-B02, UE-LOGIN-NO-B00, UE-FUNC-NO-B01, UE-MEUTIL-NO-B01, UE-MEMAIN-NO-B01. So the short name is ambiguous (-47 decimal = 57B). The lane-2 pack has only the C03 file for each. UE-MENU and UE-PMAN-MAIN have one file each and went through.
+  - **What lane 2 does with an ambiguous name (nwp9, measured):** `DUMP-PROGRAM-REENTRANT NTEST-X (NOTIS)NOTIS-D` prints `AMBIGUOUS FILE NAME`, then `@`. `LOAD-REENTRANT-SEGMENT (NOTIS)NOTIS-D NTSEGX` prints the same. `DUMP-PROGRAM-REENTRANT NTEST-Y (NOTIS)NOSUCHPROG` prints `NO SUCH FILE NAME`. sintranx stops by name for these cases instead (core lane).
+- Then `UE-FUNC-C START-PROFILE-MANAGER` gives `NO SUCH FILE NAME`, because ue-func-c was not dumped.
+- Not compared: lane 2 did not echo the MODE file's lines on the terminal (nwp2, nwp8), while sintranx echoes every line. Whether the `,,,` parameters decide this is NOT VALIDATED.
