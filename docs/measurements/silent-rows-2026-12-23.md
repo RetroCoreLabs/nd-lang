@@ -419,7 +419,11 @@ How it was measured:
 | P2-7 | FILE-PATCHER | changed, still differs | gets past DDBTABLES-C, sets up the screen and shows `FP:` | asks `What is your terminal type?` |
 
 Notes:
-- P2-1: the extra CR LF is written after the program ends. ndmonlib's mon_print_error_line writes CR LF,
+- P2-1, rechecked 2026-12-24 on a copy of `~/m5-sxpin/sintranx` (md5 35aa78d5..., ndmonlib 789670f), with the same
+  steps on a private root copy: GREP and FONTLOAD both write `\r\nUSER BREAK AT    2176B\r\n@`, then `\r\n@`. That
+  is now byte for byte the same as lane 2; the extra CR LF is gone. Kept: WSL `~/silent-lane/p21/GREP.json`
+  and `~/silent-lane/p21/FONTLOAD.json`.
+- P2-1 (before the recheck): the extra CR LF was written after the program ends. ndmonlib's mon_print_error_line writes CR LF,
   the text, CR LF, and mon_end_program writes nothing (MON lane low, read in ndmonlib). So the extra
   line comes from sintranx's prompt at program end. Where in sintranx: NOT VALIDATED. CC-COM-100's break
   (a single-character 1B) has no extra line.
