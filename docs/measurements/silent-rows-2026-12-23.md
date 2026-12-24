@@ -444,3 +444,38 @@ Notes:
   sintranx does. So the earlier difference was the set-up: lane 2's terminal had no type set, and
   sintranx's DEVICES.JSON gives 93 on purpose.
 - Kept: WSL `~/silent-lane/pi1/run` and `~/silent-lane/pf1/run` (session.log, transcript, emulator.err).
+
+## P2-2: the five programs are stuck in a 323B loop in sintranx (2026-12-24)
+
+Steps on both sides: the program name, 25 s, ESCAPE, 20 s, ESCAPE, 10 s. sintranx ran from a private copy
+of the test root (link removed from XMSG.json), with the Console terminal logged in as SYSTEM, a fresh
+root for each run.
+
+sintranx, 3 runs of each program. The address is the USER BREAK after the first ESCAPE:
+
+| Program | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| OR-INVEDIT-C00 | nothing (26B on the second ESCAPE) | 23B | 37B |
+| PG-BATCH-2-K66 | nothing | nothing | nothing |
+| PG-BATCH-3-K66 | 314B | 22B | nothing |
+| PG-JULIE-K66 | 23B | 21B | nothing |
+| PG-UTILITY-K66 | 23B | nothing | 15B |
+
+Lane 2, one boot each of OR-INVEDIT-C00, PG-BATCH-2-K66 and PG-BATCH-3-K66: the program prints nothing,
+and neither ESCAPE gives a single byte back, not even `@`. The other 12 lane-2 boots did not run: Windows
+commit stayed at 126-131 GB.
+
+The MON log of every sintranx run shows the same thing from call #1 on: the program repeats 34B, 33B, 27B,
+323B, between 7,466 and 47,826 times round (per program and run), and calls nothing else.
+- 27B returns A=0 and writes 100016B at 50B.
+- 323B (SegmentOverlay) reads its list at 3B-11B: 0, 0, 77B, 101B, 5 (the words at 20B-24B). ndmonlib
+  answers P+1, writes nothing, leaves the registers as they were. The program then jumps back to 13B.
+- Every ESCAPE address above is inside that loop. 71B (the call that turns ESCAPE off, which the PG files
+  hold) is never reached in sintranx.
+
+So the spread is not "same by timing": in sintranx the program never gets past its first 323B. What real
+SINTRAN's 323B does here is NOT VALIDATED. The guess is that it loads segment 77B/101B over the program's
+own addresses, so the code at 13B changes. The lane-2 MON trace run on PG-BATCH-2 is the check.
+
+Kept (WSL): `~/silent-lane/p22sx` (15 runs: json with the bytes, sx.out, MON logs in `log.<prog>.<run>`),
+`~/silent-lane/p22l2` (the 3 lane-2 runs, session.log and transcript).
