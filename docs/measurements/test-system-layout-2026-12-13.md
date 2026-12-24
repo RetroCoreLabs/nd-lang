@@ -1057,7 +1057,10 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       file 0 with almost nothing free and files 1-3 NOT DEFINED, so DS would most likely say there is not enough
       space and the install would stop there; (c) stops by name, as today. **So option (b) may not unblock DS (NOT
       VALIDATED).** A watch on the reads of TEMP-FILE-1D in the NOTIS lane's lane-2 boot 5 settles it.
-  - **Blocks:** the NOTIS DS install's batch job on sintranx.
+  - **Blocks:** the NOTIS DS install's batch job on sintranx, and the NOTIS ID install as well (the NOTIS lane:
+    ID's RT-LOADER job types `DUMP-SEGFIL-BITMAP,,,`, lane 2 run nida5, emulator.err line 64694; not re-read by the
+    core lane). So the answer has to cover the `,,,` form too, and the printout ID writes to
+    (SYSTEM)TEMP-FILE-1D:TEMP.
   - **Evidence:** lane 2 screens WSL `~/notis-lane/l2/nrg3-rtl-screen.txt` (md5 ac4ff00933ef8707a5780ad87c814d77,
     the NOTIS lane's run l2/nrg3); the carve, new-planc `docs/measurements/nd100-instruction-diffs-2026-12-23.md`
     section 22; ndmonlib `src/support/mon_rt_loader.c` (mon_rt_segfile_first_fit).
