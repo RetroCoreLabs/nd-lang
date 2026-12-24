@@ -537,3 +537,38 @@ These were read with the same debugger method as the DS texts. The full list, in
 - A CR typed with nd-session.sh `keys "\r"` moved the screen on every time: 6 screens and 4 menu defaults in nid7.
 
 **NOT VALIDATED:** the cause. Both ways write a CR to the console. Whether `send` writes something else too is not checked. This is a lane-2 typing question, not yet a sintranx difference.
+
+## sintranx DS rerun on ~/m5-sxpin: first difference is RT-LOADER's DUMP-SEGFILE-BITMAP (2026-12-24, run ~/notis-lane/sx/sds4)
+
+**Setup:**
+- sintranx ~/m5-sxpin (md5 35aa78d587bf49ef2b79a8fcca348192, sintranx cf38678, ndmonlib 789670f), on a private copy of ~/sintranx-test/root.
+- The answers are lane 2's from run l2/ndsd3: Yes, Yes, N, the default, the default, N.
+- An earlier run, sx/sds3, had one answer too few, which shifted every later answer, so it does not count.
+
+**The old stop is gone:** the earlier sintranx run (sx/sds2) stopped at 317B `USER-STATISTICS NOTIS,(SYSTEM)TEMP-FILE-1D:TEMP` ("not built here"). On m5 the installer checks user NOTIS and goes on.
+
+**The same on both sides:** both get as far as "Is there already a version of NOTIS-DS on this computer?" N, then "This system requires 1114 pages on the segment files." and "Please wait ... checking for space on the segment files".
+- sintranx prints one extra line before them: "Giving PACK-ONE:NOTIS 8106 pages.". This comes from the test root's user NOTIS having fewer pages than the one on lane 2's pack. It is a difference in the root, not in sintranx.
+
+**First difference:**
+- **Lane 2:** prints `Segment files OK!` and goes on to copy the floppies.
+- **sintranx:** prints `@` with no message, and the installer has ended. In the MON log the XCOM program first writes the mode file `(SYSTEM)X-COM-001:MODE`. Then it opens that file as the mode input, with `(SYSTEM)TEMP-FILE-1D:TEMP` as the output. Then come 12B with an empty text, 72B, and 0B LEAVE.
+- **The mode file**, the same on both sides because the installer writes it:
+  ```
+  @SCHEDULE 503
+  @RT-LOADER
+  DUMP-SEGFILE-BITMAP,,,,
+  EXIT
+  ```
+- **What sintranx wrote to TEMP-FILE-1D:TEMP** (218 bytes):
+  ```
+  *DUMP-SEGFILE-BITMAP,,,,
+  RT-LOADER: the command DUMP-SEGFILE-BITMAP is not built
+  EXIT
+  ILLEGAL COMMAND
+   *** BATCH JOB ABORTED ***
+  ```
+- **The cause:** sintranx's RT-LOADER has no DUMP-SEGFILE-BITMAP command. The installer reads the bitmap from the TEMP file to check the segment-file space.
+- **Not saved on lane 2:** lane 2's TEMP file for this step. The installer overwrote it later, and back/ holds the XMSG-COMMAND output of a later step. So the bitmap text lane 2 printed is NOT VALIDATED here.
+- **Also NOT VALIDATED:** what "EXIT" then "ILLEGAL COMMAND" means. It suggests sintranx's RT-LOADER had already ended at the unbuilt command, so EXIT went to the command processor.
+- **Owner:** the core lane (sintranx RT-LOADER).
