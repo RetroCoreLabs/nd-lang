@@ -202,6 +202,13 @@ static int routine_word(emitter *em, const ir_routine *rt)
         {
             return content_of(em, "0", NULL); /* refused: the text is never written */
         }
+        if (mod_same_before(em, rt) > 0)
+        {
+            /* a second imported routine alike in seven characters: a word of its own with
+             * the same REF (emit100_mod.inc mod_two_imported_routines; NS71, NS74). The
+             * key 1000 + n is no equivalence number (those are 1 to 255). */
+            return content_of_name(em, nm, 1000 + mod_same_before(em, rt));
+        }
         return content_of(em, nm, NULL);
     }
     check_fit(em, snprintf(w, sizeof w, "Lr%d", (int)(rt - em->unit->routines)), sizeof w);

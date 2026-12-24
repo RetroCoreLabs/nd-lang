@@ -200,6 +200,8 @@ typedef struct
     int asm_data; /* IT_REF: a "$* JPL n" with a data-element n: its word of the list is
                                the address of n, shared like any other (emit100_asm.inc;
                                ref_kind) */
+    int asm_call; /* IT_REF: a "$* LDA r" with a routine r (JMP I): its word of the list is
+                               the one the calls of r use (emit100_asm.inc; ref_kind) */
     int on_a;  /* IT_JUMP: `jax` is the instruction itself, a jump on A that
                                was never a skip and a jump (long_cond_jump) */
     int near;  /* IT_JUMP: a jump inside one relation of 32-bit values, to

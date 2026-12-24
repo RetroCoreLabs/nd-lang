@@ -59,12 +59,12 @@ differ in their group layout on all three, as the gate allows).
 | TESTUI | ND-500 | yes, 0 | yes | no: real 11350 bytes, ours 11349; same loads (dumps equal) | domain written, 52 undefined (screen library) |
 | ECHOPL | ND-100 | yes, 0 | no (refusal 1 below) | - | load: 9 undefined (SLIB) |
 | ECHOSH | ND-100 | yes, 0 | no (refusal 1) | - | load: 9 undefined (SLIB) |
-| ECHOUD | ND-100 | yes, 0 | no (refusal 1) | - | load: 6 undefined (SLIB) |
+| ECHOUD | ND-100 | yes, 0 | no (refusal 1); yes since 2026-12-24 | yes since 2026-12-24 | load: 6 undefined (SLIB) |
 | FINGER | ND-100 | yes, 0 | no (refusal 1) | - | load: 10 undefined (SLIB, 5MON_P) |
 | HELLOP | ND-100 | yes, 0 | yes | yes | load ok (not run, ORACLE_NO_RUN) |
 | SPLITA | ND-100 | yes, 0 | yes | yes | linker: "No main entry" (module alone) |
 | SPLITB | ND-100 | no: line 26 ARRAY BOUNDS MISSING "SHRTXT" | no: the same line | - | - |
-| TESTUI | ND-100 | yes, 0 (summary says PARITY ERRORS, as with CHAT, PLAN.md R3) | yes | no: 4 words differ | load: 10 undefined (screen library) |
+| TESTUI | ND-100 | yes, 0 (summary says PARITY ERRORS, as with CHAT, PLAN.md R3) | yes | no: 4 words differ; yes since 2026-12-24 | load: 10 undefined (screen library) |
 
 Counts. ND-500, 8 rows: 6 equal, 1 differs, 1 refused by both. ND-100, 8 rows: 2 equal, 1 differs, 4 refused by
 ours only, 1 refused by both. 6+1+1 = 8 and 2+1+4+1 = 8. SPLITB is not a gap: both real compilers refuse it, on
@@ -86,6 +86,16 @@ GUESS, NOT VALIDATED: it is the mark of an entry that is still undefined, since 
 | 3 | Two back-patches of forward jumps at one place: ENDFOR straight before ENDIF (TESTUI lines 1348-1349) | ND-500 | 1: TESTUI | G writes the groups PMO, FMO, ADI, PMO for the loop's jump, then PMO again before the FMO, ADI, PMO of the IF's jump (listing lines 1373-1374, program address 11403B). Ours leaves out that second PMO. The loads are the same, so `tests/bytes/MATCH` (which compares what is loaded) passes TESTUI; the NRF file is one byte shorter |
 
 Total: 4 + 1 + 1 = 6 rows of the table that are not equal and not refused by both, as the counts above.
+
+Constructs 1 and 2 built 2026-12-24 (`docs/measurements/cross-compiler-gaps-2026-12-17.md`, section "Moves of
+2026-12-24, second round"). Construct 1: PLANC-100 F measured with both names used (tests/oracle100 NS71, NS74): each
+name keeps a word of its own, both with REF SLSLEEP; ours does the same for two imported routines. ECHOUD is then
+F's object (it also needed D57, a record inside a record: `myaddr.sin_addr.in_l1`); ECHOPL and FINGER now stop at
+BUGS.md nd100 D15 (lines 848, 1573), ECHOSH at D2. Construct 2: the lowest index waits in the first free word and
+the three words come behind it when the highest index is worked out (PB01-PB06); TESTUI is F's object. Measured
+again for this: TESTUI and ECHOUD on booted SINTRAN with a pack copy holding a TCP-IP user, `ORACLE_INCLUDE` an
+absolute path to tests/corpus/include (a relative one is not found once the script runs in the source folder).
+ND-100 counts after this: 4 equal, 0 differ, 3 refused by ours only, 1 refused by both (4+0+3+1 = 8).
 
 Construct 3 built 2026-12-24: the mode is set again after the patches of each label; TESTUI's NRF is now G's byte for byte (`docs/measurements/cross-compiler-gaps-2026-12-17.md`, section of 2026-12-24).
 

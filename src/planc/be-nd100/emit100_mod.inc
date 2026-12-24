@@ -104,6 +104,52 @@ static int mod_same_name(const char *a, const char *b)
  * applies"; its object was not compared. Ours stops with a message that names the cause
  * (BUGS.md PE1).
  */
+/*
+ * RULE: two IMPORTED ROUTINES whose names are the same in their first seven characters are
+ * taken: each name has a word of its own in the list, shared by the calls of that name, and
+ * both words carry the one REF of the seven characters (routine_word, mod_same_before).
+ * WHY: PLANC-100 F, measured 2026-12-24 (tests/oracle100 NS71, NS72, NS74, NS75; 0
+ * diagnostics each): NS71 "sleepera ; sleeperb" is JPL I to two words, REF SLEEPER at
+ * each; NS74 calls SLsleep, SLsleepShort, SLsleep and writes two words with REF SLSLEEP,
+ * the first and the third call to the first. An import that is not used writes no word
+ * (NS72, NS75; the phase-R programs ECHOPL, ECHOSH, ECHOUD, FINGER with the SLIB include).
+ * LIMIT: two imported data-elements alike (NS73: two words with REF COUNTER as well) stay
+ * refused - the register memory knows an imported data-element by its word's text
+ * (mod_content_var) and would take the two for one. An exported name beside an imported
+ * one, or two exported names, were not measured and stay refused.
+ */
+static int mod_two_imported_routines(const ir_unit *u, size_t i, size_t j)
+{
+    const ir_routine *a;
+    const ir_routine *b;
+    if (i < u->nvars || j < u->nvars)
+    {
+        return 0;
+    }
+    a = &u->routines[i - u->nvars];
+    b = &u->routines[j - u->nvars];
+    return a->external && b->external && !a->exported && !b->exported && !a->is_main &&
+           !b->is_main && a->alias == NULL && b->alias == NULL && !a->library && !b->library;
+}
+
+/* How many imported routines before `rt` have a name the same as its own in the first seven
+ * characters (mod_two_imported_routines): 0 for the first of them. */
+static int mod_same_before(const emitter *em, const ir_routine *rt)
+{
+    const ir_unit *u = em->unit;
+    size_t i;
+    int n = 0;
+    for (i = 0; i < u->nroutines && &u->routines[i] != rt; i++)
+    {
+        if (u->routines[i].external && !u->routines[i].library &&
+            mod_same_name(u->routines[i].name, rt->name))
+        {
+            n++;
+        }
+    }
+    return n;
+}
+
 static void mod_check_names(emitter *em)
 {
     const ir_unit *u = em->unit;
@@ -143,7 +189,7 @@ static void mod_check_names(emitter *em)
                 b = r->name;
                 seen_b = r->external || r->exported || r->is_main;
             }
-            if (seen_b && mod_same_name(a, b))
+            if (seen_b && mod_same_name(a, b) && !mod_two_imported_routines(u, i, j))
             {
                 refuse(em, "two exported or imported names that are the same in their first "
                            "seven characters (the loader knows a name by seven)");

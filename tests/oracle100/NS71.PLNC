@@ -1,0 +1,11 @@
+MODULE ns71
+IMPORT (ROUTINE VOID, VOID : sleepera)
+IMPORT (ROUTINE VOID, VOID : sleeperb)
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+INISTACK stack
+sleepera
+sleeperb
+OUTPUT(1,'I8',5)
+ENDROUTINE
+ENDMODULE

@@ -6330,7 +6330,20 @@ statement. The same rule is built for DISPOSE and for INSERT/APPEND/REMOVE (`rec
 the value of an ordinary store it is not. Seen in this one program only: a probe of its own is
 needed before it is built. T1209 is on no e2e list.
 
-### D57 - A component of a record inside a record of the module: F moves X to the inner record first (OPEN, 2026-12-24)
+### D57 - A component of a record inside a record of the module: F moves X to the inner record first (BUILT for one level, 2026-12-24)
+
+**Built 2026-12-24, one level in a record of the module.** New probes tests/oracle100 RLZ1 to RLZ4 on PLANC-100 F
+(0 diagnostics, run): the inner record at word 0 writes no AAX (RLZ1: LDX * ; LDA ,X 0, and LDX * again for the
+plain r1.c behind it), at word 3 AAX 3 on both sides of a sum and for a store (RLZ3); X is loaded again for every
+use. The front end marks such a component rec_nested with rec_inner (src/planc/fe/lower.c field_place, as for
+REAL8 before), the back end writes LDX * ; AAX i ; op ,X k (src/planc/be-nd100/emit100_rec.inc RC_NESTED), one
+word or a 32-bit pair (the phase-R program ECHOUD line 93 `0 =: myaddr.sin_addr.in_l1` is LDD * ; LDX * ; AAX 2 ;
+STD ,X 0 in F). RLY9, RLY10, RLZ1, RLZ3 are on the must list of e2e_nd100 (seen differing before), ECHOUD on the
+object list. **Still refused by name:** deeper nesting (RLZ2: F adds each word on its own, `r1.s.d.p` is LDX * ;
+AAX 2 ; AAX 1 ; LDA ,X 0 - the IR holds one inner offset) and a record inside a record behind a pointer (RLZ4:
+LDX I rp ; AAX 1 ; LDA ,X 0 - the IR has no mark for it). Both measured, real objects in tests/nd100-golden.
+
+The entry as it was opened:
 
 Found when the record layout was fixed (T5; tests/oracle100 RLY9, RLY10, real objects measured 2026-12-24).
 `r1.s.v` with `s` a record component at word 2 of the module record r1 is, in PLANC-100 F, LDX * (the word with
@@ -9534,7 +9547,20 @@ flags, a negative number beside other operands or above 201B, a jump behind a lo
   (others are ILL. REFERENCE(S), IA22) is not known.
 - IN30 `SAA 5,`: the real word is 125020B, JMP I to a word holding REF "," - the load fails on ",".
 - IO24 `LDA main`: the real word is JMP I to the word holding the address of main (LR 470), the
-  instruction name is not kept. Not understood from one probe.
+  instruction name is not kept. **BUILT 2026-12-24** with AU03 (`LDA dbl`), AU04 (`STA main`), AU10 (`ADD
+  dbl`), AU08 (with a call of dbl: one word for both), AU11 (two lines, one word) and AU09 (`JPL dbl` is JPL I,
+  a call): src/planc/fe/asm100.inc a1_mem (format 103), lower.c lower_asm_statement, emit100_asm.inc
+  (`asm_call`: the word is a call word, emit100_regs.inc ref_kind and the list). On the object list of
+  e2e_nd100; real-compiler-faults.md. Another word, or I, X, B, `*` or a number with the routine: refused.
+
+**Measured 2026-12-24 for the rest, not built** (tests/oracle100 AU01, AU02, AU05 to AU07, AU12 to AU16, real
+objects in tests/nd100-golden): a PLANC word alone as the instruction is a word of its own with REF of that
+word - `RETURN` (IM138, AU07), `RETURN 5` (IQ138, AU15: the 5 is dropped), `THEN` (AU12), `ENDIF` (AU13); behind
+LDA it is JMP I to a word with that REF (`LDA RETURN`, AU14); a "," behind a number makes the same JMP I with
+REF "," (`SAA 5,` IN30, `LDA 5,` AU16; `SAA 5,6` is ILL. REFERENCE(S), AU02). A name the compiler does not know
+is ILL. REFERENCE(S) (`FOO`, `JMP FOO`: AU01, AU05); `LDA n,` is ILL. INSTRUCTION/EXPRESSION (AU06). Not built:
+the IR has no field for the name of such a word (an IRS_ASM carries a data-element or a finished word), and a
+REF "," cannot be written by nd100-as. IM138, IQ138, IN30 stay refused by name.
 
 ## B43 - ND-100: FOR over an enumeration IN REVERSE is not PLANC-100 F's loop (FIXED 2026-12-23)
 

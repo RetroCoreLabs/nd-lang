@@ -5027,6 +5027,16 @@ static ir_expr *field_place(lowerer *lw, const fe_node *n)
     }
     if (loc.addr)
     {
+        if (lw->res->opt.data_layout == 100 && n->kids[0]->kind == N_FIELD &&
+            n->kids[0]->type != NULL && n->kids[0]->type->kind == TY_RECORD)
+        {
+            /* "p . i . x", a record inside a record behind an address: PLANC-100 F adds the
+             * word of i to X (RLZ4: LDX I p ; AAX 1 ; LDA ,X 0, BUGS.md nd100 D57); the IR
+             * marks this for a record of the module only (rec_nested), so it is refused */
+            refuse(lw, n, "a component of a record inside a record behind a pointer or a "
+                          "parameter on the ND-100 (measured, not built: BUGS.md nd100 D57)");
+            return NULL;
+        }
         e = new_expr(lw, IRX_AT, s.size);
         e->a = loc.addr;
         e->value = (int32_t)(loc.off + foff);
@@ -5041,9 +5051,34 @@ static ir_expr *field_place(lowerer *lw, const fe_node *n)
     }
     else if (loc.var)
     {
+        const fe_node *in = n->kids[0];
         e = new_expr(lw, IRX_VAR, s.size);
         e->var = loc.var;
         e->value = (int32_t)(loc.off + foff);
+        if (lw->res->opt.data_layout == 100 && in != NULL && in->kind == N_FIELD &&
+            in->nkids == 1 && in->kids[0] != NULL && !loc.var->is_array)
+        {
+            /*
+             * RULE (ND-100): a component of a record that is itself a component of a record
+             * of the module, "o . i . x", is marked rec_nested with rec_inner the byte
+             * offset of i in o (ir.h); the back end then adds the word of i to X on its own
+             * (emit100_rec.inc RC_NESTED).
+             * WHY: PLANC-100 F, tests/oracle100 RLY9, RLY10, RLZ1, RLZ3 (2026-12-24):
+             * r1.s.v is LDX * ; AAX 2 ; LDA ,X 0, with no AAX when s is at word 0.
+             * LIMIT: one record inside the record of the module. Deeper (o.i.j.x: F adds
+             * each word on its own, AAX 2 ; AAX 1, RLZ2) is refused: rec_inner holds one
+             * offset. A record of the module only; behind a pointer (RLZ4: LDX I p ; AAX 1)
+             * the IR has no mark and it is refused too.
+             */
+            if (in->kids[0]->kind != N_NAME)
+            {
+                refuse(lw, n, "a component of a record inside a record inside a record on "
+                              "the ND-100 (measured, not built: BUGS.md nd100 D57)");
+                return NULL;
+            }
+            e->rec_nested = 1;
+            e->rec_inner = (int32_t)loc.off;
+        }
     }
     else
     {
@@ -12734,8 +12769,25 @@ static void lower_asm_statement(lowerer *lw, const fe_node *n)
                     return;
                 }
             }
+            else if (kind == 3)
+            {
+                /* a routine name behind LDA or STA (asm100.inc a1_mem routine): JMP I to the
+                 * word with its entry address, format 103; e the routine's address */
+                const fe_sym *rs = ins->kids[0]->sym;
+                rinfo *ri = rinfo_of(lw, rs);
+                if (!ri || ri->ir->outer || !ri->sig.ok)
+                {
+                    refuse(lw, ins->kids[0],
+                           "a routine declared inside a routine or with no body in this module "
+                           "as the operand of an inline assembly line (not measured, BUGS.md "
+                           "B42)");
+                    return;
+                }
+                o = new_expr(lw, IRX_ADDR_RTN, 4);
+                o->callee = ri->ir;
+            }
             s = emit(lw, IRS_ASM, n);
-            s->format = kind == 1 ? 101 : kind == 2 ? 102 : 100;
+            s->format = kind == 1 ? 101 : kind == 2 ? 102 : kind == 3 ? 103 : 100;
             s->label = (int)(ins->ivalue & 0xFFFF);
             s->slot = (ins->ivalue >> 20) & 0xF;
             s->e = o;

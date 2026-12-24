@@ -544,6 +544,28 @@ with a start value (both refused by name).
 
 Not reached in this round: the REAL rows (D45), the not-measured forms named above, the single names.
 
+### Moves of 2026-12-24, second round: phase-R constructs 1 and 2, inline assembly routine names, D57 one level
+
+Each name was seen refused or differing in ours first, measured on PLANC-100 F (`planc100-oracle.sh --batch`, shell
+lane, listings on; the phase-R programs on booted SINTRAN with a copy of the pack that has a TCP-IP user added with
+`ndtool --useradd`, as `phase-r-programs-2026-12-24.md` describes), and is equal to F's object by cmp.sh after the
+round; real objects (and program files where loaded) in tests/nd100-golden. New probes in tests/oracle100: NS71 to
+NS75, PB01 to PB06, AU01 to AU16 (each with its diagnostics), RLZ1 to RLZ4.
+
+| Group | Rule (where) | Evidence (F) | Built | Left |
+|---|---|---|---|---|
+| two imported names alike in their first 7 characters | two imported ROUTINES are taken: a word each in the list, both with the REF of the seven characters, shared by the calls of each name; an unused import writes no word (emit100_mod.inc `mod_two_imported_routines`, emit100_routines.inc `routine_word`) | NS71 (REF SLEEPER twice), NS74 (SLsleep, SLsleepShort, SLsleep: two words REF SLSLEEP, first and third call to the first), NS72, NS75 (unused: no word) | NS71 NS72 NS74 NS75, ECHOUD | NS73: two imported INTEGERs, also two words REF COUNTER, refused (the register memory knows an import by its text); an exported name beside an imported one not measured |
+| the frame words of a part of BYTES passed as an argument | lowest index worked out and highest worked out: the lowest index waits in the first free word P, the three words at P + 1; highest a constant: the three words first (emit100_part.inc) | PB01 ,B -172 / -171, PB02 -170 / -167, PB03 and TESTUI -164 / -163, PB04 -165 / -164, PB06 -167 / -166; PB05 and SA1 (constant highest) the other order | PB01-PB06, TESTUI | a highest index that is a data-element beside a waiting lowest: not measured, the constant's order |
+| a routine name in `$*` behind LDA, STA, ADD, JPL (B42) | JMP I (JPL I behind JPL) to the word of the list with the entry address, the word the calls use (asm100.inc `a1_mem`, format 103; emit100_asm.inc; emit100_regs.inc `asm_call`) | IO24 LDA main, AU03 LDA dbl, AU04 STA main, AU10 ADD dbl: 125020B; AU08 one word with a call; AU11 two lines one word; AU09 JPL dbl 135020B | IO24 AU03 AU04 AU08 AU09 AU10 AU11 | other words, flags or numbers with the name: refused |
+| a PLANC word or "," as an outside name in `$*` (B42) | measured, not built: a PLANC word alone is a word with REF of it (RETURN, `RETURN 5`, THEN, ENDIF), behind LDA a JMP I to such a word; "," behind a number JMP I to REF "," | IM138, AU07, IQ138, AU15, AU12, AU13, AU14; IN30, AU16; ILL. REFERENCE(S) for FOO (AU01, AU05) and `SAA 5,6` (AU02) | - | IM138, IQ138, IN30 refused by name: the IR has no field for such a name, nd100-as cannot write REF "," |
+| a component of a record inside a record of the module (D57) | rec_nested on the component (lower.c `field_place`); LDX * ; AAX i (none at word 0) ; op ,X k, X loaded again for every use, a word or a 32-bit pair (emit100_rec.inc RC_NESTED) | RLY9, RLY10 (inner at word 2), RLZ3 (word 3, a sum and stores), RLZ1 (word 0: no AAX, LDX again for r1.c behind), ECHOUD line 93 `0 =: myaddr.sin_addr.in_l1` LDD * ; LDX * ; AAX 2 ; STD ,X 0 | RLY9 RLY10 RLZ1 RLZ3, ECHOUD | RLZ2 (deeper: AAX 2 ; AAX 1, one AAX per level) and RLZ4 (behind a pointer: LDX I rp ; AAX 1) refused by name |
+
+The phase-R programs: TESTUI and ECHOUD are F's objects (object list of e2e_nd100). ECHOPL and FINGER now stop at
+"the address of an array element whose index is not a constant" (BUGS.md nd100 D15, lines 848 and 1573), ECHOSH at
+"a STANDARD routine with INISTACK or an in-value" (D2): construct 1 is no longer what stops them.
+
+Not reached in this round: the REAL rows (D45), the single names.
+
 ## Emulator / monitor-call faults
 
 - **ND-100 shell lane, MON 1B (INBT):** three tutorial compiles stop in shell mode, every time at the same place,

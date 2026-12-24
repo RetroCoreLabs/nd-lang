@@ -127,6 +127,37 @@ static void asm_line(emitter *em, const ir_stmt *s)
         asm_forget(em);
         return;
     }
+    if (s->format == 103)
+    {
+        /* a routine name behind LDA or STA: JMP I to the word with its entry address, the
+         * word a call of it uses (asm100.inc a1_mem; IO24, AU03, AU04) */
+        if (e == NULL || e->kind != IRX_ADDR_RTN || e->callee == NULL)
+        {
+            refuse(em, "an inline assembly instruction of a form that was not measured");
+            return;
+        }
+        if (e->callee->is_main)
+        {
+            /* the program: the word holds the address of its entry, the label the MAIN
+             * group names (IO24: LR 470; the name as mod_name makes it) */
+            char nm[MOD_NAME_MAX + 2];
+            if (mod_name(em, e->callee->name, NULL, nm) == NULL)
+            {
+                return;
+            }
+            ref(em, s->label == 0134000 ? "jpl i" : "jmp i", content_of(em, nm, NULL));
+        }
+        else
+        {
+            ref(em, s->label == 0134000 ? "jpl i" : "jmp i", routine_word(em, e->callee));
+            /* the word is the one the calls of the routine use (AU08: "dbl(3) =: m" then
+             * "$* LDA dbl", JPL I and JMP I to one word with LR of dbl), and two such lines
+             * share it (AU11) */
+            em->items[em->nitems - 1].asm_call = 1;
+        }
+        asm_forget(em);
+        return;
+    }
     mn = asm_mnemonic(s->label);
     if ((s->format != 101 && s->format != 102) || mn == NULL || e == NULL)
     {

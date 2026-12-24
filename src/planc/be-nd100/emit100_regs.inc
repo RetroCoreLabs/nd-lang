@@ -925,7 +925,7 @@ static item *new_item(emitter *em, item_kind kind); /* emit100.c */
 static int ref_kind(const emitter *em, const item *it)
 {
     const char *t = em->contents[it->n].text[0];
-    if (starts(it->op, "jpl") && !it->asm_data)
+    if ((starts(it->op, "jpl") && !it->asm_data) || it->asm_call)
     {
         return K_CALL;
     }
@@ -1115,7 +1115,7 @@ static void pool_write(emitter *em, pass1 *p, int before)
                                      pool_compact(p, em->entries[it->older - 1].addr1) <=
                                  REACH;
                 if (it->kind == IT_REF && it->forward && it->placed && it->n == en->content &&
-                    starts(it->op, "jpl") && way <= REACH && !old_ok)
+                    (starts(it->op, "jpl") || it->asm_call) && way <= REACH && !old_ok)
                 {
                     write = 1;
                     it->entry = (int)k; /* moved to the newest word in reach */

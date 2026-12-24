@@ -583,8 +583,10 @@ enum
     RC_FPTR,       /* behind a pointer in the stack element: "LDX ,B d"; its first
                            word is "I ,B d" without X                                  */
     RC_WORKED,     /* behind an address that is worked out into A: COPY SA DX     */
-    RC_ELEM        /* an element of an array of records of the module, constant index:
+    RC_ELEM,       /* an element of an array of records of the module, constant index:
                            LDX * base ; AAX n (rec_elem)                            */
+    RC_NESTED      /* a component of a record inside a record of the module (ir.h
+                           rec_nested): LDX * n ; AAX i, `d` the word of the inner record */
 };
 
 /*
@@ -773,6 +775,20 @@ static int rec_comp(const emitter *em, const ir_expr *e, comp *c, int whole)
         }
         c->kind = RC_MODULE;
         c->var = e->var;
+        if (e->rec_nested)
+        {
+            /* "o . i . x" (lower.c field_place): a one-word component, or a 32-bit one for
+             * the pair paths (emit100_long.inc: ECHOUD line 93 "0 =: myaddr.sin_addr.in_l1"
+             * is LDD * ; LDX * ; AAX 2 ; STD ,X 0 in PLANC-100 F); other sizes were not
+             * measured */
+            if ((whole && e->size != 4) || e->rec_inner < 0 || e->rec_inner % 2 != 0 || e->rec_inner / 2 > 127)
+            {
+                return 0;
+            }
+            c->kind = RC_NESTED;
+            c->d = (int)(e->rec_inner / 2);
+            c->k = (int)((e->value - e->rec_inner) / 2);
+        }
         return 1;
     }
     if (e->kind != IRX_AT || e->a == NULL)
@@ -899,6 +915,21 @@ static void rec_x(emitter *em, const comp *c)
         if (c->re.c != 0)
         {
             insn(em, "aax %d", c->re.c);
+        }
+        return;
+    case RC_NESTED:
+        /* RULE: X := the address of the record of the module, then AAX the word of the
+         * inner record (none at word 0); X is loaded again for every use and is not
+         * recorded as holding anything.
+         * WHY: PLANC-100 F, tests/oracle100 RLY9 (r1.s.v with s at word 2: LDX * ; AAX 2 ;
+         * LDA ,X 0, r1.s.w LDX * ; AAX 2 ; LDA ,X 1; 11 =: r2.s.v SAA 13 ; LDX * ; AAX 2 ;
+         * STA ,X 0), RLY10, RLZ3 (s at word 3, both sides of a sum and a store), RLZ1 (s
+         * at word 0: LDX * ; STA ,X 0, then LDX * again for the plain r1.c behind it).
+         * LIMIT: one inner level, a record of the module (lower.c refuses the rest). */
+        ref(em, "ldx", address_of(em, c->var));
+        if (c->d != 0)
+        {
+            insn(em, "aax %d", c->d);
         }
         return;
     default:

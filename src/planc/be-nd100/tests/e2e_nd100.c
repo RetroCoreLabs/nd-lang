@@ -751,6 +751,11 @@ static const char *const must[] = {
      * (lowest index 0 or 1) and records inside (lower.c init_nested; SVC, RLY1, RLY3, RLY6,
      * RLY9 and RLY10 differ: BUGS.md D57) */
     "SVC", "RLY1", "RLY3", "RLY6",
+    /* a component of a record inside a record of the module: LDX * ; AAX i (emit100_rec.inc
+     * RC_NESTED; BUGS.md D57; RLY9, RLY10, RLZ1, RLZ3); a part of BYTES with both bounds
+     * worked out as an argument: the lowest index waits in front of the three words
+     * (emit100_part.inc; PB01 to PB04, PB06; PB05 the constant highest index) */
+    "RLY9", "RLY10", "RLZ1", "RLZ3", "PB01", "PB02", "PB03", "PB04", "PB05", "PB06",
     // clang-format on
     /* the room cache test: its source imports the cache of CHAT, so the real BRF-LINKER
      * loads it with CHAT, CHATARR and CHATLIB and the same libraries (no build file of
@@ -1119,7 +1124,15 @@ static const char *const object_only[] = {
      * IN as a condition, INSERT and REMOVE, sets of one, two and eight words; ABS of a set
      * (SU06), FOR over an enumeration, also IN REVERSE (SU05; BUGS.md B43 closed: not run,
      * F's REVERSE loop never ends, real-compiler-faults.md 1.10a) */
-    "SU01", "SU02", "SU03", "SU04", "SU05", "SU06"};
+    "SU01", "SU02", "SU03", "SU04", "SU05", "SU06",
+    /* 2026-12-24: two imported routines alike in seven characters, a word each with one REF
+     * (emit100_mod.inc mod_two_imported_routines; NS71, NS72, NS74, NS75: the imports are
+     * undefined, so not loaded); a routine name behind LDA, STA, ADD (JMP I) and JPL
+     * (asm100.inc a1_mem; AU03, AU04, AU08 to AU11: the program jumps away, not run); the
+     * phase-R programs TESTUI (the part argument of paintRun, emit100_part.inc) and ECHOUD
+     * (the SLIB include: SLsleep and SLsleepShort; myaddr.sin_addr.in_l1, RC_NESTED); IO24
+     * "LDA main" */
+    "NS71", "NS72", "NS74", "NS75", "AU03", "AU04", "AU08", "AU09", "AU10", "AU11", "TESTUI", "ECHOUD", "IO24"};
 // clang-format on
 /* REAL PROGRAMS THAT COMPILE AND ARE NOT YET THE REAL OBJECT, each with its BUGS.md entry
  * (open_cause below). They are compared as objects like object_only; the test prints

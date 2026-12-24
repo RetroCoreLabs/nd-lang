@@ -1,0 +1,12 @@
+MODULE ns73
+IMPORT (INTEGER : countera)
+IMPORT (INTEGER : counterb)
+INTEGER ARRAY : stack(0:300)
+INTEGER : k
+PROGRAM : main
+INISTACK stack
+countera =: k
+counterb + k =: k
+OUTPUT(1,'I8',k)
+ENDROUTINE
+ENDMODULE

@@ -366,7 +366,7 @@ static void a1_emit(parser *p, fe_node *line, unsigned word, unsigned kind, unsi
 {
     fe_node *ins = node(p, N_DIRECTIVE);
     ins->ivalue = word | kind << 16 | flags << 20;
-    if (kind == 1 || kind == 2)
+    if (kind == 1 || kind == 2 || kind == 3)
     {
         fe_node *opnd = node(p, N_NAME);
         opnd->sym = y;
@@ -389,6 +389,7 @@ typedef struct
     int after_op; /* a "+", "-" or "*" behind a name or a number was the last part read */
     fe_sym *y;
     fe_sym *k; /* a CONSTANT as the operand (a1_mem_constant) */
+    fe_sym *r; /* a routine of this module as the operand (a1_mem_routine) */
 } a1_memop;
 
 /* A ',' in the operand of a memory reference instruction: ",X" or ",B". *ps is at the ','.
@@ -519,10 +520,16 @@ static int a1_mem_word(parser *p, const planc_token *t, const char **ps, const c
         m->have = 1;
         return 0;
     }
+    if (z->kind == SY_ROUTINE && !z->std)
+    {
+        m->r = z; /* a1_mem_routine */
+        m->have = 1;
+        return 0;
+    }
     if (z->kind != SY_VAR)
     {
         return a1_refuse(p, t,
-                         "a routine, a constant or a label as the operand of an "
+                         "a constant without a value or a label as the operand of an "
                          "inline assembly instruction (BUGS.md A1)");
     }
     m->y = z;
@@ -645,6 +652,7 @@ static int a1_mem(parser *p, const planc_token *t, const char *s, const char *e,
     m.after_op = 0;
     m.y = NULL;
     m.k = NULL;
+    m.r = NULL;
 
     for (;;)
     {
@@ -719,6 +727,29 @@ static int a1_mem(parser *p, const planc_token *t, const char *s, const char *e,
     if (m.k != NULL)
     {
         return a1_mem_constant(p, t, base, &m, line);
+    }
+    if (m.r != NULL)
+    {
+        /*
+         * RULE: a routine name as the operand of LDA, STA or ADD is the word JMP I to the
+         * word of the list that holds the routine's entry address - the word the calls of
+         * the routine use; the instruction's own code is not kept. Behind JPL it is JPL I to
+         * that word, a call. The back end writes it (format 103, label the word).
+         * WHY: PLANC-100 F, 0 diagnostics each (2026-12-24, real objects in
+         * tests/nd100-golden): IO24 "LDA main" 125020B with LR 470 at the word, AU03 "LDA
+         * dbl" 125020B with LR 460 (dbl's entry), AU04 "STA main", AU10 "ADD dbl" 125020B;
+         * AU08 "dbl(3) =: m" then "LDA dbl": JPL I and JMP I to one word; AU11 two lines,
+         * one word; AU09 "JPL dbl" 135020B.
+         * LIMIT: those four words; another word, I, X, B, "*" or a number with the name
+         * were not measured and are refused.
+         */
+        if (m.flag_i || m.flag_x || m.flag_b || m.star || m.numbers != 0 || m.y != NULL ||
+            (base != 0044000u && base != 0004000u && base != 0060000u && base != 0134000u))
+        {
+            return a1_refuse(p, t, A1_NOT_MEASURED);
+        }
+        a1_emit(p, line, base == 0134000u ? 0134000u : 0124000u, 3, 0, m.r);
+        return 0;
     }
     if (m.y != NULL)
     {

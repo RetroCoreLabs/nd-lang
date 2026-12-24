@@ -1,0 +1,19 @@
+MODULE rlz1
+TYPE inr = RECORD
+  INTEGER : v
+  INTEGER : w
+ENDRECORD
+TYPE rt = RECORD
+  inr : s
+  INTEGER : c
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+rt : r1 := ((4, 5), 7)
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I6',r1.s.v) ; OUTPUT(1,'I6',r1.s.w) ; OUTPUT(1,'I6',r1.c)
+  11 =: r1.s.v ; 12 =: r1.s.w ; 13 =: r1.c
+  OUTPUT(1,'I6',r1.s.v) ; OUTPUT(1,'I6',r1.s.w) ; OUTPUT(1,'I6',r1.c)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

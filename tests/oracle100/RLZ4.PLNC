@@ -1,0 +1,22 @@
+MODULE rlz4
+TYPE inr = RECORD
+  INTEGER : v
+  INTEGER : w
+ENDRECORD
+TYPE rt = RECORD
+  INTEGER : a
+  inr : s
+  INTEGER : c
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+rt : r1 := (1, (4, 5), 7)
+rt POINTER : rp
+PROGRAM : main
+  INISTACK stack
+  ADDR(r1) =: rp
+  OUTPUT(1,'I6',rp.s.v) ; OUTPUT(1,'I6',rp.s.w)
+  11 =: rp.s.w
+  OUTPUT(1,'I6',r1.s.w)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

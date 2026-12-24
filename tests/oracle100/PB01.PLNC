@@ -1,0 +1,14 @@
+MODULE pb01
+INTEGER ARRAY : stack(0:300)
+BYTES : buf(0:99) := 'abcdefghijklmnopqrstuvwxyz'
+INTEGER : lo, hi
+ROUTINE VOID, VOID (BYTES) : shw(t)
+  OUTPUT(1,'A',t)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+2 =: lo ; 5 =: hi
+shw(buf(lo + 1 : lo + hi))
+OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

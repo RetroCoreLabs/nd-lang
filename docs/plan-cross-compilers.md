@@ -80,6 +80,7 @@ done, **[ ]** open. New work is a new row. "New" below lists what was finished, 
 
 | Date | What was finished |
 |---|---|
+| 2026-12-24 | ND-100, phase-R constructs 1 and 2, B42 IO24, D57 one level: two imported routines alike in 7 characters keep a word each with one REF (NS71, NS72, NS74, NS75); the lowest index of a part waits in front of the three words when the highest is worked out (PB01-PB04, PB06, TESTUI); a routine name behind LDA, STA, ADD is JMP I to the routine's call word, behind JPL a call (IO24, AU03, AU04, AU08-AU11); `o.i.x` is LDX * ; AAX i ; op ,X k (RLY9, RLY10, RLZ1, RLZ3, ECHOUD). TESTUI and ECHOUD equal F's objects; all on the e2e_nd100 lists |
 | 2026-12-22 | ND-500, rows 12 and 26: a row of an array of arrays of halfwords or words as a side of a store (`m(1) =: m(2)`, `c(2,1) =: v`; the twelve bytes of every side first, then the eights, a row's address with MULAD), and a store between arrays of two dimensions (`c(2) =: w`, `x =: w`; both descriptors into the parameter block, `CALL #MOVF`). GEN21 and QL14 equal G's objects, with the new probes QV10 to QV14; all on tests/bytes/MATCH (BUGS.md B33, B34 closed) |
 | 2026-12-22 | ND-500, row 33 round two: 10 more of the 22 equal G (19 now). Rules, each read on G's objects: a statement that is one operand (q, a(r), ADDR(q)) makes no code (K4P257, QV04); a READ data-element and a LABEL READ of a routine lie in the module's data area (QD34, QV01, QV05); VOID in a routine is one frame word (QV01); the twelve bytes of every part of a BYTES in a text move are taken before any eight (K4P401); a data-element's own ALIAS names only its uses, the definition keeps the plain name (QM19, QV06); EXPORT (SYSTEM) x is defined as #X (QK18); DISPOSE loads W1 even when W1 holds the pointer (QH16, QV07); SIZE is worked out with the constants beside it (QH09); FOR over a set of numbers runs to its members rounded up to a power of two, less one (QE45); a CASE table goes up to the highest INCASE value also above the selector's range (NIC03); R is loaded again for np.next.val (GEN23) |
 | 2026-12-22 | ND-500, row 33: 9 of the 22 equal G's objects. Five rules: a variant record keeps its base record's layout and its own components come after it (QM11, both machines); an empty INTEGER RANGE such as (5:1) and a VOID data-element take one word of 4 bytes (QD23, QG04, QD25, QF02, QV02); R is loaded again for a pointer that is a component of a record of the module (FWD07, IND03); in `0 =: a(i) =: a(j)` the second store is W STZ (QN10, QV03); in `2 =: b =: c(b)` the index b is read from memory again, not taken from the register just stored into b (QE21, QV03). Each one has a test that failed first; real NRF/LIST in tests/bytes/golden, on MATCH |
@@ -235,6 +236,12 @@ one-word pointer (T1203, T1208, T1213; LP01-LP06), `++ i` as a word index (XI10)
 pointer call with two parameters (NV07). Built 2026-12-24 (the page's section "Moves of 2026-12-24"): T1209 (D56, a
 pointer X holds as the value of a store; QL01-QL08), XP03 and XP06 with more probes (++ in a 32-bit index, two
 elements with ++ indexes), the record layout measured (RLY1-RLY11; a record component starts on a word) and SVC's
-start value (BUGS.md T5). Left on the ND-100: a component of a record inside a record (D57, RLY9, RLY10), the REAL rows (D45), T0902 (OUTPUT of a BYTES component of an array of
-records), OUTPUT of BYTES whose lowest index is 1, the not-measured forms named on the page, then the single names of
-the table.
+start value (BUGS.md T5). Built 2026-12-24 later (the page's section "Moves of 2026-12-24, second round"): two
+imported routines alike in seven characters (phase-R construct 1; NS71-NS75), the frame words of a BYTES part with
+both bounds worked out (phase-R construct 2, TESTUI now F's object; PB01-PB06), a routine name behind LDA, STA, ADD,
+JPL in inline assembly (IO24; AU03-AU11), a component of a record inside a record, one level (D57: RLY9, RLY10,
+RLZ1, RLZ3; ECHOUD now F's object). Left on the ND-100: inline assembly IM138, IQ138, IN30 (a PLANC word or "," as
+an outside name, measured, B42), D57 deeper and behind a pointer (RLZ2, RLZ4), two imported data-elements alike
+(NS73), ECHOPL, ECHOSH, FINGER (now stopped by other constructs: D15, D2), the REAL rows (D45), T0902 (OUTPUT of a
+BYTES component of an array of records), OUTPUT of BYTES whose lowest index is 1, the not-measured forms named on the
+page, then the single names of the table.

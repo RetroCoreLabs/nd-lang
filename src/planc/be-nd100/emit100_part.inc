@@ -118,8 +118,27 @@ static void part_arg(emitter *em, const ir_expr *e, int k)
     {
         return;
     }
+    /*
+     * RULE: the order the three words and the word of a waiting lowest index are taken in
+     * depends on the highest index. Highest a constant: the three words first, the lowest
+     * index in the word behind them (SA1 1024-1036: STA ,B -167 behind STF ,B -172; PB05).
+     * Highest worked out: the lowest index first, the three words behind it.
+     * WHY: PLANC-100 F, tests/oracle100 PB01 to PB04 and PB06 (2026-12-24) and TESTUI
+     * paintRun (lines 732-733): with the first free word P, the sum of the lowest index is
+     * at P and the three words at P + 1 - PB01 ,B -172 / -171, PB02 -170 / -167, PB03 and
+     * TESTUI -164 / -163, PB04 -165 / -164, PB06 -167 / -166.
+     * LIMIT: a highest index that is a data-element or a parameter beside a waiting
+     * lowest index was not measured; it keeps the order of the constant.
+     */
+    if (!lo_const && !is_simple(em, lo) && !hi_const && !is_simple(em, hi))
+    {
+        eval(em, lo);
+        tl = temp_get(em);
+        insn(em, "sta ,b %d", tl);
+        lo_waits = 1;
+    }
     t3 = slot_get(em, 3);
-    if (!lo_const && !is_simple(em, lo))
+    if (!lo_waits && !lo_const && !is_simple(em, lo))
     {
         eval(em, lo);
         tl = temp_get(em);

@@ -2177,3 +2177,29 @@ docs/measurements/npl-segment-006-S3FS-2026-12-21/probes-round24) with the macro
   `LDX I RT` and then `ILL. OPERATION -,ACT-`, while `A:=L=:RT.ACT` (PK10) compiles the store.
 - **Ours:** copied in src/npl/compiler/npl.c (parse_operand, the VAR.D1 chain head: a pointer is refused only when it
   is not local).
+
+## PLANC-100 F: a routine name behind LDA, STA or ADD in `$*` is JMP I to the routine; RETURN alone is a REF word (2026-12-24)
+
+- **Probes** (tests/oracle100, real objects in tests/nd100-golden, PLANC-100 F under nd100x, 0 diagnostics each):
+  IO24 `$* LDA main`, AU03 `$* LDA dbl`, AU04 `$* STA main`, AU10 `$* ADD dbl`, AU08 (a call of dbl, then `$* LDA
+  dbl`), AU11 (two such lines), AU09 `$* JPL dbl`.
+- **Real PLANC-100 F:** the word is 125020B, JMP I to the word of the list that holds the routine's entry address
+  (LR 460 for dbl, LR 470 for main), whatever LDA, STA or ADD said: the instruction's own code is dropped, and the
+  program jumps into the routine when the line is reached (AU03 and AU04 run until the oracle stops them, `USER
+  BREAK`). The word is the one the calls of the routine use (AU08). JPL gives JPL I to that word, a call (AU09).
+- **The same family, not built:** `$* RETURN` (IM138, AU07) is a word of its own with REF RETURN at it, in place of
+  an instruction; `$* SAA 5,` (IN30) is JMP I to a word with REF ","; `$* FOO` and `$* JMP FOO` (AU01, AU05) are
+  ILL. REFERENCE(S). Why RETURN and "," become outside names and FOO does not was not found.
+- **Ours:** copied for LDA, STA, ADD and JPL (src/planc/fe/asm100.inc a1_mem, format 103 in
+  src/planc/be-nd100/emit100_asm.inc); the rest stays refused by name (BUGS.md B42).
+
+## PLANC-100 F: two imported names alike in their first seven characters become one outside name (2026-12-24)
+
+- **Probes** (tests/oracle100 NS71 to NS75, real objects in tests/nd100-golden): two imported routines `sleepera` and
+  `sleeperb` (NS71), `SLsleep` and `SLsleepShort` as in the SLIB include (NS72, NS74, NS75), two imported INTEGERs
+  `countera`, `counterb` (NS73).
+- **Real PLANC-100 F:** no message. Each name keeps a word of its own in the list, both words carry REF of the same
+  seven characters (REF SLEEPER twice, REF SLSLEEP twice, REF COUNTER twice), so both names reach whatever the
+  loader binds to that one symbol. A name that is not used writes no word (NS72, NS75).
+- **Ours:** the same for two imported routines (src/planc/be-nd100/emit100_mod.inc mod_two_imported_routines); two
+  imported data-elements stay refused (the register memory would take them for one).
