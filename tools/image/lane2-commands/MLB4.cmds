@@ -1,0 +1,71 @@
+# MLB4: MON lane low's boot 4 (2026-12-24), user SYSTEM on terminal 1. Run with ND100X_GUEST_MON_TRACE=1 (every guest
+# monitor call in emulator.err). Needs LANE2_FILES (as SYSTEM): MRVA, MONRJ, TDH, CFADG as :MAC (SINTRAN text form,
+# )9BEG ... )LINE, parity) and NFS-PLACE-PC-A00:PROG from the test root; LANE2_FLOPPY the RG floppy 210193C02-EN-01D
+# (the NOTIS lane's image). Parts:
+#   1 P2-3: NFS-PLACE-PC-A00 as the first program of the boot, then MRVA (60B 15B then 16B) in the same boot: does the
+#     first ND-500 use's CR LF come at NFS-PLACE's 15B, and at MRVA's? (nd-lang plan page, row P2-3)
+#   2 MONRJ: 244B GetDirEntry with INST-RG-100-C02's registers, the floppy entered (MON lane high, BUGS M207)
+#   3 RG text 69 with a termination command already defined (TDH after DEFINE-TERMINATION-HANDLING), for the NOTIS lane
+#   4 CFADG: 317B COPY-FILE onto ADA-COMMON's file once it is there with RWACD access (MON lane high, BUGS M221)
+#
+# ---- 1: NFS-PLACE-PC-A00 first, no other program before it ------------------------------------------------------
+@	30	WHO-IS-ON
+@	60	NFS-PLACE-PC-A00
+@	30	LIST-OPEN-FILES,,
+#
+# ---- assemble and link ---------------------------------------------------------------------------------------------
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM MRVA:MAC,,"MRVA:BRF"
+DIAGNOSTICS	120	)9ASSM MONRJ:MAC,,"MONRJ:BRF"
+DIAGNOSTICS	120	)9ASSM TDH:MAC,,"TDH:BRF"
+DIAGNOSTICS	120	)9ASSM CFADG:MAC,,"CFADG:BRF"
+@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PMRVA"
+Brl: 	120	LOAD MRVA
+@	60	EXIT
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PMONRJ"
+Brl: 	120	LOAD MONRJ
+@	60	EXIT
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PTDH"
+Brl: 	120	LOAD TDH
+@	60	EXIT
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PCFADG"
+Brl: 	120	LOAD CFADG
+@	60	EXIT
+#
+# ---- 1 (cont.): MRVA in the same boot, after NFS-PLACE-PC-A00 ----------------------------------------------------
+@|\? *$	60	PMRVA
+#
+# ---- 2: MONRJ with the RG floppy entered (its index should be 50B; LIST-DIRECTORIES shows it) ----------------------
+@|[:?] *$	60	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	40	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@|\? *$	60	PMONRJ
+@	40	RELEASE-DIRECTORY 210193C02-EN-01D
+#
+# ---- 3: text 69 (DEFINE-TERMINATION-HANDLING,B,) with a termination command already defined ------------------------
+@|[:?] *$	30	DEFINE-TERMINATION-HANDLING,B,LIST-FILES HELLO
+@|[:?] *$	30	LIST-TERMINATION-HANDLING,B,TERMINAL
+@|BACK	60	PTDH
+@|[:?] *$	30	LIST-TERMINATION-HANDLING,B,TERMINAL
+#
+# ---- 4: CFADG once (ADA-COMMON)ADA-INST-DD-A00:PROG is there with RWACD for all ------------------------------------
+@|[:?] *$	30	COPY-FILE "ADASRC:PROG" PMRVA:PROG
+@|[:?] *$	30	CREATE-USER ADA-COMMON
+@|[:?] *$	30	GIVE-USER-SPACE ADA-COMMON,1000
+--EXIT--	30	LOGOUT
+KEYS	5	\033
+KEYS	15	ADA-COMMON\r\r
+@|[:?] *$	30	CREATE-FILE ADA-INST-DD-A00:PROG,,
+@|[:?] *$	30	SET-FILE-ACCESS ADA-INST-DD-A00:PROG,RWACD,RWACD,RWACD
+@	30	FILE-STATISTICS ADA-INST-DD-A00:PROG,TERMINAL
+--EXIT--	30	LOGOUT
+KEYS	5	\033
+KEYS	15	SYSTEM\r\r
+@|BACK	60	PCFADG
+@	30	FILE-STATISTICS (ADA-COMMON)ADA-INST-DD-A00:PROG,TERMINAL
+@	30	LIST-OPEN-FILES,,
