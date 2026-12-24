@@ -7,6 +7,9 @@
 #   2 MONRJ: 244B GetDirEntry with INST-RG-100-C02's registers, the floppy entered (MON lane high, BUGS M207)
 #   3 RG text 69 with a termination command already defined (TDH after DEFINE-TERMINATION-HANDLING), for the NOTIS lane
 #   4 CFADG: 317B COPY-FILE onto ADA-COMMON's file once it is there with RWACD access (MON lane high, BUGS M221)
+#   5 the PLANC-500 link of HELLO500 as the application lane's plg runs type it (WSL ~/app-keep/plg/transcript.txt), with
+#     the guest MON trace on: which file numbers the ND-100 side's 50B and 43B get and give in SET-DOMAIN, where sintranx
+#     reopens 117B (ndmonlib, ~/app-keep/plg-m6 calls #41 and #84). Needs HELLO500:PLNC as SYSTEM in LANE2_FILES.
 #
 # ---- 1: NFS-PLACE-PC-A00 first, no other program before it ------------------------------------------------------
 @	30	WHO-IS-ON
@@ -40,6 +43,28 @@ Brl: 	120	LOAD CFADG
 #
 # ---- 1 (cont.): MRVA in the same boot, after NFS-PLACE-PC-A00 ----------------------------------------------------
 @|\? *$	60	PMRVA
+#
+# ---- 5: the traced PLANC-500 link (right after part 1, before anything else uses the ND-500) ----------------------
+@	30	SET-TERMINAL-TYPE ,93
+ND-5000: *$	60	ND-500-MONITOR
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN PLANC-500 (DOMAIN-USER)PLANC-500-G00
+ND-5000: *$	60	LIST-STANDARD-DOMAINS
+@	30	EXIT
+\*	90	ND PLANC-500
+\*	180	COMPILE HELLO500:PLNC,"HELLO500:LIST","HELLO500-O:NRF"
+@	60	EXIT
+Nll: *$	90	ND LINKAGE-LOADER
+Nll: *$	90	SET-DOMAIN "HELLO-N"
+Nll: *$	60	SET-IO-BUFFER 30D
+attributes: *$	60	OPEN-SEGMENT "HELLO-N"
+Nll: *$	60
+Nll: *$	120	LOAD-SEGMENT HELLO500-O
+Nll: *$	60	LIST-ENTRIES-UNDEFINED
+Nll: *$	120	LOAD-SEGMENT (SYSTEM)PLANC-LIB
+Nll: *$	60	LIST-ENTRIES-UNDEFINED
+@	120	EXIT
+@	60	ND HELLO-N
+@	30	LIST-OPEN-FILES,,
 #
 # ---- 2: MONRJ with the RG floppy entered (its index should be 50B; LIST-DIRECTORIES shows it) ----------------------
 @|[:?] *$	60	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
