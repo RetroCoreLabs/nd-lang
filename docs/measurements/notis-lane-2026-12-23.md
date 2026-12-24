@@ -494,3 +494,27 @@ The full list, in order, is in `docs/measurements/notis-lane-calls-2026-12-24/ds
   - CREATE-FRIEND and SET-FRIEND-ACCESS;
   - DELETE-FILE;
   - for each floppy: ENTER-DIRECTORY, then CREATE-FILE, SET-FILE-ACCESS and COPY-FILE for each file, then CLEAR-DEFAULT-DIRECTORY and RELEASE-DIRECTORY.
+
+## The DS friend and directory commands typed at @ on lane 2 (2026-12-24, run l2/nfr1)
+
+Lane 2, logged in as SYSTEM, on the pre-DS base (wp1w.img), with floppy 210691C02-EN-01D in unit 0. The screen is in `notis-lane-calls-2026-12-24/nfr1-transcript.txt`. The TEMP files are dumped byte for byte in `nfr1-temp-files-hex.txt`. Each line of the TEMP files is in even parity and ends in CR LF.
+
+| Typed | Lane 2's answer |
+|---|---|
+| CREATE-FRIEND SYSTEM (as SYSTEM) | ATTEMPT TO CREATE YOURSELF AS FRIEND, twice; the friend list is not changed |
+| SET-FRIEND-ACCESS SYSTEM RWACD | NO SUCH FRIEND |
+| CREATE-FRIEND NOTIS | no text; LIST-FRIENDS then shows FRIEND 1 : NOTIS, ACCESS : READ |
+| CREATE-FRIEND ZZNOSUCHU | NO SUCH USER NAME IN MAIN DIRECTORY |
+| SET-FRIEND-ACCESS ZZNOSUCHU RWACD | NO SUCH USER NAME |
+| SET-FRIEND-ACCESS NOTIS-DS RWACD (no such user on this base) | NO SUCH USER NAME |
+| LIST-DIRECTORIES 210691C02-EN-01D,TERMINAL | `DIR INDEX 40 : FLOPPY-DISC-1 UNIT 0 : 210691C02-EN-01D` |
+| LIST-DIRECTORIES ,TERMINAL | the pack (DIR INDEX 0) and the floppy (DIR INDEX 40) |
+| the same two to a TEMP file | the same text, 60 and 105 bytes |
+| DIRECTORY-STATISTICS 210691,TERMINAL | the floppy: 1 PAGES UNRESERVED AND 53 PAGES UNUSED OUT OF 616 PAGES, MAXIMUM UNUSED CONTIGUOUS AREA ON DIRECTORY 29 PAGES. The shortened name is taken. |
+| CLEAR-DEFAULT-DIRECTORY 210691C02-EN-01D (entered) | no text, twice; LIST-DIRECTORIES-ENTERED shows the same two lines as before |
+| CLEAR-DEFAULT-DIRECTORY ZZNOSUCHDIR | DIRECTORY NOT ENTERED |
+| LIST-DIRECTORIES 210691C02-EN-01D,TERMINAL after RELEASE-DIRECTORY | only an empty line |
+| CLEAR-DEFAULT-DIRECTORY 210691C02-EN-01D after RELEASE-DIRECTORY | DIRECTORY NOT ENTERED |
+
+- LIST-DIRECTORIES is no command of its own. It is LIST-DIRECTORIES-ENTERED shortened (L07 command table entry 139), and a directory name in its first field limits the list to that directory.
+- Because SYSTEM may not be its own friend, DS's text 24 (CREATE-FRIEND SYSTEM) cannot have run as SYSTEM. Which user the installer was on at that point is NOT VALIDATED.
