@@ -3248,6 +3248,13 @@ here: which of the 52 were traced on lane 2.
       be read (round 56's log keeps only the last 64 KB of 120,599 bytes, with no 50B left). That lane 2's pack
       holds the file is NOT VALIDATED; if the UE install makes it, the row waits on Question 68. Log
       `g5897-00/UE-MEMAIN-C03-20261224-220319-T52-8.LOG`.
+      **On the floppies (core lane, 2026-12-24, catalogue `catalog/floppies.json`, checked):** the only UE-ME-EN file
+      is `UE-ME-EN-C02:NDPF` (32 pages, 65536 bytes; with `UE-ME-EN-C02:CONF`) on 210518C02-EN-01D (md5
+      c339bde88a55217fd71d5cf62e744eb5, FLOPPY-USER). No C03 floppy holds a UE-ME-EN file; the C03 disk 1
+      (210518C03-XX-01D) holds UE-MEMAIN-C03, UE-MEUTIL-C03 and UE-MENU-C00 only. So the menu editor's data file for
+      C03 is not on any floppy Ronny has; the C02 one is. Whether UE-MEMAIN-C03 takes the C02 file (the short name
+      `UE-ME-EN-C` would find it) is NOT VALIDATED. Should the test root get it: it belongs to the UE install, so it
+      goes with Question 68 rather than as a lone copy.
     - STAR-TREK (GAMES), at round 57: prints `NO SUCH FILE NAME` before the terminal-type list. The call is NOT
       VALIDATED: the stored logs of rounds 58 and 60 keep only the last 64 KB of 837,235 bytes, and round 57's is
       empty. Needs a run with the whole MON log.
