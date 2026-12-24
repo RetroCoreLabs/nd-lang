@@ -841,3 +841,69 @@ SINTRAN version L, and every name below lands on code or text that fits it.
 These open points need the lane-2 run that MON lane low asked for. It needs three forms: no number, file 0, and the
 form the NOTIS DS job types. The output must be read back byte for byte. `OCTO` (037553), `NOCTU` (037570), `MESS`
 (037201) and the routines behind B+123 and B+145 can be carved next, if the screen leaves a question open.
+
+## 23. Round 58's "starts" rows on lane 2, round 2: one row per boot (2026-12-24)
+
+Round 2 ran the 50 rows that round 1 did not settle, one row per lane-2 boot, from 21:40 to 23:01. Each row's
+sintranx side is round 58's start text, and the comparer is round 1's (CSI sequences, ESC, BEL and times stripped).
+Each lane-2 boot got only the program's user folder (SYSTEM rows: the program alone). The NOTIS and
+USER-ENVIRONMENT rows ran on a copy of the NOTIS lane's pack with NOTIS and USER-ENVIRONMENT installed. The per-row
+result is in `~/insn-lane/st2/compare.txt` (WSL), and each boot's transcript is in `~/insn-lane/st2/rNN/`.
+
+**23 rows did not run at all: my setup, not a result.** These are all the rows on the NOTIS/USER-ENVIRONMENT pack:
+- r09-r12 (UE-LOGIN-C03, UE-MENU-C00, UE-FUNC-C03, UE-RUN-C03);
+- r22-r40 (NOTIS-DS-SW-D04, WP-MAIN-N09, NCALC-S1-SW-D03, NOTIS-ID-B06N, TF-MAIN-N09, WP-PRINT-N09, DRAW0-B04,
+  BG-PR0-EN-C04, DS-BACKUP-SW-D04, ID-SERVICE-B03, ID-TSSERVER-B03, BG-UI0-EN-C04, DS-SERVICE-D04, DS-SUPPORT-D04,
+  ID-SETLNG-1-B03, ID-USSERVER-B03, IR-MAIN-SW-G03, IR-SERVICE-SW-G3, NOTIS-BG-SW-B02).
+
+That pack's terminal 1 starts in the USER-ENVIRONMENT login, which shows "Available terminal types are:" and then
+`Projektl|senord :`. My typed commands went into that form, never to `@`. Every one of these boots ended with
+`NO USER` and `lane2-commands: no ENTER prompt after ESCAPE` (rc 2). They need a start that gets through the
+USER-ENVIRONMENT login first.
+
+**The 27 rows that ran: 14 SAME, 13 DIFFERS.**
+
+SAME: ACCOUNTS-2183A, F32-EXTR-2232B, LOOK-FILE-2244E (BPUN); BACKUP-SYS-I05, UTBILDNING, INSTALL-ADA-A00,
+ND-500-MON-J, PLANC-100-C, CLEAR-DEVICE, IDB-XREF, OEC-MAIN-A00, OEV-VERIF-A00, SPILL-48 (PROG); BM-FILERE-B02 (DOM).
+
+DIFFERS. Each row shows the first line that differs. A row marked **setup** shows a file missing on lane 2 that the
+sintranx test files have, so it is not a fair comparison yet:
+
+| Row | Lane 2 | sintranx (round 58) | Note |
+|---|---|---|---|
+| DUMPFL-2327A:BPUN | `BOOTSTRAP LOAD ADDRESS (FROM FILE): 066000 (OCT)`, then `** ERROR ** OCCURED DURING INBT FROM FILE!` | `... 002000 (OCT)`, then `ERROR 000056 OCCURED WHEN TRYING TO OPEN: FLOPPY-1` | The two read different bootstrap data. Which file, NOT VALIDATED. |
+| PED-ENG-J:BPUN | `UE-ERRORS-ENG-A:ERR missing, PED terminated` | the PED screen | **setup**: that file is under SYSTEM in the test files, and the row put BPUN-FILES only |
+| GRAFS:BPUN | ` - STACK OVERFLOW -      L=055702B` | `... L=057327B` | Both overflow; the return address differs |
+| ZSB0001:PROG | ` ZSB0001> Error in read`, then `END OF FILE` | `END OF FILE` | Lane 2 has one more line. Which read failed, NOT VALIDATED. |
+| BACKUP-H06:PROG | nothing for 60 s; after ESCAPE `NO SUCH FILE NAME`, `USER BREAK AT 2176B` | `BACKUP-SYSTEM / H06  87.01.17`, `Ba-sy:` | **setup** is likely: lane 2 says a file is missing. Which one, NOT VALIDATED. |
+| UE-INSTALL-C:PROG | an echoed `COPY-FILE UE-INSTALL-C:PROG (210518:FL-US)UE-INSTALL:PROG` | `DIRECTORY NOT ENTERED` | Depends on a floppy directory |
+| FONTLOAD:PROG | `USER BREAK AT    2176B` | nothing | |
+| OR-MAIN-EN-C00:PROG | nothing | `NTX: NTX-EN-J:INIT- No such file name` | |
+| BACKGAMMON:PROG | line 53 `Ditt kast er  3  og  4` | `Ditt kast er  3  og  2` | Dice; the first 52 lines match |
+| SSY-SERVER-A05:PROG | `SPRINT server error:  56  (octal)` | `SPRINT Spooling System` and its screen | |
+| FILE-MAN-NO-C00:PROG | `Errorcode:   46` | `Errorcode:   59` | |
+| OEB-BCKUP-A00:PROG | `Feil 000312B. ...` | the backup form (`Sikkerhetskopi`) | |
+| OEP-PERFO-A00:PROG | column 519: `Cause: Missing file(s) used by OEP.` | `Cause: Unexpected SINTRAN III error message (se below).` | **setup** is likely: lane 2 says files are missing |
+
+None of these 13 is routed yet. In at least three, lane 2 itself says a file is missing, and the rest may have the
+same cause: the lane-2 copy holds one user's folder, while the sintranx test files hold every user's files. So a
+difference here is not yet proved to be a sintranx difference. The fair test is round 3:
+- put every file the sintranx test files have for SYSTEM and the program's own user on the lane-2 copy (quota
+  permitting);
+- add the USER-ENVIRONMENT login step for the 23 NOTIS rows;
+- route only what still differs.
+BACKGAMMON's dice may come from a random seed; that is NOT VALIDATED.
+
+## 24. GPM-2365B: the RETURN after `N` goes to the next read on lane 2 too (2026-12-24)
+
+The application lane asked whether lane 2 keeps the RETURN typed after `N` at "CR/LF TO BE IGNORED ON INPUT?" for
+the program's next read. It does. GPM's own calls (B=000201) from the guest MON trace (`~/insn-lane/gpm/run/emulator.err`), in order:
+1. 1B at P=000006 gets 116B (`N`).
+2. 1B at P=000233 gets 215B (the RETURN).
+3. 50B at P=000305 takes the error return with A=57B.
+4. 64B prints `AMBIGUOUS FILE NAME`.
+5. 0B ends the program.
+
+On screen, `OUTPUT FILE NAME: ` is followed by `AMBIGUOUS FILE NAME` at once, then `@`, with no more keys typed.
+sintranx does the same (1B gets 215B, then 50B fails with 57B), so the row is real behaviour, SAME. The application
+lane checked it and closed the row. GPM's first 1B at P=000006 appears twice in the trace, and why is NOT VALIDATED.
