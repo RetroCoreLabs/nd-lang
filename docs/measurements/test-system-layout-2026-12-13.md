@@ -87,6 +87,14 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   - the programs it unblocks run again.
 - SYSTEM tools all green before Phase 3.
 
+- **Measure (NOTIS lane, next lane-2 run; result to MON lane low): is an entered floppy a default directory?**
+  The NOTIS DS install runs CLEAR-DEFAULT-DIRECTORY on each floppy before releasing it; sintranx marks only the
+  main pack default (`sx_discs.c` d_enter_dir), so DS goes on today. The carve (L07 006-S3FS, CDDIR 141403B)
+  clears bit 14 of the directory entry's word 0; whether ENTER-DIRECTORY sets it for a floppy is NOT VALIDATED.
+  On lane 2: enter a floppy, then find and make a file by a name without a directory, before and after
+  CLEAR-DEFAULT-DIRECTORY. It becomes a question for Ronny only if the answer needs a new ndmonlib-sintranx call
+  or a second default mark kept in ndmonlib.
+
 ### Phase 3: applications, one at a time, to full support
 - Next application = the one lacking the fewest high-ranked calls: compilers, then NOTIS, then the rest.
 - An application is done when it matches lane 2 on a written list of uses. Its rare calls are built only then.
@@ -960,25 +968,6 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   - **Blocks:** User Environment, NOTIS-WP and everything logged in through UE, on the test files.
   - **Evidence:** new-planc `docs/measurements/notis-lane-2026-12-23.md` (runs swp4 and swp5).
 
-- **Question 69: is an entered floppy a default directory, and who keeps that mark? (core lane for MON lane low,
-  2026-12-24)**
-  - **What it is.** A default directory is where SINTRAN looks for, and makes, files named without a directory.
-    The NOTIS DS install runs CLEAR-DEFAULT-DIRECTORY on each floppy just before releasing it. The floppy was
-    entered with `ENTER-DIRECTORY <name>,FLOPPY-DISC-1,0`, and nothing made it default in between.
-  - **Today.** sintranx marks only the main pack as default (`sx_discs.c`, d_enter_dir). So with ndmonlib 789670f,
-    DS's CLEAR-DEFAULT-DIRECTORY prints nothing and the install goes on; it does not stop.
-  - **Carve.** SINTRAN L07 (006-S3FS, CDDIR 141403B) clears bit 14 of the directory entry's word 0. NOT VALIDATED:
-    whether ENTER-DIRECTORY sets that bit for a floppy on lane 2. LIST-DIRECTORIES-ENTERED showed no mark before
-    or after (run nfr1), but it may never print one.
-  - **Options:**
-    - (a) (recommended) measure on lane 2 first: enter a floppy, then find and make a file by a name without a
-      directory, before and after CLEAR-DEFAULT-DIRECTORY. Nothing changes until then; DS goes on either way.
-    - (b) a new call from ndmonlib to sintranx to set or clear a directory's default mark (SET- and
-      CLEAR-DEFAULT-DIRECTORY), and sintranx's ENTER-DIRECTORY marks floppies default if lane 2 shows it does.
-      Cost: a new part of the interface between ndmonlib and sintranx.
-    - (c) ndmonlib keeps its own default mark per entered directory, beside what sintranx says. No new interface,
-      but two places would say which directory is default.
-  - **Blocks:** nothing today; it decides where DS's files land if a floppy turns out to be default on lane 2.
 
 - **Question 65: should the test root's users get the same user numbers as on lane 2's pack? (core lane,
   2026-12-23)**
