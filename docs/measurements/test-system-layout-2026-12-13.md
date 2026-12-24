@@ -697,7 +697,8 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   - **The four compile-link-run sequences on sintranx, compared with lane 2 line by line (application lane,
     2026-12-23).**
     - **How it was run:**
-      - sintranx 6dacbf0 (`~/m2-sxpin`, md5 6f7d2ef7), with MCP on port 5981.
+      - sintranx 6dacbf0 (`~/m2-sxpin`, md5 6f7d2ef7), with MCP on port 5981. That build folder was deleted
+        on 2026-12-24 to free disk space for lane-2 runs; sintranx 6dacbf0 can be built again from git.
       - Each compiler had a private root: the test root plus the lane-2 files, taken off the lane-2 pack with
         ndtool, each md5-checked.
       - A driver typed lane 2's commands from the transcripts above and compared every answer line by line,
