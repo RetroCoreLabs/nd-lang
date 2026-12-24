@@ -10,6 +10,8 @@
 #   5 the PLANC-500 link of HELLO500 as the application lane's plg runs type it (WSL ~/app-keep/plg/transcript.txt), with
 #     the guest MON trace on: which file numbers the ND-100 side's 50B and 43B get and give in SET-DOMAIN, where sintranx
 #     reopens 117B (ndmonlib, ~/app-keep/plg-m6 calls #41 and #84). Needs HELLO500:PLNC as SYSTEM in LANE2_FILES.
+#   6 LIST-REENTRANT with a subsystem name at @: one that is loaded (BACKUP-SYSTEM) and one that is not, for the NOTIS
+#     lane's ID install (ndmonlib refuses a subsystem name today)
 #
 # ---- 1: NFS-PLACE-PC-A00 first, no other program before it ------------------------------------------------------
 @	30	WHO-IS-ON
@@ -94,3 +96,9 @@ KEYS	15	SYSTEM\r\r
 @|BACK	60	PCFADG
 @	30	FILE-STATISTICS (ADA-COMMON)ADA-INST-DD-A00:PROG,TERMINAL
 @	30	LIST-OPEN-FILES,,
+#
+# ---- 6: LIST-REENTRANT with a subsystem name, at @ -----------------------------------------------------------------
+@	30	LIST-REENTRANT
+@	30	LIST-REENTRANT BACKUP-SYSTEM
+@	30	LIST-REENTRANT ZZNOSUB
+@	30	LIST-REENTRANT BACKUP
