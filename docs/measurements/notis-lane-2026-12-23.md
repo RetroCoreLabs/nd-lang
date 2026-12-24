@@ -248,3 +248,17 @@ The same set-up as sds1. Input as lane 2 run l2/nrg1: floppy 210193C02-EN-01D, `
 - lane 2, the same call (l2/nrg1/emulator.err line 12118, the first 317B): `[GMON 317B] P=076077 A=000125 D=000001 T=000000 X=076067 B=000310 L=076206` -> `[GRET 317B] P+1 A=000125 D=000001 T=000000 X=076067`. (The lane-2 trace prints P one higher than sintranx; that both name the same MON instruction is NOT VALIDATED.) The command text on lane 2 is not in its trace; that it is the same line is NOT VALIDATED, though the registers and buffer address match.
 - `(:)NAME` is the current user's file (lane B's finding above). sintranx takes the empty name before `:)` as a user that does not exist.
 - Sent to the core lane (command processor). The sintranx RG half stops here until it is fixed.
+
+## sintranx half: IN-DS-ID-EN-A00, first difference (run ~/notis-lane/sx/sid1)
+
+The same set-up as sds1. Input as lane 2 run l2/nida5: floppy 211093A00-EN-01D, `ENTER-DIRECTORY,,FLOPPY-DISC-1,0`, `(211093A00-EN-01D:FLOPPY-USER)IN-DS-ID-EN-A00`.
+- Lane 2 prints the `INSTALLATION OF NOTIS-DS/ID for BUTTERFLY - 110` MESSAGE screen. sintranx prints `SINTRAN file-error when calling file!` / `^callfile (211093:f)in-:init` / `NO SPACE IN DEFAULT DIRECTORIES`, and the program ends by itself (MON 0B).
+- The name is shortened three ways: directory `211093` (for 211093A00-EN-01D), user `f` (for FLOPPY-USER), file `in-` (for IN-DS-ID-EN-A00), with type `init`.
+- **MON 256B FullFileName**, from 074373B:
+  - lane 2 (l2/nida5/emulator.err line 11191): `[GMON 256B] P=074373 A=000527 D=000021 T=000410 X=000413 B=000560` -> `[GRET 256B] skip A=000527 D=000021 T=000410 X=000413`
+  - sintranx (MON log IN-DS-ID-EN-A00-20261224-125458-T1-1.LOG, #78): in `A=000527B D=000021B T=000410B X=000413B B=000560B` -> `return P+1, error 26B`
+- **MON 50B OpenFile**, from 103325B, on `(211093:F)IN-` with type INIT:
+  - lane 2: `[GMON 50B] P=103325 A=000524 D=000004 T=000003 X=000527 B=000677` -> `[GRET 50B] skip A=000102`
+  - sintranx (#80): in `A=000524B D=000004B T=000003B X=000527B B=000677B` -> `return P+1, error 73B`, which is the `NO SPACE IN DEFAULT DIRECTORIES` printed.
+- This is the same kind of failure as the DS stop (MON 256B on `(210691:FLOPPY-USER)DS-INSTALL`): lane 2 finds shortened directory, user and file names; sintranx does not. That it is one cause is NOT VALIDATED.
+- Sent: MON 256B to the MON lane high, MON 50B to the MON lane low.
