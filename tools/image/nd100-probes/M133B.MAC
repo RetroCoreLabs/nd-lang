@@ -1,0 +1,21 @@
+% M133B - ND-100 probe (2026-12-24, MON lane low, BUGS M181): MON 133B ExitFromSegment from a background program
+% with T = 177777B (keep both segments), L the address of RETP. Does SINTRAN III refuse the call before its routine MEXIT (066410B, RP-P2-SEGADM)
+% reads T (ERROR 00 ILLEGAL MONITOR CALL, as DMAC-1915E got on lane 2), or does MEXIT run (its own errors are 15
+% ILLEGAL SEGMENT NUMBER, 16 and 42)? M133B and M133C are the same with other T. Prints "P" if the call comes back
+% at P+1, "L" if it jumps to L.
+START,  LDA     (RETP
+        COPY    SA DL
+        LDT     KT
+        MON     133
+        SAA     120
+        SAT     1
+        MON     2
+        JMP     *+1
+        MON     0
+RETP,   SAA     114
+        SAT     1
+        MON     2
+        JMP     *+1
+        MON     0
+KT,     177777
+)FILL

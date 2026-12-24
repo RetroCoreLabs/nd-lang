@@ -1,0 +1,77 @@
+# MLB3: MON lane low's boot 3 (2026-12-24), user SYSTEM on terminal 1. Needs LANE2_FILES (as SYSTEM): CPDLA, M133A,
+# M133B, M133C, TDH, RLDA, RLDB as :MAC (SINTRAN text form, )9BEG ... )LINE, parity), and LANE2_FLOPPY the RG floppy
+# 210193C02-EN-01D (the NOTIS lane's image). Parts: text 72 (RLDA, RLDB, RELEASE-DIRECTORY with the floppy entered,
+# short name then full name, for the NOTIS lane); assemble and link; CPDLA again with
+# its far words through literals (251B 272B 252B, MON lane high, BUGS M219); MON 133B from a background program with
+# three T (M133A 0, M133B 177777B, M133C 001002B: refused before MEXIT, or MEXIT's own ERROR 15; BUGS M181); then the
+# RG installer's text 69 alone (TDH, DEFINE-TERMINATION-HANDLING,B,) followed by a program that ends with an error,
+# to see whether text 69 brings the terminal-type question boot 2 showed after DMAC-1915E's error end.
+#
+# ---- assemble and link -------------------------------------------------------------------------------
+@	30	LIST-OPEN-FILES,,
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM CPDLA:MAC,,"CPDLA:BRF"
+DIAGNOSTICS	120	)9ASSM M133A:MAC,,"M133A:BRF"
+DIAGNOSTICS	120	)9ASSM M133B:MAC,,"M133B:BRF"
+DIAGNOSTICS	120	)9ASSM M133C:MAC,,"M133C:BRF"
+DIAGNOSTICS	120	)9ASSM TDH:MAC,,"TDH:BRF"
+DIAGNOSTICS	120	)9ASSM RLDA:MAC,,"RLDA:BRF"
+DIAGNOSTICS	120	)9ASSM RLDB:MAC,,"RLDB:BRF"
+@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PCPDLA"
+Brl: 	120	LOAD CPDLA
+@	60	EXIT
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM133A"
+Brl: 	120	LOAD M133A
+@	60	EXIT
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM133B"
+Brl: 	120	LOAD M133B
+@	60	EXIT
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM133C"
+Brl: 	120	LOAD M133C
+@	60	EXIT
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PTDH"
+Brl: 	120	LOAD TDH
+@	60	EXIT
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PRLDA"
+Brl: 	120	LOAD RLDA
+@	60	EXIT
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PRLDB"
+Brl: 	120	LOAD RLDB
+@	60	EXIT
+#
+# ---- CPDLA: 251B CopyPage, 272B DeletePage, 252B BackupClose (M219) --------------------------------------
+@	30	LIST-FILES ZQ,TERMINAL
+@	120	PCPDLA
+@	30	LIST-OPEN-FILES,,
+@	30	FILE-STATISTICS ZQSRC:DATA,TERMINAL
+@	30	FILE-STATISTICS ZQDST:DATA,TERMINAL
+#
+# ---- 133B from a background program, three T (M181) -----------------------------------------------------
+@|\? *$	60	PM133A
+@|\? *$	60	PM133B
+@|\? *$	60	PM133C
+@	30	LIST-OPEN-FILES,,
+#
+# ---- the RG installer's text 72 with its floppy entered (LANE2_FLOPPY: 210193C02-EN-01D), short name then full ------
+@|[:?] *$	60	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	40	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@|BACK	60	PRLDA
+@	40	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@|BACK	60	PRLDB
+@	40	LIST-DIRECTORIES-ENTERED,,TERMINAL
+#
+# ---- text 69 alone, then an error end (the terminal-type question of boot 2) --------------------------------
+@|[:?] *$	30	LIST-TERMINATION-HANDLING,B,TERMINAL
+@|BACK	60	PTDH
+@|[:?] *$	30	LIST-TERMINATION-HANDLING,B,TERMINAL
+@|\? *$	60	PM133A
+@|\? *$	60	LIST-OPEN-FILES,,
