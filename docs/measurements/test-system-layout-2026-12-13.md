@@ -1016,6 +1016,27 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       them, and files 1 to 3 NOT DEFINED, in lane 2's format. Cost: the numbers differ from lane 2's, because
       sintranx really has no SINTRAN segments in a segment file; nothing new is added to the test files.
     - (c) leave it as it is: the command stops by name and the NOTIS DS batch job ends there.
+    - **What lane 2 prints for the DS job's own form, `DUMP-SEGFILE-BITMAP,,,,`** (NOTIS lane, WSL
+      `~/notis-lane/l2/nrg3/transcript.txt` lines 65-160): per segment file `SEGMENT FILE NO:  n`, the in-use rows
+      (one bit a page, 1 = in use: an octal page number and 8 octal words), then three totals in octal (decimal in
+      brackets):
+
+      | File | Pages | Free | Longest free run |
+      |---|---|---|---|
+      | 0 | 23420 (10000) | 74 (60) | 35 (29) |
+      | 1 | 764 (500) | 177 (127) | 177 |
+      | 2 | 1750 (1000) | 1750 (1000) | 1750 |
+
+      then `SEGMENT FILE NO.   3 NOT DEFINED`. The loader takes the numbers from its own memory and makes no monitor
+      call for it: sizes from each segment file's entry at the loader's start, in-use pages from SINTRAN's segment
+      table (the carve, `nd100-instruction-diffs-2026-12-23.md` section 22).
+    - **What comes after it (NOTIS lane):** the DS install printed "This system requires 1114 pages on the segment
+      files.", and on lane 2 went on to "Segment files OK!". The job writes the dump into
+      (SYSTEM)TEMP-FILE-1D:TEMP. That the DS program reads the free-page lines from that file and compares them with
+      1114 is NOT VALIDATED (not traced). If it does: (a) prints lane 2's numbers, so DS should say OK; (b) prints
+      file 0 with almost nothing free and files 1-3 NOT DEFINED, so DS would most likely say there is not enough
+      space and the install would stop there; (c) stops by name, as today. **So (b) may not unblock DS.** A lane-2
+      run of DS with a debugger watch on the reads of TEMP-FILE-1D would settle it.
   - **Blocks:** the NOTIS DS install's batch job on sintranx.
   - **Evidence:** lane 2 screens WSL `~/notis-lane/l2/nrg3-rtl-screen.txt` (md5 ac4ff00933ef8707a5780ad87c814d77,
     the NOTIS lane's run l2/nrg3); the carve, new-planc `docs/measurements/nd100-instruction-diffs-2026-12-23.md`
@@ -3210,6 +3231,24 @@ here: which of the 52 were traced on lane 2.
   - a part not built -> SINTRAN error: INSTALL-FH-C01.
   - stops on a file -> starts: PED-ENG-J:BPUN; SINTRAN error -> starts: BM-FILERE-B02:DOM.
   - Which round between 45 and 58 made each move, and why: NOT VALIDATED (only 44 and 60 were compared).
+  - The three "starts -> stops on a file" rows, traced by lane 7 (stored results of rounds 44, 45, 48, 49, 50, 56,
+    57, 58 and 60 re-sorted; 46, 47 and 51-55 have none; MON logs `~/ts60-work/mon-logs/`; not re-read by the core
+    lane):
+    - INSTALL-DS-D (SYSTEM), between round 45 and 48: the copies from `(210691D:F-U)` (DS-XCOM:PROG,
+      DS-INSTALL-D:XCOM) give `DIRECTORY NOT ENTERED`, then `NO SUCH PAGE`, `Error When Starting the Installation
+      Procedure`, `NO SUCH FILE NAME`. The copy is 317B (#88, #168 COPY); no MON call returns an error, the text is
+      SINTRAN's own. Whether round 45 already stopped there is NOT VALIDATED (its stored text is cut). What lane 2
+      prints for that floppy user is NOT VALIDATED. Log `g5897-04/INSTALL-DS-D-20261224-203532-T42-13.LOG`. MON lane
+      high (317B).
+    - UE-MEMAIN-C03 (USER-ENVIRONMENT), at round 57: it no longer lists terminal types first and goes on to `UE Menu
+      Editor. Error in: Open NDPF file / Status code: 46D / NO SUCH FILE NAME`, from #59, 50B OpenFile, error 56B, on
+      a name read as `(USER-ENVIRONMENT)UE-ME-EN-C'G`, type NDPF (the byte reading is NOT VALIDATED). Log
+      `g5897-00/UE-MEMAIN-C03-20261224-220319-T52-8.LOG`. MON lane low (50B), or a file the root lacks.
+    - STAR-TREK (GAMES), at round 57: prints `NO SUCH FILE NAME` before the terminal-type list. The call is NOT
+      VALIDATED: the stored logs of rounds 58 and 60 keep only the last 64 KB of 837,235 bytes, and round 57's is
+      empty. Needs a run with the whole MON log.
+    - Both round-57 moves come at the round where the terminal type became 93 (DEVICES.JSON, round 57's heading);
+      that they are linked is NOT VALIDATED.
 
 ## Root change 2026-12-23 14:12 (core lane): the Ada domain files in DOMAIN-USER
 
