@@ -1,0 +1,252 @@
+% M144C - ND-100 probe (2026-12-25, MON lane low): 144B DeviceFunction in the order COBOL's PAPPKB gives it (sintranx
+% m11, application lane sys-cob11-m11): 50B "APPKO":SYMB access 2 (here "ZQ144C":DATA, a new file), 62B, 76B 2000B (the
+% block size), 74B 0, then 144B function 1 with PARA1 2000B (COBOL's BUFF is 76B; here 10000B). PARA1 a count of words
+% (probe M144B). Steps, each line CR LF and the step number:
+%  01 50B "ZQ144C":DATA access 2: N or S, A
+%  02 62B: N or S, A, D
+%  03 76B 2000B: N or S, A
+%  04 74B 0, 144B function 1, PARA1 2000B from 10000B (word k holds k): N or S, A, PARA2, then 75B (A D), 62B (A D)
+%  05 144B function 1, PARA1 2000B again at the pointer 04 left: N or S, A, PARA2, 75B (A D), 62B (A D)
+%  06 74B 0, 144B function 0, PARA1 2000B into 12000B: N or S, A, PARA2, 75B (A D), words 0, 1 and 1777B read
+%  then 43B close. Afterwards FILE-STATISTICS ZQ144C:DATA and DELETE-FILE ZQ144C:DATA.
+START,  JPL I   (HEAD
+        LDX     (NAME
+        LDA     (TYP
+        SAT     2
+        MON     50
+        JMP     ONO
+        STA     FNO
+        SAA     123
+        JPL I   (OUT
+        LDA     FNO
+        JPL I   (PSP
+% fill 10000B-11777B with 0, 1, 2 ...
+        SAA     0
+        STA     K
+FIL,    LDA     K
+        ADD     (10000
+        COPY    SA DX
+        LDA     K
+        STA     ,X
+        MIN     K
+        LDA     K
+        SUB     (2000
+        JAN     FIL
+% 02 62B
+        JPL I   (HEAD
+        JPL I   (C62
+% 03 76B 2000B
+        JPL I   (HEAD
+        LDA     (2000
+        LDT     FNO
+        MON     76
+        JMP     N76
+        STA     RA
+        SAA     123
+        JMP     S76
+N76,    STA     RA
+        SAA     116
+S76,    JPL I   (OUT
+        LDA     RA
+        JPL I   (PSP
+% 04 74B 0, write 2000B words
+        JPL I   (HEAD
+        JPL I   (C74
+        SAA     1
+        STA     FUNC
+        LDA     (2000
+        STA     P1
+        LDA     (10000
+        STA     PBUF
+        JPL I   (C144
+        JPL I   (C75
+        JPL I   (C62
+% 05 write 2000B words again
+        JPL I   (HEAD
+        JPL I   (C144
+        JPL I   (C75
+        JPL I   (C62
+% 06 74B 0, read 2000B words into 12000B
+        JPL I   (HEAD
+        JPL I   (C74
+        SAA     0
+        STA     FUNC
+        LDA     (12000
+        STA     PBUF
+        JPL I   (C144
+        JPL I   (C75
+        LDA     (12000
+        COPY    SA DX
+        LDA     ,X
+        JPL I   (PSP
+        LDA     (12001
+        COPY    SA DX
+        LDA     ,X
+        JPL I   (PSP
+        LDA     (13777
+        COPY    SA DX
+        LDA     ,X
+        JPL I   (PSP
+        LDT     FNO
+        MON     43
+        JMP     *+1
+        JPL I   (NL
+        MON     0
+ONO,    STA     RA
+        SAA     116
+        JPL I   (OUT
+        LDA     RA
+        JPL I   (PSP
+        JPL I   (NL
+        MON     0
+FNO,    0
+RA,     0
+RD,     0
+K,      0
+FUNC,   0
+P1,     0
+P2,     0
+PAR,    FUNC
+PBUF,   10000
+        FNO
+        P1
+        P2
+NAME,   '"ZQ144C"'''
+TYP,    'DATA'''
+)FILL
+% C144: PARA2 052525, 144B, then N or S, A, PARA2
+C144,   COPY    SL DA
+        STA     R1
+        LDA     (52525
+        STA I   (P2
+        LDA     (PAR
+        MON     144
+        JMP     C1N
+        STA     SRA
+        SAA     123
+        JMP     C1S
+C1N,    STA     SRA
+        SAA     116
+C1S,    JPL I   (OUT
+        LDA     SRA
+        JPL I   (PSP
+        LDA I   (P2
+        JPL I   (PSP
+        JMP I   R1
+R1,     0
+% C75: 75B GetStartByte: N or S, A, D
+C75,    COPY    SL DA
+        STA     R2
+        LDT I   (FNO
+        MON     75
+        JMP     C7N
+        STA     SRA
+        COPY    SD DA
+        STA     SRD
+        SAA     123
+        JMP     C7S
+C7N,    STA     SRA
+        COPY    SD DA
+        STA     SRD
+        SAA     116
+C7S,    JPL I   (OUT
+        LDA     SRA
+        JPL I   (PSP
+        LDA     SRD
+        JPL I   (PSP
+        JMP I   R2
+R2,     0
+% C62: 62B GetBytesInFile: N or S, A, D
+C62,    COPY    SL DA
+        STA     R3
+        LDT I   (FNO
+        MON     62
+        JMP     C6N
+        STA     SRA
+        COPY    SD DA
+        STA     SRD
+        SAA     123
+        JMP     C6S
+C6N,    STA     SRA
+        COPY    SD DA
+        STA     SRD
+        SAA     116
+C6S,    JPL I   (OUT
+        LDA     SRA
+        JPL I   (PSP
+        LDA     SRD
+        JPL I   (PSP
+        JMP I   R3
+R3,     0
+SRA,    0
+SRD,    0
+)FILL
+% C74: 74B SetStartByte 0 (A D the byte number, T the file)
+C74,    COPY    SL DA
+        STA     R4
+        SAA     0
+        COPY    SA DD
+        LDT I   (FNO
+        MON     74
+        JMP     *+1
+        JMP I   R4
+R4,     0
+% HEAD: CR LF, the step number in octal, ":"; then the step number + 1
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        MIN     CN
+        JMP I   HRET
+HRET,   0
+CN,     1
+% PSP: a space, then A in octal
+PSP,    STA     PSV
+        COPY    SL DA
+        STA     PSR
+        SAA     40
+        JPL I   (OUT
+        LDA     PSV
+        JPL I   (POCT
+        JMP I   PSR
+PSV,    0
+PSR,    0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

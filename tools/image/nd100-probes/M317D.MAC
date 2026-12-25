@@ -1,0 +1,175 @@
+% M317D - ND-100 probe (2026-12-25, MON lane high): MON 317B from an ND-100 program as SYSTEM with
+% DELETE-USER-FILES and the answers to its questions on the same line, separated by spaces, as
+% NEW-SYSTEM gives it ("DELETE-USER-FILES FMAC:PROG Y Y Y Y Y Y Y Y"). Made from CFADA.MAC.
+% Each case: CR LF "N:", then " N" (P+1) or " S" (skip) and A D T X after the call; the command's own
+% output (LIST-FILES) comes in between. Cases (octal):
+%  1-4 CREATE-FILE QQF1:PROG QQF2:PROG QQF3:PROG QQF1:TEMP   5 DELETE-USER-FILES QQF:PROG Y Y Y
+%  6 LIST-FILES QQF   7-11 QQH1-3:PROG, DELETE-USER-FILES QQH:PROG Y N Y, LIST-FILES QQH
+%  12-15 QQJ1-2:PROG, DELETE-USER-FILES QQJ:PROG Y Y Y Y Y (more answers than files), LIST-FILES QQJ
+%  16-17 DELETE-FILE QQF1:TEMP, QQH2:PROG (clean up).
+% If the line's answers are not taken, case 5 asks on the terminal and waits.
+START,  LDA     (QTAB
+        STA     QTP
+        SAA     1
+        STA     CN
+QLP,    LDA I   QTP
+        JAZ     DONE
+        JPL I   (C317
+        MIN     QTP
+        MIN     CN
+        JMP     QLP
+DONE,   JPL I   (NL
+        SAA     102
+        JPL I   (OUT
+        SAA     101
+        JPL I   (OUT
+        SAA     103
+        JPL I   (OUT
+        SAA     113
+        JPL I   (OUT
+        JPL I   (NL
+        MON     0
+QTP,     0
+)FILL
+QTAB,   T1
+        T2
+        T3
+        T4
+        T5
+        T6
+        T7
+        T10
+        T11
+        T12
+        T13
+        T14
+        T15
+        T16
+        T17
+        T20
+        T21
+        0
+T1,     'CREATE-FILE QQF1:PROG,0'''
+T2,     'CREATE-FILE QQF2:PROG,0'''
+T3,     'CREATE-FILE QQF3:PROG,0'''
+T4,     'CREATE-FILE QQF1:TEMP,0'''
+T5,     'DELETE-USER-FILES QQF:PROG Y Y Y'''
+T6,     'LIST-FILES QQF'''
+T7,     'CREATE-FILE QQH1:PROG,0'''
+T10,    'CREATE-FILE QQH2:PROG,0'''
+T11,    'CREATE-FILE QQH3:PROG,0'''
+T12,    'DELETE-USER-FILES QQH:PROG Y N Y'''
+T13,    'LIST-FILES QQH'''
+T14,    'CREATE-FILE QQJ1:PROG,0'''
+T15,    'CREATE-FILE QQJ2:PROG,0'''
+T16,    'DELETE-USER-FILES QQJ:PROG Y Y Y Y Y'''
+T17,    'LIST-FILES QQJ'''
+T20,    'DELETE-FILE QQF1:TEMP'''
+T21,    'DELETE-FILE QQH2:PROG'''
+% C317: 317B with A the text, D T X 1 2 3
+C317,   STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        SAA     1
+        COPY    SA DD
+        LDA     KA
+        SAT     2
+        SAX     3
+        MON     317
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KA,     0
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

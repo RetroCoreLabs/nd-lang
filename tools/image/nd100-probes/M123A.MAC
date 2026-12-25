@@ -1,0 +1,147 @@
+% M123A - ND-100 probe (2026-12-25, MON lane low): 123B ReleaseResource (RELES) from an ND-100 program, A the
+% address of a list of two addresses (the device number, the input/output flag), as TPE-MON-100-B01 calls it at
+% 054563B (lane 2: device 1206B, A 0 back). Cases, in this order, each answer kept in memory and all printed at
+% the end (so a release of the own terminal does not cut the printing in the middle):
+%   1206B in, 1206B out, 620B in (a device this program does not hold), 177B in, own terminal 1 in, 1 out.
+% Each line: CR LF, the device, the flag, then N (P+1) or S (skip) and A in octal after the call.
+START,  SAA     0
+        STA     K
+LOOP,   LDA     K
+        ADD     (DTAB
+        COPY    SA DX
+        LDA     ,X
+        STA     DEV
+        LDA     K
+        ADD     (FTAB
+        COPY    SA DX
+        LDA     ,X
+        STA     IOFL
+        LDA     (PAR
+        MON     123
+        JMP     NOSK
+        STA     RA
+        SAA     123
+        JMP     KEEP
+NOSK,   STA     RA
+        SAA     116
+KEEP,   STA     RS
+        LDA     K
+        ADD     (RTAB
+        COPY    SA DX
+        LDA     RS
+        STA     ,X
+        LDA     K
+        ADD     (ATAB
+        COPY    SA DX
+        LDA     RA
+        STA     ,X
+        MIN     K
+        LDA     K
+        SUB     (6
+        JAN     LOOP
+        SAA     0
+        STA     K
+PLOOP,  JPL I   (NL
+        LDA     K
+        ADD     (DTAB
+        COPY    SA DX
+        LDA     ,X
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     K
+        ADD     (FTAB
+        COPY    SA DX
+        LDA     ,X
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     K
+        ADD     (RTAB
+        COPY    SA DX
+        LDA     ,X
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     K
+        ADD     (ATAB
+        COPY    SA DX
+        LDA     ,X
+        JPL I   (POCT
+        MIN     K
+        LDA     K
+        SUB     (6
+        JAN     PLOOP
+        JPL I   (NL
+        MON     0
+K,      0
+RA,     0
+RS,     0
+DEV,    0
+IOFL,    0
+PAR,    DEV
+        IOFL
+)FILL
+DTAB,   1206
+        1206
+        620
+        177
+        1
+        1
+FTAB,   0
+        1
+        0
+        0
+        0
+        1
+RTAB,   0
+        0
+        0
+        0
+        0
+        0
+ATAB,   0
+        0
+        0
+        0
+        0
+        0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

@@ -1,0 +1,95 @@
+% M50F - ND-100 probe (2026-12-25, MON lane low): 50B OpenFile with a quoted name and access 0 (T),
+% as FTN-2090I's PAPPF4 gives it (X '"APPFO:SYMB"', A 'SYMB', T 0; sintranx answers P+1 with 76B,
+% application lane run sys-ftni3-m11). Each case printed as CR LF, the case number, then N (P+1)
+% or S (skip) and A in octal; a file opened is closed again with 43B:
+%   0 "APPFO:SYMB"   quoted name, type SYMB
+%   1 APPFO:SYMB     the same name without quotes
+% Run once with APPFO:SYMB absent and once after CREATE-FILE made it empty.
+START,  SAA     0
+        STA     K
+LOOP,   JPL I   (NL
+        LDA     K
+        AAA     60
+        JPL I   (OUT
+        SAA     72
+        JPL I   (OUT
+        LDA     K
+        ADD     (NTAB
+        COPY    SA DX
+        LDX     ,X
+        LDA     (EMPT
+        SAT     0
+        MON     50
+        JMP     NOSK
+        STA     RA
+        SAA     123
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        LDT     RA
+        MON     43
+        JMP     NEXT
+        JMP     NEXT
+NOSK,   STA     RA
+        SAA     116
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+NEXT,   MIN     K
+        LDA     K
+        SUB     (2
+        JAN     LOOP
+        JPL I   (NL
+        MON     0
+K,      0
+RA,     0
+)FILL
+NTAB,   N0
+        N1
+N0,     '"APPFO:SYMB"'''
+N1,     'APPFO:SYMB'''
+EMPT,   'SYMB'''
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

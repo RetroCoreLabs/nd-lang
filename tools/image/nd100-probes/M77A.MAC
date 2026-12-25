@@ -1,0 +1,158 @@
+% M77A - ND-100 probe (2026-12-25, MON lane low): 77B SetStartBlock (SETBC) from an ND-100 program, T the file
+% number and A the block number (manual MAC form). DITAP stops on sintranx at P=000230 with A=0 T=102B. The carve
+% (NDInsight L-VSX-500 mon-analysis/77B-SetStartBlock) reads it as SetStartByte with the block times the block
+% size, error return P+1 with A the error. For each access code in ATAB: 50B M77A:MAC (this probe's own source, as
+% SYSTEM, about 3000 bytes), print CR LF, the access, N or S and A of the open; then for each block in BTAB:
+% space, the block, 77B (N or S, A), then 1B one byte (N or S, A); then 43B close. Last line: 77B on file 77B,
+% which is not open.
+START,  SAA     0
+        STA     K
+LOOP,   JPL I   (NL
+        LDA     K
+        ADD     (ATAB
+        COPY    SA DX
+        LDA     ,X
+        STA     ACC
+        JPL I   (POCT
+        JPL I   (SPC
+        LDX     (NAME
+        LDA     (TYP
+        LDT     ACC
+        MON     50
+        JMP     ONO
+        STA     FNO
+        SAA     123
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     FNO
+        JPL I   (POCT
+        SAA     0
+        STA     J
+BLP,    JPL I   (SPC
+        JPL I   (SPC
+        LDA     J
+        ADD     (BTAB
+        COPY    SA DX
+        LDA     ,X
+        STA     BLK
+        JPL I   (POCT
+        JPL I   (SPC
+        LDT     FNO
+        LDA     BLK
+        MON     77
+        JMP     SNO
+        STA     RA
+        SAA     123
+        JMP     SSH
+SNO,    STA     RA
+        SAA     116
+SSH,    JPL I   (OUT
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDT     FNO
+        MON     1
+        JMP     RNO
+        STA     RA
+        SAA     123
+        JMP     RSH
+RNO,    STA     RA
+        SAA     116
+RSH,    JPL I   (OUT
+        LDA     RA
+        JPL I   (POCT
+        MIN     J
+        LDA     J
+        SUB     (5
+        JAN     BLP
+        LDT     FNO
+        MON     43
+        JMP     NEXT
+        JMP     NEXT
+ONO,    STA     RA
+        SAA     116
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+NEXT,   MIN     K
+        LDA     K
+        SUB     (3
+        JAN     LOOP
+        JPL I   (NL
+        SAA     77
+        JPL I   (POCT
+        JPL I   (SPC
+        SAT     77
+        SAA     0
+        MON     77
+        JMP     XNO
+        STA     RA
+        SAA     123
+        JMP     XSH
+XNO,    STA     RA
+        SAA     116
+XSH,    JPL I   (OUT
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (NL
+        MON     0
+K,      0
+J,      0
+ACC,    0
+FNO,    0
+BLK,    0
+RA,     0
+)FILL
+ATAB,   1
+        2
+        3
+BTAB,   0
+        1
+        2
+        0
+        177777
+NAME,   'M77A'''
+TYP,    'MAC'''
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

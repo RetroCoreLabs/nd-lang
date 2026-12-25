@@ -1,0 +1,6 @@
+% M65X - ND-100 probe (2026-12-25, MON lane low): 65B ErrorMessage with A 10041B, the code UE-MCONV-NO-B00 gives
+% at P=113507 on sintranx m11 (documentation lane). The call does not come back; the screen shows what SINTRAN prints.
+START,  LDA     (10041
+        MON     65
+        MON     0
+)FILL

@@ -16,6 +16,12 @@
 #     KEYS<TAB>SECONDS<TAB>FORMAT   type what printf makes of FORMAT (no RETURN added; \033 is
 #                                   ESCAPE), then wait until the console is quiet (2 s, at most SECONDS)
 #     SLEEP<TAB>SECONDS<TAB>        wait SECONDS, typing nothing
+# A row whose REGEX is "@" is typed at the @ prompt: before it is typed the run looks whether the
+# console ends in "@". If not (a program that asks a question of its own, or one still running, has
+# eaten rows in boots 12, 14, 15 and 17 of 2026-12-25), it types ESCAPE up to twice, then EXIT,
+# notes "ROW n: prompt not back, recovered" (or "not recovered") and goes on. A row meant to be
+# typed INTO a program at a prompt that is not "@" yet waits for "@" afterwards (EXIT to a
+# compiler) is written "IN:@": the same as "@" with no look before it.
 # With LANE2_TELNET_PORT set, a first field that starts with "2:" types on a second terminal (a
 # telnet client on that port, lane2-term2.py): "2:REGEX", "2:KEYS" as above, and "2:ESC" types
 # ESCAPE and waits for TEXT as a REGEX ("@" when TEXT is empty). Terminal 2 is not logged in by
@@ -116,9 +122,32 @@ if [ -n "${LANE2_TELNET_PORT:-}" ]; then
     lane2_term2_start "$OUT" "$LANE2_TELNET_PORT" || { ses stop "$OUT" >> "$T"; die "no second terminal"; }
 fi
 
+# at_prompt: the console text so far ends in a line "@" (trailing blanks left out)
+at_prompt() {
+    local t
+    t="$(ses all "$OUT")"
+    t="${t%"${t##*[![:space:]]}"}"
+    case "$t" in @|*$'\n'@) return 0 ;; esac
+    return 1
+}
+# recover N: ESCAPE twice, then EXIT, until "@" is back; noted as row N
+recover() {
+    local i
+    for i in 1 2; do
+        ses keys "$OUT" '\033'
+        if ses wait "$OUT" "@" 10; then keep; note "ROW $1: prompt not back, recovered"; return 0; fi
+        keep
+    done
+    ses send "$OUT" "EXIT"
+    if ses wait "$OUT" "@" 10; then keep; note "ROW $1: prompt not back, recovered"; return 0; fi
+    keep; note "ROW $1: prompt not back, not recovered"; return 1
+}
+
 TAB="$(printf '\t')"
+row=0
 while IFS="$TAB" read -r rx secs text; do
     case "$rx" in ''|'#'*) continue ;; esac
+    row=$((row+1))
     if [ "$rx" = "SLEEP" ]; then note "waited $secs s"; sleep "$secs"; continue; fi
     if [ "$rx" = "KEYS" ]; then
         note "typed keys: $text"; ses keys "$OUT" "$text"; ses quiet "$OUT" 2 "$secs"; keep; continue
@@ -141,6 +170,9 @@ while IFS="$TAB" read -r rx secs text; do
     esac
     if [ "$rx" = "ESC" ]; then
         note "typed: ESCAPE"; ses keys "$OUT" '\033'; ses wait "$OUT" "@" "$secs"; keep; continue
+    fi
+    if [ "$rx" = "IN:@" ]; then rx="@"
+    elif [ "$rx" = "@" ] && ! at_prompt; then recover "$row" || true
     fi
     note "typed: $text"
     ses send "$OUT" "$text"
