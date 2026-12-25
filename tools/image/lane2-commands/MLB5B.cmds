@@ -9,7 +9,10 @@
 #     small-letter delete-program and declare-program), then NFS-PLACE-PC-A00.
 #   2 DELETE-USERS-FILES at @ in DS's form: boot 5 listed both files on one line and asked "? " once; here the answer
 #     is typed, first N, then Y
-#   3 G50H: 50B from the ND-500 asking for file number 117B and for taken numbers (ND-500 lane)
+#   3 the PLANC-500 link of HELLO500 again, now with LANE2_MON_LOG (the ND-500 monitor logs each ND-500 call with its
+#     arguments in emulator.err): does NLL close file 117B and get 117B back on its reopen of DESCRIPTION-FILE
+#     (sintranx plg-m6 calls #41 43B and #84 50B; boot 5's ND-100 trace could not show it)
+#   4 G50H: 50B from the ND-500 asking for file number 117B and for taken numbers (ND-500 lane)
 #
 # ---- 1: the NFS installer from the floppy in unit 0 --------------------------------------------------------------
 @|[:?] *$	60	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
@@ -39,8 +42,26 @@ ESC	30
 \? *$|@	30	Y
 @	30	LIST-FILES ZQDEL,,
 #
-# ---- 3: G50H (check the listing: 0 diagnostics) ------------------------------------------------------------------
+# ---- 3: the HELLO500 link with the ND-500 monitor's call log ------------------------------------------------------
 @	30	SET-TERMINAL-TYPE ,93
+ND-5000: *$	60	ND-500-MONITOR
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN PLANC-500 (DOMAIN-USER)PLANC-500-G00
+@	30	EXIT
+\*	90	ND PLANC-500
+\*	180	COMPILE HELLO500:PLNC,"HELLO500:LIST","HELLO500-O:NRF"
+@	60	EXIT
+Nll: *$	90	ND LINKAGE-LOADER
+Nll: *$	90	SET-DOMAIN "HELLO-N"
+Nll: *$	60	SET-IO-BUFFER 30D
+attributes: *$	60	OPEN-SEGMENT "HELLO-N"
+Nll: *$	60	
+Nll: *$	120	LOAD-SEGMENT HELLO500-O
+Nll: *$	120	LOAD-SEGMENT (SYSTEM)PLANC-LIB
+Nll: *$	60	LIST-ENTRIES-UNDEFINED
+@	240	EXIT
+@	60	ND HELLO-N
+#
+# ---- 4: G50H (check the listing: 0 diagnostics) ------------------------------------------------------------------
 \*	90	ND PLANC-500
 \*	180	COMPILE G50H:PLNC,"G50H:LIST","G50H-O:NRF"
 @	60	EXIT
