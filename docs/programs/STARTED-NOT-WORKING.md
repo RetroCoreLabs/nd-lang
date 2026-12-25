@@ -31,7 +31,7 @@ real task done gets its own page instead.
 | Program | What it prints when started |
 |---|---|
 | `(GAMES)MAKE-DUNGEON` | `Klarte ikke } }pne TEKST-FIL:DUN` ("could not open TEKST-FIL:DUN") |
-| `(OTS-CRS-SOURC-1)IDB-SIMULATOR` | `Error when opening PICASSO database`, `File = PICASSO-DABAS:DATA`, `NO SUCH FILE NAME`, then it ends |
+| `(OTS-CRS-SOURC-1)IDB-SIMULATOR` | `Error when opening PICASSO database`, `File = PICASSO-DABAS:DATA`, `NO SUCH FILE NAME`, then it ends. With an empty `PICASSO-DABAS:DATA` made by `DATABASE-GENERAT` (manual test 32) it asks `Select new tag:`; a name that is not in the database gives `*** Tag not in database ***`, and `EXIT` gives `---- Exit from IDB service program ----` and `@`. A database with tags in it was not tried. |
 | `(OTS-CRS-SOURC-1)CODPRO` | asks for a description source file (default `(OTS-CRS-SOURC-1)PD-COND-TAB:SYMB`) and a description data file (default `(OTS-CRS-SOURC-1)COMPO-DESC-DATA:DATA`) |
 | `(NOTIS)IR-SPADOK-SW-G03` | `- L[SNING OCH LAGRING AV TEXTFIL SOM DOKUMENT I DATABASEN -` and the question `Textfil:` |
 | `(OTS-CRS-SOURC-1)PICDISP-01` .. `PICDISP-22` (01 to 09, 11, 12, 22) | `PICDnn:  Open error of TAG-NAMES-nn:TAGN` and `NO SUCH FILE NAME`; PICDISP-04 printed nothing |

@@ -703,7 +703,9 @@ as the page shows. Type `ND MCALL500`: you should see `MC` and `@`.
 
 **Test 111. Missing files.** Type `(GAMES)MAKE-DUNGEON`: you should see
 `Klarte ikke } }pne TEKST-FIL:DUN`. Type `(OTS-CRS-SOURC-1)IDB-SIMULATOR`: you should see
-`File = PICASSO-DABAS:DATA`, `NO SUCH FILE NAME` and `Program terminates !!`.
+`File = PICASSO-DABAS:DATA`, `NO SUCH FILE NAME` and `Program terminates !!`. After test 32 the
+database file is there, and IDB-SIMULATOR asks `Select new tag:` instead; type `EXIT` to get
+`---- Exit from IDB service program ----` and `@`.
 
 **Test 112. Illegal monitor call.** Type `(USER-ENVIRONMENT)UE-ST-LAMU-C01`: today you see
 `ERROR 00 AT     15; ILLEGAL MONITOR CALL` and `342`. This test fails until the cause is found;
