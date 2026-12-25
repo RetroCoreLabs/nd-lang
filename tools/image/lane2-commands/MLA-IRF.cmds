@@ -1,0 +1,23 @@
+# MLA-IRF (application lane, 2026-12-25): a fresh copy of base8, SYSTEM, MON trace, no debugger. Shared case: MON lane low
+# (the 50B open check) and MON lane high (the rights a 221B-made file gets). IR-SERVICE-SW-G makes the NOTIS-IR form
+# database (FORMUL[R, S, RETURN, RETURN, N), then the access of each new IR-*:DATA is listed, then NOTIS-IR-SW-G starts.
+# sintranx m17: IR-SERVICE makes the five files with 5 x 221B; NOTIS-IR then opens ()IR-NAME:DATA with 50B access 6 -> 112B
+# and access 7 -> 114B and says "Formul{rsdatabasen finns inte". SYSTEM default in the test root: 2367B (own RWAD, no C).
+# Already measured (file-access-2026-12-01.md 4): a 221B file gets its user's default. Not measured: 50B codes 6-11.
+# Needs IR-SERVICE-SW-G:PROG and NOTIS-IR-SW-G:PROG on SYSTEM: put from ~/sintranx-test/root/NOTIS if base8 lacks them.
+@	30	SET-TERMINAL-TYPE ,93
+funktion:	120	IR-SERVICE-SW-G
+Utvidga	30	FORMUL[R
+Egen	30	S
+KEYS	10	\r
+SLEEP	15	
+KEYS	10	\r
+SLEEP	90	
+@	60	N
+@	60	FILE-STATISTICS IR-NAME:DATA,TERMINAL
+@	60	FILE-STATISTICS IR-FORM:DATA,TERMINAL
+@	60	LIST-FILES IR-,TERMINAL
+KEYS	10	NOTIS-IR-SW-G\r
+SLEEP	40	
+ESC	20	
+@	30	WHO-IS-ON
