@@ -5304,6 +5304,15 @@ to (b). A test that fails today is written and
 waits; the lane-2 run on a copy of the SMD0-L pack, which shows what real SINTRAN prints, is queued. Blocks:
 KALENDER and any other program with a hole.
 
+**Q97 (new, 25 Dec): should sintranx model the extra memory areas (LAMUs) that a program can ask SINTRAN for?**
+XBU0001R asks SINTRAN for one extra page of memory (MON 315B function 12B). Measured on real SINTRAN (boot 21):
+the call works, a physical page is handed out and the program's memory map changes; the program then faults on
+its own next instruction ("ERROR 31 AT 13; PERMIT VIOLATION"), because the new page is mapped over its code.
+Getting this right means sintranx and ndmonlib keep real memory areas and their access table, and change the
+program's page map as SINTRAN does: new structure in nd100x/sintranx. Options: (a, recommended once the carve
+of SINTRAN's page mapping is back) model it, so programs that use extra memory behave as on the real machine;
+(b) leave the call stopped by name (today's state). Blocks: XBU0001R and any program that asks for extra memory.
+
 **Q96 (new, 25 Dec): may nd100x offer one more terminal line over telnet, so real SINTRAN can be measured from a network-terminal line (MTAD)?**
 Some programs (COS-FILE-TRA-E02, KBS-PAD-GATE-A00) call 263B and 321B differently on a network-terminal line.
 nd100x today offers only terminals 44B-47B and 60B-62B over telnet, none of them that kind; terminal 7B (the kind
