@@ -1,0 +1,230 @@
+% M252F - ND-100 probe (2026-12-25, MON lane high, BUGS M219): MON 252B BackupClose with T 377B, -1 and -2 again,
+% this time asking which files are still open after each, with MON 62B (T the file number: the skip when it is open,
+% 132B at P+1 when not; ndmonlib 62B, nd-lang tests/moncall M62 and MSCL). M252E (boot 128) gave the skip, A and T as
+% loaded, for all three, but read openness with 43B, which also skips for a number that is not open. Run as SYSTEM on a
+% pack copy; makes (SYSTEM)ZQBFA, ZQBFB, ZQBFC and ZQBFD:DATA. Each case: CR LF, the case, ":", " N" (P+1) or " S"
+% (skip), then A D T X at the return. 100B is the terminal's scratch file.
+%   01 02  50B ZQBFA, ZQBFB, new, access 2 (numbers to FA, FB)
+%   11-13  62B on 100B, FA, FB (all expected open)
+%   20     252B T 377B (no open file), A 0;  21-23 62B on 100B, FA, FB
+%   30     252B T -1, A 0;                   31-33 62B on 100B, FA, FB
+%   40 41  50B ZQBFC, ZQBFD (numbers to FC, FD); 42 43 62B on FC, FD
+%   50     252B T -2, A 0;                   51-55 62B on 100B, FA, FB, FC, FD
+START,  SAA     1
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (NMA
+        JPL I   (OPN
+        STA I   (FA
+        SAA     2
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (NMB
+        JPL I   (OPN
+        STA I   (FB
+        SAA     11
+        JPL I   (CK3
+        SAA     20
+        LDT     (377
+        JPL I   (BCL
+        SAA     21
+        JPL I   (CK3
+        SAA     30
+        SAT     -1
+        JPL I   (BCL
+        SAA     31
+        JPL I   (CK3
+        SAA     40
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (NMC
+        JPL I   (OPN
+        STA I   (FC
+        SAA     41
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (NMD
+        JPL I   (OPN
+        STA I   (FD
+        SAA     42
+        LDT I   (FC
+        JPL I   (CK
+        SAA     43
+        LDT I   (FD
+        JPL I   (CK
+        SAA     50
+        SAT     -2
+        JPL I   (BCL
+        SAA     51
+        JPL I   (CK3
+        SAA     54
+        LDT I   (FC
+        JPL I   (CK
+        SAA     55
+        LDT I   (FD
+        JPL I   (CK
+        JPL I   (NL
+        MON     0
+FA,     0
+FB,     0
+FC,     0
+FD,     0
+NMA,    '"ZQBFA"'''
+NMB,    '"ZQBFB"'''
+NMC,    '"ZQBFC"'''
+NMD,    '"ZQBFD"'''
+FTYP,   'DATA'''
+)FILL
+% OPN: X the name; 50B new, access 2; prints the return; A the file number (RA) on return
+OPN,    COPY    SL DA
+        STA     ORT
+        LDA     (FTYP
+        SAT     2
+        MON     50
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA I   (RA
+        JMP I   ORT
+% BCL: A the case number, T the 252B argument; 252B with A 0, prints the return
+BCL,    STT     BT
+        STA I   (CN
+        COPY    SL DA
+        STA     BRT
+        JPL I   (HEAD
+        SAA     0
+        LDT     BT
+        MON     252
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JMP I   BRT
+% CK3: A the first of three case numbers; 62B on 100B, FA and FB
+CK3,    STA     KC
+        COPY    SL DA
+        STA     KRT
+        LDA     KC
+        LDT     (100
+        JPL     CK
+        MIN     KC
+        LDA     KC
+        LDT I   (FA
+        JPL     CK
+        MIN     KC
+        LDA     KC
+        LDT I   (FB
+        JPL     CK
+        JMP I   KRT
+% CK: A the case number, T the file number; 62B, prints the return
+CK,     STT     CT
+        STA I   (CN
+        COPY    SL DA
+        STA     CRT
+        JPL I   (HEAD
+        LDT     CT
+        MON     62
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JMP I   CRT
+ORT,    0
+BT,     0
+BRT,    0
+KC,     0
+KRT,    0
+CT,     0
+CRT,    0
+)FILL
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S", then A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BUFW,   *+400/
+BF0,    *+40/

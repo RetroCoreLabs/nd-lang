@@ -153,3 +153,37 @@ ndmonlib (WSL ~/repos/ndmonlib, src/support/mon_command.c, around lines 1840-196
   167 detaches any segment (M151: 0 clears the bitmap and sets RSEGM 0), and a program start in ndmonlib begins with
   RSEGM 0 already (BUGS M224).
   - Not checked: that every caller of the program start in ndmonlib, nd100x and sintranx begins with RSEGM 0.
+
+## 7. Measured on lane 2: boots 125, 128 and 129 (MON lane low, 2026-12-25, as SYSTEM on base8 copies)
+
+The screen records are in WSL `~/mlow-keep/b125-transcript.txt`, `b128-transcript.txt` and `b129-transcript.txt`.
+
+Boot 129 (row MHR4):
+- ENTER-DIRECTORY QQWRONG,FLOPPY-DISC-1,0 printed DIRECTORY NOT ON SPECIFIED UNIT.
+- ENTER-DIRECTORY 210691,FLOPPY-DISC-1,0 was taken: the floppy was entered with a short name. LIST-DIRECTORIES-ENTERED
+  then showed "DIR INDEX 40 : FLOPPY-DISC-1 UNIT 0 : 210691D04-XX-01D".
+  - In ndmonlib this is the host's enter_dir (sintranx), not ndmonlib code.
+- DIRECTORY-STATISTICS ,TERMINAL printed both directories' blocks, PACK-ONE first.
+- DIRECTORY-STATISTICS 210691D04-XX-01DX (17 characters) printed TOO LONG PARAMETER. Without the X it printed the
+  floppy's block alone. This was at @. From a program, ndmonlib still stops by name on a name that is not an entered
+  one in full.
+- DUMP-PROGRAM-REENTRANT with a 17-character name was taken silently. LIST-REENTRANT showed it on segment 132B. An
+  18-character name printed TOO LONG SUBSYSTEM NAME. ndmonlib already does both (MON_REENTRANT_NAME_MAX).
+
+Boot 125 (row MHR1, probe LF317, an ND-100 program):
+- 317B "LIST-FILES LF317,," printed the two FILE lines, as at @. It came back at P+1 with A D T X as loaded (A 23B,
+  the text's address; D 1, T 2, X 3).
+- 317B "LIST-FILES ZQNONE,," printed nothing. It came back at P+1 the same way.
+- ndmonlib already does both from an ND-100 program: 317B goes through 70B's path (list_files_from_program).
+- The ND-500 form, which is ndmonlib BUGS M221, was not measured here. Row MHR8 (probe nd500-probes/M317L.PLNC,
+  boot 143) measures it.
+
+Boot 128 (row MHR3, probes M252E and M2SOF):
+- 252B with T 377B, T -2 and T -1 (A 0) each took the skip, with A and T as loaded.
+  - What they closed is not shown: the 43B after them skips for a number that is not open too.
+  - One clue: ZQBEA got file number 101B first, so 100B (the terminal's scratch file) was in use. After 252B T -2, the
+    next 50B gave ZQBEB 100B. So T -2 freed at least 100B.
+  - Row MHR7 (probe M252F, boot 139) asks with 62B after each.
+- 216B on a file open for read came back at P+1 with A 105B. That was carved (DWOBJ 104632B) and is now measured.
+- 216B with word 17B plus one, on the closed file, took the skip; 215B then read word 17B as 1.
+  - ndmonlib does not keep word 17B and stops by name on a change to it; that was already known from boot 41.
