@@ -1,0 +1,10 @@
+# MLB114 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, MON trace. For the app lane: may SYSTEM start a domain of
+# another user? (DOMAIN-USER)CONVERT-DOM-A03:DOM is the sintranx test root's file, put on DOMAIN-USER by the harness (rights as
+# the harness makes them: FILE-STATISTICS shows them). sintranx m16 gave NOT READ ACCESS (50B error 111B).
+@	30	SET-TERMINAL-TYPE ,93
+@	30	FILE-STATISTICS (DOMAIN-USER)CONVERT-DOM-A03:DOM,TERMINAL
+KEYS	60	ND (DOMAIN-USER)CONVERT-DOM-A03\r
+SLEEP	60	
+ESC	20	
+@	30	WHO-IS-ON
+@	30	FILE-STATISTICS (DOMAIN-USER)CONVERT-DOM-A03:DOM,TERMINAL
