@@ -92,6 +92,7 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [IN-HUFFMAN-D00](IN-HUFFMAN-D00.md) | pack and unpack a file | Pack and unpack work; file comes back the same; not compared |
 | [FYR-LAUS](FYR-LAUS.md) | a shooting game (Norwegian) | Starts and fires; one shot tried; not compared |
 | [NEW-USER-F05](NEW-USER-F05.md) | list a user's files by kind | HELP, LIST-TEMPORARY-FILES and EXIT work; not compared |
+| [JEC-B00](JEC-B00.md) | show the job completion codes | Runs and prints its report; not compared |
 | [MULTI-FUNCTION](MULTI-FUNCTION.md) | show the machine and SINTRAN version | Runs and prints its report; not compared |
 | [P-BACKUP-25I](P-BACKUP-25I.md) | the backup system, version 25I | Starts; HELP and EXIT work; no backup run |
 | [LABYRINT](LABYRINT.md) | a maze game (Norwegian) | Moves with CTRL-X; **Fault: arrow key names from the control link do nothing** |

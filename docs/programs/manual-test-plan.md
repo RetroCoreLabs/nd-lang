@@ -641,3 +641,9 @@ STATISTICS.
 
 **Test 106. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
 `No transaction has been made yet.` and six lines of zeros. Type `EXIT` and RETURN: back at `@`.
+
+## JEC-B00 - [page](JEC-B00.md)
+
+**Test 107. Completion codes.** Type `(SYSTEM)JEC-B00`: you should see
+`== Jec ==   The value of completion code is:     0       0B` and
+`== Jec ==   The value of SSI code is       :     0       0B`, then `@`.
