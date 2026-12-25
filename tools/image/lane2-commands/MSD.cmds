@@ -1,0 +1,28 @@
+# MSD (MON lane high, 2026-12-25): the order of the two kinds in LIST-REENTRANT with no name, ND-100 subsystems and
+# ND-500 standard domains, which share one table. Boot 22 showed them mixed in the table's order; this row shows where
+# a new standard domain goes (at the end, or in a free place) and whether it takes the place of one deleted before it.
+# Pack: a COPY of FORTRAN500.IMG (as N500-F5B), user SYSTEM on terminal 1. Needs (SYSTEM)PLANC-500-G00 on the pack
+# (N500-F5B defines PLANC-500 from it). Nothing else.
+# Read: the four LIST-REENTRANT listings, line by line, in order. Send the screen text to MON lane high.
+# ---- 1: the list as the pack has it -------------------------------------------------------------------------------
+@	60	LIST-REENTRANT
+# ---- 2: two new standard domains ----------------------------------------------------------------------------------
+@	30	SET-TERMINAL-TYPE ,93
+ND-5000: *$	60	ND-500-MONITOR
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN ZQSD1 (SYSTEM)PLANC-500-G00
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN ZQSD2 (SYSTEM)PLANC-500-G00
+ND-5000: *$	60	LIST-STANDARD-DOMAINS
+IN:@	30	EXIT
+@	60	LIST-REENTRANT
+# ---- 3: delete the first one, define a third: does ZQSD3 take ZQSD1's place or go after ZQSD2? --------------------
+ND-5000: *$	60	ND-500-MONITOR
+ND-5000: *$	60	DELETE-STANDARD-DOMAIN ZQSD1
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN ZQSD3 (SYSTEM)PLANC-500-G00
+IN:@	30	EXIT
+@	60	LIST-REENTRANT
+# ---- 4: clean the pack copy back -----------------------------------------------------------------------------------
+ND-5000: *$	60	ND-500-MONITOR
+ND-5000: *$	60	DELETE-STANDARD-DOMAIN ZQSD2
+ND-5000: *$	60	DELETE-STANDARD-DOMAIN ZQSD3
+IN:@	30	EXIT
+@	60	LIST-REENTRANT
