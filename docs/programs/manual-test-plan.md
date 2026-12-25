@@ -470,41 +470,51 @@ the 11 lines from the page, then `RUN`: you should see ` 1  1` to ` 10  100`, `S
 `- END OF COMPILATION`, `0 ERRORS DETECTED` and `@`. Then assemble `APPN1:MAC` with `FMAC-1408D`
 as the page shows: you should see ` **** 000000 DIAGNOSTICS ****`.
 
+## NODAL-ND - [page](NODAL-ND.md)
+
+**Test 75. NODAL starts.** Put in and enter the MIKAEL-5 floppy as the FLOPPY page says. Type
+`(MIKAEL-5:DNF)NODAL-ND`: you should see `WARNING; NO SUCH PAGE IN DATA BANK, PROGRAM STARTS AS
+1-BANK`, `NODAL-TSS 3.4` and `>`.
+
+**Test 76. NODAL sums.** Type `SET A=5`, then `TYPE A`: you should see `5`. Type `TYPE 2+3*A`: you
+should see `17`. Press ESCAPE: you should see `USER BREAK AT   60322B` and `@`. Then
+`RELEASE-DIRECTORY MIKAEL-5`.
+
 ## BACKUP-SYS-I05 and BACKUP-H06 - [I05 page](BACKUP-SYS-I05.md), [H06 page](BACKUP-H06.md)
 
-**Test 75. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
+**Test 77. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
 `BACKUP-SYSTEM ver I05 881107` and `Ba-sy:`. Type `HELP`, RETURN, and RETURN again at
 `Command name:`. You should see the commands from `DESCRIBE-ALL-COMMANDS <Output file>` to
 `EXIT`, then `Ba-sy:`. Type `EXIT`: back at `@`.
 
-**Test 76. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
+**Test 78. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
 `BACKUP-SYSTEM / H06  87.01.17`, and the same list of commands should come.
 
 ## ND-500-MON-J - [page](ND-500-MON-J.md)
 
-**Test 77. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
+**Test 79. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
 `ND-500/5000 MONITOR  Version J04 88. 6.16 / 88. 8.17` and `ND-5000:`.
 
-**Test 78. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
+**Test 80. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
 `Command:`. You should see `LIST-DOMAIN  <Domain name: >` and `ND-5000:`. Type `EXIT`: back at
 `@`.
 
 ## TPE-MON-100-B00 - [page](TPE-MON-100-B00.md)
 
-**Test 79. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
+**Test 81. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
 `TPE Monitor, ND-100 series - Version: B00 - 1988-02-18`, the line about HELP, and `TPE>`.
 Type `PROGRAM-STATUS` and RETURN: you should see `TPE PROGRAM STATUS:` and
 `Test Program file name.......: No test program`.
 
-**Test 80. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
+**Test 82. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
 **This test fails today:** sintranx prints `[STOP] at P=054527: ...` before the `@`.
 
 ## KERMIT - [page](KERMIT.md)
 
-**Test 81. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
+**Test 83. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
 `NTH Kermit for ND-10/100 Version 3.1e` and `Kermit-ND>`. Type `?`: you should see
 `Use one of the following:` and the seven commands EXIT, HELP, QUIT, RECEIVE, SEND, SET,
 STATISTICS.
 
-**Test 82. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
+**Test 84. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
 `No transaction has been made yet.` and six lines of zeros. Type `EXIT` and RETURN: back at `@`.

@@ -8,7 +8,8 @@ directory with `ENTER-DIRECTORY`. When you are done, release the directory, then
 out.
 
 **Status in sintranx:** putting in, entering, releasing and taking out work. Listing the floppy's
-files and starting a program straight from it do not work yet (see below). Not compared with real
+files and LOAD-BINARY of a :BPUN file on it do not work yet (see below); a :PROG file on it starts
+(NODAL-ND). Not compared with real
 SINTRAN III.
 
 ## Put the floppy in
