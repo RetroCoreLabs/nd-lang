@@ -5304,6 +5304,16 @@ to (b). A test that fails today is written and
 waits; the lane-2 run on a copy of the SMD0-L pack, which shows what real SINTRAN prints, is queued. Blocks:
 KALENDER and any other program with a hole.
 
+**Q92 (new, 25 Dec): at the end of a line, should a sintranx TDV 2200 window wrap to the next line or stop
+at column 80?** Today it stops: every further byte overwrites column 80, so a long message looks cut short
+(read in the code by the instruction lane: sintranx src/app/console.c hands bytes to RetroTermWeb, whose TDV
+model stops unless its wrap switch is on; a VT100 window wraps). A real TDV 2200 has a front-panel switch for
+this; which way it was usually set is not checked. RetroTermWeb's own docs (c/docs/rendering.md section 7)
+already ask Ronny this and recommend wrap; its code does the opposite. Options: (a, recommended) wrap, so no
+text is lost on screen; (b) stop, as the TDV switch's default position is said to be (not checked in the
+manual). RetroTermWeb is owned by its own session, so the change is made there. Blocks nothing; it hides the
+end of long lines.
+
 **Q91 (new, 25 Dec; waits for probe M66T on real SINTRAN): should keys typed into sintranx reach a program
 at terminal speed?** On a real terminal, keys arrive one at a time (9600 baud is about 1 ms a key), so a
 program that asks "is another key waiting?" (MON 66B) right after reading one usually hears "no". sintranx
