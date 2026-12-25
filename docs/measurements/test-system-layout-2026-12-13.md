@@ -1046,6 +1046,15 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   - **Evidence:** new-planc `docs/measurements/notis-lane-2026-12-23.md` (runs swp4 and swp5).
 
 
+- **Question 114: should the test root also have PLANC-500-G00 under user DOMAIN-USER? (coordinator, 25 Dec)**
+  - **What it is.** The test root keeps the ND-500 PLANC compiler as (SYSTEM)PLANC-500-G00:DOM. The lane-2 PLANC pack
+    keeps it as (DOMAIN-USER)PLANC-500-G00, and our row files and older test runs define the standard domain with
+    that name (`DEFINE-STANDARD-DOMAIN PLANC-500 (DOMAIN-USER)PLANC-500-G00`), which points at nothing in the test
+    root. With `(SYSTEM)PLANC-500-G00` the compiler starts on m16 (ND-500 lane, checked).
+  - **Options:** (a) (recommended) leave the root as it is and write `(SYSTEM)PLANC-500-G00` in our tests for the
+    test root; nothing in Ronny's root changes; (b) also copy the compiler to DOMAIN-USER in the test root, so both
+    names work, as on the lane-2 pack; (c) move it to DOMAIN-USER only.
+  - **Blocks:** nothing now; it decides which name the manual tests and runs use.
 - **Question 70: what should RT-LOADER's DUMP-SEGFILE-BITMAP print on sintranx? (MON lane low, 2026-12-24)**
   - **Now blocks the NOTIS installs (NOTIS lane, m15, 25 Dec evening):** NOTIS ID gets past LIST-USERS ("User NOTIS has enough
     free pages.", as on lane 2), then its batch job runs `@RT-LOADER` and `*DUMP-SEGFIL-BITMAP,,,` and sintranx answers "the command
