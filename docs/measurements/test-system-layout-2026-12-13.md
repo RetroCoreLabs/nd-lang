@@ -2,7 +2,9 @@
 
 The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2026-12-13: every program copied off the ND disc images on 2026-12-09, many in several versions. This page is the plan to rebuild it as a real SINTRAN disc is laid out, with ONE version of each program, installed and tested phase by phase. The Norsk Data files stay outside every repository; this page only names them.
 
-**Next (25 Dec, 05:10):** every round-60 row is now sorted against lane 2: 0 new differences; known ones are
+**Next (25 Dec, 07:40):** program pages now cover 77 manual tests (games, NOTIS-DRAW, QED, the four ND operator tools); DUNGEON's "closed" is the game's own minute-for-hour bug; NOTIS rows run on a private root built from the lane-2 pack; lane 2 is on boot 6 (5b void, being rewritten), then 8a/8b/9; m10 waits on CI for sintranx c888df2. New questions Q81-Q83.
+
+**Earlier Next (25 Dec, 05:10):** every round-60 row is now sorted against lane 2: 0 new differences; known ones are
 P2-2 (ESCAPE in 5 loop rows), F32-MAC/DMAC (start registers, M99 open: values are S3CP's leftovers, carve
 running), the rest setup, missing installs (Q76) or parked with XMSG. Phase 3 stops being probed in boot 8a/8b:
 317B DEFINE-ESCAPE-CHARACTER (blocks 7 installers), 317B LIST-FILE (UE C03), 221B pages (NOTIS-IR), short
@@ -1150,6 +1152,10 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     - (b) add a call from sintranx to ndmonlib saying "resources busy" for a 323B call; ndmonlib then waits, runs
       the call again and keeps ESCAPE off. Cost: a change to the interface, and a rule for when sintranx says
       "busy" that nobody has measured yet.
+  - **Found 25 Dec (MON lane high, checked against RP-P2-SEGADM.NPL):** the 323B call waits when SINTRAN's
+    swapping semaphore CLFIE (042373B) or a swap disc is held by another program's swap transfer (in the lane-2
+    case the NUCLEUS name server NKNAME). So option (b) would mean modelling SINTRAN swapping, which sintranx does
+    not have; nothing in sintranx would ever raise the "busy" signal otherwise.
   - **Blocks:** nothing but matching lane 2 on the P2-2 rows.
   - **Not part of this question:** that ESCAPE is off for the length of each 323B call (median 58,020
     instructions) belongs to the emulated-time question. MON lane high calls it Question 24; on this page that
@@ -5199,6 +5205,25 @@ code but sintranx never turns it on. Options: (a, recommended) add a setting tha
 instruction ring and writes it out at program end, with a test; (b) keep using nd100x's own shell for traces,
 which loads some files differently (LOAD-BINARY refused, DB-GRAFS will not load). Blocks: 4 rows with no MON
 calls, and any future "runs but does nothing" case.
+
+**Q81 (new, 25 Dec): change nd100x's terminal card, which throws away every 0 byte a program writes?** The
+line `if (value == 0) break;` has been in nd100x's terminal card since its first commit, with no reason given
+(nd100x BUGS T2). sintranx drops 0 bytes too, copied from a lane-2 run that was in fact measuring that card.
+SINTRAN's own output path does not test the byte (NDInsight 2B-OutByte/ZERO-BYTE-OUTPUT.md). Options: (a,
+recommended) after boot 8b shows what the terminal really receives, pass 0 bytes through in both nd100x and
+sintranx, with tests; (b) keep the drop. Blocks: BACKGAMMON's screen and any program that sends 0 as padding.
+
+**Q82 (new, 25 Dec): start sintranx's terminal windows on the Norwegian character set?** Norwegian programs send
+`[ \ ] { | }` for Æ Ø Å æ ø å; a Norwegian TDV 2200 draws them so when its set-up picks the Norwegian set (TDV
+2200/9 User's Guide). The terminal library already has the Norwegian set but sintranx never selects it, so
+games show `R\D` for RØD. Options: (a, recommended) a sintranx setting for the national set, passed to the
+terminal window, default Norwegian; (b) leave US ASCII. Blocks: correct letters in every Norwegian program.
+
+**Q83 (new, 25 Dec): what ND-500 speed should sintranx count CPU time with?** MON 114B (CPU time used) needs the
+ND-500's instructions a second; nobody has a measured or documented number, and nd500x has no default either.
+Options: (a, recommended) measure it on lane 2 with a timed loop and an instruction count; (b) a setting with no
+default, so 114B keeps stopping by name until it is filled in; (c) Ronny gives the number. Blocks: NC-A06 and
+any ND-500 program that asks for its CPU time.
 
 **Answered by Ronny on 2026-12-18** (his words, as passed on by the coordinator):
 
