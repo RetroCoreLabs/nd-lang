@@ -5257,6 +5257,9 @@ itself differs too, not only the text; what a started ND-500 answers for each re
 building.
 
 **Q87 (new, 25 Dec): should sintranx get a debugger for its ND-100 programs?** Today only real SINTRAN (lane 2)
+
+**Q88 (new, 25 Dec): how fast is an ND-500 in instructions a second?** ND-500 programs ask SINTRAN how much CPU time they have used (MON 114B; ND-500 COBOL-85 does it while compiling). sintranx counts the ND-500 instructions a program runs, but needs to know how many make one second, and no document gives that number (Ronny, 2026-12-03: the microcode clock was about 40 MHz, instructions a second not known). Options: (a, recommended) Ronny gives a figure and where it comes from, and it becomes a sintranx setting with that source written next to it; (b) measure it on lane 2 with a fixed loop and TIME-USED, which only gives the speed of lane 2's own emulated ND-500 on this PC, not the real machine; (c) leave 114B from ND-500 programs stopped by name. Blocks: ND-500 COBOL-85 compiling (and any ND-500 program that asks for its CPU time).
+
 and nd100x on its own can be stopped at an address and have memory read; sintranx cannot (checked in its source:
 no debugger connection on the ND-100 side). So when a program goes wrong only in sintranx (F32-EXTR-2232B writes
 1 byte instead of 19 records), the lanes must rebuild the case in nd100x's own program mode to look inside.
