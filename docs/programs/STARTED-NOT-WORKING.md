@@ -4,7 +4,7 @@
 
 These programs were started in sintranx as SYSTEM, one at a time, each in a new window. None of them
 did a real task. The list says what each prints when started and, where it is plain from that
-text, what it needs first. None of them was compared with real SINTRAN III. A program that gets a
+text, what it needs first. Only the programs in the section "Compared with real SINTRAN III" were also run on real SINTRAN III. A program that gets a
 real task done gets its own page instead.
 
 **Needs NOTIS or the User Environment running.** Neither runs in sintranx today.
@@ -140,6 +140,20 @@ ESCAPE gives `USER BREAK AT` with the address shown, where there is one.
 | `(SYSTEM)PG-UTILITY-K66` | nothing, not even after ESCAPE |
 | `(BPUN-FILES)ACCRT-F00`, `DB-GRAFS`, `DB-SEGMENT-D`; `(NOTIS)DS-BSSEG-D04`, `DS-DSSEG-D04` (all with `LOAD-BINARY`) | waits; `USER BREAK AT 110150B`, `0B`, `13B`, `101122B`, `20436B` |
 | `(NOTIS)DS-SUBSTITUTE`, `(CVS)FILE-EXTRACT` | waits; `USER BREAK AT 24562B`, `77240B` |
+
+## Compared with real SINTRAN III
+
+These programs print nothing in sintranx. Each was also run on real SINTRAN III (VSX/500 L, on
+the nd100x emulator) as SYSTEM, with its program file put on SYSTEM, left 25 seconds, then ended
+with ESCAPE. The command file is `tools/image/lane2-commands/DOCQ1B.cmds`. Whether running them from
+SYSTEM instead of their own user changes what they do is not validated.
+
+| Program | Real SINTRAN III | sintranx | Not validated |
+|---|---|---|---|
+| `UE-RENAME-A01` | prints nothing; ESCAPE gives `@`. `(SYSTEM)DDBTABLES-E:VTM` is gone from LIST-FILES afterwards. | prints nothing; walks the objects with MON 215B, deletes `(SYSTEM)DDBTABLES-E:VTM`, then ends with MON 0B | whether real SINTRAN deleted the file or renamed it; the new name was not listed |
+| `UEER-RENAME-D00` | prints nothing; ESCAPE gives `@`. On the console: `ERROR * 1010B:25B * PROMAN.113127B Nucleus / Nucleus not started`, `FATAL * 1050B:16B ... Error in Nucleus initialisation`, `INFO * 1050B:46B ... Server stopped` | prints nothing; walks the objects with MON 215B, deletes `(SYSTEM)DDBTABLES-E:VTM` (in a root where it is still there), and ends with MON 0B; no console lines | whether the console lines come from this program or from the one run before it |
+| `XBU0001R` | after ESCAPE: `SYSTEM UNAVAILABLE`, then `USER BREAK AT 33247B` and `@` | stops at MON 315B function 12B at P=027526 | what the program asked for before `SYSTEM UNAVAILABLE` |
+| `WP-RES-N09`, `WP-SPOL-N09`, `TF-UTIL-N09` | the typed name was not even echoed, and nothing was printed; each was ended with ESCAPE | print nothing and repeat MON 34B, 33B, 27B and 323B over and over | why the name was not echoed: the terminal may still have been held after `XBU0001R`. These three need a run on a fresh terminal. |
 
 ## Not run
 
