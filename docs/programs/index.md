@@ -77,6 +77,8 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [NPL-1896D](NPL-1896D.md) | NORD PL compiler | Compiles to MAC with 0 errors; MAC text same as real SINTRAN |
 | [NODAL-ND](NODAL-ND.md) | the NODAL language, from the MIKAEL-5 floppy | Starts, SET and TYPE work; leave command not known |
 | [XKATTEJAKT](XKATTEJAKT.md) | treasure hunt adventure with opening hours (Norwegian) | Get in as a guest, walk and look work |
+| [F32-EXTR-2232B](F32-EXTR-2232B.md) | NORD file extract utility: copy and pick records | Same as real SINTRAN III; output file holds 1 byte on both |
+| [ACCOUNTS-2183A](ACCOUNTS-2183A.md) | SINTRAN III accounting program | Same as real SINTRAN III; no accounting file in the test root |
 | [BACKUP-SYS-I05](BACKUP-SYS-I05.md) | the Backup System, version I05: copy files to and from backup volumes | Start same as SINTRAN; commands not compared |
 | [BACKUP-H06](BACKUP-H06.md) | the Backup System, version H06 | Start same as SINTRAN; commands not compared |
 | [ND-500-MON-J](ND-500-MON-J.md) | the ND-500/5000 Monitor: start and list ND-500 programs | Start same as SINTRAN; commands not compared |
