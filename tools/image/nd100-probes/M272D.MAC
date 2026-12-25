@@ -1,0 +1,381 @@
+% M272D - ND-100 probe (2026-12-25, MON lane high for MON lane low's queue): ndmonlib BUGS M219, 272B DeletePage.
+% Measured so far (CPDLA, CPDLB, CPDLX): 272B of page 1 out of a 3-page file (pages 0-2) skips with A 0 and D the
+% count of pages deleted, and the blocks of that page then read 022B. A page deleted in the middle of a file is Q100.
+% This probe measures the case ndmonlib can build without Q100: the LAST page of a file (page 2 of pages 0-2),
+% and two of the error exits carved in DELPG (132B no file open with this number, 174B last page before first).
+% The middle-page case is run again on a second file (cases 05-06) and kept apart, for Q100.
+% Run as SYSTEM on a pack copy; makes (SYSTEM)ZQDPA:DATA and (SYSTEM)ZQDPB:DATA. Print frame, WB and RB from
+% CPDLX.MAC. Each case: CR LF, the case, ":", the return (" N" P+1, " S" skip), then A D T X as they were at the
+% return. A read-back line is CR LF "R", the block, then A after 117B, word 0 and word 377B of the block.
+%   01 50B "ZQDPA":DATA, new, access 2; then 120B blocks 0 to 13B (pages 0-2), every word of block n 052500B + n
+%   02 272B, T the ZQDPA number, A and X the address of one double word 0,2 (the last page); then 117B blocks
+%      0 to 13B of ZQDPA (expect 0-7 as written, 10B-13B 022B if the page is gone)
+%   03 272B, T 150B (no file open under it), A and X a double word 0,0 (the carve gives 132B)
+%   04 272B, T the ZQDPA number, A the double word 0,1 (first), X the double word 0,0 (last): last before first
+%      (the carve gives 174B)
+%   05 50B "ZQDPB":DATA, new, access 2; then 120B blocks 0 to 13B (pages 0-2)                      - for Q100
+%   06 272B, T the ZQDPB number, A and X a double word 0,1 (the middle page); then the read-back of ZQDPB - for Q100
+%   07 43B close ZQDPA, 10 43B close ZQDPB
+% Afterwards type FILE-STATISTICS ZQDPA:DATA,TERMINAL, FILE-STATISTICS ZQDPB:DATA,TERMINAL and LIST-OPEN-FILES,,.
+% The last page is the buildable case: after 02, FILE-STATISTICS of ZQDPA says what SINTRAN counts as its pages and
+% bytes (expected 2 pages, NOT VALIDATED).
+START,  SAA     1
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (ANAM
+        LDA     (FTYP
+        SAT     2
+        MON     50
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA I   (RA
+        STA     AFN
+        STA I   (WFN
+        JPL I   (WB
+        SAA     2
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     AFN
+        STA I   (DFN
+        SAA     0
+        STA I   (PGF
+        SAA     2
+        STA I   (PGF+1
+        LDA     (PGF
+        COPY    SA DX
+        JPL I   (DEL
+        JPL I   (RB
+        JMP     M3A
+)FILL
+M3A,    SAA     3
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     150
+        STA I   (DFN
+        SAA     0
+        STA I   (PGF
+        STA I   (PGF+1
+        LDA     (PGF
+        COPY    SA DX
+        JPL I   (DEL
+        SAA     4
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     AFN
+        STA I   (DFN
+        SAA     0
+        STA I   (PGF
+        STA I   (PGL
+        STA I   (PGL+1
+        SAA     1
+        STA I   (PGF+1
+        LDA     (PGL
+        COPY    SA DX
+        JPL I   (DEL
+        JMP     M5A
+AFN,    0
+)FILL
+M5A,    SAA     5
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (BNAM
+        LDA     (FTYP
+        SAT     2
+        MON     50
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA I   (RA
+        STA     BFN
+        STA     WFN
+        JPL I   (WB
+        SAA     6
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     BFN
+        STA     DFN
+        SAA     0
+        STA I   (PGF
+        SAA     1
+        STA I   (PGF+1
+        LDA     (PGF
+        COPY    SA DX
+        JPL I   (DEL
+        JPL I   (RB
+        JPL I   (CLS
+        JPL I   (NL
+        MON     0
+BFN,    0
+WFN,    0
+DFN,    0
+ANAM,   '"ZQDPA"'''
+BNAM,   '"ZQDPB"'''
+FTYP,   'DATA'''
+)FILL
+% DEL: 272B with T DFN, A the double word PGF (first), X as loaded (the last); "P" D X first, then the return
+DEL,    COPY    SL DA
+        STA     DRET
+        STX     DX
+        LDA     (PGF
+        COPY    SA DD
+        JPL I   (PRE
+        LDT I   (DFN
+        LDA     (PGF
+        LDX     DX
+        MON     272
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   DRET
+        JPL I   (NRMR
+        JMP I   DRET
+DRET,   0
+DX,     0
+PGF,    0
+        0
+PGL,    0
+        0
+)FILL
+% CLS: cases 07 and 10, 43B on ZQDPA then ZQDPB
+CLS,    COPY    SL DA
+        STA     R7
+        SAA     7
+        STA I   (CN
+        JPL I   (HEAD
+        LDT I   (AFN
+        MON     43
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        SAA     10
+        STA I   (CN
+        JPL I   (HEAD
+        LDT I   (BFN
+        MON     43
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+)FILL
+% PRE: CR LF "P", then D and X as loaded (STD puts A in PD and D in PD+1)
+PRE,    STD     PD
+        STX     PX
+        COPY    SL DA
+        STA     PRR
+        JPL I   (NL
+        SAA     120
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     PD+1
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     PX
+        JPL I   (POCT
+        JMP I   PRR
+PD,     0
+        0
+PX,     0
+PRR,    0
+)FILL
+% RB: 117B blocks 0 to 13B of DFN, 400B words, into BUFR filled with 177777B first (CPDLX.MAC)
+RB,     COPY    SL DA
+        STA     RRET
+        SAA     0
+        STA     RBLK
+R2,     LDX     (BUFR
+R1,     SAA     -1
+        STA     ,X
+        AAX     1
+        COPY    SX DA
+        SUB     (BUFR+400
+        JAF     R1
+        LDA     (400
+        STA     RCNT
+        SAA     0
+        STA     RCNT+1
+        LDA I   (DFN
+        STA     RFN
+        LDA     (RLST
+        SAT     0
+        SAX     0
+        MON     117
+        STA     RVA
+        JPL I   (NL
+        SAA     122
+        JPL I   (OUT
+        LDA     RBLK
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RVA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA I   (BUFR
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA I   (BUFR+377
+        JPL I   (POCT
+        MIN     RBLK
+        LDA     RBLK
+        SUB     (14
+        JAF     R2
+        JMP I   RRET
+RRET,   0
+RVA,    0
+RFN,    0
+RFLG,   0
+RBLK,   0
+RCNT,   0
+        0
+RLST,   RFN
+        RFLG
+        BUFR
+        RBLK
+        RCNT
+)FILL
+% WB: 120B blocks 0 to 13B of WFN, 400B words, every word of block n 052500B + n (CPDLX.MAC)
+WB,     COPY    SL DA
+        STA     WRET
+        SAA     0
+        STA     BLKN
+W2,     LDA     BLKN
+        ADD     (52500
+        STA     WV
+        LDX     (BUFW
+W1,     LDA     WV
+        STA     ,X
+        AAX     1
+        COPY    SX DA
+        SUB     (BUFW+400
+        JAF     W1
+        LDA     (400
+        STA     CNTW
+        SAA     0
+        STA     CNTW+1
+        LDA     (PLST
+        SAT     0
+        SAX     0
+        MON     120
+        JAZ     W3
+        STD     RA
+        STT     RT
+        STX     RX
+        JPL I   (NL
+        SAA     127
+        JPL I   (OUT
+        LDA     BLKN
+        JPL I   (POCT
+        SAA     116
+        JPL I   (SHW
+W3,     MIN     BLKN
+        LDA     BLKN
+        SUB     (14
+        JAF     W2
+        JMP I   WRET
+WRET,   0
+WV,     0
+WFLG,   0
+BLKN,   0
+CNTW,   0
+        0
+PLST,   WFN
+        WFLG
+        BUFW
+        BLKN
+        CNTW
+)FILL
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S", then A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BUFW,   *+400/
+BUFR,   *+400/

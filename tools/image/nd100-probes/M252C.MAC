@@ -1,0 +1,275 @@
+% M252C - ND-100 probe (2026-12-25, MON lane high for MON lane low's queue): ndmonlib BUGS M219, 252B BackupClose
+% against an ordinary 43B close. Measured so far (CPDLA, boot 3): 252B skips, A comes back as it went in, the file is
+% closed. Not measured: what 252B writes into the file's object entry. Two equal new files, each written one page
+% (blocks 0-3, every word of block n 052500B + n), one closed with 43B, the other with 252B A 0; then both entries
+% read with 274B (the object index) and 215B (the 40B words). Run as SYSTEM on a pack copy; makes (SYSTEM)ZQBCA:DATA
+% and (SYSTEM)ZQBCB:DATA. Print frame, WB and the return lines from CPDLX.MAC, GOE from M215C.MAC. Each case: CR LF,
+% the case, ":", the return (" N" P+1, " S" skip), then A D T X as they were at the return.
+%   01 50B "ZQBCA":DATA, new, access 2; then 120B blocks 0 to 3
+%   02 50B "ZQBCB":DATA, new, access 2; then 120B blocks 0 to 3
+%   03 43B, T the ZQBCA number
+%   04 252B, T the ZQBCB number, A 0
+%   05 274B ZQBCA:DATA, its return; then 215B (T 0, X the object): its return, " w" and the 40B words
+%   06 the same for ZQBCB:DATA
+% Afterwards type FILE-STATISTICS ZQBCA:DATA,TERMINAL, FILE-STATISTICS ZQBCB:DATA,TERMINAL and LIST-OPEN-FILES,,.
+% Where 05 and 06 differ is what 252B does beyond a close.
+START,  SAA     1
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (ANAM
+        LDA     (FTYP
+        SAT     2
+        MON     50
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA I   (RA
+        STA I   (AFN
+        STA I   (WFN
+        JPL I   (WB
+        SAA     2
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (BNAM
+        LDA     (FTYP
+        SAT     2
+        MON     50
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA I   (RA
+        STA I   (BFN
+        STA I   (WFN
+        JPL I   (WB
+        JMP     M3A
+)FILL
+M3A,    SAA     3
+        STA I   (CN
+        JPL I   (HEAD
+        LDT     AFN
+        MON     43
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        SAA     4
+        STA I   (CN
+        JPL I   (HEAD
+        LDT     BFN
+        SAA     0
+        MON     252
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        SAA     5
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (AOLD
+        JPL I   (OBE
+        SAA     6
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (BOLD
+        JPL I   (OBE
+        JPL I   (NL
+        MON     0
+AFN,    0
+BFN,    0
+WFN,    0
+ANAM,   '"ZQBCA"'''
+BNAM,   '"ZQBCB"'''
+AOLD,   'ZQBCA:DATA'''
+BOLD,   'ZQBCB:DATA'''
+FTYP,   'DATA'''
+)FILL
+% OBE: X the name; 274B for the object index, its return, then GOE
+OBE,    COPY    SL DA
+        STA     ORET
+        MON     274
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA I   (RA
+        STA     OBJ
+        JPL     GOE
+        JMP I   ORET
+ORET,   0
+)FILL
+% GOE: 215B (A BF0, T 0, X OBJ), its return, " w" and the 40B words of BF0 (from M215C.MAC)
+GOE,    COPY    SL DA
+        STA     GRET
+        LDA     (BF0
+        SAT     0
+        LDX     OBJ
+        MON     215
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JPL I   (SPC
+        SAA     167
+        JPL I   (OUT
+        SAA     0
+        STA     J
+G1,     JPL I   (SPC
+        LDX     (BF0
+        COPY    SX DA
+        ADD     J
+        COPY    SA DX
+        LDA     ,X
+        JPL I   (POCT
+        MIN     J
+        LDA     J
+        SUB     (40
+        JAF     G1
+        JMP I   GRET
+OBJ,    0
+J,      0
+GRET,   0
+)FILL
+% WB: 120B blocks 0 to 3 of WFN, 400B words, every word of block n 052500B + n (CPDLX.MAC's WB, 4 blocks)
+WB,     COPY    SL DA
+        STA     WRET
+        SAA     0
+        STA     BLKN
+W2,     LDA     BLKN
+        ADD     (52500
+        STA     WV
+        LDX     (BUFW
+W1,     LDA     WV
+        STA     ,X
+        AAX     1
+        COPY    SX DA
+        SUB     (BUFW+400
+        JAF     W1
+        LDA     (400
+        STA     CNTW
+        SAA     0
+        STA     CNTW+1
+        LDA     (PLST
+        SAT     0
+        SAX     0
+        MON     120
+        JAZ     W3
+        STD     RA
+        STT     RT
+        STX     RX
+        JPL I   (NL
+        SAA     127
+        JPL I   (OUT
+        LDA     BLKN
+        JPL I   (POCT
+        SAA     116
+        JPL I   (SHW
+W3,     MIN     BLKN
+        LDA     BLKN
+        SUB     (4
+        JAF     W2
+        JMP I   WRET
+WRET,   0
+WV,     0
+WFLG,   0
+BLKN,   0
+CNTW,   0
+        0
+PLST,   WFN
+        WFLG
+        BUFW
+        BLKN
+        CNTW
+)FILL
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S", then A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BUFW,   *+400/
+BF0,    *+40/
