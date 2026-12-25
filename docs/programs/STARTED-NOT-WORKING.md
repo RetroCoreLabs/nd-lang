@@ -53,6 +53,11 @@ real task done gets its own page instead.
 | `(SYSTEM)NORA-FRANZ-LINK` | `NORA + FRANZ-MELD linker program , version 14/10-87` and a drawing of the files it joins (`NORA:NORA`, `FRANZ-MELD:MELD` and others); what it does without those files was not seen |
 | `(SYSTEM)NFS-PLACE-FS-A00`, `NFS-PLACE-PC-A00`, `NFS-PLACE-PM-A00` | `NO SUCH USER NAME IN MAIN DIRECTORY` |
 | `(SYSTEM)OR-MAIN-EN-C00` | `NTX:Initializing`, `NTX-EN-J:INIT- No such file name`, `Problems with (WORKFILES-NTX)TABFIL-EDITOR`, `Error initializing hyphenation tables in LAMU` |
+| `(BACKUP-MANAGER)BM-FILERE-B02` | `BACKUP MANAGER - FILE RESTORE Version 890421` and the menu `Restore-file File-statistics User-statistics BM Exit`. Restoring a file needs an image copy on a backup volume, which was not there. |
+| `(BPUN-FILES)DUMPFL-2327A` (with `LOAD-BINARY`) | `-- DUMPFL V0.0 --`, the bootstrap load and start address `002000` and checksum `146476`, then `** ERROR ** 000056 OCCURED WHEN TRYING TO OPEN: FLOPPY-1` and `STOP 99`. It needs a floppy. |
+| `(SYSTEM)PICASSO-LINKER` | `-- PICASSO linker Version 4.4 June 1990 --`, `Error when opening database file: NO SUCH FILE NAME`, `File name = PICASSO-DABAS:DATA`, then the prompt `=>` |
+| `(RONNY)CONFIGURATIO-C08`, `(RONNY)FS`, `(EMULATOR)FLOPPY-FU-1986F`, `(BPUN)MCOPY-HP-1650G` (all with `LOAD-BINARY`, logged in as SYSTEM) | `NOT READ ACCESS`. Whether real SINTRAN gives SYSTEM read access to these files was not checked. |
+| `(BPUN-FILES)DMAC-1915G`, `INSTRUCTION-B`, `MEMTOF-2326A`; `(SYSTEM)RONNY` (all with `LOAD-BINARY`) | `END OF FILE` |
 
 **Full-screen programs.** They draw a form for a screen terminal; they were not driven further.
 
@@ -72,6 +77,16 @@ real task done gets its own page instead.
 | `(SYSTEM)FILE-MAN-EN-C00` | `ERROR 24 AT   1404; PRIVILEGED INSTRUCTION` |
 | `(SYSTEM)DEBUGGER` | `ERROR 14 AT      7; OUTSIDE SEGMENT BOUNDS` `PAGE NO.: 100` |
 | `(SYSTEM)NC-A06` | sintranx stops it at MON 114B (time used): it has no instructions-a-second figure for this CPU |
+| `(FLOPPY-USER)COP-VERIFY-H00` (with `LOAD-BINARY`) | `ERROR 24 AT  11512; PRIVILEGED INSTRUCTION` |
+| `(FLOPPY-USER)FLOPP-TO-WIN-E00` (with `LOAD-BINARY`) | `ERROR 24 AT  60037; PRIVILEGED INSTRUCTION` |
+| `(FLOPPY-USER)FLOPPY-MON-H01` (with `LOAD-BINARY`) | `ERROR 24 AT      3; PRIVILEGED INSTRUCTION` |
+| `(NOTIS)DS-BDSEG-D04` (with `LOAD-BINARY`) | `ERROR 24 AT  17505; PRIVILEGED INSTRUCTION` |
+| `(NOTIS)DS-DDSEG-D04` (with `LOAD-BINARY`) | `ERROR 24 AT  72235; PRIVILEGED INSTRUCTION` |
+| `(BPUN-FILES)F32-MAC-1628C` (with `LOAD-BINARY`) | `ERROR 24 AT 145316; PRIVILEGED INSTRUCTION` |
+| `(BPUN-FILES)DEBUGGER-F01` (with `LOAD-BINARY`) | `ERROR 14 AT      7; OUTSIDE SEGMENT BOUNDS` `PAGE NO.: 100` |
+| `(BPUN-FILES)GRAFS` (with `LOAD-BINARY`) | `- STACK OVERFLOW - L=057327B` |
+| `(NOTIS)ID-TSSERVER-B03`, `(NOTIS)ID-USSERVER-B03` | `NO ROUTINEERROR HANDLER, ERRETURN=000123B` |
+| `(NO-GA)CASTLE` | `NO TERMINATION DEFINED!`, then an endless stream of screen-control text |
 
 **Prints nothing, or ends at once.** These print nothing for 8 seconds, or go straight back to `@`.
 ESCAPE gives `USER BREAK AT` with the address shown, where there is one.
@@ -107,6 +122,9 @@ ESCAPE gives `USER BREAK AT` with the address shown, where there is one.
 | `(SYSTEM)NFS-FSTAD-A00` | back to `@` at once |
 | `(SYSTEM)OR-DISPLAY-C00`, `OR-EDITOR-C00`, `OR-INVEDIT-C00` | waits; `USER BREAK AT 303B`, `275B`, `27B` |
 | `(SYSTEM)OR-ADUTILITY-C00`, `OR-COMMAND-C00`, `OR-JULIE-C00`, `OR-UTILITY-C00`, `PG-BATCH-2-K66`, `PG-BATCH-3-K66`, `PG-EDITOR-K66`, `PG-JULIE-K66`, `PG-PAGINATE-K66` | nothing, not even after ESCAPE |
+| `(SYSTEM)PG-UTILITY-K66` | nothing, not even after ESCAPE |
+| `(BPUN-FILES)ACCRT-F00`, `DB-GRAFS`, `DB-SEGMENT-D`; `(NOTIS)DS-BSSEG-D04`, `DS-DSSEG-D04` (all with `LOAD-BINARY`) | waits; `USER BREAK AT 110150B`, `0B`, `13B`, `101122B`, `20436B` |
+| `(NOTIS)DS-SUBSTITUTE`, `(CVS)FILE-EXTRACT` | waits; `USER BREAK AT 24562B`, `77240B` |
 
 ## Not run
 
