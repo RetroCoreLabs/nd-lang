@@ -1,0 +1,13 @@
+# MLB31 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, ND100X_GUEST_MON_TRACE=1. Files (LANE2_FILES,
+# SYSTEM, from the sintranx test root): FS:BPUN (RONNY's there), XDA0002:BPUN (UTILITY's there). Does SINTRAN say
+# END OF FILE when it loads them (sintranx does)? Each may have its own prompt: ESCAPE after each.
+@	30	FILE-STATISTICS FS:BPUN,TERMINAL
+@	30	FILE-STATISTICS XDA0002:BPUN,TERMINAL
+KEYS	30	LOAD-BINARY FS\r
+SLEEP	15	
+ESC	20	
+@	30	WHO-IS-ON
+KEYS	30	LOAD-BINARY XDA0002\r
+SLEEP	15	
+ESC	20	
+@	30	WHO-IS-ON

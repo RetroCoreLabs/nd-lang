@@ -1,0 +1,32 @@
+# MLB32 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, ND100X_GUEST_MON_TRACE=1, terminal 2 logged in.
+# Files (LANE2_FILES, SYSTEM): M144R:MAC, M70OP:MAC, MLAMACIMG:DATA.
+# 1: M144R (144B function 0 past the end of the file and with 0 words: COBOL-100 PAPPKB's stop).
+# 2: OPERATOR from terminal 39 again, the console's bytes after the text with NOTHING typed on the console before the
+#    next row (boot 30 ESCAPEd there, so its "\r\n@" may be the ESCAPE's). KEYS rows only, no "@" rows, after it.
+@ *$	30	SET-AVAILABLE
+2:KEYS	10	\r
+SLEEP	5	
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+SLEEP	5	
+IMAGE	60	FMAC-1408D
+.	30	MLAMACIMG:DATA
+DIAGNOSTICS	180	)9ASSM M144R:MAC,,"M144R:BRF"
+DIAGNOSTICS	180	)9ASSM M70OP:MAC,,"M70OP:BRF"
+IN:@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM144R"
+Brl: 	120	LOAD M144R
+Brl: 	120	PROGRAM-FILE "PM70OP"
+Brl: 	120	LOAD M70OP
+IN:@	60	EXIT
+@	60	PM144R
+@	30	WHO-IS-ON
+2:@	60	PM70OP
+SLEEP	10	
+KEYS	15	WHO-IS-ON\r
+2:KEYS	15	OPERATOR ZQ TYPED ON TERMINAL 2\r
+SLEEP	10	
+KEYS	15	WHO-IS-ON\r
+2:KEYS	15	LOGOUT\r
+SLEEP	5	

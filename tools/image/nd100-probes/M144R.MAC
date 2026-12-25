@@ -1,0 +1,244 @@
+% M144R - ND-100 probe (2026-12-25, MON lane low, for the COBOL-100 PAPPKB stop): 144B function 0 asked for more
+% words than the file holds, and for 0 words. sintranx m13 stopped PAPPKB at P=017044 on 144B FUNC 0 with 2000B words
+% asked from a 62B-byte file. Made from M144S (same helpers), on file 100B, the terminal's scratch file. Steps, each
+% line CR LF and the step number:
+%  01 74B 0, 144B function 1, PARA1 13B, BUFF "ABCDEFGH" and zeros: N or S, A, PARA2, 75B (A D), 62B (A D)
+%  02 74B 0, 144B function 0, PARA1 24B (more than the 13B words written), BUFF 177777 first: N or S, A, PARA2,
+%     75B (A D), BUFF words 0-7
+%  03 74B 0, 144B function 0, PARA1 0, BUFF 177777 first: N or S, A, PARA2, 75B (A D), BUFF words 0-7
+%  then MON 0 (no close).
+START,  JPL I   (HEAD
+        JPL I   (C74
+        SAA     1
+        STA     FUNC
+        SAA     13
+        STA     P1
+        JPL I   (C144
+        JPL I   (C75
+        JPL I   (C62
+        JPL I   (HEAD
+        JPL I   (C74
+        SAA     0
+        STA     FUNC
+        SAA     24
+        STA     P1
+        JPL I   (CLR
+        JPL I   (C144
+        JPL I   (C75
+        JPL I   (PBUF
+        JPL I   (HEAD
+        JPL I   (C74
+        SAA     0
+        STA     FUNC
+        SAA     0
+        STA     P1
+        JPL I   (CLR
+        JPL I   (C144
+        JPL I   (C75
+        JPL I   (PBUF
+        JPL I   (NL
+        MON     0
+FNO,    100
+RA,     0
+RD,     0
+FUNC,   0
+P1,     0
+P2,     0
+PAR,    FUNC
+        BUF
+        FNO
+        P1
+        P2
+NAME,   '"ZQ144"'''
+TYP,    'DATA'''
+)FILL
+BUF,    'ABCDEFGH'
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+% C144: PARA2 052525, 144B, then N or S, A, PARA2
+C144,   COPY    SL DA
+        STA     R1
+        LDA     (52525
+        STA     P2
+        LDA     (PAR
+        MON     144
+        JMP     C1N
+        STA     RA
+        SAA     123
+        JMP     C1S
+C1N,    STA     RA
+        SAA     116
+C1S,    JPL I   (OUT
+        LDA     RA
+        JPL I   (PSP
+        LDA     P2
+        JPL I   (PSP
+        JMP I   R1
+R1,     0
+% C75: 75B GetStartByte: N or S, A, D
+C75,    COPY    SL DA
+        STA     R2
+        LDT     FNO
+        MON     75
+        JMP     C7N
+        STA     RA
+        COPY    SD DA
+        STA     RD
+        SAA     123
+        JMP     C7S
+C7N,    STA     RA
+        COPY    SD DA
+        STA     RD
+        SAA     116
+C7S,    JPL I   (OUT
+        LDA     RA
+        JPL I   (PSP
+        LDA     RD
+        JPL I   (PSP
+        JMP I   R2
+R2,     0
+% C62: 62B GetBytesInFile: N or S, A, D
+C62,    COPY    SL DA
+        STA     R3
+        LDT     FNO
+        MON     62
+        JMP     C6N
+        STA     RA
+        COPY    SD DA
+        STA     RD
+        SAA     123
+        JMP     C6S
+C6N,    STA     RA
+        COPY    SD DA
+        STA     RD
+        SAA     116
+C6S,    JPL I   (OUT
+        LDA     RA
+        JPL I   (PSP
+        LDA     RD
+        JPL I   (PSP
+        JMP I   R3
+R3,     0
+)FILL
+% C74: 74B SetStartByte 0 (A D the byte number, T the file)
+C74,    COPY    SL DA
+        STA     R4
+        SAA     0
+        COPY    SA DD
+        LDT     FNO
+        MON     74
+        JMP     *+1
+        JMP I   R4
+R4,     0
+% CLR: BUFF words 0-7 to 177777
+CLR,    COPY    SL DA
+        STA     R5
+        SAA     0
+        STA     K
+CLL,    LDA     K
+        ADD     (BUF
+        COPY    SA DX
+        SAA     -1
+        STA     ,X
+        MIN     K
+        LDA     K
+        SUB     (10
+        JAN     CLL
+        JMP I   R5
+R5,     0
+K,      0
+% PBUF: BUFF words 0-7
+PBUF,   COPY    SL DA
+        STA     R6
+        SAA     0
+        STA     K
+PBL,    LDA     K
+        ADD     (BUF
+        COPY    SA DX
+        LDA     ,X
+        JPL I   (PSP
+        MIN     K
+        LDA     K
+        SUB     (10
+        JAN     PBL
+        JMP I   R6
+R6,     0
+% HEAD: CR LF, the step number in octal, ":"; then the step number + 1
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        MIN     CN
+        JMP I   HRET
+HRET,   0
+CN,     1
+% PSP: a space, then A in octal
+PSP,    STA     PSV
+        COPY    SL DA
+        STA     PSR
+        SAA     40
+        JPL I   (OUT
+        LDA     PSV
+        JPL I   (POCT
+        JMP I   PSR
+PSV,    0
+PSR,    0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
