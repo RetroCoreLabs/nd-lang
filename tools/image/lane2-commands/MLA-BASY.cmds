@@ -4,7 +4,7 @@
 # "SET-FILE-ACCESS answer 59 has no measured text". Checked 2026-12-25: the test root has no BACKUP* file in user BPUN
 # before the run; whether the installer made one before the stop is not known. Results to the application lane and MON lane high.
 @	30	SET-TERMINAL-TYPE ,93
-(Y/N):	600	INST-BASY-I05
+\(Y/N\):	600	INST-BASY-I05
 KEYS	10	Y\r
 SLEEP	600	
 ESC	20	
