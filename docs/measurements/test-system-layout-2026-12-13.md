@@ -5219,11 +5219,13 @@ sintranx, with tests; (b) keep the drop. Blocks: BACKGAMMON's screen and any pro
 games show `R\D` for RØD. Options: (a, recommended) a sintranx setting for the national set, passed to the
 terminal window, default Norwegian; (b) leave US ASCII. Blocks: correct letters in every Norwegian program.
 
-**Q83 (new, 25 Dec): what ND-500 speed should sintranx count CPU time with?** MON 114B (CPU time used) needs the
-ND-500's instructions a second; nobody has a measured or documented number, and nd500x has no default either.
-Options: (a, recommended) measure it on lane 2 with a timed loop and an instruction count; (b) a setting with no
-default, so 114B keeps stopping by name until it is filled in; (c) Ronny gives the number. Blocks: NC-A06 and
-any ND-500 program that asks for its CPU time.
+**Q83 (25 Dec, rewritten): no speed needed; is the 114B tick counter covered by the answer to question 24?**
+SINTRAN does not compute an ND-500 program's CPU time from a speed. Each 20 ms tick, its clock routine adds 1 to
+the counter of the process running on the ND-500 (NPL `MP-P2-N500.NPL`, routines 500HIST and MCHANDEL; lane 2's
+GTPC probe agrees: 3750 ticks = 1 min 15 s). ndmonlib divides instructions run by a rate instead, which is wrong.
+Ronny's answer to question 24 ("count emulated time") fits: count ticks of sintranx's emulated clock while the
+domain runs. Options: (a, recommended) build it that way, on the emulated clock of question 43; (b) something else.
+Blocks: NC-A06, CAT-CAT5-B and any ND-500 program that asks for its CPU time.
 
 **Q84 (new, 25 Dec): fill the disc entry's head words in MON 244B with lane 2's values?** On 2026-12-09 Ronny
 decided ndmonlib gives 0 for the directory entry's head and table-pointer words (ndmonlib BUGS M90, M105).
