@@ -5304,6 +5304,21 @@ to (b). A test that fails today is written and
 waits; the lane-2 run on a copy of the SMD0-L pack, which shows what real SINTRAN prints, is queued. Blocks:
 KALENDER and any other program with a hole.
 
+**Q93 (new, 25 Dec): four program files in the test root were damaged when they were copied in on
+2026-12-09. Put the disc originals back?** The documentation lane compared every file in the test root with
+the floppy catalogue (table: Claude's scratch file front-block-sweep.md, md5s of every image checked). In
+INSTRUCTION-B, MEMTOF-2326A, FILE-MAN-EN-C00 and RTC, the copy wrote 2048 bytes of counting numbers at the
+front and pushed the real file down, so its last 2048 bytes are lost; on the floppies the same files are
+whole. That is why they stop with END OF FILE. (RTC is a name on no floppy; its bytes are a damaged copy of
+RTC-12-1902B, which the root also holds undamaged.) Five more (SNPCAL, INST-ENCRYPT-A01, K2, AIM, FLOTE) start
+with the same block but are on no catalogued floppy, so it cannot be proved. 22 others differ from their
+floppy copy in other ways (some only in the parity bit; some may have been written by program runs); those
+are not judged. The script that made the copy was not found. Options: (a, recommended) the core lane puts the
+floppy bytes of the four proven files into the test root, after a backup and when Ronny's sintranx is not
+running, and RTC gets the bytes of RTC-12-1902B; the five unproven and the 22 stay as they are, listed; (b)
+the same, and RTC is removed instead of repaired, since no floppy has that name; (c) leave the root as it is.
+Blocks: those four programs.
+
 **Q92 (new, 25 Dec): at the end of a line, should a sintranx TDV 2200 window wrap to the next line or stop
 at column 80?** Today it stops: every further byte overwrites column 80, so a long message looks cut short
 (read in the code by the instruction lane: sintranx src/app/console.c hands bytes to RetroTermWeb, whose TDV
