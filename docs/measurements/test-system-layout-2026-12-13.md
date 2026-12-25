@@ -1057,6 +1057,14 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     word can be read off a floppy or pack, after a backup of the root and with Ronny's sintranx stopped; files with no
     source stay as they are and are listed; (b) leave the root as it is and run these programs from SYSTEM copies in
     test roots only.
+  - **The 11 files and their words** (application lane, read with ndtool --stat): CONVERT-DOM-A03 :DOM/:HELP/:INIT
+    3777B (floppy 211229A03-XX-01D; the ND-PLANC pack agrees for the :DOM); DESCRIPTION-FILE:DESC 3777B (floppy
+    210319H02-XX-01D, the FLOPPY-USER copy; the root's file has been written since, so its installed word is NOT
+    VALIDATED); LINKAGE-LOAD-H02 :PSEG/:DSEG/:LINK 3777B (floppy 210319H02-XX-01D); SCRATCH-SEG-01 :PSEG/:DSEG/:LINK
+    2067B (floppy 10177H00-1S; other floppies with the same names not read).
+  - **With those words in a copy of the root:** CONVERT-DOMAIN converts LINKAGE-LOAD-H02 to the end ("Finished"), run
+    from SYSTEM; `ND (DOMAIN-USER)CONVERT-DOM-A03` opens and then stops by name on 60B function 10B (measured on lane
+    2 next, boot 104).
   - **Blocks:** CONVERT-DOM-A03 run as it is installed, and any program that reads DOMAIN-USER files as SYSTEM.
 - **Question 114: should the test root also have PLANC-500-G00 under user DOMAIN-USER? (coordinator, 25 Dec)**
   - **What it is.** The test root keeps the ND-500 PLANC compiler as (SYSTEM)PLANC-500-G00:DOM. The lane-2 PLANC pack
