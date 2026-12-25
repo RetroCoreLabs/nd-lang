@@ -5298,6 +5298,19 @@ new connection between nd100x and ndmonlib, so it is Ronny's call. A test that f
 waits; the lane-2 run on a copy of the SMD0-L pack, which shows what real SINTRAN prints, is queued. Blocks:
 KALENDER and any other program with a hole.
 
+**Q91 (new, 25 Dec; waits for probe M66T on real SINTRAN): should keys typed into sintranx reach a program
+at terminal speed?** On a real terminal, keys arrive one at a time (9600 baud is about 1 ms a key), so a
+program that asks "is another key waiting?" (MON 66B) right after reading one usually hears "no". sintranx
+puts a whole typed or pasted line into the program's input at once, so the same question hears "yes, 4".
+MULTI-1820P reads a key, asks 66B, and throws away any key already waiting, on purpose: on sintranx,
+HELP typed in one go becomes "HL" (NO SUCH COMMAND); on real SINTRAN it works. (Read in the code by the
+instruction lane: sintranx src/app/console.c:640-660 and src/run/run.c:196-206; nd100x
+src/devices/terminal/device_terminal.c:143-200.) Options: (a, recommended if M66T shows SINTRAN counts
+typed-ahead keys the same way) sintranx feeds typed and pasted keys to the program at a set terminal speed,
+counted in emulated time, as nd100x's terminal does; (b) keep it as it is, and type slowly into such
+programs; (c) a setting per terminal. (a) changes how sintranx's terminals take input, so it is Ronny's
+call. Blocks: MULTI-1820P and any program that drops typed-ahead keys.
+
 and nd100x on its own can be stopped at an address and have memory read; sintranx cannot (checked in its source:
 no debugger connection on the ND-100 side). So when a program goes wrong only in sintranx (F32-EXTR-2232B writes
 1 byte instead of 19 records), the lanes must rebuild the case in nd100x's own program mode to look inside.
