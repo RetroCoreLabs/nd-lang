@@ -2,7 +2,7 @@
 
 The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2026-12-13: every program copied off the ND disc images on 2026-12-09, many in several versions. This page is the plan to rebuild it as a real SINTRAN disc is laid out, with ONE version of each program, installed and tested phase by phase. The Norsk Data files stay outside every repository; this page only names them.
 
-**Next (25 Dec, night):** round 62 on m12 done (starts 101, silent 87, stops on a file 25, SINTRAN error 22, END OF FILE 17, part not built 1; round 44: 121/86/23/22/0/1). Round 63 on m13 (sintranx 1c9e1ac, ndmonlib e278349) running; m14 (ndmonlib f86c7b4 or newer, nd100x 9855c56) next. Built tonight in ndmonlib: 4c41c9a, 9a0b9152, 60ea98b, f86c7b4, 0eb5872 (251B buffer), 9d83340 (OPERATOR from another terminal); HOLD 0,2 and 242B A fix in their checks. Real SINTRAN boots 31-39: FS and XDA0002 END OF FILE same; HOLD 0,2 measured; 144B read past end measured; AD ORDER installers same as real on an ND-100. UE installer stops at Q101; NOTIS ID at LIST-USERS through 317B (measured in boot 34, build next). Questions Q61-Q102 open (Q91 closed).
+**Next (25 Dec, night):** round 62 on m12 done (starts 101, silent 87, stops on a file 25, SINTRAN error 22, END OF FILE 17, part not built 1; round 44: 121/86/23/22/0/1). Round 63 on m13 (sintranx 1c9e1ac, ndmonlib e278349) running; m14 (ndmonlib f86c7b4 or newer, nd100x 9855c56) next. Built tonight in ndmonlib: 4c41c9a, 9a0b9152, 60ea98b, f86c7b4, 0eb5872 (251B buffer), 9d83340 (OPERATOR from another terminal); HOLD 0,2 and 242B A fix in their checks. Real SINTRAN boots 31-39: FS and XDA0002 END OF FILE same; HOLD 0,2 measured; 144B read past end measured; AD ORDER installers same as real on an ND-100. UE installer stops at Q101; NOTIS ID at LIST-USERS through 317B (measured in boot 34, build next). Questions Q61-Q103 open (Q91 closed).
 
 **Earlier Next (25 Dec, 05:10):** every round-60 row is now sorted against lane 2: 0 new differences; known ones are
 P2-2 (ESCAPE in 5 loop rows), F32-MAC/DMAC (start registers, M99 open: values are S3CP's leftovers, carve
@@ -5342,6 +5342,14 @@ FIND-FILE stops in sintranx because user CVS has no creation date in the root's 
 user-entry call (MON 44B) returns it; ndmonlib will not make one up. Options: (a, recommended) Claude copies the
 creation date of every user from the disc image the root was made from into USERS.JSON (backup first, only
 while Ronny's sintranx is not running); (b) leave it: FIND-FILE stays stopped by name. Blocks: FIND-FILE.
+
+**Q103 (new, 25 Dec): should sintranx keep the bytes a program wrote past the end of a file, the way the disk does?**
+On real SINTRAN (boot 43), a read past the end of a file hands back what still lies on the disk page: the end of what the program
+wrote before it shortened the file, then old bytes. COBOL-100's program PAPPKB depends on that: it writes 1024 words, shortens
+the file to 49 bytes, closes it and reads 1024 words back. sintranx cuts the host file to its length at close, so those bytes are
+gone. Options: (a, recommended) keep the written bytes of the last page on the host after a close, so a later read gets what the
+disk would hold; this changes how ndmonlib stores files. (b) leave it: such a read stops by name ("what the page held past the end
+of the file is not kept"), as is being built now. Blocks: COBOL-100 PAPPKB and any program that reads past the end of its file.
 
 **Q97 (new, 25 Dec): should sintranx model the extra memory areas (LAMUs) that a program can ask SINTRAN for?**
 Boot 23: the same call with the page asked for at 200B or 272B instead of 100B works with no fault, so the fault
