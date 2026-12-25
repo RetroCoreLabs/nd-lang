@@ -5238,6 +5238,7 @@ partly by the way of counting. Details: Round 12 below.
 - FMAC-1920C: the root copy is damaged. Asked in full as Question 116.
 - MCALL500: its names file is not in the root.
 - E-FORTRAN-100: (SYSTEM)FORTRAN-100-E00:PROG, the compiler's second part, is not in the root; the listing is printed, then NO SUCH FILE NAME (with it added in a private copy on 2026-12-24 the whole chain ran).
+- NOTIS-BG: "Cannot find the BG-PRINTERS file on your user or on user SYSTEM". The floppy catalogue has BG-PRINTERS-C01:SYMB (653 bytes) on 210793C01-EN-02D (md5 ba405762...), the C version that matches the root's BG-*-C programs; also BG-PRINTERS-B03:SYMB on 10724B03-XX-02D and 10758B03-XX-02S. Under which name NOTIS-BG looks for it is not read; its installer would set that.
 - AIM: the root's AIM:PROG is 6065 words shorter than its bank 1 needs (it ends at word 011400B, the program needs words to 025260B).
 - TEST-REAL: (SYSTEM)FORTRAN-LIB-K02:SEG is not in the root ("FREE SEGMENT NOT FOUND").
 - ND LINKER-B01 with an ND-500 assembler object: LINKER-AUTO-5ASM:JOB is not in the root (a warning at CLOSE; the program still links and runs).
