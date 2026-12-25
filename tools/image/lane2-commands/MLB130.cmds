@@ -2,12 +2,18 @@
 # TF-UTIL-N09 parts alone, with the debugger. Stops: 120151B in WERRA-TEXT-PROC (A and word 000002 of its own
 # space), 000046B in TF-UTIL-N09 after its MON 27B at 000045B (the 27B buffer at 000026B, word 20). As SYSTEM on
 # base8 with both programs put on SYSTEM from the sintranx test root (md5 as DOCQ1). The long SLEEPs leave time
-# for the readings.
+# for the readings. Also (coordinator): LIST-REENTRANT first; TF-UTIL-N09 by bare name and as (SYSTEM)TF-UTIL-N09:PROG;
+# a stop at S3CP 070416B (the MON 167 at the @ start of a :PROG): A, T and the 8 words at A, each hit with its PCR.
+@	30	LIST-REENTRANT
 KEYS	40	WERRA-TEXT-PROC\r
 SLEEP	150	
 ESC	15	
 @	20	WHO-IS-ON
 KEYS	40	TF-UTIL-N09\r
+SLEEP	150	
+ESC	15	
+@	20	WHO-IS-ON
+KEYS	40	(SYSTEM)TF-UTIL-N09:PROG\r
 SLEEP	150	
 ESC	15	
 @	20	WHO-IS-ON

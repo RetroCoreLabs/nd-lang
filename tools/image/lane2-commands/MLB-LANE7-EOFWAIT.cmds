@@ -1,0 +1,12 @@
+# MLB-LANE7-EOFWAIT (lane 7, 2026-12-25), for MON lane low to give a boot number; slot 2.
+# A fresh copy of base8, SYSTEM, MON trace, no debugger. Put on SYSTEM from the sintranx test root, as in MLB88:
+# ENCOSE0-DUMP.BPUN (UTILITY, 41,093 bytes) and ENCOS-SER-B0-B01.BPUN (UTILITY, 131,205 bytes).
+# Question: in boot 88 these two showed END OF FILE only after a 15 s wait and an ESCAPE. Does real SINTRAN print
+# END OF FILE by itself, with no ESCAPE? Each load row types the command and waits up to 120 s for @.
+# The ESC row after it only recovers the line if @ never came; the transcript shows whether @ came before it.
+@	120	LOAD-BINARY ENCOSE0-DUMP
+ESC	15
+@	30	WHO-IS-ON
+@	120	LOAD-BINARY ENCOS-SER-B0-B01
+ESC	15
+@	30	WHO-IS-ON
