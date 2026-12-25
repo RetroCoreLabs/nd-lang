@@ -1302,3 +1302,47 @@ ESCAPE is followed by output, and the ESCAPE came during the fourth wait (`USER 
 printed `timeout in ssyse_waitreq` twice in its 60 s. Where the program decides to print that line depends on
 what 200B and 267B answered, which lane 2 did not trace. XMSG work is parked, so this row is parked with it.
 NOT VALIDATED: that the 200B answers are the reason.
+
+## 31. Lane 2 with the MON trace: DUMPFL, GRAFS, OEP-PERFO-A00 (2026-12-25)
+
+Three boots of the lane-2 base pack (`ND5000.IMG`) with `ND100X_GUEST_MON_TRACE=1`, set up as in section 25
+(run folders `st3/e00`, `e02`, `e12`). Each trace shows the registers going into every MON call and its answer.
+
+**DUMPFL-2327A: SINTRAN takes the user's own file.** `(SYSTEM)MEMTOF:BPUN` (the round-58 root's file) was put
+on the pack beside `(BPUN-FILES)MEMTOF-2326A:BPUN`. As BPUN-FILES, DUMPFL's open of `MEMTOF:BPUN` read the user's
+own file: load address `066000`, checksum `061245`, the INBT error, `016047 STOP 2`. In the same case sintranx m10
+opens SYSTEM's exact name (load address `002000`, section 29). So MON 50B on lane 2 looks in the logged-in
+user's directory first, abbreviation included, before SYSTEM's exact name; ndmonlib does it the other way round.
+Owner: ndmonlib's file-name lookup (MON lane low). Test: an exact name in SYSTEM, a longer name in the user's
+own directory, 50B with the short name as that user; the user's file must open.
+
+**GRAFS: the two machines part at the program's start.** Into its first MON call, 167B AttachSegment:
+
+| | P | A | T | X | D | B | L |
+|---|---|---|---|---|---|---|---|
+| lane 2 | 167222B | 167130B | 002000B | 5 | 000124B | 000201B | 001027B |
+| sintranx m10 | 167222B | 167130B | 002000B | 5 | 0 | 0 | 0 |
+
+Both answer P+1 with A T X unchanged. Then the program writes `- STACK OVERFLOW - L=` with 2B: on lane 2 D is
+055702B and B is 044315B, on m10 D is 057327B and B is 000200B. So D, B and L at the LOAD-BINARY start differ.
+The LOAD-BINARY carve (NDInsight `CARVE-ANSWER-LOAD-BINARY-START-STATE-2026-12-25.md`) has LRB 10 load all
+level-1 registers from the saved block, with only P rewritten. So lane 2's D, B and L are what that block held,
+and m10 starts with 0. NOT VALIDATED: what writes those three words into the block before the load, and whether
+the core lane's nd100x bcbe24b covers them. m10 is older than bcbe24b. Owner: the core lane (the LOAD-BINARY
+start state).
+
+**OEP-PERFO-A00: the first call that answers differently is MON 60B.** The calls before it are the same:
+50B `VTM` (answer 101B), 317B `TERMINAL-MODE,,,N,,`, and 12B. Then:
+
+| | Registers into 60B | Answer |
+|---|---|---|
+| lane 2 | P 031013B, A 056062B, D 000033B, T 000337B, X 056067B | skip, A 0 |
+| sintranx m10 | the same | P+1, A 002007B, and the ND-500 monitor prints `Loading Control Store` |
+
+Then both open `(ND-OPERATIONS)OEP-STRUC-A00:DATA` and get 056B. Lane 2's next open (P 173170B, a name that
+starts `UE` and ends `C`) answers 057B, and 64B prints `AMBIGUOUS FILE NAME`; m10 opens the same name with
+answer 101B. Owner of the 60B answer: the ND-500 lane. The 057B open is a second difference, after the first.
+Which file m10 opened for it is not read here.
+
+CI of sections 28-30 (new-planc 9f7d0b0b9, 77291e8cd, 5caa1e6d3): build and docs site green; the cancelled
+build of 77291e8cd is covered by the green build of 5caa1e6d3, which contains it.
