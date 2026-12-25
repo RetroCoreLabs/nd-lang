@@ -1,0 +1,45 @@
+# MHR5 (MON lane high, 2026-12-25): LED-FORTRAN-A01 on HELLO500, as the application lane ran it on sintranx m17
+# (WSL ~/app-keep/sys-led17-m17): typed HELLO500, HELP, EXIT, then MON 334B with error number 10033B (call #73), which
+# ndmonlib stops on. On m17 no MON call before it answered 10033B: every call from #62 (412B) to #72 (72B) came back
+# with K=0, so the number is the program's own (read from its word 012034B). This row shows whether real SINTRAN gets
+# to the same 334B, and what LED prints.
+# Carve (L07 025-S3IRPIT GETXM 107273B-107464B, words read from 025-S3IRPIT.bin): the ranges 0-17B, 20B-377B,
+# 1000B-1077B, 2000B-2377B, 3200B-3230B, 7600B-7651B, 101400B-101477B, 150700B-150777B each have a text; any other
+# number goes to 107462B, the one 'outside range' text. 10033B is in none of them, like 10000B, which lane 2 answered
+# ERROR CODE OUTSIDE RANGE (moncall-334b-above-377b-nd100-2026-12-11.md, G33D). NOT VALIDATED for 10033B itself.
+# Pack: a COPY of FORTRAN500.IMG (as N500-F5B). MON trace on (ND100X_GUEST_MON_TRACE=1), user SYSTEM.
+# Needs LANE2_FILES (as SYSTEM): HELLO500:PLNC (as N500-F5B part 4) and LED-FORTRAN-A01:DOM (sintranx test root
+# ~/sintranx-test/root/SYSTEM/LED-FORTRAN-A01.DOM).
+# Part 1: build HELLO500 as N500-F5B part 4. Difference from m17: there the domain was HELLO500 (NDL OPEN-DOMAIN
+# "HELLO500"), here it is HELLO-N; the files HELLO500:PLNC, HELLO500:LIST and HELLO500-O:NRF are there in both.
+@	30	SET-TERMINAL-TYPE ,93
+ND-5000: *$	60	ND-500-MONITOR
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN PLANC-500 (SYSTEM)PLANC-500-G00
+ND-5000: *$	60	LIST-STANDARD-DOMAINS
+IN:@	30	EXIT
+\*	90	ND PLANC-500
+\*	180	COMPILE HELLO500:PLNC,"HELLO500:LIST","HELLO500-O:NRF"
+IN:@	60	EXIT
+Nll: *$	90	ND LINKAGE-LOADER
+Nll: *$	90	SET-DOMAIN "HELLO-N"
+Nll: *$	60	SET-IO-BUFFER 30D
+attributes: *$	60	OPEN-SEGMENT "HELLO-N"
+Nll: *$	60
+Nll: *$	120	LOAD-SEGMENT HELLO500-O
+Nll: *$	60	LIST-ENTRIES-UNDEFINED
+Nll: *$	120	LOAD-SEGMENT (SYSTEM)PLANC-LIB
+Nll: *$	60	LIST-ENTRIES-UNDEFINED
+IN:@	120	EXIT
+@	60	ND HELLO-N
+@	30	LIST-OPEN-FILES,,
+# Part 2: LED-FORTRAN-A01, answered as on m17 (the prompts are not known; KEYS with waits).
+@	60	ND LED-FORTRAN-A01
+SLEEP	10	
+KEYS	20	HELLO500\r
+SLEEP	10	
+KEYS	20	HELP\r
+SLEEP	10	
+KEYS	20	EXIT\r
+SLEEP	20	
+ESC	15	
+@	30	WHO-IS-ON
