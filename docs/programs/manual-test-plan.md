@@ -355,6 +355,16 @@ see `NOT READ ACCESS`. Log out, press ESCAPE, log in as `DOMAIN-USER` (empty pas
 `- Convert Domain, Version A03`, the text about `:PSEG/:DSEG/:LINK`, and `CONV:`. Type `EXIT`:
 you should see `@`.
 
+**Test 117. CONVERT-DOM-A03 converts a domain.** As DOMAIN-USER (as in test 47), type
+`SET-TERMINAL-TYPE ,93` and `ND CONVERT-DOM-A03`. At `CONV:` type `CONVERT-DOMAIN`, at
+`Destination domain:` type `"LL-NEW"`, and at `Source domain:` type
+`(DOMAIN-USER)LINKAGE-LOAD-H02`. You should see `(PACK-ONE:DOMAIN-USER)LINKAGE-LOAD-H02`, four lines
+`>> Converting ... segment 22` and `>> Finished`, then `CONV:`. Type `EXIT`. Type `LIST-FILES LL-NEW`
+and RETURN at `OUTPUT FILE:`: you should see `(PACK-ONE:DOMAIN-USER)LL-NEW:DOM;1`. Type `ND LL-NEW`:
+you should see `ND-Linkage-Loader - H.02` and `Nll:`; type `EXIT`. To run the same as SYSTEM, the
+root needs the real access words on DOMAIN-USER's files and a copy of the program in SYSTEM, as the
+[page](CONVERT-DOM-A03.md) shows; the test root as it is has neither.
+
 ## MASTERMIND-48-NO, LIMERICKS and VALLEY - [MASTERMIND-48-NO page](MASTERMIND-48-NO.md), [LIMERICKS page](LIMERICKS.md), [VALLEY page](VALLEY.md)
 
 **Test 48. MASTERMIND-48-NO.** As SYSTEM, type `SET-TERMINAL-TYPE ,93`, then
