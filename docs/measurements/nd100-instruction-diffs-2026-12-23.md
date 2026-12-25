@@ -1228,3 +1228,48 @@ before the reentrant list was filled.
 
 Source: the instruction lane's run folder `sx11` (`sx-dNN.out`, `sx-dNN-monlog/`, `run.log`, `run2.log`);
 lane 2 in `st3/dNN/`.
+
+## 29. Standard domains from the pack; where DUMPFL, FILE-MAN and GRAFS part from lane 2 (2026-12-25)
+
+**Standard domains.** `insn-pack-segments.py` now also writes `SINTRANX/STANDARD-DOMAINS.json` (the form
+ndmonlib `mon_standard_domains.c` reads: name, file, p, tha, dom). For each S3CP reentrant entry whose segment
+word is 177777 it reads the record of the same name in segment 20B (S3SDT5): the name from record word 1, P in
+words 13B-14B, THA in words 15B-16B. On both packs: CAT-CAT5-B P 08000004 THA 0802357C, NC-A P 08000004 THA
+0801E0F0, the values the ND-500 lane measured on lane 2. The file names come from the strings
+`(PACK-ONE:SYSTEM)CAT-CAT5-B06:DOM;1` and `(PACK-ONE:SYSTEM)NC-A06:DOM;1` in the same segment. Which record
+points to which string is NOT carved: the script matches them by order and stops if the counts differ. The two
+entries are equal to the hand-made `STANDARD-DOMAINS.json` the ND-500 lane keeps. Its third entry,
+LINKAGE-LOADER, is in neither pack table, so the script does not write it. Where lane 2's LIST-STANDARD-DOMAINS
+finds it is open.
+
+**DUMPFL-2327A: the test root, not sintranx.** DUMPFL opens `MEMTOF:BPUN` (MON 50B, call 25 of the sintranx MON
+log). As BPUN-FILES, sintranx opened `(SYSTEM)MEMTOF:BPUN`, a file of the round-58 root that the lane-2 pack does
+not have. The file lane 2 read is `(BPUN-FILES)MEMTOF-2326A:BPUN`; the two files differ (md5 7c61a7ad... and
+292d0b90...). Rerun on a copy of the root without `(SYSTEM)MEMTOF:BPUN`: `BOOTSTRAP LOAD ADDRESS (FROM FILE):
+066000`, checksum `061245`, `ERROR OCCURED DURING INBT FROM FILE! BYTE NO:2611=000000; BYTE NO:2612=100003`,
+`016047 STOP 2`, as on lane 2. Open, not measured: which file SINTRAN opens when both exist (the user's own
+abbreviated name or SYSTEM's exact name). Proposed lane-2 test for MON 50B: put `(SYSTEM)MEMTOF:BPUN` on the
+pack and run DUMPFL as BPUN-FILES.
+
+**FILE-MAN-NO-C00 (59 against 46): the test root.** Its second MON 50B, for `(ND-OPER)FM-PICS-NO-C00:NDPF` (a
+file on neither machine), answers 073B (59) on sintranx and 056B (46) on lane 2. In the root ND-OPERATIONS has
+no pages reserved, and ndmonlib gives 073B for a missing file of a user with no pages, as measured on lane 2
+(`mon_file_table.c`, nd-lang R232). The lane-2 run made ND-OPERATIONS with 6000 pages (the row's `useradd.log`).
+With 6000 pages in the root: `Errorcode: 46`, `Error in texts`, SAME. The same set-up also makes
+OEB-BCKUP-A00 SAME (`Feil 000312B. Feilmeldingsbibliotek UE-ERMSG-NO-C' ikke funnet`). SSY-SERVER-A05 becomes
+the same up to `SPRINT server error in routine read groups.`. After that line, lane 2 prints
+`timeout in ssyse_waitreq` and sintranx `USER BREAK AT 111051B`. OEP-PERFO-A00 still differs: lane 2 prints
+`AMBIGUOUS FILE NAME`, `NO FILE OPEN WITH THIS NUMBER`, and sintranx `Loading Control Store`. These last two
+are not chased yet. The NO-GA row (BACKGAMMON) was also made with 6000 pages on lane 2; the root's NO-GA was not
+changed.
+
+**GRAFS: not settled, needs lane 2.** GRAFS's input file is the same on both machines (md5 4f1bf6db...). On
+sintranx its first MON call is 167B AttachSegment (A 167130B, T 002000B, X 5, return P+1). Then it prints
+`- STACK OVERFLOW - L=057327B` with 2B, D holding 057327B. Lane 2 printed `L=055702B`. The row had no MON trace
+on lane 2, so it is not known whether 167B already answers differently there or whether the CPU parts
+earlier. Proposed: one lane-2 boot of the row with `ND100X_GUEST_MON_TRACE=1`, then compare the registers going
+into the first 2B. If they are the same up to there, the next step is an instruction trace (nd100x
+`--trace` on lane 2, sintranx's own on m10) from the program's start. Owner until then: the instruction
+lane.
+
+Source: `sx11` and `sx12` in the instruction lane's work folder; lane 2 in `st3/dNN/`.
