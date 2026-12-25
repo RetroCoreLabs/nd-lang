@@ -664,3 +664,41 @@ For each, the name, 25 s, HELP, 10 s, then ESCAPE.
 So the P2-1 fix gives lane 2's bytes for 7 of the 8. TF-MAIN-N09 needs a run as NOTIS (or with that file) to compare.
 The texts before the ESCAPE differ in places because the programs ran as SYSTEM, not NOTIS (for example ID-SERVICE-B03
 prints `Error occurred, but no error message available due to User Environment`). Those texts were not compared.
+
+## Lane-2 run as NOTIS, and five more rows (2026-12-25)
+
+Lane 2 (SINTRAN III VSX/500 L on nd100x), the plain lane-2 pack with a NOTIS user added, files put from the test
+root, MON trace on. The texts are from the raw session log; the calls are from the `[GMON]`/`[GRET]` lines.
+
+| Row | Lane 2 | sintranx m8 | Result |
+|---|---|---|---|
+| TF-MAIN-N09 (as NOTIS) | `Failed to read Conversation Language from User Environment`, the version line, `Drawer name:`, `Folder name:`; ESCAPE: `USER BREAK AT    2176B` | `USER BREAK AT    2176B` (as SYSTEM) | ESCAPE the same; texts not compared as NOTIS |
+| ID-SERVICE-B03, ID-SETLNG-1-B03, IR-SERVICE-SW-G3, IR-SPADOK-SW-G03, IR-UPDATE-SW-G03, TF-LIB-COMPRESS (as NOTIS) | each prints its own text or question; ESCAPE: `USER BREAK AT    2176B` | compared as SYSTEM only | sintranx as NOTIS not measured |
+| UE-MEMAIN-NO-B01 (as SYSTEM) | nothing; 34B, 33B, 27B, 323B (P+1, A=3), 34B at 166425B, 312B for 322B (skip, A=041424B), 33B, 322B for `UEMUNO'` (A=3 D=023447B), 0B with A=177777B | the same calls | SAME |
+| WERRA-TEXT-PROC (as SYSTEM) | one 34B at P=120147B (D=026125B T=1 X=0), then `ERROR 24 AT 120312; PRIVILEGED INSTRUCTION` and the runtime box `15B:44B ... BAK01.120312B`, then @ | the same 34B with D=0 T=0, then a loop at 120152B (`JMP *`) until ESCAPE | DIFFERS |
+| DB-SEGMENT-D:BPUN (LOAD-BINARY) | 34B at 5B and 33B at 7B, 426086 pairs in 60 s; ESCAPE: `USER BREAK AT   37246B` | the same pair; ESCAPE at 12B | SAME loop |
+
+- The pack's LIST-REENTRANT has only BACKUP-SYSTEM-I and the ND-500 standard domains CAT-CAT5-B and NC-A, so
+  ORJULIE, ORDER and NOTIS-WP give `NO SUCH FILE NAME` there.
+- In the RT loader, LIST-SEGMENT-NAMES asks `OUTPUT FILE:` first. The next line typed was taken as that answer, so
+  WHAT-IS UEMUNO was not measured.
+- The "No 322B at all" in section 5.40 of ue-installer-commands-lane2-2026-12-21.md is not what this trace shows:
+  lane 2 calls 322B after the second 34B, as sintranx does.
+- WERRA-TEXT-PROC: why lane 2 does not stop at 120152B is NOT VALIDATED. The word before it (175225B) is a skip
+  after `LDA X+3`, and the registers at the 34B differ.
+
+### The five rows that loop on other calls (m8, whole logs)
+
+COS-FA-SERV-E04, INST-BG-500-C02 and INSTALL-TLX-B01 run the same 102 words of code, at 123622B, 103716B and
+077123B. The words were read from each :PROG file, with Bank 1 taken from file byte 512 on (as load_prog.c reads
+it), and checked against the three MON calls in each file. From call 1 each one repeats 34B, 312B for 322B (skip)
+and 33B. In COS-FA-SERV-E04, after the skip the code loads word 123621B. That word is 0 in the file and this code
+never stores it, so it takes the branch to the 33B at 123761B and goes round again. The branch that opens and reads
+a file (MON 50, 7, 76, 117, 43, from 123700B) is never reached. The other instructions were decoded by hand and are
+NOT VALIDATED.
+
+- COS-FA-SERV-E04 is meant to start as FA-SERVER-TAD (`DUMP-PROGRAM-REENTRANT FA-SERVER-TAD
+  (UTILITY)COS-FA-SERV-E:PROG` in UTILITY/COS-HENT-E04.MODE). The root's LIST-REENTRANT has no such name, and
+  sintranx answers `NO SUCH FILE NAME` to it.
+- No MODE file in the root names INST-BG-500-C02 or INSTALL-TLX-B01.
+- Lane 2 runs the same loop for INSTALL-TLX-B01 (ue-installer page, line 1526).
