@@ -54,6 +54,12 @@ void macro_begin(mac_state *st, const char *args)
         nbuf[i++] = *args++;
     }
     nbuf[i] = '\0';
+    /* a new macro takes a place in the local table (real MAC, tests/mac/range TL01..TL04); a second )MCDEF of the same
+     * name takes none here - not measured */
+    if (macro_find(st, nbuf) < 0 && !mac_local_take(st))
+    {
+        return;
+    }
     sym_norm(nbuf, m->name);
 
     /* dummy parameter list: $A1, $A2, ... */

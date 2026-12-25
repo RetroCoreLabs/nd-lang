@@ -25,6 +25,7 @@
   "browser spans cut by the map": 0,
   "browser routines also of the segments with equal words and base": [],
   "star lines": 249,
+  "names killed after their last use (*)KILL, the real MAC table of 3584 names)": 0,
   "prologues as *FENTR (05-SSCOM macro)": 0,
   "SUBRs whose prologues stay (a *FENTR there moved a word)": 0,
   "SUBRs whose literals went to pool words for *FENTR (pool_far_literals)": 0,
@@ -45,7 +46,7 @@
  },
  "star_lines_by_reason": {
   "word as number": 229,
-  "DISP pointer through X: NPL ILL. OPERATION (SC01)": 8,
+  "no npl-rev statement yet": 8,
   "MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON": 6,
   "word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)": 3,
   "LDATX: no NPL element (LDATX as a statement is ILL. ELEM, RI04); the real sources write *LDATX": 2,
@@ -6042,8 +6043,8 @@
   {
    "line": 672,
    "addr": "040045",
-   "text": "       *STA I 24,X                               % R1",
-   "reason": "DISP pointer through X: NPL ILL. OPERATION (SC01)"
+   "text": "       *STA I *+24,X                             % R1",
+   "reason": "no npl-rev statement yet"
   },
   {
    "line": 673,
@@ -6063,8 +6064,8 @@
   {
    "line": 677,
    "addr": "040052",
-   "text": "       *STA I 21,X                               % R1",
-   "reason": "DISP pointer through X: NPL ILL. OPERATION (SC01)"
+   "text": "       *STA I *+21,X                             % R1",
+   "reason": "no npl-rev statement yet"
   },
   {
    "line": 678,
@@ -6074,8 +6075,8 @@
   {
    "line": 679,
    "addr": "040054",
-   "text": "       *STZ I 15,X                               % R1",
-   "reason": "DISP pointer through X: NPL ILL. OPERATION (SC01)"
+   "text": "       *STZ I *+15,X                             % R1",
+   "reason": "no npl-rev statement yet"
   },
   {
    "line": 680,
@@ -6085,8 +6086,8 @@
   {
    "line": 681,
    "addr": "040056",
-   "text": "       *STA I 15,X                               % R1",
-   "reason": "DISP pointer through X: NPL ILL. OPERATION (SC01)"
+   "text": "       *STA I *+15,X                             % R1",
+   "reason": "no npl-rev statement yet"
   },
   {
    "line": 682,
@@ -6096,8 +6097,8 @@
   {
    "line": 683,
    "addr": "040060",
-   "text": "       *STZ I 11,X                               % R1",
-   "reason": "DISP pointer through X: NPL ILL. OPERATION (SC01)"
+   "text": "       *STZ I *+11,X                             % R1",
+   "reason": "no npl-rev statement yet"
   },
   {
    "line": 684,
@@ -6107,8 +6108,8 @@
   {
    "line": 685,
    "addr": "040062",
-   "text": "       *STA I 11,X                               % R1",
-   "reason": "DISP pointer through X: NPL ILL. OPERATION (SC01)"
+   "text": "       *STA I *+11,X                             % R1",
+   "reason": "no npl-rev statement yet"
   },
   {
    "line": 686,
@@ -6123,8 +6124,8 @@
   {
    "line": 688,
    "addr": "040065",
-   "text": "       *STA I 4,X                                % R1",
-   "reason": "DISP pointer through X: NPL ILL. OPERATION (SC01)"
+   "text": "       *STA I *+4,X                              % R1",
+   "reason": "no npl-rev statement yet"
   },
   {
    "line": 689,
@@ -6134,8 +6135,8 @@
   {
    "line": 690,
    "addr": "040067",
-   "text": "       *STA I 4,X                                % R1",
-   "reason": "DISP pointer through X: NPL ILL. OPERATION (SC01)"
+   "text": "       *STA I *+4,X                              % R1",
+   "reason": "no npl-rev statement yet"
   },
   {
    "line": 691,
@@ -18625,7 +18626,7 @@
   }
  ],
  "reason_codes": {
-  "R1": "DISP pointer through X: NPL ILL. OPERATION (SC01)",
+  "R1": "no npl-rev statement yet",
   "R2": "MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON",
   "R3": "LDATX: no NPL element (LDATX as a statement is ILL. ELEM, RI04); the real sources write *LDATX",
   "R4": "(10 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",

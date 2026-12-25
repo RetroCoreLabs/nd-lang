@@ -34,3 +34,6 @@ target_link_libraries(mac_brf_tests PRIVATE maccore)
 add_test(NAME mac_brf COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/npl/probes WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 # Location lines (N/, *N/, NAME/): 17 MAC texts and the BRF the real MAC made of each (tests/mac/origin/MANIFEST).
 add_test(NAME mac_brf_origin COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/mac/origin 17 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+# Displacement range, the local symbol table and )KILL of a permanent symbol: 63 MAC texts, the BRF and the diagnostic count of the real MAC
+# (tests/mac/range/MANIFEST).
+add_test(NAME mac_brf_range COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/mac/range 63 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})

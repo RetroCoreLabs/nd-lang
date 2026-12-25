@@ -2301,6 +2301,7 @@ static void test_mode6_is_p_relative(void)
 
     /* ---- mode 4 ",X" alone stays X-relative (xcounter is 0) ----------- */
     fresh(&st);
+    st.loc = 0100; /* inside the displacement range: a value beyond 0177 is RANGE EXCEEDED (tests/mac/range) */
     mac_line(&st, "XC, 0");
     at = st.loc;
     mac_line(&st, "LDA XC,X");                     /* absolute, not P-rel   */
@@ -2309,6 +2310,7 @@ static void test_mode6_is_p_relative(void)
 
     /* ---- ",B" forms are unaffected: still base-relative --------------- */
     fresh(&st);
+    st.loc = 0100; /* inside the displacement range: a value beyond 0177 is RANGE EXCEEDED (tests/mac/range) */
     mac_line(&st, "BC, 0");
     at = st.loc;
     mac_line(&st, "LDA BC,B");
@@ -2317,6 +2319,7 @@ static void test_mode6_is_p_relative(void)
 
     /* ---- mode 7 ",I ,X ,B" stays B-relative (B wins over X) ----------- */
     fresh(&st);
+    st.loc = 0100; /* inside the displacement range: a value beyond 0177 is RANGE EXCEEDED (tests/mac/range) */
     mac_line(&st, "BX, 0");
     at = st.loc;
     mac_line(&st, "LDA I BX,B,X");

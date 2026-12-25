@@ -669,25 +669,25 @@ DISP 177765; INTEGER DM13; PSID
 DISP 177766; INTEGER DM12; PSID
 PITLI: A:=DM13 SH 12
        X:=1
-       *STA I 24,X                               % R1
+       *STA I *+24,X                             % R1
        A:=DM12 SH 12
        IF A><0 THEN
           A+L2
        FI
-       *STA I 21,X                               % R1
+       *STA I *+21,X                             % R1
        X:=2
-       *STZ I 15,X                               % R1
+       *STZ I *+15,X                             % R1
        A:=177777
-       *STA I 15,X                               % R1
+       *STA I *+15,X                             % R1
        X:=17
-       *STZ I 11,X                               % R1
+       *STZ I *+11,X                             % R1
        A:=177777
-       *STA I 11,X                               % R1
+       *STA I *+11,X                             % R1
        A:=L3
        X:=11
-       *STA I 4,X                                % R1
+       *STA I *+4,X                              % R1
        A:=177777
-       *STA I 4,X                                % R1
+       *STA I *+4,X                              % R1
        EXIT
 INTEGER L4:=466
 INTEGER L2:=1777

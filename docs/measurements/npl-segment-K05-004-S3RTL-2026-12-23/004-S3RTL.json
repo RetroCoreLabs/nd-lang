@@ -25,6 +25,7 @@
   "browser spans cut by the map": 0,
   "browser routines also of the segments with equal words and base": [],
   "star lines": 241,
+  "names killed after their last use (*)KILL, the real MAC table of 3584 names)": 0,
   "prologues as *FENTR (05-SSCOM macro)": 0,
   "SUBRs whose prologues stay (a *FENTR there moved a word)": 0,
   "SUBRs whose literals went to pool words for *FENTR (pool_far_literals)": 0,
@@ -45,7 +46,7 @@
  },
  "star_lines_by_reason": {
   "word as number": 229,
-  "DISP pointer through X: NPL ILL. OPERATION (SC01)": 6,
+  "no npl-rev statement yet": 6,
   "MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON": 6
  },
  "probe_ops_measured": 50,
@@ -5826,8 +5827,8 @@
   {
    "line": 646,
    "addr": "040064",
-   "text": "       *STA I 17,X                               % R1",
-   "reason": "DISP pointer through X: NPL ILL. OPERATION (SC01)"
+   "text": "       *STA I *+17,X                             % R2",
+   "reason": "no npl-rev statement yet"
   },
   {
    "line": 647,
@@ -5847,8 +5848,8 @@
   {
    "line": 651,
    "addr": "040071",
-   "text": "       *STA I 14,X                               % R1",
-   "reason": "DISP pointer through X: NPL ILL. OPERATION (SC01)"
+   "text": "       *STA I *+14,X                             % R2",
+   "reason": "no npl-rev statement yet"
   },
   {
    "line": 652,
@@ -5858,8 +5859,8 @@
   {
    "line": 653,
    "addr": "040073",
-   "text": "       *STZ I 10,X                               % R1",
-   "reason": "DISP pointer through X: NPL ILL. OPERATION (SC01)"
+   "text": "       *STZ I *+10,X                             % R2",
+   "reason": "no npl-rev statement yet"
   },
   {
    "line": 654,
@@ -5869,8 +5870,8 @@
   {
    "line": 655,
    "addr": "040075",
-   "text": "       *STA I 10,X                               % R1",
-   "reason": "DISP pointer through X: NPL ILL. OPERATION (SC01)"
+   "text": "       *STA I *+10,X                             % R2",
+   "reason": "no npl-rev statement yet"
   },
   {
    "line": 656,
@@ -5880,8 +5881,8 @@
   {
    "line": 657,
    "addr": "040077",
-   "text": "       *STZ I 4,X                                % R1",
-   "reason": "DISP pointer through X: NPL ILL. OPERATION (SC01)"
+   "text": "       *STZ I *+4,X                              % R2",
+   "reason": "no npl-rev statement yet"
   },
   {
    "line": 658,
@@ -5891,8 +5892,8 @@
   {
    "line": 659,
    "addr": "040101",
-   "text": "       *STA I 4,X                                % R1",
-   "reason": "DISP pointer through X: NPL ILL. OPERATION (SC01)"
+   "text": "       *STA I *+4,X                              % R2",
+   "reason": "no npl-rev statement yet"
   },
   {
    "line": 660,
@@ -6527,7 +6528,7 @@
   {
    "line": 790,
    "addr": "042513",
-   "text": "       *MON 164                                  % R2",
+   "text": "       *MON 164                                  % R1",
    "reason": "MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON"
   },
   {
@@ -6538,7 +6539,7 @@
   {
    "line": 792,
    "addr": "042517",
-   "text": "       *MON 164                                  % R2",
+   "text": "       *MON 164                                  % R1",
    "reason": "MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON"
   },
   {
@@ -6554,7 +6555,7 @@
   {
    "line": 795,
    "addr": "042523",
-   "text": "       *MON 164                                  % R2",
+   "text": "       *MON 164                                  % R1",
    "reason": "MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON"
   },
   {
@@ -6675,7 +6676,7 @@
   {
    "line": 821,
    "addr": "043073",
-   "text": "RTLWF: *MON 120                                  % R2",
+   "text": "RTLWF: *MON 120                                  % R1",
    "reason": "MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON"
   },
   {
@@ -6686,7 +6687,7 @@
   {
    "line": 825,
    "addr": "043075",
-   "text": "RTLRF: *MON 117                                  % R2",
+   "text": "RTLRF: *MON 117                                  % R1",
    "reason": "MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON"
   },
   {
@@ -8412,7 +8413,7 @@
   {
    "line": 1180,
    "addr": "047033",
-   "text": "       *MON 43                                   % R2",
+   "text": "       *MON 43                                   % R1",
    "reason": "MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON"
   },
   {
@@ -18312,8 +18313,8 @@
   }
  ],
  "reason_codes": {
-  "R1": "DISP pointer through X: NPL ILL. OPERATION (SC01)",
-  "R2": "MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON"
+  "R1": "MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON",
+  "R2": "no npl-rev statement yet"
  },
  "line_check": {
   "lines": 3049,

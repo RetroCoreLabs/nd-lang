@@ -27,6 +27,7 @@
    "012-S3FSSV"
   ],
   "star lines": 689,
+  "names killed after their last use (*)KILL, the real MAC table of 3584 names)": 0,
   "prologues as *FENTR (05-SSCOM macro)": 0,
   "SUBRs whose prologues stay (a *FENTR there moved a word)": 0,
   "SUBRs whose literals went to pool words for *FENTR (pool_far_literals)": 0,
@@ -57,8 +58,8 @@
   "MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON": 16,
   "word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)": 15,
   "LDATX: no NPL element (LDATX as a statement is ILL. ELEM, RI04); the real sources write *LDATX": 6,
+  "no npl-rev statement yet": 6,
   "variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)": 4,
-  "no npl-rev statement yet": 4,
   "SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT": 4,
   "ION: no NPL element (ION as a statement is ILL. ELEM, IO01); the real sources write *ION": 4,
   "STATX: no NPL element (STATX as a statement is ILL. ELEM, RI03); the real sources write *STATX": 4,
@@ -68,7 +69,6 @@
   "LDXTX in no probe output": 2,
   "skip over one word that is no jump: NPL writes BSKP and JMP (RG06)": 2,
   "LDDTX: no NPL element (LDDTX as a statement is ILL. ELEM, RI05); the real sources write *LDDTX": 2,
-  "DISP pointer through X: NPL ILL. OPERATION (SC01)": 2,
   "BORA: no NPL element (BORA as a statement is ILL. ELEM, RI14)": 1,
   "indirect to a word with no declaration in this text: AD=:NAME, A:=NAME, AD=:\"NAME\" are NPL ILL. OPERATION for an outside *NAME=v (LQ02 LQ04)": 1,
   "LRB: no NPL element (LRB as a statement is ILL. ELEM, RI16); the real sources write *LRB": 1,
@@ -8855,7 +8855,7 @@
   {
    "line": 15,
    "addr": "026001",
-   "text": "       *BORA 170 DX                              % R26",
+   "text": "       *BORA 170 DX                              % R25",
    "reason": "BORA: no NPL element (BORA as a statement is ILL. ELEM, RI14)"
   },
   {
@@ -8920,7 +8920,7 @@
   {
    "line": 27,
    "addr": "026016",
-   "text": "       *LDT I (4320                              % R38",
+   "text": "       *LDT I (4320                              % R37",
    "reason": "indirect to a word with no declaration in this text: AD=:NAME, A:=NAME, AD=:\"NAME\" are NPL ILL. OPERATION for an outside *NAME=v (LQ02 LQ04)"
   },
   {
@@ -8942,7 +8942,7 @@
   {
    "line": 31,
    "addr": "026026",
-   "text": "       *RDIV 70                                  % R16",
+   "text": "       *RDIV 70                                  % R15",
    "reason": "RDIV: no NPL element (RDIV as a statement is ILL. ELEM, RI01); the real sources write *RDIV"
   },
   {
@@ -10126,7 +10126,7 @@
   {
    "line": 300,
    "addr": "026714",
-   "text": "L34:   *STA I L41                                % R6",
+   "text": "L34:   *STA I L41                                % R3",
    "reason": "no npl-rev statement yet"
   },
   {
@@ -10452,7 +10452,7 @@
   {
    "line": 366,
    "addr": "027020",
-   "text": "       *LDD I L41                                % R6",
+   "text": "       *LDD I L41                                % R3",
    "reason": "no npl-rev statement yet"
   },
   {
@@ -10468,7 +10468,7 @@
   {
    "line": 369,
    "addr": "027024",
-   "text": "       *SBYT 304                                 % R4",
+   "text": "       *SBYT 304                                 % R5",
    "reason": "SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT"
   },
   {
@@ -10569,7 +10569,7 @@
   {
    "line": 403,
    "addr": "027074",
-   "text": "          *LRB 40                                % R29",
+   "text": "          *LRB 40                                % R28",
    "reason": "LRB: no NPL element (LRB as a statement is ILL. ELEM, RI16); the real sources write *LRB"
   },
   {
@@ -10580,7 +10580,7 @@
   {
    "line": 405,
    "addr": "027076",
-   "text": "          *SRB 40                                % R33",
+   "text": "          *SRB 40                                % R32",
    "reason": "SRB: no NPL element (SRB as a statement is ILL. ELEM, RI17); the real sources write *SRB"
   },
   {
@@ -10596,7 +10596,7 @@
   {
    "line": 409,
    "addr": "027102",
-   "text": "       *MST PIE                                  % R31",
+   "text": "       *MST PIE                                  % R30",
    "reason": "MST: no NPL element (MST as a statement is ILL. ELEM, RI07); the real sources write *MST"
   },
   {
@@ -10898,7 +10898,7 @@
   {
    "line": 488,
    "addr": "027557",
-   "text": "       *LDXTX 70                                 % R15",
+   "text": "       *LDXTX 70                                 % R14",
    "reason": "LDXTX in no probe output"
   },
   {
@@ -10935,7 +10935,7 @@
   {
    "line": 496,
    "addr": "027567",
-   "text": "          *LDXTX                                 % R15",
+   "text": "          *LDXTX                                 % R14",
    "reason": "LDXTX in no probe output"
   },
   {
@@ -10951,7 +10951,7 @@
   {
    "line": 499,
    "addr": "027573",
-   "text": "       *ION                                      % R3",
+   "text": "       *ION                                      % R4",
    "reason": "ION: no NPL element (ION as a statement is ILL. ELEM, IO01); the real sources write *ION"
   },
   {
@@ -10972,7 +10972,7 @@
   {
    "line": 503,
    "addr": "027577",
-   "text": "       *ION                                      % R3",
+   "text": "       *ION                                      % R4",
    "reason": "ION: no NPL element (ION as a statement is ILL. ELEM, IO01); the real sources write *ION"
   },
   {
@@ -11009,7 +11009,7 @@
   {
    "line": 512,
    "addr": "027606",
-   "text": "       *BSKP ZRO 60 DA                           % R17",
+   "text": "       *BSKP ZRO 60 DA                           % R16",
    "reason": "skip over one word that is no jump: NPL writes BSKP and JMP (RG06)"
   },
   {
@@ -11051,7 +11051,7 @@
   {
    "line": 522,
    "addr": "027616",
-   "text": "       *BSKP ZRO 60 DA                           % R17",
+   "text": "       *BSKP ZRO 60 DA                           % R16",
    "reason": "skip over one word that is no jump: NPL writes BSKP and JMP (RG06)"
   },
   {
@@ -11077,7 +11077,7 @@
   {
    "line": 529,
    "addr": "027623",
-   "text": "       *SBYT                                     % R4",
+   "text": "       *SBYT                                     % R5",
    "reason": "SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT"
   },
   {
@@ -11803,7 +11803,7 @@
   {
    "line": 731,
    "addr": "030632",
-   "text": "       *RDIV 60                                  % R16",
+   "text": "       *RDIV 60                                  % R15",
    "reason": "RDIV: no NPL element (RDIV as a statement is ILL. ELEM, RI01); the real sources write *RDIV"
   },
   {
@@ -11824,7 +11824,7 @@
   {
    "line": 735,
    "addr": "030637",
-   "text": "       *LDDTX                                    % R14",
+   "text": "       *LDDTX                                    % R13",
    "reason": "LDDTX: no NPL element (LDDTX as a statement is ILL. ELEM, RI05); the real sources write *LDDTX"
   },
   {
@@ -11840,7 +11840,7 @@
   {
    "line": 738,
    "addr": "030642",
-   "text": "       *STDTX                                    % R34",
+   "text": "       *STDTX                                    % R33",
    "reason": "STDTX: no NPL element (STDTX as a statement is ILL. ELEM, RI06); the real sources write *STDTX"
   },
   {
@@ -11997,7 +11997,7 @@
   {
    "line": 778,
    "addr": "030711",
-   "text": "       *ION                                      % R3",
+   "text": "       *ION                                      % R4",
    "reason": "ION: no NPL element (ION as a statement is ILL. ELEM, IO01); the real sources write *ION"
   },
   {
@@ -12153,7 +12153,7 @@
   {
    "line": 822,
    "addr": "031115",
-   "text": "       *MCL PIE                                  % R30",
+   "text": "       *MCL PIE                                  % R29",
    "reason": "MCL: no NPL element (MCL as a statement is ILL. ELEM, RI08); the real sources write *MCL"
   },
   {
@@ -12299,7 +12299,7 @@
   {
    "line": 864,
    "addr": "031251",
-   "text": "          *RMPY 56                               % R32",
+   "text": "          *RMPY 56                               % R31",
    "reason": "RMPY: no NPL element (RMPY as a statement is ILL. ELEM, RI02); the real sources write *RMPY"
   },
   {
@@ -15975,7 +15975,7 @@
   {
    "line": 1790,
    "addr": "042710",
-   "text": "L1:    *JMP I (163535                            % R35",
+   "text": "L1:    *JMP I (163535                            % R34",
    "reason": "call or far jump to a word the text declares as data: CALL / GO FAR of a data name (LC01 LC02)"
   },
   {
@@ -17151,7 +17151,7 @@
   {
    "line": 2103,
    "addr": "044665",
-   "text": "       *EXR SA                                   % R27",
+   "text": "       *EXR SA                                   % R26",
    "reason": "EXR: no NPL element (EXR as a statement is ILL. ELEM, RI09); the real sources write *EXR"
   },
   {
@@ -17282,13 +17282,13 @@
   {
    "line": 2140,
    "addr": "045125",
-   "text": "       *AND *+175                                % R20",
+   "text": "       *AND *+175                                % R19",
    "reason": "(377 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)"
   },
   {
    "line": 2141,
    "addr": "045126",
-   "text": "       *JPL I *+175                              % R24",
+   "text": "       *JPL I *+175                              % R23",
    "reason": "(RBLOC word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)"
   },
   {
@@ -17354,7 +17354,7 @@
   {
    "line": 2158,
    "addr": "045274",
-   "text": "       *JMP *-150                                % R21",
+   "text": "       *JMP *-150                                % R20",
    "reason": "(50401 jump into an earlier piece: NPL writes JMP I (X (SF01 FE06)"
   },
   {
@@ -17520,7 +17520,7 @@
   {
    "line": 2206,
    "addr": "045367",
-   "text": "       *SKP DD EQL                               % R6",
+   "text": "       *SKP DD EQL                               % R3",
    "reason": "no npl-rev statement yet"
   },
   {
@@ -17816,7 +17816,7 @@
   {
    "line": 2283,
    "addr": "046355",
-   "text": "TUSRT: *STD I (133415                            % R40",
+   "text": "TUSRT: *STD I (133415                            % R39",
    "reason": "word inside another SUBR, no entry there: names of a SUBR are killed at RBUS (RN04 RM03); *NAME=v is ILL. OPERATION (LQ02 LQ04)"
   },
   {
@@ -21698,7 +21698,7 @@
   {
    "line": 3248,
    "addr": "061005",
-   "text": "          *JPL I *+134                           % R23",
+   "text": "          *JPL I *+134                           % R22",
    "reason": "(PUTCH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)"
   },
   {
@@ -22119,7 +22119,7 @@
   {
    "line": 3332,
    "addr": "061131",
-   "text": "          *JMP I *+21                            % R25",
+   "text": "          *JMP I *+21                            % R24",
    "reason": "(SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)"
   },
   {
@@ -28060,7 +28060,7 @@
   {
    "line": 4807,
    "addr": "101461",
-   "text": "       *LDDTX 20                                 % R14",
+   "text": "       *LDDTX 20                                 % R13",
    "reason": "LDDTX: no NPL element (LDDTX as a statement is ILL. ELEM, RI05); the real sources write *LDDTX"
   },
   {
@@ -40647,7 +40647,7 @@
   {
    "line": 7671,
    "addr": "154564",
-   "text": "       *JPL I L4                                 % R39",
+   "text": "       *JPL I L4                                 % R38",
    "reason": "reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)"
   },
   {
@@ -40728,14 +40728,14 @@
   {
    "line": 7687,
    "addr": "154736",
-   "text": "       *IRR 24                                   % R28",
+   "text": "       *IRR 24                                   % R27",
    "reason": "IRR in no probe output"
   },
   {
    "line": 7688,
    "addr": "154737",
-   "text": "       *LDF I -174,X                             % R13",
-   "reason": "DISP pointer through X: NPL ILL. OPERATION (SC01)"
+   "text": "       *LDF I *-174,X                            % R3",
+   "reason": "no npl-rev statement yet"
   },
   {
    "line": 7689,
@@ -40755,7 +40755,7 @@
   {
    "line": 7692,
    "addr": "154743",
-   "text": "       *STZ (135024                              % R36",
+   "text": "       *STZ (135024                              % R35",
    "reason": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (no name in the symbol lists) (LQ01 LQ05)"
   },
   {
@@ -40766,7 +40766,7 @@
   {
    "line": 7694,
    "addr": "154745",
-   "text": "       *LDF I ,B ,X -137                         % R37",
+   "text": "       *LDF I ,B ,X -137                         % R36",
    "reason": "indexed pointer: NPL ILL. STATEMENT (SD02-SD05)"
   },
   {
@@ -40777,7 +40777,7 @@
   {
    "line": 7696,
    "addr": "154747",
-   "text": "       *STF I 173,B                              % R6",
+   "text": "       *STF I 173,B                              % R3",
    "reason": "no npl-rev statement yet"
   },
   {
@@ -41688,8 +41688,8 @@
   {
    "line": 7914,
    "addr": "157635",
-   "text": "       *LDA I 50,X                               % R13",
-   "reason": "DISP pointer through X: NPL ILL. OPERATION (SC01)"
+   "text": "       *LDA I *+50,X                             % R3",
+   "reason": "no npl-rev statement yet"
   },
   {
    "line": 7915,
@@ -41724,7 +41724,7 @@
   {
    "line": 7921,
    "addr": "157652",
-   "text": "          *SBYT 310                              % R4",
+   "text": "          *SBYT 310                              % R5",
    "reason": "SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT"
   },
   {
@@ -41781,7 +41781,7 @@
   {
    "line": 7932,
    "addr": "157666",
-   "text": "          *STATX                                 % R5",
+   "text": "          *STATX                                 % R6",
    "reason": "STATX: no NPL element (STATX as a statement is ILL. ELEM, RI03); the real sources write *STATX"
   },
   {
@@ -41912,7 +41912,7 @@
   {
    "line": 7961,
    "addr": "160124",
-   "text": "L1:    *LDA *+56                                 % R19",
+   "text": "L1:    *LDA *+56                                 % R18",
    "reason": "(236 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)"
   },
   {
@@ -41934,7 +41934,7 @@
   {
    "line": 7965,
    "addr": "160131",
-   "text": "          *AND *+52                              % R18",
+   "text": "          *AND *+52                              % R17",
    "reason": "(177 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)"
   },
   {
@@ -42395,7 +42395,7 @@
   {
    "line": 8075,
    "addr": "160357",
-   "text": "                *SBYT                            % R4",
+   "text": "                *SBYT                            % R5",
    "reason": "SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT"
   },
   {
@@ -42533,7 +42533,7 @@
   {
    "line": 8109,
    "addr": "160563",
-   "text": "       *JPL I *+55                               % R22",
+   "text": "       *JPL I *+55                               % R21",
    "reason": "(LOGPH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)"
   },
   {
@@ -42660,7 +42660,7 @@
   {
    "line": 8141,
    "addr": "160625",
-   "text": "       *ION                                      % R3",
+   "text": "       *ION                                      % R4",
    "reason": "ION: no NPL element (ION as a statement is ILL. ELEM, IO01); the real sources write *ION"
   },
   {
@@ -42806,7 +42806,7 @@
   {
    "line": 8178,
    "addr": "161170",
-   "text": "       *STATX                                    % R5",
+   "text": "       *STATX                                    % R6",
    "reason": "STATX: no NPL element (STATX as a statement is ILL. ELEM, RI03); the real sources write *STATX"
   },
   {
@@ -43217,7 +43217,7 @@
   {
    "line": 8261,
    "addr": "161317",
-   "text": "          *STATX                                 % R5",
+   "text": "          *STATX                                 % R6",
    "reason": "STATX: no NPL element (STATX as a statement is ILL. ELEM, RI03); the real sources write *STATX"
   },
   {
@@ -43238,7 +43238,7 @@
   {
    "line": 8266,
    "addr": "161325",
-   "text": "       *STATX                                    % R5",
+   "text": "       *STATX                                    % R6",
    "reason": "STATX: no NPL element (STATX as a statement is ILL. ELEM, RI03); the real sources write *STATX"
   },
   {
@@ -46820,44 +46820,43 @@
  "reason_codes": {
   "R1": "MON: no NPL element (MON as a statement is ILL. ELEM, MO01); the real sources write *MON",
   "R2": "LDATX: no NPL element (LDATX as a statement is ILL. ELEM, RI04); the real sources write *LDATX",
-  "R3": "ION: no NPL element (ION as a statement is ILL. ELEM, IO01); the real sources write *ION",
-  "R4": "SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT",
-  "R5": "STATX: no NPL element (STATX as a statement is ILL. ELEM, RI03); the real sources write *STATX",
-  "R6": "no npl-rev statement yet",
+  "R3": "no npl-rev statement yet",
+  "R4": "ION: no NPL element (ION as a statement is ILL. ELEM, IO01); the real sources write *ION",
+  "R5": "SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT",
+  "R6": "STATX: no NPL element (STATX as a statement is ILL. ELEM, RI03); the real sources write *STATX",
   "R7": "variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)",
   "R8": "(133415 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
   "R9": "(SPUSH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
   "R10": "IOF: no NPL element (IOF as a statement is ILL. ELEM, IO02); the real sources write *IOF",
   "R11": "LBYT: no NPL element (LBYT as a statement is ILL. ELEM, BY02); the real sources write *LBYT",
   "R12": "(XERDE word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
-  "R13": "DISP pointer through X: NPL ILL. OPERATION (SC01)",
-  "R14": "LDDTX: no NPL element (LDDTX as a statement is ILL. ELEM, RI05); the real sources write *LDDTX",
-  "R15": "LDXTX in no probe output",
-  "R16": "RDIV: no NPL element (RDIV as a statement is ILL. ELEM, RI01); the real sources write *RDIV",
-  "R17": "skip over one word that is no jump: NPL writes BSKP and JMP (RG06)",
-  "R18": "(177 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
-  "R19": "(236 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
-  "R20": "(377 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
-  "R21": "(50401 jump into an earlier piece: NPL writes JMP I (X (SF01 FE06)",
-  "R22": "(LOGPH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
-  "R23": "(PUTCH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
-  "R24": "(RBLOC word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
-  "R25": "(SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
-  "R26": "BORA: no NPL element (BORA as a statement is ILL. ELEM, RI14)",
-  "R27": "EXR: no NPL element (EXR as a statement is ILL. ELEM, RI09); the real sources write *EXR",
-  "R28": "IRR in no probe output",
-  "R29": "LRB: no NPL element (LRB as a statement is ILL. ELEM, RI16); the real sources write *LRB",
-  "R30": "MCL: no NPL element (MCL as a statement is ILL. ELEM, RI08); the real sources write *MCL",
-  "R31": "MST: no NPL element (MST as a statement is ILL. ELEM, RI07); the real sources write *MST",
-  "R32": "RMPY: no NPL element (RMPY as a statement is ILL. ELEM, RI02); the real sources write *RMPY",
-  "R33": "SRB: no NPL element (SRB as a statement is ILL. ELEM, RI17); the real sources write *SRB",
-  "R34": "STDTX: no NPL element (STDTX as a statement is ILL. ELEM, RI06); the real sources write *STDTX",
-  "R35": "call or far jump to a word the text declares as data: CALL / GO FAR of a data name (LC01 LC02)",
-  "R36": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (no name in the symbol lists) (LQ01 LQ05)",
-  "R37": "indexed pointer: NPL ILL. STATEMENT (SD02-SD05)",
-  "R38": "indirect to a word with no declaration in this text: AD=:NAME, A:=NAME, AD=:\"NAME\" are NPL ILL. OPERATION for an outside *NAME=v (LQ02 LQ04)",
-  "R39": "reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)",
-  "R40": "word inside another SUBR, no entry there: names of a SUBR are killed at RBUS (RN04 RM03); *NAME=v is ILL. OPERATION (LQ02 LQ04)"
+  "R13": "LDDTX: no NPL element (LDDTX as a statement is ILL. ELEM, RI05); the real sources write *LDDTX",
+  "R14": "LDXTX in no probe output",
+  "R15": "RDIV: no NPL element (RDIV as a statement is ILL. ELEM, RI01); the real sources write *RDIV",
+  "R16": "skip over one word that is no jump: NPL writes BSKP and JMP (RG06)",
+  "R17": "(177 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
+  "R18": "(236 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
+  "R19": "(377 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
+  "R20": "(50401 jump into an earlier piece: NPL writes JMP I (X (SF01 FE06)",
+  "R21": "(LOGPH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
+  "R22": "(PUTCH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
+  "R23": "(RBLOC word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
+  "R24": "(SPOP word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
+  "R25": "BORA: no NPL element (BORA as a statement is ILL. ELEM, RI14)",
+  "R26": "EXR: no NPL element (EXR as a statement is ILL. ELEM, RI09); the real sources write *EXR",
+  "R27": "IRR in no probe output",
+  "R28": "LRB: no NPL element (LRB as a statement is ILL. ELEM, RI16); the real sources write *LRB",
+  "R29": "MCL: no NPL element (MCL as a statement is ILL. ELEM, RI08); the real sources write *MCL",
+  "R30": "MST: no NPL element (MST as a statement is ILL. ELEM, RI07); the real sources write *MST",
+  "R31": "RMPY: no NPL element (RMPY as a statement is ILL. ELEM, RI02); the real sources write *RMPY",
+  "R32": "SRB: no NPL element (SRB as a statement is ILL. ELEM, RI17); the real sources write *SRB",
+  "R33": "STDTX: no NPL element (STDTX as a statement is ILL. ELEM, RI06); the real sources write *STDTX",
+  "R34": "call or far jump to a word the text declares as data: CALL / GO FAR of a data name (LC01 LC02)",
+  "R35": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (no name in the symbol lists) (LQ01 LQ05)",
+  "R36": "indexed pointer: NPL ILL. STATEMENT (SD02-SD05)",
+  "R37": "indirect to a word with no declaration in this text: AD=:NAME, A:=NAME, AD=:\"NAME\" are NPL ILL. OPERATION for an outside *NAME=v (LQ02 LQ04)",
+  "R38": "reads or writes a code label: NPL ILL. OPERATION (RG03 RG04)",
+  "R39": "word inside another SUBR, no entry there: names of a SUBR are killed at RBUS (RN04 RM03); *NAME=v is ILL. OPERATION (LQ02 LQ04)"
  },
  "line_check": {
   "lines": 7576,

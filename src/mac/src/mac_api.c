@@ -101,6 +101,10 @@ void mac_free(mac_state *st)
 void mac_define(mac_state *st, const char *name, uint16_t value)
 {
     mac_sym *s = sym_intern(st, name);
+    if (!sym_take_local(st, s))
+    {
+        return;
+    }
     s->value = value;
     s->defined = true;
     s->def_seq = ++st->def_seq;

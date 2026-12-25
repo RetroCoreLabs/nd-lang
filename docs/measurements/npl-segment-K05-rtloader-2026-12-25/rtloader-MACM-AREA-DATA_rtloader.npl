@@ -643,20 +643,20 @@ DISP 177765; INTEGER DM13; PSID
 DISP 177766; INTEGER DM12; PSID
 PITLI: A:=DM13 SH 12
        X:=1
-       *STA I 17,X                               % R1
+       *STA I *+17,X                             % R2
        A:=DM12 SH 12
        IF A><0 THEN
           A+L2
        FI
-       *STA I 14,X                               % R1
+       *STA I *+14,X                             % R2
        X:=2
-       *STZ I 10,X                               % R1
+       *STZ I *+10,X                             % R2
        A:=177777
-       *STA I 10,X                               % R1
+       *STA I *+10,X                             % R2
        X:=17
-       *STZ I 4,X                                % R1
+       *STZ I *+4,X                              % R2
        A:=177777
-       *STA I 4,X                                % R1
+       *STA I *+4,X                              % R2
        EXIT
 INTEGER L3:=466
 INTEGER L2:=1777
@@ -787,12 +787,12 @@ SUBR WBCIM,WSEGB
 INTEGER L1=?
 DISP 177664; INTEGER DM114; PSID
 WBCIM: A:=44=:DM114:=L1
-       *MON 164                                  % R2
+       *MON 164                                  % R1
        A:=27=:DM114:=L1
-       *MON 164                                  % R2
+       *MON 164                                  % R1
        EXIT
 WSEGB: A=:DM114:=L1
-       *MON 164                                  % R2
+       *MON 164                                  % R1
        EXIT
 INTEGER L1:=275
 RBUS
@@ -818,11 +818,11 @@ INTEGER ARRAY RTL2W:=(146141,135530,45027,171402,53026,171765,135025,12002,56000
 INTEGER ARRAY D0611:=(51022,171765,135015,56003,6000,171765,56004,12000,170765,153120,135006,4623)
 INTEGER ARRAY D0612:=(125546,1175,1200,5721,5712,1176,1177)
 SUBR RTLWF
-RTLWF: *MON 120                                  % R2
+RTLWF: *MON 120                                  % R1
        EXIT
 RBUS
 SUBR RTLRF
-RTLRF: *MON 117                                  % R2
+RTLRF: *MON 117                                  % R1
        EXIT
 RBUS
 INTEGER ARRAY RTLMC:=(146141,135530,54624,174000,46000,146155,174200,60014,146151,40624,44623,174020)
@@ -1177,7 +1177,7 @@ SUBR EXRTL
 INTEGER POINTER L2=?,L3=?,L4=?,L5=?
 EXRTL: A=:L2
        T=:L3:=177777
-       *MON 43                                   % R2
+       *MON 43                                   % R1
        GO L1
 L1:    A:=L4=:L:=L5=:B:=L2
        T:=L3

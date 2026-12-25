@@ -155,6 +155,10 @@ def decode(p, w, prel=None):
         # a zero displacement as the sources write it, ",X" (RP-P2-MSYSU.NPL "*LDA ,X")
         if b and not x:
             parts.append(",B" if d == 0 else "%s,B" % ("%o" % d if d >= 0 else "-%o" % -d))
+        elif x and i and not b:
+            # I ,X is "((P)+D)+(X)": the real MAC reads a number here as an address and makes it P-relative, so
+            # "LDX I 30,X" is RANGE EXCEEDED away from address 0; *+D is the same word (tests/mac/range RA01, RB15)
+            parts.append("%s,X" % rel_text(d))
         elif x and not b:
             parts.append(",X" if d == 0 else "%s,X" % ("%o" % d if d >= 0 else "-%o" % -d))
         else:
@@ -2061,7 +2065,36 @@ def inner_entry_names(lo, hi, listed, segsym, used, entries):
 def whole_line_addresses(a, text, origin, d):
     """npl text line (1 based) -> the first address its words take, the text compiled by our npl and assembled by our
     mac at origin (npl --map, mac -S -n); with the assembled words {address: [words]} and the npl error count. None
-    when a step fails."""
+    when a step fails. A text that fills the MAC name table (B45) is compiled with its outside names killed after their
+    last use (kill_after_last_use), the line numbers given back as lines of `text`."""
+    r, full = compile_line_addresses(a, text, origin, d)
+    if not full:
+        return r
+    killed, _n, r = fit_name_table(a, text, origin, d)
+    if r is None:
+        return None
+    old, back, i = text.split("\n"), {}, 0
+    for k, ln in enumerate(killed.split("\n")):
+        if i < len(old) and ln == old[i]:
+            back[k + 1] = i + 1
+            i += 1
+    return {back[n]: x for n, x in r[0].items() if n in back}, r[1], r[2]
+
+
+def fit_name_table(a, text, origin, d):
+    """B45: a text that fills the real MAC's name table. First its outside names are killed after the RBUS that follows
+    their last use; when our mac still prints TABLE FULL / LOCAL, the names after the last RBUS too (top=True). Returns
+    (text, names killed, the compile_line_addresses result of that text)."""
+    killed, n = kill_after_last_use(text)
+    r, full = compile_line_addresses(a, killed, origin, d)
+    if full:
+        killed, n = kill_after_last_use(text, top=True)
+        r, _full = compile_line_addresses(a, killed, origin, d)
+    return killed, n, r
+
+
+def compile_line_addresses(a, text, origin, d):
+    """whole_line_addresses for the text as it is: (the result or None, whether our mac printed TABLE FULL / LOCAL)"""
     os.makedirs(d, exist_ok=True)
     src = os.path.join(d, "lines.npl")
     with open(src, "w", encoding="latin-1", newline="\n") as f:
@@ -2070,7 +2103,7 @@ def whole_line_addresses(a, text, origin, d):
     subprocess.run([a.npl, "--map=" + mp, src, m1, dg], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                    stderr=subprocess.DEVNULL)
     if not (os.path.exists(m1) and os.path.exists(mp) and os.path.exists(dg)):
-        return None
+        return None, False
     mm = re.search(r"(\d+) ERRORS? DETECTED", open(dg, encoding="latin-1").read())
     errs = int(mm.group(1)) if mm else None
     om, mp2, sm, img, lst = (os.path.join(d, x) for x in ("lines.o.mac", "lines.o.map", "lines.srcmap",
@@ -2081,9 +2114,10 @@ def whole_line_addresses(a, text, origin, d):
     with open(mp2, "w", encoding="latin-1", newline="\n") as f:
         f.write("0\n" + open(mp, encoding="latin-1").read())
     rv = subprocess.run([a.mac, "-S", sm, "-n", src, mp2, "-L", lst, "-o", img, om], stdin=subprocess.DEVNULL,
-                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    full = "TABLE FULL / LOCAL" in rv.stdout.decode("latin-1")
     if rv.returncode != 0 or not os.path.exists(sm) or not os.path.exists(lst):
-        return None
+        return None, full
     l2a = {}
     for ln in open(sm, encoding="latin-1"):
         m = re.match(r".*:(\d+)\s*->\s*([0-7]+)\s*$", ln)
@@ -2093,7 +2127,7 @@ def whole_line_addresses(a, text, origin, d):
     for _ml, ad, ws, _s in listing_rows(lst):
         for k, v in enumerate(ws):
             got.setdefault(ad + k, []).append(v)
-    return l2a, got, errs
+    return (l2a, got, errs), full
 
 
 # Hand check F (round 22): the layout of the real SINTRAN sources, measured on the 70 listing files of NDInsight SINTRAN
@@ -2897,6 +2931,89 @@ def measured_number_literals(d, heads):
             continue
         out.setdefault(h, {}).setdefault(stmt, []).append(m.group(1))
     return out
+
+
+# B45: the real MAC (FMAC-1408D) holds 3584 names: each definition not killed and each )MCDEF takes a place, and the
+# 3585th prints TABLE FULL / LOCAL and ends the assembly (tests/mac/range TJ01..TJ06, TL01..TL05). A name declared
+# outside every SUBR is never in a KILL list the NPL writes, so a large segment text fills the table (025-S3IRPIT at
+# 146504). The real NPL passes a "*)KILL NAME..." line on to MAC as it is (tests/npl/probes NK01, NK02), and a killed
+# name gives its place back. KILL_NAMES: names on one such line, as the KILL lists the NPL writes.
+KILL_NAMES = 8
+KILL_DECL_RE = re.compile(r"^(INTEGER|DOUBLE|TRIPLE|REAL|BYTE)\b((?:\s+(?:ARRAY|POINTER))*)\s+(.*)$")
+
+
+def decl_names(code):
+    """the names a declaration line outside a SUBR declares ("INTEGER A:=1,B=?", "INTEGER ARRAY D:=(0,0)"), or []"""
+    m = KILL_DECL_RE.match(code)
+    if not m:
+        return []
+    names, depth, part = [], 0, ""
+    for ch in m.group(3) + ",":
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        if ch == "," and depth == 0:
+            nm = re.match(r"\s*([A-Z][A-Z0-9]*)", part)
+            if nm:
+                names.append(nm.group(1))
+            part = ""
+        else:
+            part += ch
+    return names
+
+
+def kill_after_last_use(text, top=False):
+    """Every name declared outside every SUBR is killed by a *)KILL line after the first RBUS at or after the last line
+    that names it. The words do not change: the literals of the SUBR went out at its )FILL, before the KILL (NK01).
+    A name with no RBUS after its last line stays, unless `top`: then every name whose last line is outside every SUBR
+    is killed after the line where the eighth of such names has had its last use, eight to a line in the order they
+    were declared, and fewer than eight at the end of the text stay; a name last named inside a SUBR still goes after
+    that SUBR's RBUS (a data text with no SUBR, 102-S3SXMFI; 3,700 data lines between two SUBRs in 077-S3XROU fill
+    the table before the next RBUS; the real NPL passes a *)KILL line between two
+    declarations on, and the real MAC takes it with the same words, tests/npl/probes NK03). A name that is also a MAC
+    permanent symbol (INTEGER DA:=124000 in the L07 resident, written ",DA=*") may be killed too: the real MAC keeps
+    the permanent value after the )KILL (tests/mac/range PK01..PK05). Returns (text, names killed)."""
+    ls = text.split("\n")
+    inside, declared, last, rbus, outside = False, [], {}, [], set()
+    for k, ln in enumerate(ls):
+        code, _com = layout_split(ln)
+        code = re.sub(r"'[^']*'|\"[^\"]*\"", " ", code or "")
+        head = code.strip()
+        if head.startswith("SUBR"):
+            inside = True
+        elif head == "RBUS":
+            inside = False
+            rbus.append(k)
+        elif not inside:
+            declared += decl_names(head)
+        if not inside and head != "RBUS":
+            outside.add(k)
+        for n in re.findall(r"[A-Z][A-Z0-9]*", code):
+            last[n] = k
+    at, tail, order = {}, {}, {}
+    for n in dict.fromkeys(declared):
+        order[n] = len(order)
+        j = bisect.bisect_left(rbus, last[n])
+        if top and last[n] in outside:
+            tail.setdefault(last[n], []).append(n)
+        elif j < len(rbus):
+            at.setdefault(rbus[j], []).append(n)
+    pending = []
+    for k in range(len(ls)):
+        pending += tail.get(k, [])
+        if len(pending) >= KILL_NAMES:
+            pending.sort(key=order.get)
+            while len(pending) >= KILL_NAMES:
+                at.setdefault(k, []).extend(pending[:KILL_NAMES])
+                pending = pending[KILL_NAMES:]
+    out = []
+    for k, ln in enumerate(ls):
+        out.append(ln)
+        names = at.get(k, [])
+        for s in range(0, len(names), KILL_NAMES):
+            out.append("*)KILL " + " ".join(names[s:s + KILL_NAMES]))
+    return "\n".join(out), sum(len(v) for v in at.values())
 
 
 def layout_text(text):
@@ -3926,6 +4043,12 @@ def whole_segment(a, p, kb):
     many = {n for v, ns in vnames.items() for n in ns if len([x for x in ns if NAME_RE.match(x)]) > 1}
     ptr_counts = source_use_counts(a.sources, many) if getattr(a, "sources", None) else None
     text, ptr_reasons = name_pointer_words_proved(a, text, seg_lo, kimg, vnames, ptr_counts)
+    # B45: a text that fills the real MAC's name table gets its outside names killed after their last use; the proof
+    # below compiles this text
+    killed = 0
+    if compile_line_addresses(a, text.rstrip("\n"), seg_lo, os.path.join(a.work, "table"))[1]:
+        text, killed, _r = fit_name_table(a, text.rstrip("\n"), seg_lo, os.path.join(a.work, "table"))
+        text += "\n"
     nplf = os.path.join(a.out_dir, file_stem(seg) + ".npl")
     with open(nplf, "w", encoding="latin-1", newline="\n") as f:
         f.write(text)
@@ -4000,6 +4123,7 @@ def whole_segment(a, p, kb):
         "browser spans cut by the map": len(cut),
         "browser routines also of the segments with equal words and base": same[1:],
         "star lines": sum(v for k, v in star.items()),
+        "names killed after their last use (*)KILL, the real MAC table of 3584 names)": killed,
         "prologues as *FENTR (05-SSCOM macro)": fentr_lines,
         "SUBRs whose prologues stay (a *FENTR there moved a word)": len(fentr_refused),
         "SUBRs whose literals went to pool words for *FENTR (pool_far_literals)": len(fentr_far),

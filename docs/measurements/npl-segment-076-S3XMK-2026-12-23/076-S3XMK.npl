@@ -222,8 +222,8 @@ ZTCOP: D-1
           A:=D0
           *STATX                                 % R1
           X+1
-          *AAB 1                                 % R8
-          *JMP ZTCOP                             % R21
+          *AAB 1                                 % R9
+          *JMP ZTCOP                             % R20
        FI
        EXIT
        *31616                                    % word as number
@@ -247,7 +247,7 @@ SUBR ZQDCH
 DISP 0; INTEGER D0; PSID
 ZQDCH: X=:D
        IF X:=X.D0><T THEN
-          *JMP ZQDCH                             % R21
+          *JMP ZQDCH                             % R20
        FI
        T:=X.D0
        X:=:D
@@ -356,7 +356,7 @@ ZSAPT: A/\L1=:D
        T:=1
        0 BZERO "0"
        A:=D2
-       *AAA 0                                    % R9
+       *AAA 0                                    % R6
        X:=A+17
        *LDATX                                    % R2
        A/\L2\/D
@@ -585,22 +585,22 @@ INTEGER L4=?,L5=?
 DISP 1; INTEGER D1; PSID
 DISP 2; INTEGER D2; PSID
 XDFUN: X:=:L
-       *STX *-13                                 % R36
+       *STX *-13                                 % R35
        T=:D
        *LDX *-13                                 % R18
        X:=X.D1
        *MIN I *-15                               % R18
-       *SKP DX GRE                               % R9
+       *SKP DX GRE                               % R6
        X:="0"
        T:=6
        IF T<X THEN
           X:=0
        FI
-       *LDX I 152,X                              % R19
+       *LDX I *+152,X                            % R6
        X:=:L
-       *LDT I *-27                               % R26
+       *LDT I *-27                               % R25
        IF X=T THEN
-          *LDT I *-25                            % R37
+          *LDT I *-25                            % R36
           X:=L4
        ELSE
           T:=X.D1
@@ -609,7 +609,7 @@ XDFUN: X:=:L
        *STT *-34                                 % R17
        T:=L5
        X+T
-       *STX *-36                                 % R35
+       *STX *-36                                 % R34
        *LDT *-40                                 % R17
        EXIT
 INTEGER ARRAY L6:=(170753,124004,170756,124002,41330,125325,4327,174220,143340,124004,4323,146115)
@@ -653,7 +653,7 @@ YTINI: X=:X.D0
        0=:X.D35
        A:=X-D43=:D:=0
        T:=42
-       *RDIV 60                                  % R39
+       *RDIV 60                                  % R38
        X=:D
        A*L1+D54
        A=:X:=177777
@@ -1035,7 +1035,7 @@ ZRREX: X+B
        *JMP *-20                                 % R10
        T=:X.D1
 L1:    T:=X.D0
-       *SKP ST UEQ                               % R9
+       *SKP ST UEQ                               % R6
        GO L2
        IF T>>=A GO L2
        X:=T
@@ -1078,21 +1078,21 @@ DISP 177605; INTEGER DM173; PSID
 DISP 177603; INTEGER DM175; PSID
 DISP 177604; INTEGER DM174; PSID
 INS3R: A:=DM165
-       *STA *-11                                 % R31
+       *STA *-11                                 % R30
        A:=DM164
-       *STA *-12                                 % R32
+       *STA *-12                                 % R31
        A:=DM155
-       *STA *-13                                 % R33
+       *STA *-13                                 % R32
        A:=DM154
-       *STA *-14                                 % R34
+       *STA *-14                                 % R33
        A:=DM161
-       *STA *-15                                 % R25
+       *STA *-15                                 % R24
        A:=DM173
-       *STA *-16                                 % R28
+       *STA *-16                                 % R27
        A:=DM175
-       *STA *-17                                 % R23
+       *STA *-17                                 % R22
        A:=DM174
-       *STA *-20                                 % R24
+       *STA *-20                                 % R23
        EXIT
 RBUS
 INTEGER XERFA:=125607
@@ -1123,7 +1123,7 @@ ZBGET: X:=:B=:D4
        T:=D0
        X:=D1
        A SHZ -1
-       *BSKP ZRO 70                              % R22
+       *BSKP ZRO 70                              % R21
        A+0+1
        A+20 SHZ -2/\L22=:D5
        DO
@@ -1162,7 +1162,7 @@ L6:       A:=D5=:D
                 T+177777
                 A:=T
                 X:=177776
-                *STDTX                           % R7
+                *STDTX                           % R8
                 T+1
                 X:=0
                 A:=D5=:D
@@ -1199,10 +1199,10 @@ L11:      T=:D5
              T:=T+C
              X:=:D+177776+D
              T:=T+C
-             *STDTX                              % R7
+             *STDTX                              % R8
              A=:T
              X:=D
-             *LDDTX 10                           % R20
+             *LDDTX 10                           % R19
           FI
           A:=D5
           D+1
@@ -1268,17 +1268,17 @@ L4:       *LDATX                                 % R2
                    T+177777
                 FI
                 *LDATX                           % R2
-                *LDXTX 10                        % R38
+                *LDXTX 10                        % R37
                 A=:T
              FI
              A:=D5
-             *STDTX 10                           % R7
+             *STDTX 10                           % R8
              D-X
              A:=A+C+177777-T
              AD SHZ -2
              A:=D BONE "0"
              *STATX                              % R1
-             *LDDTX 10                           % R20
+             *LDDTX 10                           % R19
              A:=:T=:D5
              X:=:D
              *LDATX                              % R2
@@ -1289,12 +1289,12 @@ L4:       *LDATX                                 % R2
                 T+177777
              FI
              A:=D5
-             *STDTX                              % R7
-             *JMP *-136                          % R30
+             *STDTX                              % R8
+             *JMP *-136                          % R29
           FI
        FI
 L13:   A:=4
-       *JMP *-134                                % R29
+       *JMP *-134                                % R28
 INTEGER L14:=177760
 INTEGER L15:=177774
 RBUS
@@ -1615,7 +1615,7 @@ INTEGER D3552=D3527
 ICLEP: A=:D3552
 RBUS
 SUBR ICLNR
-ICLNR: *BSKP ONE 100 DA                          % R22
+ICLNR: *BSKP ONE 100 DA                          % R21
 RBUS
 SUBR ICHRE
 INTEGER D3553=D3530
@@ -1680,7 +1680,7 @@ ZXBUI: *STX *-3                                  % R4
           *SUB *-16                              % R4
           IF A=0 THEN
              *LDD *-17                           % R4
-             *STDTX 20                           % R7
+             *STDTX 20                           % R8
           FI
           A:=11+X
           X:=A
@@ -1775,7 +1775,7 @@ SUBR INM01
 INTEGER D3561=D3531
 INTEGER D3562=D3532
 DISP 177620; INTEGER DM160; PSID
-INM01: *LDA I *+137                              % R27
+INM01: *LDA I *+137                              % R26
        A+A
        A=:D3561
        A:=DM160
@@ -1785,7 +1785,7 @@ RBUS
 SUBR XHRES
 INTEGER D3563=D3533
 XHRES: MIN D3563
-       *RADD DA                                  % R9
+       *RADD DA                                  % R6
        EXIT
        *142077                                   % word as number
 RBUS
@@ -1915,30 +1915,30 @@ LDFIL: A:=L3:=:B
        A=:D:=L4
        AD=:DD0
        A:=23+X=:D3
-       *AAB 4                                    % R8
+       *AAB 4                                    % R9
        IF A:=X.D15>0 THEN
-          *LDT *-22                              % R6
+          *LDT *-22                              % R7
           T+A
-          *STT *-24                              % R6
+          *STT *-24                              % R7
           A=:D:=L5
           AD=:DD0
           AD:=X.DD16
           AD=:DD2
-          *AAB 4                                 % R8
+          *AAB 4                                 % R9
        FI
        IF A:=X.D20>0 THEN
-          *LDT *-36                              % R6
+          *LDT *-36                              % R7
           T+A
-          *STT *-40                              % R6
+          *STT *-40                              % R7
           A=:D:=L5
           AD=:DD0
           AD:=X.DD21
           AD=:DD2
-          *AAB 4                                 % R8
+          *AAB 4                                 % R9
        FI
        A:=D3566
        A:=:B-B-L3
-       *LDT *-53                                 % R6
+       *LDT *-53                                 % R7
        EXIT
 INTEGER L3:=35
 INTEGER L4:=2001
@@ -1979,7 +1979,7 @@ SUBR GBNK
 DISP 3; INTEGER D3; PSID
 GBNK:  A SHZ -10
        X:=A
-       *LDA I 4,X                                % R19
+       *LDA I *+4,X                              % R6
        A=:X:=X.D3
        EXIT
        *146316                                   % word as number

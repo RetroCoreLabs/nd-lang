@@ -135,6 +135,12 @@ void cmd_kill(mac_state *st, const char *args)
         {
             if (strcmp((*pp)->name, key) == 0)
             {
+                if ((*pp)->permanent)
+                {
+                    /* a )KILL of a permanent symbol leaves it in the table with its value: ")KILL DA" then
+                     * "BSKP ONE 70 DA" is 175275 on the real MAC, also after ",DA=*" (tests/mac/range PK01..PK05) */
+                    break;
+                }
                 dead = *pp;
                 *pp = dead->next;
                 break;
@@ -162,7 +168,21 @@ void cmd_kill(mac_state *st, const char *args)
                 break;
             }
         }
+        if (dead != NULL && dead->defined && !dead->permanent)
+        {
+            st->nlocal--; /* a )KILL gives the place back (tests/mac/range TJ03, TJ04) */
+        }
         free(dead);
+        /* a macro of that name leaves the table too: its place is given back (tests/mac/range TL05) */
+        int mi = macro_find(st, key);
+        if (mi >= 0)
+        {
+            free(st->macros[mi].body);
+            memmove(&st->macros[mi], &st->macros[mi + 1],
+                    (size_t)(st->nmacros - mi - 1) * sizeof st->macros[0]);
+            st->nmacros--;
+            st->nlocal--;
+        }
     }
 }
 
@@ -185,6 +205,7 @@ void cmd_pcl(mac_state *st, const char *args)
         {
             mac_sym *dead = *pp;
             *pp = dead->next;
+            st->nlocal--; /* nlocal counts the names in the table; whether )PCL frees places in the real MAC is not measured */
             free(dead);
         }
         else

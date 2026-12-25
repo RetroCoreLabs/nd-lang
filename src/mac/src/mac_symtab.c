@@ -210,6 +210,38 @@ void mac_err(mac_state *st, const char *msg, const char *detail)
             detail ? " " : "", detail ? detail : "");
 }
 
+bool mac_local_take(mac_state *st)
+{
+    if (st->nlocal >= MAC_LOCAL_MAX)
+    {
+        mac_err(st, "TABLE FULL / LOCAL", NULL);
+        st->table_full = true;
+        st->end_of_file_seen = true;
+        return false;
+    }
+    st->nlocal++;
+    return true;
+}
+
+bool sym_take_local(mac_state *st, const mac_sym *s)
+{
+    if (s->defined || s->permanent)
+    {
+        return true;
+    }
+    return mac_local_take(st);
+}
+
+uint16_t mac_rel8_word(mac_state *st, uint16_t base, uint16_t disp)
+{
+    /* -0200..0177 as a 16 bit number: 0177600..0177777 or 0..0177 */
+    if (disp > 0x7Fu && disp < 0xFF80u)
+    {
+        mac_err(st, "RANGE EXCEEDED", NULL);
+    }
+    return (uint16_t)(base + disp + (((disp & 0x80u) != 0u) ? 0x100u : 0u));
+}
+
 /* ---------------------------------------------------------------------- */
 /* memory emission                                                         */
 /* ---------------------------------------------------------------------- */

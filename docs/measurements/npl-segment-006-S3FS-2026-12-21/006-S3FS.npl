@@ -25,7 +25,7 @@ INIQ:  A=:D4155
        A:=X.D14*10
        *ADD I (SEGST                             % R6
        X:=A
-       *LDT I (4320                              % R39
+       *LDT I (4320                              % R38
        *LDATX 30                                 % R2
        A SHZ 12+164000-165122=:D:=0
        X:=210
@@ -305,7 +305,7 @@ INTEGER POINTER L31:=LOGPH
 INTEGER ARRAY L45:=(44163,144035,5162,44401,55161,140075,124022,173420,46000,142035,124003,146157)
 INTEGER ARRAY L61:=(124374,44400,6000,400,401,54145,46020,4400,146135,6020,14401,124011)
 INTEGER ARRAY L75:=(131404,54135,135135,130005,45130,5133,55127,124014,45124,146153,44127)
-L32:   *STA I L37                                % R14
+L32:   *STA I L37                                % R9
        A:=:B=:L36:=L40
        IF A=0 THEN
           X:=L34
@@ -374,7 +374,7 @@ L32:   *STA I L37                                % R14
        FI
        A:=22=:L
        X:=7
-       *LDD I L37                                % R14
+       *LDD I L37                                % R9
        D+X
        T:=A+X
        *SBYT 304                                 % R4
@@ -413,13 +413,13 @@ COMEN: X:=L2=:D31
        A:=X.D22=:D3=:L4:=1=:X.D22:=X.D42=:D4:=L4
        IF A=2 THEN
           X:=B+7
-          *LRB 40                                % R23
+          *LRB 40                                % R22
           X:=L5
-          *SRB 40                                % R27
+          *SRB 40                                % R26
           A:=B=:L6
        FI
        A:=4
-       *MST PIE                                  % R25
+       *MST PIE                                  % R24
        CALL L7
 INTEGER ARRAY L10:=(55064,15071,45071,131010,171001,140065,124003,171003,135064,135064,124021,170777)
 INTEGER ARRAY L24:=(5062,44062,5062,5062,54410,34411,135430,124037,124003,40407,144400,40407)
@@ -499,10 +499,10 @@ RBUS
 *LDXTX=143301                                    % outside value
 SUBR GPHPA
 INTEGER POINTER L4=?,L5=?,L6=?
-GPHPA: *IOF                                      % R12
+GPHPA: *IOF                                      % R13
        A=:L4
        T:=L5
-       *LDXTX 70                                 % R13
+       *LDXTX 70                                 % R14
        T:=L6
        DO
           IF X=0 GO L3
@@ -510,7 +510,7 @@ GPHPA: *IOF                                      % R12
           T:=L4
           WHILE A><T
           T:=L6
-          *LDXTX                                 % R13
+          *LDXTX                                 % R14
        OD
        A:=X SHZ -2
        *ION                                      % R7
@@ -804,10 +804,10 @@ L6:    A-L20=:D:=0
        A SHZ 1+L7
        X:=A
        T:=L21
-       *LDDTX                                    % R22
+       *LDDTX                                    % R21
        D+1
        A:=A+C
-       *STDTX                                    % R28
+       *STDTX                                    % R27
        EXIT
 INTEGER POINTER L7:=7250
 INTEGER POINTER L10:=4004
@@ -954,7 +954,7 @@ SUBR FBREL
 INTEGER POINTER L5=?,L6=?,L7=?,L10=?
 DISP 1; INTEGER D1; PSID
 FBREL: K:=1
-       *IOF                                      % R12
+       *IOF                                      % R13
        T=:L5
        A:=L=:L6
        IF K THEN
@@ -1018,7 +1018,7 @@ SUBR CTOWQ
 INTEGER POINTER D4154=D4153
 INTEGER POINTER L1=?,L2=?
 CTOWQ: A:=4
-       *MCL PIE                                  % R24
+       *MCL PIE                                  % R23
        A:=L
        A=:D4154
        X:=L1
@@ -1060,7 +1060,7 @@ INTEGER POINTER L5=?
 DOUBLE POINTER L4=?
 MPYAT: IF T>=0 THEN
           A SHZ -1
-          *RMPY 56                               % R26
+          *RMPY 56                               % R25
           IF M THEN
              AD SHZ 1
              D+T
@@ -2923,10 +2923,10 @@ INTEGER ARRAY D0435:=(70022,4413,124336,170473,124012,44406,156570,4401,44406,70
 INTEGER ARRAY D0436:=(170764,125011,4402,124375,147417,3752,377,30225,53246,53721,3776)
 % 13 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
 SUBR GMUSI
-GMUSI: *STD I *+130                              % R9
+GMUSI: *STD I *+130                              % R10
        A:=L
        B=:D:=32
-       *JPL I *+125                              % R10
+       *JPL I *+125                              % R11
        *170420                                   % word as number
        *171400                                   % word as number
        *6406                                     % word as number
@@ -5688,10 +5688,10 @@ RBUS
 INTEGER ARRAY UESUS:=(21143,146145,146131,170032,135140,44140,146035,171044,135136,124066)
 % 6 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
 SUBR SUSCN
-SUSCN: *STD I *+131                              % R9
+SUSCN: *STD I *+131                              % R10
        A:=L
        B=:D:=32
-       *JPL I *+126                              % R10
+       *JPL I *+126                              % R11
        *135130                                   % word as number
        *124103                                   % word as number
 RBUS
@@ -6530,9 +6530,9 @@ CALAB: X:=D36
        IF X.D3 BIT 10 THEN
           IF A:=D25<2 OR A=43 OR A=44 THEN
              A:=D37+D36
-             *ADD (177662                        % R29
+             *ADD (177662                        % R28
              A=:X:=X.D0+D36
-             *ADD (177706                        % R30
+             *ADD (177706                        % R29
              X:=A
              T:=X.D0
              A:=D24=:D:=0
@@ -6542,7 +6542,7 @@ CALAB: X:=D36
              FI
              X:=D42
              A=:X.D12=:D:=D37+D36
-             *ADD (177726                        % R33
+             *ADD (177726                        % R32
              A=:X:=X.D0+D=:X.D0-D
              X:=D42
              A=:X.D13
@@ -6557,7 +6557,7 @@ CALAB: X:=D36
        A:=D35 BONE 17=:D35
 L15:   T:=D35
        A:=D42
-       *ADD (16                                  % R38
+       *ADD (16                                  % R37
        *MON 131                                  % R1
        A=:D35:=T
        IF A>=2206 THEN
@@ -6615,19 +6615,19 @@ DISP 31; INTEGER D31; PSID
 DISP 32; INTEGER D32; PSID
 DISP 26; INTEGER D26; PSID
 SPARM: A:=D0
-       *LDX I (CSTCK                             % R40
+       *LDX I (CSTCK                             % R39
        A=:X.D24
-       *LDA (32                                  % R31
+       *LDA (32                                  % R30
        A+B=:X.D27
-       *LDA (24                                  % R36
+       *LDA (24                                  % R35
        A+B=:X.D25
-       *LDA (23                                  % R37
+       *LDA (23                                  % R36
        A+B=:X.D30
-       *LDA (26                                  % R35
+       *LDA (26                                  % R34
        A+B=:X.D31
-       *LDA (25                                  % R34
+       *LDA (25                                  % R33
        A+B=:X.D32
-       *LDA (27                                  % R32
+       *LDA (27                                  % R31
        A+B=:X.D26
        X:=3
        EXIT
@@ -9451,7 +9451,7 @@ COPBF: X:=D64
        FI
        A:=L=:D62:=L6=:D60
        X:="0"
-       *LDA I 50,X                               % R21
+       *LDA I *+50,X                             % R9
        A SHZ -10
        IF A=4 OR A=5 THEN
           A:=D60=:L
@@ -9504,7 +9504,7 @@ XUTTE:    *LBYT                                  % R8
           T=:D
           *AND *+52                              % R17
           IF A><47 THEN
-             *LDT I *+47                         % R11
+             *LDT I *+47                         % R12
              *MON 2                              % R1
              *MON 65                             % R1
              T:=D
@@ -9512,7 +9512,7 @@ XUTTE:    *LBYT                                  % R8
           FI
        FI
        EXIT
-XCRLF: *LDT I *+40                               % R11
+XCRLF: *LDT I *+40                               % R12
        A:=15
        *MON 2                                    % R1
        *MON 65                                   % R1

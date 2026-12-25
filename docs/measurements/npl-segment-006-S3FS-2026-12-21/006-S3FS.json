@@ -27,6 +27,7 @@
    "012-S3SFS"
   ],
   "star lines": 1297,
+  "names killed after their last use (*)KILL, the real MAC table of 3584 names)": 0,
   "prologues as *FENTR (05-SSCOM macro)": 0,
   "SUBRs whose prologues stay (a *FENTR there moved a word)": 0,
   "SUBRs whose literals went to pool words for *FENTR (pool_far_literals)": 0,
@@ -59,9 +60,9 @@
   "RDIV: no NPL element (RDIV as a statement is ILL. ELEM, RI01); the real sources write *RDIV": 4,
   "SBYT: no NPL element (SBYT as a statement is ILL. ELEM, BY01); the real sources write *SBYT": 4,
   "STATX: no NPL element (STATX as a statement is ILL. ELEM, RI03); the real sources write *STATX": 4,
+  "no npl-rev statement yet": 3,
   "ION: no NPL element (ION as a statement is ILL. ELEM, IO01); the real sources write *ION": 3,
   "LBYT: no NPL element (LBYT as a statement is ILL. ELEM, BY02); the real sources write *LBYT": 3,
-  "no npl-rev statement yet": 2,
   "IOF: no NPL element (IOF as a statement is ILL. ELEM, IO02); the real sources write *IOF": 2,
   "LDXTX in no probe output": 2,
   "skip over one word that is no jump: NPL writes BSKP and JMP (RG06)": 2,
@@ -85,8 +86,7 @@
   "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (72 names in the symbol lists) (LQ01 LQ05)": 1,
   "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (65 names in the symbol lists) (LQ01 LQ05)": 1,
   "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (60 names in the symbol lists) (LQ01 LQ05)": 1,
-  "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (51 names in the symbol lists) (LQ01 LQ05)": 1,
-  "DISP pointer through X: NPL ILL. OPERATION (SC01)": 1
+  "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (51 names in the symbol lists) (LQ01 LQ05)": 1
  },
  "probe_ops_measured": 50,
  "star_lines_by_kind": {
@@ -10287,7 +10287,7 @@
   {
    "line": 28,
    "addr": "026016",
-   "text": "       *LDT I (4320                              % R39",
+   "text": "       *LDT I (4320                              % R38",
    "reason": "indirect to a word with no declaration in this text: AD=:NAME, A:=NAME, AD=:\"NAME\" are NPL ILL. OPERATION for an outside *NAME=v (LQ02 LQ04)"
   },
   {
@@ -11538,7 +11538,7 @@
   {
    "line": 308,
    "addr": "026716",
-   "text": "L32:   *STA I L37                                % R14",
+   "text": "L32:   *STA I L37                                % R9",
    "reason": "no npl-rev statement yet"
   },
   {
@@ -11879,7 +11879,7 @@
   {
    "line": 377,
    "addr": "027025",
-   "text": "       *LDD I L37                                % R14",
+   "text": "       *LDD I L37                                % R9",
    "reason": "no npl-rev statement yet"
   },
   {
@@ -12006,7 +12006,7 @@
   {
    "line": 416,
    "addr": "027104",
-   "text": "          *LRB 40                                % R23",
+   "text": "          *LRB 40                                % R22",
    "reason": "LRB: no NPL element (LRB as a statement is ILL. ELEM, RI16); the real sources write *LRB"
   },
   {
@@ -12017,7 +12017,7 @@
   {
    "line": 418,
    "addr": "027106",
-   "text": "          *SRB 40                                % R27",
+   "text": "          *SRB 40                                % R26",
    "reason": "SRB: no NPL element (SRB as a statement is ILL. ELEM, RI17); the real sources write *SRB"
   },
   {
@@ -12033,7 +12033,7 @@
   {
    "line": 422,
    "addr": "027112",
-   "text": "       *MST PIE                                  % R25",
+   "text": "       *MST PIE                                  % R24",
    "reason": "MST: no NPL element (MST as a statement is ILL. ELEM, RI07); the real sources write *MST"
   },
   {
@@ -12334,7 +12334,7 @@
   {
    "line": 502,
    "addr": "027622",
-   "text": "GPHPA: *IOF                                      % R12",
+   "text": "GPHPA: *IOF                                      % R13",
    "reason": "IOF: no NPL element (IOF as a statement is ILL. ELEM, IO02); the real sources write *IOF"
   },
   {
@@ -12350,7 +12350,7 @@
   {
    "line": 505,
    "addr": "027625",
-   "text": "       *LDXTX 70                                 % R13",
+   "text": "       *LDXTX 70                                 % R14",
    "reason": "LDXTX in no probe output"
   },
   {
@@ -12387,7 +12387,7 @@
   {
    "line": 513,
    "addr": "027635",
-   "text": "          *LDXTX                                 % R13",
+   "text": "          *LDXTX                                 % R14",
    "reason": "LDXTX in no probe output"
   },
   {
@@ -13486,7 +13486,7 @@
   {
    "line": 807,
    "addr": "031267",
-   "text": "       *LDDTX                                    % R22",
+   "text": "       *LDDTX                                    % R21",
    "reason": "LDDTX: no NPL element (LDDTX as a statement is ILL. ELEM, RI05); the real sources write *LDDTX"
   },
   {
@@ -13502,7 +13502,7 @@
   {
    "line": 810,
    "addr": "031272",
-   "text": "       *STDTX                                    % R28",
+   "text": "       *STDTX                                    % R27",
    "reason": "STDTX: no NPL element (STDTX as a statement is ILL. ELEM, RI06); the real sources write *STDTX"
   },
   {
@@ -14143,7 +14143,7 @@
   {
    "line": 957,
    "addr": "033312",
-   "text": "       *IOF                                      % R12",
+   "text": "       *IOF                                      % R13",
    "reason": "IOF: no NPL element (IOF as a statement is ILL. ELEM, IO02); the real sources write *IOF"
   },
   {
@@ -14380,7 +14380,7 @@
   {
    "line": 1021,
    "addr": "033545",
-   "text": "       *MCL PIE                                  % R24",
+   "text": "       *MCL PIE                                  % R23",
    "reason": "MCL: no NPL element (MCL as a statement is ILL. ELEM, RI08); the real sources write *MCL"
   },
   {
@@ -14526,7 +14526,7 @@
   {
    "line": 1063,
    "addr": "033701",
-   "text": "          *RMPY 56                               % R26",
+   "text": "          *RMPY 56                               % R25",
    "reason": "RMPY: no NPL element (RMPY as a statement is ILL. ELEM, RI02); the real sources write *RMPY"
   },
   {
@@ -21967,7 +21967,7 @@
   {
    "line": 2926,
    "addr": "054527",
-   "text": "GMUSI: *STD I *+130                              % R9",
+   "text": "GMUSI: *STD I *+130                              % R10",
    "reason": "(147417 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)"
   },
   {
@@ -21983,7 +21983,7 @@
   {
    "line": 2929,
    "addr": "054533",
-   "text": "       *JPL I *+125                              % R10",
+   "text": "       *JPL I *+125                              % R11",
    "reason": "(3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)"
   },
   {
@@ -33569,7 +33569,7 @@
   {
    "line": 5691,
    "addr": "106377",
-   "text": "SUSCN: *STD I *+131                              % R9",
+   "text": "SUSCN: *STD I *+131                              % R10",
    "reason": "(147417 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)"
   },
   {
@@ -33585,7 +33585,7 @@
   {
    "line": 5694,
    "addr": "106403",
-   "text": "       *JPL I *+126                              % R10",
+   "text": "       *JPL I *+126                              % R11",
    "reason": "(3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)"
   },
   {
@@ -37228,7 +37228,7 @@
   {
    "line": 6533,
    "addr": "123023",
-   "text": "             *ADD (177662                        % R29",
+   "text": "             *ADD (177662                        % R28",
    "reason": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (1 name in the symbol lists) (LQ01 LQ05)"
   },
   {
@@ -37239,7 +37239,7 @@
   {
    "line": 6535,
    "addr": "123027",
-   "text": "             *ADD (177706                        % R30",
+   "text": "             *ADD (177706                        % R29",
    "reason": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (2 names in the symbol lists) (LQ01 LQ05)"
   },
   {
@@ -37286,7 +37286,7 @@
   {
    "line": 6545,
    "addr": "123046",
-   "text": "             *ADD (177726                        % R33",
+   "text": "             *ADD (177726                        % R32",
    "reason": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (6 names in the symbol lists) (LQ01 LQ05)"
   },
   {
@@ -37352,7 +37352,7 @@
   {
    "line": 6560,
    "addr": "123100",
-   "text": "       *ADD (16                                  % R38",
+   "text": "       *ADD (16                                  % R37",
    "reason": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (99 names in the symbol lists) (LQ01 LQ05)"
   },
   {
@@ -37549,7 +37549,7 @@
   {
    "line": 6618,
    "addr": "123436",
-   "text": "       *LDX I (CSTCK                             % R40",
+   "text": "       *LDX I (CSTCK                             % R39",
    "reason": "word inside another SUBR, no entry there: names of a SUBR are killed at RBUS (RN04 RM03); *NAME=v is ILL. OPERATION (LQ02 LQ04)"
   },
   {
@@ -37560,7 +37560,7 @@
   {
    "line": 6620,
    "addr": "123440",
-   "text": "       *LDA (32                                  % R31",
+   "text": "       *LDA (32                                  % R30",
    "reason": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (42 names in the symbol lists) (LQ01 LQ05)"
   },
   {
@@ -37571,7 +37571,7 @@
   {
    "line": 6622,
    "addr": "123443",
-   "text": "       *LDA (24                                  % R36",
+   "text": "       *LDA (24                                  % R35",
    "reason": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (66 names in the symbol lists) (LQ01 LQ05)"
   },
   {
@@ -37582,7 +37582,7 @@
   {
    "line": 6624,
    "addr": "123446",
-   "text": "       *LDA (23                                  % R37",
+   "text": "       *LDA (23                                  % R36",
    "reason": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (72 names in the symbol lists) (LQ01 LQ05)"
   },
   {
@@ -37593,7 +37593,7 @@
   {
    "line": 6626,
    "addr": "123451",
-   "text": "       *LDA (26                                  % R35",
+   "text": "       *LDA (26                                  % R34",
    "reason": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (65 names in the symbol lists) (LQ01 LQ05)"
   },
   {
@@ -37604,7 +37604,7 @@
   {
    "line": 6628,
    "addr": "123454",
-   "text": "       *LDA (25                                  % R34",
+   "text": "       *LDA (25                                  % R33",
    "reason": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (60 names in the symbol lists) (LQ01 LQ05)"
   },
   {
@@ -37615,7 +37615,7 @@
   {
    "line": 6630,
    "addr": "123457",
-   "text": "       *LDA (27                                  % R32",
+   "text": "       *LDA (27                                  % R31",
    "reason": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (51 names in the symbol lists) (LQ01 LQ05)"
   },
   {
@@ -49616,8 +49616,8 @@
   {
    "line": 9454,
    "addr": "171320",
-   "text": "       *LDA I 50,X                               % R21",
-   "reason": "DISP pointer through X: NPL ILL. OPERATION (SC01)"
+   "text": "       *LDA I *+50,X                             % R9",
+   "reason": "no npl-rev statement yet"
   },
   {
    "line": 9455,
@@ -49873,7 +49873,7 @@
   {
    "line": 9507,
    "addr": "171620",
-   "text": "             *LDT I *+47                         % R11",
+   "text": "             *LDT I *+47                         % R12",
    "reason": "(XERDE word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)"
   },
   {
@@ -49906,7 +49906,7 @@
   {
    "line": 9515,
    "addr": "171627",
-   "text": "XCRLF: *LDT I *+40                               % R11",
+   "text": "XCRLF: *LDT I *+40                               % R12",
    "reason": "(XERDE word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)"
   },
   {
@@ -52972,38 +52972,37 @@
   "R6": "variable outside the segment: NPL declares it (a word), *NAME=v is ILL. OPERATION (RK01 RK02)",
   "R7": "ION: no NPL element (ION as a statement is ILL. ELEM, IO01); the real sources write *ION",
   "R8": "LBYT: no NPL element (LBYT as a statement is ILL. ELEM, BY02); the real sources write *LBYT",
-  "R9": "(147417 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
-  "R10": "(3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
-  "R11": "(XERDE word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
-  "R12": "IOF: no NPL element (IOF as a statement is ILL. ELEM, IO02); the real sources write *IOF",
-  "R13": "LDXTX in no probe output",
-  "R14": "no npl-rev statement yet",
+  "R9": "no npl-rev statement yet",
+  "R10": "(147417 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
+  "R11": "(3752 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
+  "R12": "(XERDE word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
+  "R13": "IOF: no NPL element (IOF as a statement is ILL. ELEM, IO02); the real sources write *IOF",
+  "R14": "LDXTX in no probe output",
   "R15": "skip over one word that is no jump: NPL writes BSKP and JMP (RG06)",
   "R16": "(123142 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
   "R17": "(177 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
   "R18": "(236 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
   "R19": "(LOGPH word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
   "R20": "BORA: no NPL element (BORA as a statement is ILL. ELEM, RI14)",
-  "R21": "DISP pointer through X: NPL ILL. OPERATION (SC01)",
-  "R22": "LDDTX: no NPL element (LDDTX as a statement is ILL. ELEM, RI05); the real sources write *LDDTX",
-  "R23": "LRB: no NPL element (LRB as a statement is ILL. ELEM, RI16); the real sources write *LRB",
-  "R24": "MCL: no NPL element (MCL as a statement is ILL. ELEM, RI08); the real sources write *MCL",
-  "R25": "MST: no NPL element (MST as a statement is ILL. ELEM, RI07); the real sources write *MST",
-  "R26": "RMPY: no NPL element (RMPY as a statement is ILL. ELEM, RI02); the real sources write *RMPY",
-  "R27": "SRB: no NPL element (SRB as a statement is ILL. ELEM, RI17); the real sources write *SRB",
-  "R28": "STDTX: no NPL element (STDTX as a statement is ILL. ELEM, RI06); the real sources write *STDTX",
-  "R29": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (1 name in the symbol lists) (LQ01 LQ05)",
-  "R30": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (2 names in the symbol lists) (LQ01 LQ05)",
-  "R31": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (42 names in the symbol lists) (LQ01 LQ05)",
-  "R32": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (51 names in the symbol lists) (LQ01 LQ05)",
-  "R33": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (6 names in the symbol lists) (LQ01 LQ05)",
-  "R34": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (60 names in the symbol lists) (LQ01 LQ05)",
-  "R35": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (65 names in the symbol lists) (LQ01 LQ05)",
-  "R36": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (66 names in the symbol lists) (LQ01 LQ05)",
-  "R37": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (72 names in the symbol lists) (LQ01 LQ05)",
-  "R38": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (99 names in the symbol lists) (LQ01 LQ05)",
-  "R39": "indirect to a word with no declaration in this text: AD=:NAME, A:=NAME, AD=:\"NAME\" are NPL ILL. OPERATION for an outside *NAME=v (LQ02 LQ04)",
-  "R40": "word inside another SUBR, no entry there: names of a SUBR are killed at RBUS (RN04 RM03); *NAME=v is ILL. OPERATION (LQ02 LQ04)"
+  "R21": "LDDTX: no NPL element (LDDTX as a statement is ILL. ELEM, RI05); the real sources write *LDDTX",
+  "R22": "LRB: no NPL element (LRB as a statement is ILL. ELEM, RI16); the real sources write *LRB",
+  "R23": "MCL: no NPL element (MCL as a statement is ILL. ELEM, RI08); the real sources write *MCL",
+  "R24": "MST: no NPL element (MST as a statement is ILL. ELEM, RI07); the real sources write *MST",
+  "R25": "RMPY: no NPL element (RMPY as a statement is ILL. ELEM, RI02); the real sources write *RMPY",
+  "R26": "SRB: no NPL element (SRB as a statement is ILL. ELEM, RI17); the real sources write *SRB",
+  "R27": "STDTX: no NPL element (STDTX as a statement is ILL. ELEM, RI06); the real sources write *STDTX",
+  "R28": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (1 name in the symbol lists) (LQ01 LQ05)",
+  "R29": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (2 names in the symbol lists) (LQ01 LQ05)",
+  "R30": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (42 names in the symbol lists) (LQ01 LQ05)",
+  "R31": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (51 names in the symbol lists) (LQ01 LQ05)",
+  "R32": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (6 names in the symbol lists) (LQ01 LQ05)",
+  "R33": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (60 names in the symbol lists) (LQ01 LQ05)",
+  "R34": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (65 names in the symbol lists) (LQ01 LQ05)",
+  "R35": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (66 names in the symbol lists) (LQ01 LQ05)",
+  "R36": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (72 names in the symbol lists) (LQ01 LQ05)",
+  "R37": "direct literal: A:=\"n\" is SAA n (LQ01); the pool form A:=\"NAME\" needs a name, and the words do not say the number is one (99 names in the symbol lists) (LQ01 LQ05)",
+  "R38": "indirect to a word with no declaration in this text: AD=:NAME, A:=NAME, AD=:\"NAME\" are NPL ILL. OPERATION for an outside *NAME=v (LQ02 LQ04)",
+  "R39": "word inside another SUBR, no entry there: names of a SUBR are killed at RBUS (RN04 RM03); *NAME=v is ILL. OPERATION (LQ02 LQ04)"
  },
  "line_check": {
   "lines": 8533,

@@ -7,7 +7,8 @@
  * PROBE-DIR (tests/npl/probes) holds NAME.mac, the MAC text the NPL compiler wrote, and NAME.brf, the BRF the real MAC made of it on
  * the oracle lane (tools/npl/object-check.sh). The names are those of MANIFEST. Every pair is assembled here and the two objects
  * must be equal byte for byte; the count must be the 622 pairs there are, or MIN-PAIRS when it is given (tests/mac/origin: MAC
- * texts of their own with location lines, and the BRF the real MAC made of each).
+ * texts of their own with location lines, and the BRF the real MAC made of each). A MANIFEST line "NAME N" also checks that mac
+ * counted N diagnostics, as the real MAC did (tests/mac/range).
  */
 #include "mac.h"
 #include <stdio.h>
@@ -56,10 +57,14 @@ int main(int argc, char **argv)
 {
     const char *dir = argc > 1 ? argv[1] : ".";
     int min_pairs = argc > 2 ? atoi(argv[2]) : MIN_PAIRS;
-    char path[1024], line[256], tmp[] = "mac_brf_test.tmp";
+    char path[1024], line[256], tmp[300];
+    const char *base = strrchr(dir, '/');
     FILE *mf;
     int pairs = 0, bad = 0;
     mac_state *st = (mac_state *)malloc(sizeof *st);
+
+    /* one object file per probe folder: the three mac_brf tests share a working folder and may run at once */
+    snprintf(tmp, sizeof tmp, "mac_brf_%s.tmp", base != NULL ? base + 1 : dir);
 
     snprintf(path, sizeof path, "%s/MANIFEST", dir);
     mf = fopen(path, "r");
@@ -74,10 +79,19 @@ int main(int argc, char **argv)
         char mac_path[1100], brf_path[1100];
         unsigned char *want, *got;
         size_t nw = 0, ng = 0;
+        long want_diag = -1;
+        char *sp;
         line[n] = '\0';
         if (n == 0 || line[0] == '#')
         {
             continue;
+        }
+        /* an optional second column: the number of diagnostics the real MAC printed (tests/mac/range) */
+        sp = strchr(line, ' ');
+        if (sp != NULL)
+        {
+            *sp = '\0';
+            want_diag = strtol(sp + 1, NULL, 10);
         }
         snprintf(brf_path, sizeof brf_path, "%s/%s.brf", dir, line);
         want = read_file(brf_path, &nw);
@@ -95,6 +109,12 @@ int main(int argc, char **argv)
             continue;
         }
         mac_close_streams(st);
+        if (want_diag >= 0 && (long)st->errors != want_diag)
+        {
+            printf("FAIL: %s: %ld diagnostics, the real MAC printed %ld\n", line, (long)st->errors,
+                   want_diag);
+            bad++;
+        }
         mac_free(st);
         got = read_file(tmp, &ng);
         pairs++;

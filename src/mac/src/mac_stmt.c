@@ -280,6 +280,10 @@ void assemble_stmt(mac_state *st, char *stmt)
                 assemble_stmt(st, comma + 1);
                 return;
             }
+            if (!sym_take_local(st, s))
+            {
+                return;
+            }
             s->value = st->loc;
             s->defined = true;
             s->address = true;
@@ -334,6 +338,10 @@ void assemble_stmt(mac_state *st, char *stmt)
              * ND-60.096.01: "The value of the symbol's latest definition is
              * used." A label (NAME,) differs: it keeps the first (above). */
             mac_err(st, "ALREADY DEFINED", s->name);
+        }
+        if (!sym_take_local(st, s))
+        {
+            return;
         }
         s->value = v;
         s->defined = true;
@@ -596,17 +604,21 @@ void assemble_stmt(mac_state *st, char *stmt)
                 disp = (uint16_t)((int)oper.disp - (int)here);
             }
         }
-        else if (st->brf != NULL && (oper.mode & (00400 | 02000)) == 0)
+        else if (st->brf != NULL && (oper.mode & 00400) == 0 &&
+                 ((oper.mode & 02000) == 0 || (oper.mode & 01000) != 0))
         {
             /* BRF output: a number after a memory reference instruction is an address, P-relative from the instruction counted from 1
-             * (measured: LDA 5 at 0 is displacement 4, STA 5; LDA 6 are both 4) */
-            disp = (uint16_t)((int)oper.disp - (int)here - 1);
+             * (measured: LDA 5 at 0 is displacement 4, STA 5; LDA 6 are both 4); after an absolute location line places are the
+             * addresses themselves (brf_off 0: LDA I 26200 at 026001 is displacement 177, tests/mac/range RB07). This holds for
+             * every mode without ,B where D is P-relative: none, I, and I ,X ("((P)+D)+(X)"): LDX I 30,X at 026001 is RANGE
+             * EXCEEDED on the real MAC (RA01..RA03, RA13..RA15, RB21, RB22). ,X alone and ,B take the number as D. */
+            disp = (uint16_t)((int)oper.disp - (int)here - (int)st->brf_off);
         }
         else
         {
             disp = oper.disp;
         }
-        emit(st, (uint16_t)(opc + oper.mode + (disp & 0x00FF)));
+        emit(st, mac_rel8_word(st, (uint16_t)(opc + oper.mode), disp));
         return;
     }
 
@@ -632,8 +644,7 @@ void assemble_stmt(mac_state *st, char *stmt)
             sym_note_use(st, oper.undef);
             return;
         }
-        int disp = (int)oper.disp - (int)here;
-        emit(st, (uint16_t)(opc + (disp & 0x00FF)));
+        emit(st, mac_rel8_word(st, opc, (uint16_t)((int)oper.disp - (int)here)));
         return;
     }
 
@@ -1884,6 +1895,10 @@ void asm_list_flush(mac_state *st)
 
 void mac_line(mac_state *st, const char *line)
 {
+    if (st->table_full)
+    {
+        return; /* after TABLE FULL / LOCAL the real MAC assembles nothing more (tests/mac/range TJ02) */
+    }
     if (st->asm_list == NULL && st->src_map == NULL)
     {
         mac_line_inner(st, line);

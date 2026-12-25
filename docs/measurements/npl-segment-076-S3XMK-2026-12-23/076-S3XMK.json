@@ -25,6 +25,7 @@
   "browser spans cut by the map": 0,
   "browser routines also of the segments with equal words and base": [],
   "star lines": 173,
+  "names killed after their last use (*)KILL, the real MAC table of 3584 names)": 0,
   "prologues as *FENTR (05-SSCOM macro)": 0,
   "SUBRs whose prologues stay (a *FENTR there moved a word)": 0,
   "SUBRs whose literals went to pool words for *FENTR (pool_far_literals)": 0,
@@ -50,17 +51,16 @@
   "LDATX: no NPL element (LDATX as a statement is ILL. ELEM, RI04); the real sources write *LDATX": 15,
   "ION: no NPL element (ION as a statement is ILL. ELEM, IO01); the real sources write *ION": 8,
   "IOF: no NPL element (IOF as a statement is ILL. ELEM, IO02); the real sources write *IOF": 6,
+  "no npl-rev statement yet": 6,
   "outside value": 5,
   "jump into an earlier piece: NPL writes JMP I (X (SF01 FE06)": 5,
   "STDTX: no NPL element (STDTX as a statement is ILL. ELEM, RI06); the real sources write *STDTX": 5,
   "AAB in no probe output": 4,
-  "no npl-rev statement yet": 4,
   "MST: no NPL element (MST as a statement is ILL. ELEM, RI07); the real sources write *MST": 3,
   "TRR in no probe output": 3,
   "the word after the skip is also a jump target (a label or an IF's end): NPL writes a test and its jump as one statement, SKP then JMP (SK01-SK08)": 3,
   "skips a * line: NPL writes a test only with the jump it skips (IF .. GO, SB01 SE01)": 3,
   "direct jump to an entry of its own SUBR: NPL writes JMP I (entry (RJ01 RJ02)": 2,
-  "DISP pointer through X: NPL ILL. OPERATION (SC01)": 2,
   "skip over one word that is no jump: NPL writes BSKP and JMP (RG06)": 2,
   "LDDTX: no NPL element (LDDTX as a statement is ILL. ELEM, RI05); the real sources write *LDDTX": 2,
   "RDIV: no NPL element (RDIV as a statement is ILL. ELEM, RI01); the real sources write *RDIV": 1,
@@ -5308,13 +5308,13 @@
   {
    "line": 225,
    "addr": "122074",
-   "text": "          *AAB 1                                 % R8",
+   "text": "          *AAB 1                                 % R9",
    "reason": "AAB in no probe output"
   },
   {
    "line": 226,
    "addr": "122075",
-   "text": "          *JMP ZTCOP                             % R21",
+   "text": "          *JMP ZTCOP                             % R20",
    "reason": "direct jump to an entry of its own SUBR: NPL writes JMP I (entry (RJ01 RJ02)"
   },
   {
@@ -5405,7 +5405,7 @@
   {
    "line": 250,
    "addr": "122157",
-   "text": "          *JMP ZQDCH                             % R21",
+   "text": "          *JMP ZQDCH                             % R20",
    "reason": "direct jump to an entry of its own SUBR: NPL writes JMP I (entry (RJ01 RJ02)"
   },
   {
@@ -5853,7 +5853,7 @@
   {
    "line": 359,
    "addr": "123346",
-   "text": "       *AAA 0                                    % R9",
+   "text": "       *AAA 0                                    % R6",
    "reason": "no npl-rev statement yet"
   },
   {
@@ -6957,7 +6957,7 @@
   {
    "line": 588,
    "addr": "127614",
-   "text": "       *STX *-13                                 % R36",
+   "text": "       *STX *-13                                 % R35",
    "reason": "(7477 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)"
   },
   {
@@ -6985,7 +6985,7 @@
   {
    "line": 593,
    "addr": "127621",
-   "text": "       *SKP DX GRE                               % R9",
+   "text": "       *SKP DX GRE                               % R6",
    "reason": "no npl-rev statement yet"
   },
   {
@@ -7011,8 +7011,8 @@
   {
    "line": 599,
    "addr": "127627",
-   "text": "       *LDX I 152,X                              % R19",
-   "reason": "DISP pointer through X: NPL ILL. OPERATION (SC01)"
+   "text": "       *LDX I *+152,X                            % R6",
+   "reason": "no npl-rev statement yet"
   },
   {
    "line": 600,
@@ -7022,7 +7022,7 @@
   {
    "line": 601,
    "addr": "127631",
-   "text": "       *LDT I *-27                               % R26",
+   "text": "       *LDT I *-27                               % R25",
    "reason": "(120333 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)"
   },
   {
@@ -7033,7 +7033,7 @@
   {
    "line": 603,
    "addr": "127634",
-   "text": "          *LDT I *-25                            % R37",
+   "text": "          *LDT I *-25                            % R36",
    "reason": "(F1605 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)"
   },
   {
@@ -7075,7 +7075,7 @@
   {
    "line": 612,
    "addr": "127644",
-   "text": "       *STX *-36                                 % R35",
+   "text": "       *STX *-36                                 % R34",
    "reason": "(54141 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)"
   },
   {
@@ -7212,7 +7212,7 @@
   {
    "line": 656,
    "addr": "130033",
-   "text": "       *RDIV 60                                  % R39",
+   "text": "       *RDIV 60                                  % R38",
    "reason": "RDIV: no NPL element (RDIV as a statement is ILL. ELEM, RI01); the real sources write *RDIV"
   },
   {
@@ -8735,7 +8735,7 @@
   {
    "line": 1038,
    "addr": "132703",
-   "text": "       *SKP ST UEQ                               % R9",
+   "text": "       *SKP ST UEQ                               % R6",
    "reason": "no npl-rev statement yet"
   },
   {
@@ -8897,7 +8897,7 @@
   {
    "line": 1081,
    "addr": "132744",
-   "text": "       *STA *-11                                 % R31",
+   "text": "       *STA *-11                                 % R30",
    "reason": "(21457 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)"
   },
   {
@@ -8908,7 +8908,7 @@
   {
    "line": 1083,
    "addr": "132746",
-   "text": "       *STA *-12                                 % R32",
+   "text": "       *STA *-12                                 % R31",
    "reason": "(21523 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)"
   },
   {
@@ -8919,7 +8919,7 @@
   {
    "line": 1085,
    "addr": "132750",
-   "text": "       *STA *-13                                 % R33",
+   "text": "       *STA *-13                                 % R32",
    "reason": "(21616 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)"
   },
   {
@@ -8930,7 +8930,7 @@
   {
    "line": 1087,
    "addr": "132752",
-   "text": "       *STA *-14                                 % R34",
+   "text": "       *STA *-14                                 % R33",
    "reason": "(21624 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)"
   },
   {
@@ -8941,7 +8941,7 @@
   {
    "line": 1089,
    "addr": "132754",
-   "text": "       *STA *-15                                 % R25",
+   "text": "       *STA *-15                                 % R24",
    "reason": "(10376 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)"
   },
   {
@@ -8952,7 +8952,7 @@
   {
    "line": 1091,
    "addr": "132756",
-   "text": "       *STA *-16                                 % R28",
+   "text": "       *STA *-16                                 % R27",
    "reason": "(12210 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)"
   },
   {
@@ -8963,7 +8963,7 @@
   {
    "line": 1093,
    "addr": "132760",
-   "text": "       *STA *-17                                 % R23",
+   "text": "       *STA *-17                                 % R22",
    "reason": "(10036 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)"
   },
   {
@@ -8974,7 +8974,7 @@
   {
    "line": 1095,
    "addr": "132762",
-   "text": "       *STA *-20                                 % R24",
+   "text": "       *STA *-20                                 % R23",
    "reason": "(10055 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)"
   },
   {
@@ -9075,7 +9075,7 @@
   {
    "line": 1126,
    "addr": "133070",
-   "text": "       *BSKP ZRO 70                              % R22",
+   "text": "       *BSKP ZRO 70                              % R21",
    "reason": "skip over one word that is no jump: NPL writes BSKP and JMP (RG06)"
   },
   {
@@ -9261,7 +9261,7 @@
   {
    "line": 1165,
    "addr": "133167",
-   "text": "                *STDTX                           % R7",
+   "text": "                *STDTX                           % R8",
    "reason": "STDTX: no NPL element (STDTX as a statement is ILL. ELEM, RI06); the real sources write *STDTX"
   },
   {
@@ -9439,7 +9439,7 @@
   {
    "line": 1202,
    "addr": "133245",
-   "text": "             *STDTX                              % R7",
+   "text": "             *STDTX                              % R8",
    "reason": "STDTX: no NPL element (STDTX as a statement is ILL. ELEM, RI06); the real sources write *STDTX"
   },
   {
@@ -9455,7 +9455,7 @@
   {
    "line": 1205,
    "addr": "133250",
-   "text": "             *LDDTX 10                           % R20",
+   "text": "             *LDDTX 10                           % R19",
    "reason": "LDDTX: no NPL element (LDDTX as a statement is ILL. ELEM, RI05); the real sources write *LDDTX"
   },
   {
@@ -9722,7 +9722,7 @@
   {
    "line": 1271,
    "addr": "133366",
-   "text": "                *LDXTX 10                        % R38",
+   "text": "                *LDXTX 10                        % R37",
    "reason": "LDXTX in no probe output"
   },
   {
@@ -9738,7 +9738,7 @@
   {
    "line": 1275,
    "addr": "133371",
-   "text": "             *STDTX 10                           % R7",
+   "text": "             *STDTX 10                           % R8",
    "reason": "STDTX: no NPL element (STDTX as a statement is ILL. ELEM, RI06); the real sources write *STDTX"
   },
   {
@@ -9770,7 +9770,7 @@
   {
    "line": 1281,
    "addr": "133402",
-   "text": "             *LDDTX 10                           % R20",
+   "text": "             *LDDTX 10                           % R19",
    "reason": "LDDTX: no NPL element (LDDTX as a statement is ILL. ELEM, RI05); the real sources write *LDDTX"
   },
   {
@@ -9823,13 +9823,13 @@
   {
    "line": 1292,
    "addr": "133420",
-   "text": "             *STDTX                              % R7",
+   "text": "             *STDTX                              % R8",
    "reason": "STDTX: no NPL element (STDTX as a statement is ILL. ELEM, RI06); the real sources write *STDTX"
   },
   {
    "line": 1293,
    "addr": "133421",
-   "text": "             *JMP *-136                          % R30",
+   "text": "             *JMP *-136                          % R29",
    "reason": "(146404 jump into an earlier piece: NPL writes JMP I (X (SF01 FE06)"
   },
   {
@@ -9840,7 +9840,7 @@
   {
    "line": 1297,
    "addr": "133423",
-   "text": "       *JMP *-134                                % R29",
+   "text": "       *JMP *-134                                % R28",
    "reason": "(146151 jump into an earlier piece: NPL writes JMP I (X (SF01 FE06)"
   },
   {
@@ -11309,7 +11309,7 @@
   {
    "line": 1618,
    "addr": "140302",
-   "text": "ICLNR: *BSKP ONE 100 DA                          % R22",
+   "text": "ICLNR: *BSKP ONE 100 DA                          % R21",
    "reason": "skip over one word that is no jump: NPL writes BSKP and JMP (RG06)"
   },
   {
@@ -11571,7 +11571,7 @@
   {
    "line": 1683,
    "addr": "140567",
-   "text": "             *STDTX 20                           % R7",
+   "text": "             *STDTX 20                           % R8",
    "reason": "STDTX: no NPL element (STDTX as a statement is ILL. ELEM, RI06); the real sources write *STDTX"
   },
   {
@@ -12000,7 +12000,7 @@
   {
    "line": 1778,
    "addr": "142137",
-   "text": "INM01: *LDA I *+137                              % R27",
+   "text": "INM01: *LDA I *+137                              % R26",
    "reason": "(120477 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)"
   },
   {
@@ -12036,7 +12036,7 @@
   {
    "line": 1788,
    "addr": "142146",
-   "text": "       *RADD DA                                  % R9",
+   "text": "       *RADD DA                                  % R6",
    "reason": "no npl-rev statement yet"
   },
   {
@@ -12622,7 +12622,7 @@
   {
    "line": 1918,
    "addr": "144053",
-   "text": "       *AAB 4                                    % R8",
+   "text": "       *AAB 4                                    % R9",
    "reason": "AAB in no probe output"
   },
   {
@@ -12633,7 +12633,7 @@
   {
    "line": 1920,
    "addr": "144057",
-   "text": "          *LDT *-22                              % R6",
+   "text": "          *LDT *-22                              % R7",
    "reason": "(44 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)"
   },
   {
@@ -12644,7 +12644,7 @@
   {
    "line": 1922,
    "addr": "144061",
-   "text": "          *STT *-24                              % R6",
+   "text": "          *STT *-24                              % R7",
    "reason": "(44 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)"
   },
   {
@@ -12670,7 +12670,7 @@
   {
    "line": 1927,
    "addr": "144067",
-   "text": "          *AAB 4                                 % R8",
+   "text": "          *AAB 4                                 % R9",
    "reason": "AAB in no probe output"
   },
   {
@@ -12681,7 +12681,7 @@
   {
    "line": 1930,
    "addr": "144073",
-   "text": "          *LDT *-36                              % R6",
+   "text": "          *LDT *-36                              % R7",
    "reason": "(44 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)"
   },
   {
@@ -12692,7 +12692,7 @@
   {
    "line": 1932,
    "addr": "144075",
-   "text": "          *STT *-40                              % R6",
+   "text": "          *STT *-40                              % R7",
    "reason": "(44 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)"
   },
   {
@@ -12718,7 +12718,7 @@
   {
    "line": 1937,
    "addr": "144103",
-   "text": "          *AAB 4                                 % R8",
+   "text": "          *AAB 4                                 % R9",
    "reason": "AAB in no probe output"
   },
   {
@@ -12734,7 +12734,7 @@
   {
    "line": 1941,
    "addr": "144110",
-   "text": "       *LDT *-53                                 % R6",
+   "text": "       *LDT *-53                                 % R7",
    "reason": "(44 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)"
   },
   {
@@ -12925,8 +12925,8 @@
   {
    "line": 1982,
    "addr": "144674",
-   "text": "       *LDA I 4,X                                % R19",
-   "reason": "DISP pointer through X: NPL ILL. OPERATION (SC01)"
+   "text": "       *LDA I *+4,X                              % R6",
+   "reason": "no npl-rev statement yet"
   },
   {
    "line": 1983,
@@ -19250,10 +19250,10 @@
   "R3": "ION: no NPL element (ION as a statement is ILL. ELEM, IO01); the real sources write *ION",
   "R4": "(0 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
   "R5": "IOF: no NPL element (IOF as a statement is ILL. ELEM, IO02); the real sources write *IOF",
-  "R6": "(44 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
-  "R7": "STDTX: no NPL element (STDTX as a statement is ILL. ELEM, RI06); the real sources write *STDTX",
-  "R8": "AAB in no probe output",
-  "R9": "no npl-rev statement yet",
+  "R6": "no npl-rev statement yet",
+  "R7": "(44 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
+  "R8": "STDTX: no NPL element (STDTX as a statement is ILL. ELEM, RI06); the real sources write *STDTX",
+  "R9": "AAB in no probe output",
   "R10": "(146142 jump into an earlier piece: NPL writes JMP I (X (SF01 FE06)",
   "R11": "MST: no NPL element (MST as a statement is ILL. ELEM, RI07); the real sources write *MST",
   "R12": "TRR in no probe output",
@@ -19263,27 +19263,26 @@
   "R16": "(161621 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
   "R17": "(7 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
   "R18": "(7335 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
-  "R19": "DISP pointer through X: NPL ILL. OPERATION (SC01)",
-  "R20": "LDDTX: no NPL element (LDDTX as a statement is ILL. ELEM, RI05); the real sources write *LDDTX",
-  "R21": "direct jump to an entry of its own SUBR: NPL writes JMP I (entry (RJ01 RJ02)",
-  "R22": "skip over one word that is no jump: NPL writes BSKP and JMP (RG06)",
-  "R23": "(10036 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
-  "R24": "(10055 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
-  "R25": "(10376 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
-  "R26": "(120333 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
-  "R27": "(120477 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
-  "R28": "(12210 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
-  "R29": "(146151 jump into an earlier piece: NPL writes JMP I (X (SF01 FE06)",
-  "R30": "(146404 jump into an earlier piece: NPL writes JMP I (X (SF01 FE06)",
-  "R31": "(21457 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
-  "R32": "(21523 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
-  "R33": "(21616 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
-  "R34": "(21624 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
-  "R35": "(54141 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
-  "R36": "(7477 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
-  "R37": "(F1605 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
-  "R38": "LDXTX in no probe output",
-  "R39": "RDIV: no NPL element (RDIV as a statement is ILL. ELEM, RI01); the real sources write *RDIV"
+  "R19": "LDDTX: no NPL element (LDDTX as a statement is ILL. ELEM, RI05); the real sources write *LDDTX",
+  "R20": "direct jump to an entry of its own SUBR: NPL writes JMP I (entry (RJ01 RJ02)",
+  "R21": "skip over one word that is no jump: NPL writes BSKP and JMP (RG06)",
+  "R22": "(10036 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
+  "R23": "(10055 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
+  "R24": "(10376 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
+  "R25": "(120333 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
+  "R26": "(120477 word of a later piece: NPL has no direct form (RL03 RL04 RL06; MAC refuses a forward alias, RM02)",
+  "R27": "(12210 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
+  "R28": "(146151 jump into an earlier piece: NPL writes JMP I (X (SF01 FE06)",
+  "R29": "(146404 jump into an earlier piece: NPL writes JMP I (X (SF01 FE06)",
+  "R30": "(21457 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
+  "R31": "(21523 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
+  "R32": "(21616 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
+  "R33": "(21624 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
+  "R34": "(54141 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
+  "R35": "(7477 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
+  "R36": "(F1605 word of an earlier piece that is no declaration outside every SUBR, or an instruction no alias probe holds: names of a SUBR are killed at RBUS (RN04 RM03)",
+  "R37": "LDXTX in no probe output",
+  "R38": "RDIV: no NPL element (RDIV as a statement is ILL. ELEM, RI01); the real sources write *RDIV"
  },
  "line_check": {
   "lines": 2964,

@@ -19,12 +19,12 @@ INIQ:  A=:D4146
        A=:D4147
        A:=164632
        *MON 122                                  % R1
-       *STZ I (PRINC                             % R7
-       *LDX I (RTREF                             % R7
+       *STZ I (PRINC                             % R8
+       *LDX I (RTREF                             % R8
        A:=X.D14*10
-       *ADD I (SEGST                             % R7
+       *ADD I (SEGST                             % R8
        X:=A
-       *LDT I (4320                              % R39
+       *LDT I (4320                              % R38
        *LDATX 30                                 % R2
        A SHZ 12+164000-165122=:D:=0
        X:=210
@@ -35,7 +35,7 @@ INIQ:  A=:D4146
        A+165122
        A=:D4151
        X=:D
-       *LDX I (RTREF                             % R7
+       *LDX I (RTREF                             % R8
        A:=X.D14
        A=:D4152
        X:=D
@@ -296,7 +296,7 @@ INTEGER POINTER L33:=LOGPH
 INTEGER ARRAY L46:=(44163,144035,5162,44401,55161,140075,124022,173420,46000,142035,124003,146157)
 INTEGER ARRAY L62:=(124374,44400,6000,400,401,54145,46020,4400,146135,6020,14401,124011)
 INTEGER ARRAY L76:=(131404,54135,135135,130005,45130,5133,55127,124014,45124,146153,44127)
-L34:   *STA I L41                                % R11
+L34:   *STA I L41                                % R7
        A:=:B=:L40:=L42
        IF A=0 THEN
           X:=L36
@@ -365,7 +365,7 @@ L34:   *STA I L41                                % R11
        FI
        A:=22=:L
        X:=7
-       *LDD I L41                                % R11
+       *LDD I L41                                % R7
        D+X
        T:=A+X
        *SBYT 304                                 % R5
@@ -404,13 +404,13 @@ COMEN: X:=L2=:D31
        A:=X.D22=:D3=:L4:=1=:X.D22:=X.D42=:D4:=L4
        IF A=2 THEN
           X:=B+7
-          *LRB 40                                % R33
+          *LRB 40                                % R32
           X:=L5
-          *SRB 40                                % R37
+          *SRB 40                                % R36
           A:=B=:L6
        FI
        A:=4
-       *MST PIE                                  % R35
+       *MST PIE                                  % R34
        CALL L7
 INTEGER ARRAY L10:=(55076,15103,45103,131010,171001,140065,124003,171003,135076,135076,124023,170777)
 INTEGER ARRAY L24:=(5074,44074,5074,5074,1074,1074,54410,34411,135430,124046,124003,40407)
@@ -493,7 +493,7 @@ RBUS
 *LDXTX=143301                                    % outside value
 SUBR GPHPA
 INTEGER POINTER L4=?,L5=?,L6=?
-GPHPA: *IOF                                      % R9
+GPHPA: *IOF                                      % R10
        A=:L4
        T:=L5
        *LDXTX 70                                 % R18
@@ -530,7 +530,7 @@ INTEGER ARRAY D0170:=(4150,4231,7572,7573,7575,133357,135477,20000,146210,125757
 INTEGER ARRAY D0171:=(34562,4624)
 SUBR GETCH
 GETCH: X:=:T
-       *LBYT                                     % R10
+       *LBYT                                     % R11
        *BSKP ZRO 60 DA                           % R19
        A BZERO 5
        X:=:T
@@ -539,7 +539,7 @@ RBUS
 SUBR GTTCH
 GTTCH: X:=:T
        0 BZERO "0"
-       *LBYT                                     % R10
+       *LBYT                                     % R11
        0 BONE "0"
        *BSKP ZRO 60 DA                           % R19
        A BZERO 5
@@ -795,10 +795,10 @@ L6:    A-L20=:D:=0
        A SHZ 1+L7
        X:=A
        T:=L21
-       *LDDTX                                    % R32
+       *LDDTX                                    % R31
        D+1
        A:=A+C
-       *STDTX                                    % R38
+       *STDTX                                    % R37
        EXIT
 INTEGER POINTER L7:=7234
 INTEGER POINTER L10:=4004
@@ -1028,7 +1028,7 @@ SUBR FBREL
 INTEGER POINTER L5=?,L6=?,L7=?,L10=?
 DISP 1; INTEGER D1; PSID
 FBREL: K:=1
-       *IOF                                      % R9
+       *IOF                                      % R10
        T=:L5
        A:=L=:L6
        IF K THEN
@@ -1083,7 +1083,7 @@ SUBR CTOWQ
 INTEGER POINTER D4145=D4144
 INTEGER POINTER L1=?,L2=?
 CTOWQ: A:=4
-       *MCL PIE                                  % R34
+       *MCL PIE                                  % R33
        A:=L
        A=:D4145
        X:=L1
@@ -1125,7 +1125,7 @@ INTEGER POINTER L5=?
 DOUBLE POINTER L4=?
 MPYAT: IF T>=0 THEN
           A SHZ -1
-          *RMPY 56                               % R36
+          *RMPY 56                               % R35
           IF M THEN
              AD SHZ 1
              D+T
@@ -1507,9 +1507,9 @@ CLRDP: A:=L=:D7
           A:=X.D7
           *JPL I *+121                           % R12
        FI
-       *LDA I *+123                              % R8
+       *LDA I *+123                              % R9
        IF A><X THEN
-          *STX I *+120                           % R8
+          *STX I *+120                           % R9
           A=:D:=:X=:X.D22
           *LDT I *+115                           % R13
           IF A=T THEN
@@ -1521,7 +1521,7 @@ CLRDP: A:=L=:D7
              X:=X.D23
              A=:X.D22:=:X=:X.D23
           FI
-          *LDX I *+75                            % R8
+          *LDX I *+75                            % R9
           A:=D=:X.D23:=177777=:X.D22
        FI
        A:=D7=:L
@@ -3302,7 +3302,7 @@ DISP 177760; INTEGER POINTER QM20; PSID
 DISP 42; INTEGER ARRAY E42(3); PSID
 DISP 177624; INTEGER DM154; PSID
 IOUT:  A=:DM200
-       *STZ IOUT                                 % R40
+       *STZ IOUT                                 % R39
        *STF *-133                                % R25
        X:=QM20:=E42(X)
        A=:DM154
@@ -4639,7 +4639,7 @@ DISP 40; INTEGER D40; PSID
 DISP 11; INTEGER D11; PSID
 UEADM: 0=:L1
        0=:L5
-       *RADD CM1 SD DA                           % R11
+       *RADD CM1 SD DA                           % R7
        0=:L6
        0=:L2
        X:=D17
@@ -4657,7 +4657,7 @@ L3:          T:=X
           FI
        FI
        A:=D11
-       *JPL I (11352                             % R42
+       *JPL I (11352                             % R41
 INTEGER L10:=54417
 INTEGER L5:=135032
 INTEGER L6:=135032
@@ -7433,7 +7433,7 @@ XPUSH: X=:L2:=L3
        A:=L2=:X.D0
        B+X
        A:=L4
-       *SKP SB DA GRE                            % R41
+       *SKP SB DA GRE                            % R40
 L1:    GO L1
        X=:L2
        B:=:X
@@ -9451,7 +9451,7 @@ COPBF: X:=D64
        FI
        A:=L=:D62:=L6=:D60
        X:="0"
-       *LDA I 50,X                               % R31
+       *LDA I *+50,X                             % R7
        A SHZ -10
        IF A=4 OR A=5 THEN
           A:=D60=:L
@@ -9500,7 +9500,7 @@ SUBR UTTEX,XUTTE,XCRLF
 UTTEX: X:=0
 L1:    *LDA *+57                                 % R24
        IF A>=X THEN
-XUTTE:    *LBYT                                  % R10
+XUTTE:    *LBYT                                  % R11
           T=:D
           *AND *+53                              % R23
           IF A><47 THEN
@@ -9661,7 +9661,7 @@ SUBR FDREL
 INTEGER POINTER L5=?,L6=?,L7=?,L10=?
 DISP 1; INTEGER D1; PSID
 FDREL: K:=1
-       *IOF                                      % R9
+       *IOF                                      % R10
        T=:L5
        A:=L=:L6
        IF K THEN
@@ -9869,7 +9869,7 @@ INTEGER ARRAY D4072:=(30204,72,30102,30120,151,1013,34703,144000,11360)
 SUBR FCCLD
 DISP 27; INTEGER D27; PSID
 FCCLD: A+1 BZERO 17=:D27
-       *JMP I (33507                             % R43
+       *JMP I (33507                             % R42
 RBUS
 INTEGER ARRAY D4073:=(130404,140065,125003,125003,125003,55661,55652,55676,54413,46014,174005,6014)
 INTEGER ARRAY D4074:=(146542,54411,125001,177203,46014,175205,125007,50007,44406,140065,146542,44004)

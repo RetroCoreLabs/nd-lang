@@ -150,6 +150,37 @@ def main():
         check("a data word also loaded keeps its number", "\n3752\n" in text4d and "SPUSH" not in text4d)
         # a zero displacement as the sources write it: "*LDA ,X" (RP-P2-MSYSU.NPL), not LDA 0,X
         check("LDA ,X", dr.decode(p, 0o046000)[0] == "LDA ,X")
+        # I ,X is "((P)+D)+(X)": the real MAC reads the number as an address and makes it P-relative, so "LDX I 30,X"
+        # at 037352 is RANGE EXCEEDED (tests/mac/range RA01, B45); "LDX I *+30,X" gives the word (RB15)
+        check("LDX I *+30,X for 057030", dr.decode(p, 0o057030)[0] == "LDX I *+30,X")
+        check("STA I *-2,X for 007376", dr.decode(p, 0o007376)[0] == "STA I *-2,X")
+        check("LDA I *+0,X for 047000", dr.decode(p, 0o047000)[0] == "LDA I *+0,X")
+        check("LDA 5,X stays a number", dr.decode(p, 0o046005)[0] == "LDA 5,X")
+        # B45: names declared outside every SUBR are killed after the first RBUS at or after their last line (the real
+        # MAC's table of 3584 names, tests/mac/range TJ, TL; the real NPL passes *)KILL on, NK01 NK02)
+        kt = "\n".join(["INTEGER D1:=5,D2:=(1,2),D3=?", "INTEGER ARRAY D4:=(0,0)", "SUBR AB", "AB: A:=D1+D4",
+                        "EXIT", "RBUS", "SUBR CD", "CD: A:=D2 % D3", "EXIT", "RBUS", "INTEGER D3:=4", "INTEGER Q:=D3"])
+        kl = getattr(dr, "kill_after_last_use", lambda t: (t, 0))(kt)
+        check("D1 D4 killed after the first RBUS, D2 after the second; D3 and Q stay",
+              kl == ("\n".join(kt.split("\n")[:6] + ["*)KILL D1 D4"] + kt.split("\n")[6:10] + ["*)KILL D2"] +
+                               kt.split("\n")[10:]), 3))
+        nine = "INTEGER " + ",".join("E%d" % k for k in range(1, 10))
+        k9 = getattr(dr, "kill_after_last_use", lambda t: (t, 0))(nine + "\nSUBR X\nX: EXIT\nRBUS")[0].split("\n")
+        check("eight names to a *)KILL line", k9[-2:] == ["*)KILL E1 E2 E3 E4 E5 E6 E7 E8", "*)KILL E9"])
+        # a data text with no RBUS (102-S3SXMFI): with top, names are killed after the line where the eighth of them had
+        # its last use, in the order declared; fewer than eight at the end stay (real NPL and MAC, tests/npl/probes NK03)
+        dt = ["INTEGER E%d:=%d" % (k, k) for k in range(1, 9)] + ["INTEGER E9:=E1", "INTEGER E10:=10"]
+        kd = getattr(dr, "kill_after_last_use", lambda t, **_k: (t, 0))("\n".join(dt), top=True)
+        check("data text: E1..E8 killed after the E9 line, E9 and E10 stay",
+              kd == ("\n".join(dt[:9] + ["*)KILL E1 E2 E3 E4 E5 E6 E7 E8"] + dt[9:]), 8))
+        # with top, a name whose last line is outside every SUBR goes by the eight rule even when an RBUS comes later
+        # (077-S3XROU: 3,700 data lines between two SUBRs fill the table before the next RBUS)
+        mt = dt + ["SUBR X", "X: A:=E10", "EXIT", "RBUS"]
+        km = getattr(dr, "kill_after_last_use", lambda t, **_k: (t, 0))("\n".join(mt), top=True)
+        check("data between SUBRs: E1..E8 after the E9 line, E9 stays, E10 after the RBUS",
+              km == ("\n".join(mt[:9] + ["*)KILL E1 E2 E3 E4 E5 E6 E7 E8"] + mt[9:] + ["*)KILL E10"]), 9))
+        check("data text: without top nothing is killed",
+              getattr(dr, "kill_after_last_use", lambda t, **_k: (t, 0))("\n".join(dt)) == ("\n".join(dt), 0))
         # round 22, hand check E: each text line that writes words gets its first address, as the browser's lines do
         # ("addr" in octal, six digits); a line writing no word (SUBR, a declaration of no word, a comment) has none
         jl = getattr(dr, "json_lines", lambda *_x: None)(["SUBR AB", "AB:", "A:=1", "EXIT", "RBUS"],

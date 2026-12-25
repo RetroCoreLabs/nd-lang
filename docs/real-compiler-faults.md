@@ -2236,3 +2236,33 @@ docs/measurements/npl-segment-006-S3FS-2026-12-21/probes-round24) with the macro
   from 1 (MO16). A label keeps the counting of the area it was defined in (MO11: LR 000002 inside an absolute area).
 - **Ours:** copied (src/mac/src/mac_brf.c brf_origin, brf_place, brf_sym_value). docs/npl/brf-output.md still says
   `N/` is SRL N+1; that row was measured on `*N/` lines only.
+
+## MAC: a displacement outside -200..177 is RANGE EXCEEDED; I and I ,X make a number P-relative (RA, RB, RC probes, 2026-12-25)
+
+- **Probes** (tests/mac/range RA01..RA18, RB01..RB22, RC01..RC06, real MAC FMAC-1408D, each at 026001 after `26000/`).
+- **Real MAC:** the displacement of a memory reference or a conditional jump must be -200..177 octal, or the line
+  prints `**** ERROR AT: <address> **** RANGE EXCEEDED` and counts one diagnostic. A number operand is an ADDRESS, made
+  P-relative, in every mode without ,B where the hardware adds P: no mode, `I`, and `I ,X` (((P)+D)+(X)). So
+  `LDX I 30,X` at 037352 is RANGE EXCEEDED (RA01..RA03); `LDX I *+30,X` is the word 057030 (RB15). With `,X` alone or
+  `,B` the number is D itself (`LDA ,X 177` taken, `LDA ,X 200` refused). After an absolute location line the place
+  is the address: `LDA I 26200` at 026001 is D = 177 (RB07).
+- **The word written anyway:** opcode and modes plus D as a 16 bit number, plus 0400 when bit 7 of D is 1. `LDA ,X 200`
+  is 046600, `LDA I 30` at 026001 is 017027 (the borrow runs into the opcode).
+- **No check on a forward reference:** `LDA L` with L 200 words on (RC01) or `JAZ L` (RC05) gives no diagnostic; the
+  AFR group adds the full value.
+- **Ours:** copied (src/mac/src/mac_symtab.c mac_rel8_word, mac_stmt.c). Our mac without -B (the TSS image path) still
+  reads a number with no mode as D.
+
+## MAC: the table holds 3584 names; the 3585th is TABLE FULL / LOCAL and the assembly ends (TJ, TK, TL probes, 2026-12-25)
+
+- **Probes** (tests/mac/range TJ01..TJ07, TL01..TL05; TK01..TK08 and TG01..TG06 in the measurement page).
+- **Real MAC:** 3584 names defined with `NAME=*` assemble; the definition of the 3585th prints
+  `**** ERROR AT: <address> **** TABLE FULL / LOCAL`, and no word from that line on is written (the BRF stops there).
+  A `)KILL` gives a place back (TJ03, TJ04). A name that is only used (a forward reference, also in a literal) takes no
+  place until it is defined (TJ05, TJ06, TK07). A `)KILL` of a name never seen takes none (TK02). A literal takes none
+  (TK04). Each `)MCDEF` takes one, and a `)KILL` of the macro's name gives it back (TL01..TL05).
+- **Ours:** copied (src/mac/src/mac_symtab.c mac_local_take, sym_take_local; mac_macro.c; mac_cmd.c). Not measured: a
+  second `)MCDEF` of the same name, and `)PCL`.
+- **What a text does about it:** names declared outside every SUBR are in no KILL list the NPL writes. disk-reverse.py
+  `kill_after_last_use` writes `*)KILL` lines for them after the RBUS that follows their last use, when the text fills
+  the table; the real NPL passes such a line on (tests/npl/probes NK01, NK02).

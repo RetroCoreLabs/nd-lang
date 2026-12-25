@@ -1,0 +1,18 @@
+
+D1=*
+5
+              AB=*
+LDA    I     (D1
+EXIT
+)FILL
+)KILL D1
+              CD=*
+
+EXIT
+)FILL
+D2=*
+6
+%
+)LINE
+%
+

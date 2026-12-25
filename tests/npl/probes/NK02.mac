@@ -1,0 +1,19 @@
+
+D1=*
+5
+D2=*
+6
+              AB=*
+LDA    I     (D1
+ADD    I     (D2
+EXIT
+)FILL
+)KILL D1 D2
+              CD=*
+SAA           3
+EXIT
+)FILL
+%
+)LINE
+%
+

@@ -5,7 +5,7 @@ INTEGER L3=?,L5=?,L6=?
 INTEGER POINTER L4=?,L7=?,L10=?
 DISP 17; INTEGER D17; PSID
 FCSTA: X=:B+7
-       *SRB 10                                   % R29
+       *SRB 10                                   % R28
        *IRW 12                                   % R3
        A:=B
        *IRW 17                                   % R3
@@ -13,7 +13,7 @@ FCSTA: X=:B+7
        *IRW 13                                   % R3
        T:=L3
        X:=D
-       *LBYT                                     % R25
+       *LBYT                                     % R24
        X:=L4
        T:=X.D17=:D17
        A SHR -5+L5=:X.D17
@@ -79,7 +79,7 @@ DISP 17; INTEGER D17; PSID
 BRET:  0 BONE "0"
        *IRR 13                                   % R4
        X:=A+7
-       *LRB 10                                   % R81
+       *LRB 10                                   % R80
        X+177771
        A:=X.D17
        *TRR PCR                                  % R16
@@ -108,7 +108,7 @@ L2:    X:=A
           IF A>=0 THEN
              A=:D:=0
              T:=26
-             *RDIV 60                            % R43
+             *RDIV 60                            % R42
              IF D=0 THEN
                 EXIT
              FI
@@ -138,17 +138,17 @@ DISP 177756; INTEGER DM22; PSID
 FINBT: AD:=DD21
        IF A=D THEN
           T:=177777
-          *SKP ST DA UEQ                         % R33
+          *SKP ST DA UEQ                         % R32
           *JMP DIREX                             % R14
        FI
 ILMER: T:=D17
-       *SKP ST DA GRE                            % R33
+       *SKP ST DA GRE                            % R32
        *JMP DIREX                                % R14
        IF A=T AND T:=D20>>=D THEN
 DIREX:    A:=3; GO L3
        FI
 MPIOM: A:=D20
-       *AND L4                                   % R32
+       *AND L4                                   % R31
 XMLGI: IF A><177 THEN
           T:=D12
 XBPNT:    IF T><0 GO L1
@@ -161,7 +161,7 @@ BMFIX: GO L2
 L2:    T:=D12
        A+1
        X:=A
-       *LBYT                                     % R25
+       *LBYT                                     % R24
 BMCAL: *IRW 15                                   % R3
        *IRR 12                                   % R4
        A+1
@@ -262,7 +262,7 @@ MRET:  T:=L6
           X=:D
 MORET:    IF T:=X.DM41=0 AND X:=X.DM145><0 THEN
              T:=L10
-             *LBYT                               % R25
+             *LBYT                               % R24
              X:=D
              MIN X.DM145
              IF A=15 THEN
@@ -342,7 +342,7 @@ INTEGER MSTUS:=44423
        *146153                                   % word as number
        *125064                                   % word as number
 SSPAL: X:=L23
-       *SRB 10                                   % R29
+       *SRB 10                                   % R28
        *IRW 12                                   % R3
        X:=L24
        A:=X.D17
@@ -422,7 +422,7 @@ L1:    T:=0
 INTEGER OREAD:=STZTX
        *ION                                      % R8
        *WAIT                                     % R11
-       *JPL I (2                                 % R23
+       *JPL I (2                                 % R22
        *153612                                   % word as number
        *172401                                   % word as number
 INTEGER O1REA:=153412
@@ -445,6 +445,9 @@ INTEGER D6624:=4007
        *4004                                     % word as number
        *130200                                   % word as number
 RBUS
+*)KILL D0150 TABSP CRLF PMCRL MNSTA TCO2 TCO ICLK
+*)KILL PMTCO D0151 TCI D0152 LOCAC WINB USESC MESCA
+*)KILL T1P12 D0153 ETCI D0154 D0155 D0156 D0157 D0160
 *RTREF=4007                                      % outside value
 *WDATA=3154                                      % outside value
 % 1 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
@@ -456,7 +459,7 @@ DISP 1; INTEGER D1; PSID
 DISP 3; INTEGER D3; PSID
 DISP 20; INTEGER D20; PSID
 WDX:   A:=D13
-       *JAF *-12                                 % R38
+       *JAF *-12                                 % R37
        IF A:=D4<0 THEN
 BBRTW:    CALL Q10
           *124360                                % word as number
@@ -483,7 +486,7 @@ XBRTW: A+177777
        *IRW 22                                   % R3
 BACK:  A:=4
        *MST PID                                  % R9
-       *JMP *-71                                 % R47
+       *JMP *-71                                 % R46
 RBUS
 % 10 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
 SUBR TERWD,3ENTE
@@ -495,7 +498,7 @@ DISP 1; INTEGER D1; PSID
 DISP 3; INTEGER D3; PSID
 DISP 20; INTEGER D20; PSID
 TERWD: A:=D13
-       *JAF *-52                                 % R38
+       *JAF *-52                                 % R37
        X:=D0
        IF A:=X.D4<0 THEN
           CALL Q10
@@ -524,7 +527,7 @@ TERWD: A:=D13
           IF A=0 GO L4
        FI
        CALL Q10
-L4:    *JMP *-55                                 % R52
+L4:    *JMP *-55                                 % R51
 RBUS
 SUBR ACTEF,L3EAV,LEAVX
 INTEGER L2=?,L3=?,L5=?,L6=?
@@ -533,7 +536,7 @@ DISP 17; INTEGER D17; PSID
 DISP 177632; INTEGER DM146; PSID
 DISP 0; INTEGER D0; PSID
 ACTEF: X:=L2=:B+7
-       *SRB 10                                   % R29
+       *SRB 10                                   % R28
 L3EAV: A:=L3
        *IRW 12                                   % R3
        X:=L4
@@ -542,7 +545,7 @@ L3EAV: A:=L3
        X:=L6:=X.DM146
        A:=X.D0
 LEAVX: A:=4
-       *MCL PIE                                  % R82
+       *MCL PIE                                  % R81
        *WAIT                                     % R11
 L1:    GO L1
 INTEGER L2:=130446
@@ -596,8 +599,8 @@ SLV10:    *LDT I (EBUCU                          % R10
 ID10:     *LDX I (EBUCU                          % R10
           A=:X.DM2
        FI
-       *LDA (EBUWR                               % R6
-WT10:  *SUB (177774                              % R86
+       *LDA (EBUWR                               % R5
+WT10:  *SUB (177774                              % R85
        X:=A
        DO
           WHILE A:=X.DM4><0
@@ -657,6 +660,7 @@ INTEGER POINTER L10:=EMPTE
 INTEGER POINTER L11:=4470
 INTEGER ARRAY ID12:=(130031,130075)
 RBUS
+*)KILL D0161
 % 57 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
 SUBR M8OUT,WT12,B8OUT
 INTEGER L7=?,L11=?
@@ -667,9 +671,9 @@ B8OUT: B:=1
 L1:    *IRR 16                                   % R4
        X:=L5
        IF X><0 THEN
-          *LDX I *-7                             % R35
+          *LDX I *-7                             % R34
           IF X=0 AND A=1 THEN
-             *LDA I *-16                         % R34
+             *LDA I *-16                         % R33
           FI
        FI
        IF A=0 GO L6
@@ -765,12 +769,12 @@ T8INP: B:=3
 L1:    *IRR 16                                   % R4
        X:=L4
        IF X=0 GO L2
-       *LDX I *-13                               % R35
+       *LDX I *-13                               % R34
        *SKP DX EQL                               % R15
 GAPFD: GO L2
        IF A><1 GO L2
-       *LDA I *-22                               % R34
-L2:    *SKP DA UEQ                               % R84
+       *LDA I *-22                               % R33
+L2:    *SKP DA UEQ                               % R83
        GO X009M
        A=:D/\L5
        IF A><100 THEN
@@ -855,7 +859,7 @@ INTEGER X008M:=50033
        *IRW 15                                   % R3
        *ION                                      % R8
        *WAIT                                     % R11
-       *JPL I (2                                 % R23
+       *JPL I (2                                 % R22
 INTEGER POINTER L4:=4004
 INTEGER POINTER X009M:=MOURE
 INTEGER L5:=177700
@@ -867,7 +871,7 @@ SUBR TAD8R
 TAD8R: A:=4
        *IOF                                      % R7
        *MST PIE                                  % R9
-       *JMP *+2                                  % R46
+       *JMP *+2                                  % R45
 RBUS
 SUBR M8RET
 DISP 10; INTEGER POINTER Q10; PSID
@@ -1047,6 +1051,7 @@ INTEGER X021N:=30143
 INTEGER D6630:=27327
 INTEGER D6631:=27267
 RBUS
+*)KILL D0162
 INTEGER D0163:=0
 INTEGER ARRAY D0001:=(135124,135124,125124,156410)
 INTEGER ARRAY CBREL:=(4373,153415,171401,140006,124110)
@@ -1315,6 +1320,14 @@ X080T: A:=D12=:B
 INTEGER POINTER L24:=WDX
 INTEGER X081T:=30144
 RBUS
+*)KILL D0163 D0001 CBREL X023U CBRES LNK1S X024U D0164
+*)KILL X026B MLBLE D0002 MLREL X028B MLBRE MLBRS X029J
+*)KILL MLLOG B8INT X030I D0003 X031B D0165 X032E X033S
+*)KILL X034S D0166 X035S X036S X037E D0167 X038N D0170
+*)KILL X039E D0171 XERPR X040S B4INT FINDS X041T D0172
+*)KILL LNKSE LNKXS X042C X043T X044F X045B X046Y X046X
+*)KILL X047X X048C X049S D0173 X050R X051W MRLCL X052N
+*)KILL S19ER S13ER X053N S14ER S16ER D7310 D7311
 INTEGER ARRAY D0004:=(44416,142005,125107,44407,50106,142065,124107,44416,146151,44415,60414,146154)
 INTEGER ARRAY D0174:=(44417,60414,146157,174000,46000,153415,150402,174200,171001,146201,142001,124043)
 INTEGER ARRAY D0175:=(173401,140047,124002)
@@ -1381,7 +1394,7 @@ X109T: IF A:=D16=0 THEN
        A:=D17=:D SHZ -1+D14
        X:=A
        T:=L7
-       *LDATX                                    % R5
+       *LDATX                                    % R6
        IF D BIT 0 THEN
           A/\L10
        ELSE
@@ -1399,42 +1412,42 @@ X109T: IF A:=D16=0 THEN
 INTEGER X110S:=0
 INTEGER L5:=0
 B8INS: 0=:X110S
-       *JPL X109T                                % R6
+       *JPL X109T                                % R5
        GO L6
 X111S: A SHZ 10=:L5
        *IRW 15                                   % R3
        MIN X110S
-       *JPL X109T                                % R6
+       *JPL X109T                                % R5
        GO L6
        A+L5
        *IRW 15                                   % R3
        MIN X110S
-       *JPL X109T                                % R6
+       *JPL X109T                                % R5
        GO L6
        A SHZ 10=:L5
 X112T: *IRW 11                                   % R3
        MIN X110S
-       *JPL X109T                                % R6
+       *JPL X109T                                % R5
        GO L6
        A+L5
        *IRW 11                                   % R3
        MIN X110S
-       *JPL X109T                                % R6
+       *JPL X109T                                % R5
        GO L6
        A SHZ 10=:L5
        *IRW 14                                   % R3
        MIN X110S
-       *JPL X109T                                % R6
+       *JPL X109T                                % R5
        GO L6
        A+L5
        *IRW 14                                   % R3
        MIN X110S
-X113N: *JPL X109T                                % R6
+X113N: *JPL X109T                                % R5
        GO L6
        A SHZ 10=:L5
        *IRW 17                                   % R3
        MIN X110S
-       *JPL X109T                                % R6
+       *JPL X109T                                % R5
        GO L6
        A+L5
        *IRW 17                                   % R3
@@ -1447,6 +1460,13 @@ INTEGER POINTER L7:=4200
 INTEGER L10:=377
 INTEGER ARRAY L12:=(30144,0,0)
 RBUS
+*)KILL D0004 D0174 D0175 X082P D0176 X083C D0177 X084T
+*)KILL D0200 X085C D0201 D0202 X086C X087E D0203 D0204
+*)KILL X088T D0205 X089X D0206 X090T D0207 X091T X092T
+*)KILL B4IIN X093T X094T D0005 X096T X097T D0210 X098T
+*)KILL X099T X100T D0211 X101T D0212 X102T D0213 X103T
+*)KILL D0214 X104S X105T X106T D0215 X107E D0216 D0217
+*)KILL X108T
 *STATX=143304                                    % outside value
 SUBR X114T,X115T,X116T,X117E,B8OUS,X118S,X119I,X120T
 INTEGER L11=?
@@ -1471,7 +1491,7 @@ X114T: *STA *-2                                  % R1
 X115T: A+D14
        X:=A
        T:=L10
-       *LDATX                                    % R5
+       *LDATX                                    % R6
        *LDT *-24                                 % R1
        IF D BIT 0 THEN
           A/\L11; GO L3
@@ -1499,28 +1519,28 @@ X118S:    GO L7
        FI
        *IRR 15                                   % R4
        A SHZ -10
-       *JPL X114T                                % R6
+       *JPL X114T                                % R5
        *IRR 15                                   % R4
 X119I: A/\377
-       *JPL X114T                                % R6
+       *JPL X114T                                % R5
        *IRR 11                                   % R4
        A SHZ -10
-       *JPL X114T                                % R6
+       *JPL X114T                                % R5
        *IRR 11                                   % R4
        A/\377
-X120T: *JPL X114T                                % R6
+X120T: *JPL X114T                                % R5
        *IRR 14                                   % R4
        A SHZ -10
-       *JPL X114T                                % R6
+       *JPL X114T                                % R5
        *IRR 14                                   % R4
        A/\377
-       *JPL X114T                                % R6
+       *JPL X114T                                % R5
        *IRR 17                                   % R4
        A SHZ -10
-       *JPL X114T                                % R6
+       *JPL X114T                                % R5
        *IRR 17                                   % R4
        A/\377
-       *JPL X114T                                % R6
+       *JPL X114T                                % R5
        GO L6
 INTEGER POINTER L6:=MOURE
 INTEGER POINTER L7:=WDX
@@ -1741,6 +1761,7 @@ INTEGER D6656:=4004
 INTEGER D6657:=22525
 INTEGER D6660:=12011
 RBUS
+*)KILL D0220 X128S D0221
 % 50 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
 SUBR MALTN,MALTF,X145A
 INTEGER POINTER L1=?,L2=?
@@ -1809,7 +1830,7 @@ INTEGER D6670:=131550
 INTEGER D6671:=74177
 INTEGER POINTER L2:=112
 INTEGER D6672:=74000
-X145A: *ORA I ,B ,X -4                           % R30
+X145A: *ORA I ,B ,X -4                           % R29
 RBUS
 *LOGDB=6545                                      % outside value
 SUBR CNCNT,X146C,X147A,X148S
@@ -1820,14 +1841,14 @@ DISP 3; INTEGER D3; PSID
 DISP 177775; INTEGER DM3; PSID
 CNCNT: 0=:D30
        A=:D26
-       *LDX I 30,X                               % R21
+       *LDX I *+30,X                             % R5
 X146C: X=:D27
        *LDT I (LOGDB                             % R10
-       *LDATX                                    % R5
+       *LDATX                                    % R6
        A=:D
        DO
           WHILE D>0
-          *LDATX 10                              % R5
+          *LDATX 10                              % R6
           IF A><0 THEN
              X:=A
              IF X.D3 BIT 15 THEN
@@ -2456,6 +2477,7 @@ INTEGER D6773:=4130
 INTEGER D6774:=0
 INTEGER D6775:=0
 RBUS
+*)KILL DMSTR
 % 51 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
 SUBR ABSET,ABS1,X207P,DABST
 INTEGER L2=?,L3=?
@@ -2778,6 +2800,7 @@ INTEGER D7042:=13253
 INTEGER D7043:=11526
 INTEGER D7044:=0
 RBUS
+*)KILL D0222
 % 2 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
 SUBR CLCON,CCNN,XBLOG
 INTEGER L7=?
@@ -2790,7 +2813,7 @@ CLCON: A+177777
        GO L6
        A+3 SH 1
        X:=A
-       *LDD I 32,X                               % R21
+       *LDD I *+32,X                             % R5
 CCNN:  X:=L
        *STX *-13                                 % R1
        X:=0
@@ -2879,6 +2902,7 @@ INTEGER ARRAY L247:=(44030,153422,170404,150307,150306,150402,44254,4412,44407,6
 INTEGER ARRAY L263:=(135015,125015,170777,124370,4007,5613,10,4321,4320,1700,74177,7)
 INTEGER ARRAY L276:=(26034,21416,11542,0,0,0,0,0,0)
 RBUS
+*)KILL D0223 STERM NSTAR D0224 D0225 XSRTO XRRTO
 % 83 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
 SUBR GRTNA
 INTEGER POINTER L1=?
@@ -3069,6 +3093,11 @@ INTEGER D7070:=4007
 INTEGER D7071:=3154
 INTEGER D7072:=11532
 RBUS
+*)KILL STSLI D0226 D0227 D0230 D0231 D0232 MBI50 D0233
+*)KILL D0234 ESCQE ESCER D0235 D0236 D0237 ENTOP D0240
+*)KILL D0241 D0242 D0243 NWBPA D0244 D0245 D0246 D0247
+*)KILL D0250 D0251 D0252 D0253 NW2PA TIMER D0254 D0255
+*)KILL D0256 D0257 D0260 D0261 ISYSE D0262 D0263 D0264
 SUBR FDTMS,MTMRS
 INTEGER L2=?,L3=?,L4=?
 DISP 177777; INTEGER DM1; PSID
@@ -3279,7 +3308,7 @@ DPACC: A:=D11/\177700
        IF A><100 THEN
           L+1
        FI
-       *LDA I (4004                              % R31
+       *LDA I (4004                              % R30
        IF A><0 THEN
           X:=130200
           IF A:=X.DM103=0 AND A:=D11=1 THEN
@@ -3336,11 +3365,12 @@ INTEGER ARRAY D0267:=(44420,125421,4007,12723,11542,610)
 % BROWSER START 037423 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
 % BROWSER START 037426 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
 SUBR BRKM
-BRKM:  *JPL I *+141                              % R74
+BRKM:  *JPL I *+141                              % R73
        *10420                                    % word as number
        *125001                                   % word as number
 INTEGER D7116:=144074
 RBUS
+*)KILL D0265 D0266 D0267
 INTEGER ARRAY D0270:=(146105,6363,124061,171011,141056,125131,172776,143050,124003,44413,124002,146105)
 INTEGER ARRAY D0271:=(6363,146171,46003,175255,124002,2360,44412,171011,140065,124003,146501,124073)
 INTEGER ARRAY D0272:=(171007,140065,124012,45104,131004,44420,171001,142065,125076,44077,134274,124017)
@@ -3400,6 +3430,7 @@ INTEGER D7123:=20164
 INTEGER D7124:=104330
 INTEGER D7125:=130037
 RBUS
+*)KILL D0270 D0271 D0272 D0273 D0274
 % 60 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
 SUBR MSTTY,MGTTY
 INTEGER POINTER L2=?
@@ -3629,6 +3660,7 @@ INTEGER POINTER L1:=110
 INTEGER D7155:=4004
 INTEGER D7156:=11577
 RBUS
+*)KILL D0275
 INTEGER ARRAY D0276:=(177771,5374,11542,0)
 INTEGER ARRAY IPTCH:=(146146,10376,50412,146163,50420,142006,124006,50111,144456,10427,135107,40364)
 INTEGER D0277:=124013
@@ -3638,15 +3670,16 @@ SUBR IGTCH
 DISP 16; INTEGER D16; PSID
 IGTCH: IF A:=D16><0 THEN
           L+1
-          *JMP I *+66                            % R70
+          *JMP I *+66                            % R69
        FI
        EXIT
 RBUS
+*)KILL D0276 IPTCH D0277 PUTW D0300
 SUBR GETW
 DISP 16; INTEGER D16; PSID
 GETW:  IF A:=D16><0 THEN
           L+1
-          *JMP I *+62                            % R75
+          *JMP I *+62                            % R74
        FI
        EXIT
 RBUS
@@ -3708,6 +3741,8 @@ INTEGER D7165:=40404
        *146156                                   % word as number
        *70045                                    % word as number
 RBUS
+*)KILL ISTDV OSTDV D0301 D0302 INIOS D0303 TTIMR D0304
+*)KILL D0305 D0306 D0307 D0310 D0311 D0312
 INTEGER REECE:=142005
 INTEGER ARRAY REECT:=(125044,175266,124004,174276,174066,124020,175276,124004,174306,174076,124013,175306)
 INTEGER ARRAY D0313:=(124011,174106,10403,44026,4764,50775,173001,150415,125020,10403,170776,124277)
@@ -3732,27 +3767,27 @@ DISP 177775; INTEGER DM3; PSID
 CTRTO: *STX *-20                                 % R1
        T:=X.DM4 SHZ -6
        X:=X.DM3=:D
-       *LDX *+34                                 % R61
+       *LDX *+34                                 % R60
        X+D
-       *LDATX                                    % R5
+       *LDATX                                    % R6
        A BZERO 17
        *STATX                                    % R2
-       *LDX *+30                                 % R53
+       *LDX *+30                                 % R52
        X+D
        *STZTX                                    % R13
-       *LDX *+26                                 % R54
+       *LDX *+26                                 % R53
        X+D
        *STZTX                                    % R13
-       *LDX *+24                                 % R60
+       *LDX *+24                                 % R59
        X+D
        *STZTX                                    % R13
-       *LDX *+22                                 % R45
+       *LDX *+22                                 % R44
        X+D
        *STZTX                                    % R13
-       *LDX *+20                                 % R50
+       *LDX *+20                                 % R49
        X+D
-       *LDATX                                    % R5
-       *LDX *+16                                 % R58
+       *LDATX                                    % R6
+       *LDX *+16                                 % R57
        X+D
        *STATX                                    % R2
        *LDX *-54                                 % R1
@@ -3760,6 +3795,9 @@ CTRTO: *STX *-20                                 % R1
        EXIT
 INTEGER D7166:=177766
 RBUS
+*)KILL REECE REECT D0313 D0314 D0315 TDGET TTGET D0316
+*)KILL D0317 D0320 D0321 D0322 D0323 D0324 GECHO D0325
+*)KILL CTRTI D0326
 INTEGER ARRAY XKXXX:=(177755,22,16,17,21,13,15,20)
 SUBR TFRST
 DISP 177777; INTEGER DM1; PSID
@@ -3770,10 +3808,11 @@ TFRST: A:=DM1
        A:=X.DM2
        *IRW 122                                  % R3
        X:=T
-       *LDA *+11                                 % R59
+       *LDA *+11                                 % R58
        *MST PID                                  % R9
        EXIT
 RBUS
+*)KILL XKXXX
 INTEGER ARRAY TFRSE:=(146141,144037,135005,144037,146114,125003,2000,41010,40721,0,0)
 INTEGER ARRAY TFRGE:=(14376,146145,4375,44416,131015,135020,40371,50733,175266,124005,54422,171001)
 INTEGER ARRAY D0327:=(140067,124002,135010,54357,125357,44766,174205,4766,124373,6366,14702)
@@ -3814,13 +3853,14 @@ DTAPT: IF A:=D4><0 THEN
        FI
        A:=20
        T:=DM3+3
-       *EXR ST                                   % R79
+       *EXR ST                                   % R78
 INTEGER ARRAY L10:=(54401,140007,125005,146142)
 INTEGER POINTER L5:=6413
 INTEGER L6:=27440
 INTEGER L7:=10000
 INTEGER L14:=14653
 RBUS
+*)KILL TFRSE TFRGE D0327
 % 21 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
 % BROWSER START 041172 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
 SUBR CONCT
@@ -4116,7 +4156,7 @@ RBUS
 SUBR MCDES,MCEES
 MCDES: K:=1; GO L1
 MCEES: K:="0"
-L1:    *JPL I (144247                            % R85
+L1:    *JPL I (144247                            % R84
        *175220                                   % word as number
        *124007                                   % word as number
        *46042                                    % word as number
@@ -4162,6 +4202,7 @@ INTEGER D7237:=144244
 INTEGER D7240:=105172
 INTEGER D7241:=11542
 RBUS
+*)KILL D0330
 INTEGER D0331:=0
 % 7 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
 SUBR USCNT,SYCNT
@@ -4219,6 +4260,7 @@ INTEGER D7242:=37270
 INTEGER D7243:=240
 INTEGER D7244:=11542
 RBUS
+*)KILL D0331
 INTEGER D0332:=130037
 *RET=11542                                       % outside value
 SUBR IMINI,IMEND
@@ -4269,6 +4311,7 @@ INTEGER POINTER L7:=RET
 INTEGER L10:=26034
 INTEGER ARRAY L11:=(0,0,0,0)
 RBUS
+*)KILL D0332
 SUBR IMPUT,IMGET,SSDIS
 IMPUT: K:=1
        *JMP SSDIS                                % R14
@@ -4284,7 +4327,7 @@ DISP 14; INTEGER D14; PSID
           T=:X.D14
           X:=D
           A=:D
-          *LDA *+74                              % R62
+          *LDA *+74                              % R61
           *IOF                                   % R7
           *IRW 22                                % R3
           A:=4
@@ -4299,13 +4342,13 @@ DISP 14; INTEGER D14; PSID
        *STF *-33                                 % R1
        *STX *-31                                 % R1
        A:=T
-       *MPY *+57                                 % R44
-       *ADD I *+57                               % R76
+       *MPY *+57                                 % R43
+       *ADD I *+57                               % R75
        X:=A
-       *LDT I *+56                               % R64
-       *LDDTX 20                                 % R26
+       *LDT I *+56                               % R63
+       *LDDTX 20                                 % R25
        X:=A
-       *AND *+54                                 % R55
+       *AND *+54                                 % R54
        D+X
        *LDT *-43                                 % R1
        T SHZ -12+A
@@ -4322,7 +4365,7 @@ SUBR 5DLRE
 DISP 17; INTEGER D17; PSID
 DISP 0; INTEGER D0; PSID
 5DLRE: A:=X.D17=:T
-       *AND *+36                                 % R72
+       *AND *+36                                 % R71
        A\/D=:X.D17
        *TRR PCR                                  % R16
        T=:D
@@ -4383,6 +4426,7 @@ MMASK: *IOF                                      % R7
 INTEGER POINTER L1:=XGTDF
 INTEGER D7245:=5414
 RBUS
+*)KILL DFPRE DPREE D7312 D7313 D7314
 INTEGER ARRAY D0333:=(0,0)
 *9GTLO=17755                                     % outside value
 SUBR MYGTL
@@ -4408,6 +4452,7 @@ INTEGER POINTER L1:=9GTLO
        *130031                                   % word as number
        *130130                                   % word as number
 RBUS
+*)KILL D0333
 INTEGER ARRAY SATER:=(45064,131056,54432,46003,175245,124002,135057,55366,46003,175245,124002,135052)
 INTEGER ARRAY D0334:=(45363,131002,124043,45357,5357,44423,5354,135043,135043,46022,4433,54432)
 INTEGER ARRAY D0335:=(26374,144015,70036,60036,5341,146115,55034,6023,54432,135026,55333,46366)
@@ -4440,11 +4485,15 @@ INTEGER ARRAY D0363:=(0,0,0,0,177777)
 % 3 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
 % BROWSER START 042706 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
 SUBR IOMTY
-IOMTY: *JPL I *+142                              % R71
+IOMTY: *JPL I *+142                              % R70
        *170404                                   % word as number
        *150307                                   % word as number
        *54140                                    % word as number
 RBUS
+*)KILL SATER D0334 D0335 D0336 D0337 D0340 D0341 D0342
+*)KILL D0343 D0344 D0345 D0346 D0347 D0350 D0351 D0352
+*)KILL D0353 D0354 D0355 D0356 D0357 CRSRT CRLRT CRESE
+*)KILL DLREE D0360 D0361 D0362 D0363
 INTEGER ARRAY D0364:=(174000,46000,174200,171377,142065,125133,50420,142065,124003,173407,124366,14400)
 INTEGER ARRAY D0365:=(174000,52001,174200,142006,125121,135121,146167,44422,146151,50116,146036,44417)
 INTEGER ARRAY D0366:=(174020,135113,54400,174000,46003,171377,140065,124015,174200,45104,131003,45105)
@@ -4548,6 +4597,16 @@ INTEGER POINTER L1:=XGTDF
 INTEGER D7246:=52216
 INTEGER OPCOM:=11542
 RBUS
+*)KILL D0364 D0365 D0366 D0367 D0370 GVSTR D0371 D0372
+*)KILL D0373 D0374 D0375 BPOPE PROPE D0376 D0377 D0400
+*)KILL D0401 STSUP D0402 D0403 D0404 D0405 RATER D0406
+*)KILL SCAPS D0407 D0410 GCAPS D0411 ERLIS D0412 D0413
+*)KILL D0414 SBRKM D0415 D0416 D0417 D0420 SECHO EOUTT
+*)KILL D0421 D0422 D0423 D0424 EOCTU D0425 EDTDE EDECU
+*)KILL GBRKM D0426 D0427 ECRLF ETCO2 ETCO GGECH EENTR
+*)KILL D0430 ELEA3 ELEAX D0006 D0431 ELEAV D0432 ERR
+*)KILL D0433 D0434 DATGT D0435 D0436 D0437 D0007 D0440
+*)KILL MGTER D0441 D0442
 INTEGER ARRAY SUNMO:=(54432,46003,124003,124002,135030,50030,135030,175345,124002,135023,146101,175255)
 INTEGER ARRAY D0443:=(124005,44424,131402,174261,124002,124010,170777,174065,50011,135012,125001,141562)
 INTEGER ARRAY D0444:=(125010,44010,4412,125005,52206,177733,5374,42117,11542,356,0,10)
@@ -4661,6 +4720,15 @@ INTEGER ARRAY L134:=(146157,135030,135030,134351,135027,135021,135021,171053,444
 INTEGER ARRAY L150:=(135020,134337,135015,135007,125015,377,52247,52216,177762,5374,52221,41722)
 INTEGER ARRAY L164:=(2,41777,52165,41750,52167,47075,175375,124003,146105,124002)
 RBUS
+*)KILL SUNMO D0443 D0444 D0445 D0446 D0447 GLOGD D0450
+*)KILL ERRS EROPC TFILE OPCFI D0451 D0452 D0453 UECHE
+*)KILL D0454 D0455 D0456 D0457 D0460 DISPL D0461 SETOL
+*)KILL COMSB UECOM D0462 UELOG D0463 D0464 D0465 D0466
+*)KILL D0467 D0470 D0471 D0472 D0473 D0474 D0475 D0476
+*)KILL D0477 D0500 D0501 D0502 D0503 D0504 D0505 D0506
+*)KILL D0507 D0510 D0511 IOUT D0512 D0513 RSIO D0514
+*)KILL GBGSZ D0515 MBECH D0516 SV24S D0517 D0520 D0521
+*)KILL D0522 SINCO TESTM D0523 D0524
 SUBR 3COMT
 DISP 25; INTEGER D25; PSID
 3COMT: A:=1=:D25
@@ -5454,6 +5522,22 @@ INTEGER D7252:=51736
 INTEGER D7253:=17
 INTEGER D7254:=360
 RBUS
+*)KILL STERT D0525 D0526 D0527 D0530 D0531 D0532 D0533
+*)KILL SESCL D0534 D0535 D0536 D0537 D0540 D0541 D0542
+*)KILL D0543 D0544 SXONO D0545 D0546 D0547 D0550 D0551
+*)KILL D0552 D0553 D0554 D0555 D0556 D0557 D0560 D0561
+*)KILL D0562 STRUN D0563 D0564 D0565 NMPIT D0566 D0567
+*)KILL SCHAR D0570 D0571 D0572 D0573 D0574 D0575 D0576
+*)KILL D0577 SBAUD D0600 D0601 D0602 D0603 D0604 D0605
+*)KILL D0606 D0607 D0610 D0611 D0612 NSTOP D0613 D0614
+*)KILL D0615 D0616 D0617 D0620 D0621 D0622 D0623 SPRIN
+*)KILL D0624 D0625 D0626 D0627 D0630 D0631 D0632 D0633
+*)KILL D0634 D0635 D0636 D0637 D0640 D0641 D0642 D0643
+*)KILL D0644 D0645 D0646 D0647 D0650 D0651 D0652 D0653
+*)KILL ERMEM D0654 D0655 SDUPL D0656 D0657 D0660 D0661
+*)KILL SVSPE D0662 D0663 D0664 D0665 D0666 D0667 D0670
+*)KILL D0671 D0672 D0673 D0674 D0675 SPCON D0676 D0677
+*)KILL D0700 D0701 D0702 D0703 D0704 D0705 D0706
 SUBR GSPEE
 INTEGER L6=?
 DISP 31; INTEGER D31; PSID
@@ -5463,7 +5547,7 @@ DISP 25; INTEGER D25; PSID
 DISP 1; INTEGER D1; PSID
 DISP 26; INTEGER D26; PSID
 GSPEE: A=:D31/\L6=:D
-       *LDX *+53                                 % R39
+       *LDX *+53                                 % R38
        DO
           0 BZERO "0"
           A:=X.D0
@@ -5475,15 +5559,15 @@ GSPEE: A=:D31/\L6=:D
           0 BONE "0"
           WHILE A><D
           X+3
-          *COPY SX DX                            % R6
+          *COPY SX DX                            % R5
        OD
        0 BZERO "0"
        A:=X.D0
        0 BONE "0"
        A=:D25:=D31
-       *AND *+30                                 % R57
+       *AND *+30                                 % R56
        A=:D
-       *LDX *+25                                 % R39
+       *LDX *+25                                 % R38
        DO
           0 BZERO "0"
           A:=X.D0
@@ -5495,7 +5579,7 @@ GSPEE: A=:D31/\L6=:D
           0 BONE "0"
           WHILE A><D
           X+3
-          *COPY SX DX                            % R6
+          *COPY SX DX                            % R5
        OD
        0 BZERO "0"
        A:=X.D0
@@ -5517,6 +5601,7 @@ ERTER: A:=240=:D12; GO FAR RET
        *363                                      % word as number
        *364                                      % word as number
 RBUS
+*)KILL PRKEY ERIMA ERSAV ERMBA ERIBA ERSBA
 % 1 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
 SUBR S1PAR
 DISP 31; INTEGER D31; PSID
@@ -5530,12 +5615,12 @@ INTEGER S2PAR:=170402
 INTEGER S3PAR:=170403
        *146157                                   % word as number
 L1:    A:=L=:D31
-       *LDA (25                                  % R87
+       *LDA (25                                  % R86
        A+B=:D
        T:=D22
        A:=T+X=:D22:=D17
        K:=1
-       *JPL I (610                               % R23
+       *JPL I (610                               % R22
        *125431                                   % word as number
 RBUS
 *CHRLI=12723                                     % outside value
@@ -5555,7 +5640,7 @@ L1:    A:=L=:D31
           X:=D17=:D
           *LDX I (RTREF                          % R10
           IF K THEN
-             *JPL I (12725                       % R23
+             *JPL I (12725                       % R22
              *124007                             % word as number
              *124003                             % word as number
           FI
@@ -5651,6 +5736,7 @@ INTEGER D7257:=4007
 INTEGER D7260:=376
 INTEGER D7261:=52721
 RBUS
+*)KILL WBSEG D0707 D0710
 INTEGER ARRAY D0711:=(377,146163,135127,44420,171004,141456,125124,146052,124043,124051,124004,124003)
 INTEGER ARRAY D0712:=(124001,135116,44424,146151,70114,135114,146115,156570,135111,146105,154610,154204)
 INTEGER ARRAY D0713:=(156773,44417,146156,70103,145415,4417,44420,172776,131412,146165,156571,70074)
@@ -5759,7 +5845,7 @@ INTEGER POINTER L3=?,L4=?,L5=?
 LOGIN: X:=L3:=:B
        T=:L1:=L4
        X:=:B
-       *LDATX 50                                 % R5
+       *LDATX 50                                 % R6
        X:=:B
        T:=L1; GO L2
 INTEGER L1:=0
@@ -5843,6 +5929,17 @@ INTEGER ARRAY L1475:=(150401,146175,153433,44035,153432,170414,150306,170404,150
 INTEGER ARRAY L1511:=(150207,150402,44334,143354,135021,125330,5006,146145,4325,124340,110,11542)
 INTEGER ARRAY L1525:=(4536,52662,4320,4537,56063,4007,4425,4423)
 RBUS
+*)KILL D0711 D0712 D0713 D0714 D0715 D0716 D0717 D0720
+*)KILL D0721 D0722 D0723 D0724 D0725 D0726 D0727 D0730
+*)KILL D0731 D0732 D0733 D0734 D0735 D0736 D0737 D0740
+*)KILL D0741 D0742 D0743 D0744 D0745 D0746 D0747 D0750
+*)KILL D0751 D0752 D0753 D0754 D0755 D0756 D0757 D0760
+*)KILL D0761 D0762 D0763 D0764 D0765 D0766 D0767 D0770
+*)KILL D0771 D0772 D0773 D0774 D0775 D0776 D0777 D1001
+*)KILL D1002 D1003 D1004 D1005 D1006 D1007 D0010 D1010
+*)KILL D1011 D1012 D1013 D1014 D1015 D1016 D1017 D1020
+*)KILL D1021 D1022 D1023 ABENT D1024 D1025 OUTUS D1026
+*)KILL D1027
 % BROWSER START 056063 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
 INTEGER ARRAY PROJ1:=(121740,56147,0,0,0,0,146145,4376,146135,4371,14372,55123)
 INTEGER ARRAY D1030:=(44123,146153,135122,130007,135121,46001,174375,174305,6001,124027,355,54354)
@@ -6059,6 +6156,21 @@ UEPRE: A:=D24=:D23
        *140001                                   % word as number
        *124364                                   % word as number
 RBUS
+*)KILL PROJ1 D1030 D1031 PROJ3 D1032 D1033 D1034 D1035
+*)KILL D1036 D1037 D1040 D1041 D1042 D1043 D1044 D1045
+*)KILL D1046 D1047 D1050 D1051 D1052 D1053 D1054 D1055
+*)KILL D1056 D1057 D1060 D1061 D1062 D1063 D1064 D1065
+*)KILL D1066 D1067 D1070 D1071 D1072 D1073 D1074 D1075
+*)KILL D1076 D1077 D1101 D1102 D1103 D1104 D1105 D1106
+*)KILL D1107 D1110 D1111 D1112 D1113 D1114 D1115 D1116
+*)KILL D1117 D1120 D1121 D1122 D1123 D1124 D1125 D1126
+*)KILL D1127 D1130 D1131 D1132 D1133 D1134 D1135 D1136
+*)KILL D1137 D1140 D1141 D1142 D1143 D1144 D1145 D1146
+*)KILL D1147 D1150 D0011 D1151 D1152 D1153 D1154 D1155
+*)KILL D1156 D1157 D1160 D1161 D1162 D1163 D1164 D1165
+*)KILL D1166 D1167 D1170 D1171 D1172 D1173 D1174 D1175
+*)KILL LMASK D1176 CLACI D1177 D1202 UUELO D1203 D1204
+*)KILL D1205 D1206 D1207 D1210
 SUBR UECMD
 UECMD: EXIT
        *2                                        % word as number
@@ -6178,6 +6290,14 @@ INTEGER ARRAY L7:=(0,0,146146,10376,146136,10373,171377,140065,124022,44416,1310
 INTEGER ARRAY L23:=(142065,124010,170415,135035,44416,175205,124003,170415,135030,135030,44352,146153)
 INTEGER ARRAY L37:=(146105,125350,171030,140065,124003,170411,124007,171031,140065)
 RBUS
+*)KILL UEADM D1211 D1212 D1213 D1214 D1215 D1216 D1217
+*)KILL D1220 D1221 D1222 D1223 D1224 D1231 D1236 D1237
+*)KILL D1240 D1241 D1242 D1243 D1244 D1245 D1246 D1247
+*)KILL D1250 D1251 D1252 D1253 D1254 D1255 D1256 D1257
+*)KILL D1260 D1261 D1262 D1263 D1264 T1P15 D1265 D1266
+*)KILL D1267 D1270 D1271 D1272 D1273 D1274 D1275 D1276
+*)KILL D1277 D1301 D1302 D1303 D1304 D1305 D1306 D1307
+*)KILL FLOGO BLOGO D1310 D1311 D1312 D1313
 SUBR JAB2
 JAB2:  GO L1
        *170410                                   % word as number
@@ -6327,6 +6447,7 @@ RSCOL: EXIT
        *146401                                   % word as number
        *147005                                   % word as number
 RBUS
+*)KILL MBZME D1314 D1315 D1316
 INTEGER ARRAY CMRFI:=(144065,54775)
 INTEGER ARRAY CMWFI:=(173401,140670,44416,60631,142051,124030,146165,124364,44637,131032,54635,122706)
 INTEGER ARRAY D1317:=(4631,24415,50415,54775,173400,140670,144065,150417,146401,147005,146156,44416)
@@ -6365,8 +6486,8 @@ INTEGER ARRAY D1351:=(1026,1062,1226,626,11176,4200,6463,14637,146151,44767)
 INTEGER ARRAY CONTI:=(171377,142065,124004,170412,4413,146142,146115,130406,171014)
 SUBR GOTOU
 DISP 177766; INTEGER DM12; PSID
-GOTOU: *SKP SA DT GRE                            % R33
-       *JMP *+52                                 % R48
+GOTOU: *SKP SA DT GRE                            % R32
+       *JMP *+52                                 % R47
        A=:DM12
        EXIT
        *172404                                   % word as number
@@ -6380,6 +6501,11 @@ GOTOU: *SKP SA DT GRE                            % R33
        *170400                                   % word as number
        *50770                                    % word as number
 RBUS
+*)KILL CMRFI CMWFI D1317 D1320 ST500 D1321 D1322 D1323
+*)KILL D1324 D1325 D1326 PLPRO RECFI RECOV D1327 D1330
+*)KILL D1331 D1332 D1333 D1334 D1335 D1336 D1337 D1340
+*)KILL D1341 D1342 LOUTT XMLGR D1343 D1344 D1345 D1346
+*)KILL D1347 D1350 D1351 CONTI
 SUBR EILCO
 DISP 177770; INTEGER DM10; PSID
 EILCO: T+177774
@@ -6493,6 +6619,7 @@ DUMP:  A=:D13
        *146142                                   % word as number
        *377                                      % word as number
 RBUS
+*)KILL CHSML D1352 D1353 D1354
 INTEGER ARRAY LOAD:=(226,11176)
 % BROWSER START 064102: MCTAB entry, page table not proved, NOT TAKEN %
 INTEGER ARRAY PLACE:=(57434,4200,6463,14637,135160,44420,174175,171002,141465,124003,51153,141456)
@@ -6530,13 +6657,13 @@ DISP 116; INTEGER D116; PSID
 DISP 117; INTEGER D117; PSID
 WRTLO: A=:D114=:D115=:D116=:D117
        T:=L5
-PYRTL: *LDATX 20                                 % R5
+PYRTL: *LDATX 20                                 % R6
        IF A BIT 6 THEN
           A BZERO 6
           *STATX 20                              % R2
 PZRTL:    X=:D:=L6
           T:=L7
-          *LDXTX 70                              % R27
+          *LDXTX 70                              % R26
           IF X><0 THEN
 YRTLO:       A:=D
              T:=L5
@@ -6554,7 +6681,7 @@ YRTLO:       A:=D
           T:=L7
           A:=D
           *STATX 70                              % R2
-          *LDATX                                 % R5
+          *LDATX                                 % R6
           IF A=0 THEN
              A:=L10
              *IOF                                % R7
@@ -6564,7 +6691,7 @@ YRTLO:       A:=D
              *ION                                % R8
              T:=L7
              *IOF                                % R7
-             *LDATX                              % R5
+             *LDATX                              % R6
              A=:L11
              *ION                                % R8
           FI
@@ -6579,6 +6706,9 @@ INTEGER POINTER L11:=4014
 INTEGER ARRAY L12:=(0,0,0,0,0,4374,146115,4373,146145,4367,14371,10371)
 INTEGER L26:=55100
 RBUS
+*)KILL LOAD PLACE D1355 D1356 D1357 D1360 D1361 D1362
+*)KILL D1363 D1364 MEMOR D1365 ZMEMO SETME D1366 D1367
+*)KILL D1370 D1371 D1372 D1373 XRTLO ZRTLO
 INTEGER ARRAY CSTAT:=(51100,143370,131073,143375,51075,146157,143320,174265,143324,143301,133002,124373)
 INTEGER ARRAY D1374:=(44350,131013,172777,154402,4433,55061,50433,142067,124004,134260,173404,124373)
 INTEGER ARRAY D1375:=(44335,172401,154402,146157,51047,141476,124004,134246,173404,124373,44325,130416)
@@ -6592,13 +6722,13 @@ INTEGER ARRAY D1404:=(54337,143305,125334,5155,4322,64440,146171,51015)
 SUBR DATCL
 INTEGER L3=?
 INTEGER POINTER L4=?
-DATCL: *LDATX 10                                 % R5
+DATCL: *LDATX 10                                 % R6
        IF A BIT 0 OR A BIT 1 THEN
           A SHZ -2*L3+L4
           X:=D
           EXIT
        FI
-       *LDXTX 10                                 % R27
+       *LDXTX 10                                 % R26
        *JMP DATCL                                % R14
 INTEGER L5:=4322
 INTEGER L3:=10
@@ -6607,6 +6737,8 @@ INTEGER ARRAY L6:=(0,146145,4376,44431,154402,4434,44432,154402,125001,144221,51
 INTEGER ARRAY L22:=(143320,70134,140005,125361,134337,4436,135130,54436,51127,143350,4437,174005)
 INTEGER ARRAY L36:=(143354,54435,51116,143320,175345,124005,50436,170401,146151,135113,44437)
 RBUS
+*)KILL CSTAT D1374 D1375 D1376 D1377 D1401 D1402 D1403
+*)KILL PDATC D1404
 INTEGER ARRAY FCOPY:=(175265,124004,54436,51105,143354,54435,44426,131004,171004,140065,124004,44436)
 INTEGER ARRAY D1405:=(50427,135075,44426,171001,142065,124004,171002,140065,124003,44436,135065,44426)
 INTEGER ARRAY D1406:=(171005,140065,124004,44436,50440,135057,50433,140067,124042,44426,131004,171004)
@@ -6816,6 +6948,21 @@ L1:    *LDX *-42                                 % R1
        *143310                                   % word as number
        *144017                                   % word as number
 RBUS
+*)KILL FCOPY D1405 D1406 D1407 D1410 LISTT LISTX D1411
+*)KILL D1412 D1413 D1414 D1415 D1416 D1417 D1420 D1421
+*)KILL D1422 D1423 D1424 D1425 D1426 D1427 D1430 D1431
+*)KILL D1432 D1433 D1434 LISTS D1435 D1436 D1437 D1440
+*)KILL D1441 D1442 D1443 TIMBO D1444 TIMOU D1445 D1446
+*)KILL D1447 LIDEV D1450 D1451 D1452 D1453 D1454 D1455
+*)KILL D1456 D1457 D1460 LRTPR D1461 D1462 D1463 D1464
+*)KILL D1465 D1466 D1467 D1470 D1471 D1472 STOPT D1473
+*)KILL D1474 CHTER D1475 ENTRT D1476 ENTRC D1477 D1501
+*)KILL WHOIS D1502 D1503 D1504 D1505 D1506 D1507 D1510
+*)KILL GETRN CCDUM UNEXT D1511 D1512 D1513 D1514 SETUN
+*)KILL D1515 D1516 SETAV SSETE SETER D1517 D1520 D1521
+*)KILL D1522 D1523 D1524 D1525 D1526 GETER D1527 D1530
+*)KILL INIBU D1531 D1532 D1533 D1534 D1535 D1536 D1537
+*)KILL D1540 D1541 D1542 INCOM NEXIN D1543 D1544
 INTEGER ARRAY HELP:=(143314,144017,143310,175005,124003,175215,124005,54031,51024,173407,124002,146157)
 INTEGER ARRAY D1545:=(146115,143304,54022,51015,143370,131411,143300,131007,44011,150401,153432,170410)
 INTEGER ARRAY D1546:=(150306,150402,124010,4322,4320,121716)
@@ -6833,31 +6980,31 @@ INTEGER D7345=D7317
 INTEGER POINTER L4=?,L5=?
 TERMO: IF A=1 THEN
           *LDX *-70                              % R1
-          *LDT I *+52                            % R40
-          *LDATX                                 % R5
+          *LDT I *+52                            % R39
+          *LDATX                                 % R6
           *LDX *-74                              % R1
           T:=L5
           *STATX                                 % R2
           A:=0 BONE 5
           *STATX 20                              % R2
           *LDX *-101                             % R1
-          *LDT I *+41                            % R40
+          *LDT I *+41                            % R39
           A:=D7343
           *STATX                                 % R2
        FI
        A:=D7344
        IF A=2 THEN
-          *LDA I *+33                            % R41
+          *LDA I *+33                            % R40
           *LDX *-113                             % R1
           T:=L5
           *STATX                                 % R2
           A:=0 BONE 5
           *STATX 20                              % R2
-          *STX I *+24                            % R41
+          *STX I *+24                            % R40
        FI
        T:=L4
        *LDX *-121                                % R1
-       *LDATX 50                                 % R5
+       *LDATX 50                                 % R6
        IF A NBIT 6 THEN
           A BZERO "0"
           *STATX 50                              % R2
@@ -6870,6 +7017,8 @@ INTEGER POINTER L4:=4320
 INTEGER POINTER L5:=4322
 INTEGER ARRAY L6:=(4321,2,4520,121725,4014)
 RBUS
+*)KILL HELP D1545 D1546 D7315 D7317 D7316 D1547 D1550
+*)KILL D1551 D1552
 % BROWSER START 067772: MCTAB entry, page table not proved, NOT TAKEN %
 INTEGER ARRAY T1P09:=(5155,5160,135067,45067,131004,44421,131060,124004,44421,141050,124054,44421)
 INTEGER ARRAY D1553:=(131412,44420,131403,1054,124005,45053,131044,170401,5047,124035,170404,150307)
@@ -6932,6 +7081,8 @@ INTEGER D7265:=5057
 INTEGER D7266:=561
 INTEGER D7267:=11542
 RBUS
+*)KILL T1P09 D1553 D1554 YESNO D1555 OPERA D1556 D1557
+*)KILL D1560 D1561 D1562
 INTEGER ARRAY D1563:=(130031,135032,170404,150307,55030,46015,146151,2015,46021,4421,2021,171005)
 INTEGER ARRAY D1564:=(135021,45363,144015,6015,135015,146115,4412,135013)
 % BROWSER START 070273: MCTAB entry, page table not proved, NOT TAKEN %
@@ -6978,6 +7129,11 @@ CDESC: *STATX 10                                 % R2
        X:=D1
        A:=D2-X BONE "0"
 RBUS
+*)KILL D1563 D1564 REUSE D1565 D1566 D1567 EXECI D1570
+*)KILL D1571 CSTTY D1572 D1573 D1574 T1P14 CGTTY D1575
+*)KILL D1576 D1577 CDSPF D1601 D1602 D1603 D1604 DEFES
+*)KILL D1605 D1606 D1607 T1P10 D1610 DEFLO D1611 D1612
+*)KILL D1613 D1614
 % BROWSER START 070775 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
 % BROWSER START 071065 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
 % BROWSER START 071200: MCTAB entry, page table not proved, NOT TAKEN %
@@ -7035,7 +7191,7 @@ INTEGER CEESC:=STATX
 T1P11: X+D+177777
        *STATX                                    % R2
        X:=A
-       *LDATX 10                                 % R5
+       *LDATX 10                                 % R6
        A+1; GO L5
        *70255                                    % word as number
        *146075                                   % word as number
@@ -7047,7 +7203,7 @@ T1P11: X+D+177777
 CSBSI: X=:D3
        A+177777
        X:=A
-       *AND *-135                                % R24
+       *AND *-135                                % R23
        IF A=X THEN
           T:=D1
           IF A>>=T THEN
@@ -7057,29 +7213,29 @@ CSBSI: X=:D3
        FI
        GO L6
        T:=D0
-       *LDATX                                    % R5
+       *LDATX                                    % R6
        IF A BIT 0 THEN
           GO L6
        FI
-       *AND *-153                                % R24
+       *AND *-153                                % R23
        X=:D+A
-       *LDATX                                    % R5
+       *LDATX                                    % R6
        IF A BIT 0 THEN
-          *AND *-161                             % R24
+          *AND *-161                             % R23
           X+A
        FI
        X:=:D
-       *LDATX                                    % R5
+       *LDATX                                    % R6
        IF A BIT 1 THEN
           X+177777
-          *LDATX                                 % R5
+          *LDATX                                 % R6
           X:=A
        FI
        A:=D-X BONE "0"
        *STATX                                    % R2
        X=:A:=D+177777
        *STATX                                    % R2
-       *LDATX 10                                 % R5
+       *LDATX 10                                 % R6
        A BONE 1
        *STATX 10                                 % R2
 L5:    L+1; GO L7
@@ -7189,7 +7345,7 @@ DISP 25; INTEGER D25; PSID
 LITER: A=:X.D1
        X:=X.D25
        T:=0
-       *LDATX                                    % R5
+       *LDATX                                    % R6
        A+177777
        *STATX                                    % R2
        A:=L2
@@ -7214,6 +7370,9 @@ INTEGER ARRAY L33:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY L47:=(0,0,0,0,0,0,0,0,0,0,0,0)
 INTEGER ARRAY L63:=(0,0,0,175006,156766,146115)
 RBUS
+*)KILL TECBU D1615 D1616 D1617 D1620 D1621 D1622 D1623
+*)KILL D1624 D1625 D1626 NTERM DEFTE D1627 D1630 D1631
+*)KILL D1632 D1633 D1634 D1635
 INTEGER ARRAY ENTRM:=(146101,156774)
 % BROWSER START 072046: MCTAB entry, page table not proved, NOT TAKEN %
 % BROWSER START 072054 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
@@ -7316,11 +7475,11 @@ INTEGER POINTER L1=?
 DISP 27; INTEGER D27; PSID
 DISP 31; INTEGER D31; PSID
 RV1:   T:=L=:D27:=D31
-       *BLDA 0 DT                                % R77
+       *BLDA 0 DT                                % R76
        T SHZ -1
        X:=T+B
        T:=20=:D
-       *BSTA 170 DT                              % R78
+       *BSTA 170 DT                              % R77
        D BONE 16
        CALL L1
        *44427                                    % word as number
@@ -7352,6 +7511,17 @@ RV1:   T:=L=:D27:=D31
 INTEGER POINTER L1:=MLMOV
 INTEGER D7270:=177
 RBUS
+*)KILL ENTRM DITRM D1636 D1637 D1640 D1641 D1642 D1643
+*)KILL D1644 D1645 D1646 D1647 D1650 D1651 D1652 D1653
+*)KILL D1654 D1655 D1656 D1657 D1660 D1661 D1662 D1663
+*)KILL D1664 D1665 D1666 LIPBU D1667 D1670 D1671 D1672
+*)KILL DEFLI D1673 D1674 D1675 D1676 LISLI D1677 D1701
+*)KILL ENLIP DILIP D1702 D1703 D1704 D1705 D1706 D1707
+*)KILL D1710 D1711 D1712 D1713 D1714 D1715 D1716 D1717
+*)KILL D1720 PASET D1721 D1722 ERINI ERPRI MEMLI D1723
+*)KILL D1724 CAON D1725 CAOFF MBDYN CHTAC CCOLD D1726
+*)KILL D1727 D1730 D1731 D1732 D1733 D1734 D1735 D1736
+*)KILL D1737 D1740 D1741 D1742 D1743 D1744 D1745 D1746
 INTEGER ARRAY D1747:=(135157,170404,150307,44412,172401,146151,50152,146036,44417,171406,174020,135146)
 INTEGER ARRAY D1750:=(44426,4435,44420,135143,131002,142001,124162,146157,46003,175055,124003,175245)
 INTEGER ARRAY D1751:=(124154,46001,131550,14430,45127,131005,44401,50125,140065,124137,170445,154401)
@@ -7359,7 +7529,7 @@ INTEGER ARRAY D1752:=(4431,44421)
 INTEGER ARRAY NDTPI:=(134262,124141,44422)
 % BROWSER START 074162: MCTAB entry, page table not proved, NOT TAKEN %
 SUBR LOGSY
-LOGSY: *JPL *-121                                % R49
+LOGSY: *JPL *-121                                % R48
        *124136                                   % word as number
        *44423                                    % word as number
        *134254                                   % word as number
@@ -7484,6 +7654,7 @@ INTEGER D7275:=11542
        *142065                                   % word as number
        *124122                                   % word as number
 RBUS
+*)KILL D1747 D1750 D1751 D1752 NDTPI
 % BROWSER START 074351: MCTAB entry, page table not proved, NOT TAKEN %
 INTEGER ARRAY ACLEA:=(45360,124007,44411,70133,171100,142065,124122,44411,135127,131117,146157,46001)
 INTEGER ARRAY D1753:=(51124,140065,124110,46003,175335,124004,135117,174220,124002,174020,46003,175055)
@@ -7677,8 +7848,25 @@ RTOUT: A=:X.D22
        *4007                                     % word as number
        *77154                                    % word as number
 RBUS
+*)KILL ACLEA D1753 D1754 D1755 D1756 D1757 D1760 D1761
+*)KILL D1762 D1763 D1764 D1765 STAPL D1766 D1767 D1770
+*)KILL D1771 D1772 D1773 D1774 STOPL D1775 D1776 D1777
+*)KILL D2001 D2002 D2003 D2004 D2005 D2006 D2007 D2010
+*)KILL D2011 D2012 D2013 D2014 D2015 XPERC PERCE D2016
+*)KILL D2017 D2020 D2021 D2022 D2023 D2024 D2025 D2026
+*)KILL D2027 D2030 D2031 D2032 D2033 D2034 DEFSH DEFHI
+*)KILL D2035 D2036 D2037 D2040 D2041 D2042 D2043 D2044
+*)KILL STAHI STOHI D2045 D2046 D2047 PRHIS D2050 XPRHI
+*)KILL D2051 D2052 D2053 D2054 D2055 D2056 D2057 D2060
+*)KILL D2061 COMAB ABLOO MASKE D2062 D2063 D2064 D2065
+*)KILL ABL1 D2066 D2067 D2070 D2071 D2072 GCOM D2073
+*)KILL D2074 D2075 D2076 D2077 SGPAR AGPAR GPAR D2101
+*)KILL D2102 D2103 D2104 D2105 D2106 D2107 D2110 D2111
+*)KILL D2112 D2113 D2114 D2115 D2116 D2117 D2120 D2121
+*)KILL D2122 D2123 D2124 D2125 D2126 D2127 D2130 D2131
+*)KILL D2132 D2133 D2134 DEC2 D2135 CLFOR D2136
 SUBR PRIRT
-PRIRT: *STZ *+2                                  % R66
+PRIRT: *STZ *+2                                  % R65
 RBUS
 SUBR 3OUTT
 DISP 26; INTEGER D26; PSID
@@ -7690,7 +7878,7 @@ DISP 26; INTEGER D26; PSID
        A:=20
        *MST PID                                  % R9
        A:=D
-       *LDT I (4004                              % R31
+       *LDT I (4004                              % R30
        IF T><0 THEN
           L-1
        FI
@@ -7843,6 +8031,16 @@ INTEGER ARRAY L3:=(7156,100653,11577,100620,100620,112,100620,100517,100620,1021
 INTEGER POINTER L1:=BRELE
 INTEGER L16:=11542
 RBUS
+*)KILL AOUTT D2137 D2140 D2141 D2142 PMOUT D2143 D2144
+*)KILL D2145 D2146 D2147 D2150 D2151 D2152 D2153 D2154
+*)KILL SMLDA D2155 D2156 D2157 D2160 D2161 SMDEC D2162
+*)KILL D2163 D2164 TEXTN D2165 ADRZO ADROU RNGCL OCT3
+*)KILL PCRMA D0012 OCTU D2166 D2167 DOCTU D2170 D2171
+*)KILL DTDEC DECU D2172 D2173 D2174 D2175 D0013 D2176
+*)KILL D2177 ROFIP D2201 D2202 D2203 D2204 D2205 RBGUF
+*)KILL D2206 D2207 EXECC D2210 D2211 D2212 TIMUS CTIMU
+*)KILL TMTIM D2213 D2214 D2215 D2216 D2217 IO2RE IO2WR
+*)KILL AC1RE AC1WR AC2RE
 INTEGER ARRAY D2220:=(130037,0,0,0,0,135102,45102,131004,45370,4370)
 INTEGER ARRAY ACER:=(124003,170401,4365,46017,70073,172777,141050,124005,44357,171002,140065,124060)
 INTEGER ARRAY D2221:=(46010,135063,131402,146115,131403,170746,125057)
@@ -7955,6 +8153,16 @@ MODE:  *LDX I (41ITA                             % R10
        0=:X.D4
        EXIT
 RBUS
+*)KILL D2220 ACER D2221 ACCOU D2222 D2223 D2224 D2225
+*)KILL D2226 D2227 D2230 D2231 D2232 D2233 D2234 D2235
+*)KILL D2236 D2237 INITA D2240 D2241 D2242 D2243 D2244
+*)KILL CACCO SACCO D2245 D2246 D2247 D2250 D2251 D2252
+*)KILL D2253 D2254 D2255 D2256 D2257 D2260 D2261 D2262
+*)KILL D2263 OPCHE D2264 D2265 D2266 D2267 D2270 NIMPL
+*)KILL RSTAC RSTOC D2271 D2272 D2273 D2274 D2275 D2276
+*)KILL D2277 D2301 D2302 D2303 D2304 D2305 LIRTL D2306
+*)KILL INTCH D2307 D2310 D2311 D2312 D2313 D2314 D2315
+*)KILL D2316 D2317 D2320 D2321 D2322
 INTEGER ARRAY D2323:=(44414,131017,44446,55016,52365,173374,142065,124011,150401,44400,153523,44007)
 INTEGER ARRAY D2324:=(153522,44006,150306,150402,146542,32154,52152,2000,44403,175045,124002,146542)
 INTEGER ARRAY D2325:=(44400,153523,44005,153522,44004,150306,146542,51471,2000,0,146145,4376)
@@ -7995,14 +8203,14 @@ CHFTR: X:=D16
        IF D2 BIT 0 THEN
           A SHZ -1
           X+A
-          *LDATX                                 % R5
+          *LDATX                                 % R6
           A=:T
-          *AND *+35                              % R56
+          *AND *+35                              % R55
           A:=:T
-          *AND *+34                              % R36
+          *AND *+34                              % R35
           A+D
           T=:D
-          *LDT *+32                              % R37
+          *LDT *+32                              % R36
           IF A>=T THEN
              EXIT
           FI
@@ -8010,12 +8218,12 @@ CHFTR: X:=D16
        ELSE
           A SHZ -1
           X+A
-          *LDATX                                 % R5
+          *LDATX                                 % R6
           A=:T
-          *AND *+17                              % R36
+          *AND *+17                              % R35
           A:=:T SHZ -10+D
           T=:D
-          *LDT *+13                              % R37
+          *LDT *+13                              % R36
           IF A>=T THEN
              EXIT
           FI
@@ -8025,6 +8233,10 @@ CHFTR: X:=D16
        *STATX                                    % R2
        EXITA
 RBUS
+*)KILL D2323 D2324 D2325 D2326 D2327 D2330 EXHEN D2331
+*)KILL D2332 D2333 D2334 D2335 D2336 BATCH D2337 D2340
+*)KILL D2341 D2342 D2343 D2344 D2345 D2346 D2347 D2350
+*)KILL D2351 D2352
 % BROWSER START 103160 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
 INTEGER ARRAY APREB:=(177400,377,400,44402,131403,44016,146142,146151,156577,50415,54416,146057)
 INTEGER ARRAY D2353:=(143300,175201,124003)
@@ -8040,6 +8252,7 @@ INTEGER ARRAY L4:=(0,0,70050,4375,146145,4374,44414,131403,170401,146142,44446,1
 INTEGER ARRAY L20:=(124003,170402,146142,170401,135033,124027,50415,54416,44417,146151,156577,146057)
 INTEGER ARRAY L34:=(175201,124005,143300,70021,74344,124003,44342,156410,50415)
 RBUS
+*)KILL APREB D2353
 % BROWSER START 103261 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
 % BROWSER START 103343 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
 INTEGER ARRAY XAPPB:=(143304,44446,172777,4446,40417,40333,125332,170403,125330,377,103106,177400)
@@ -8162,6 +8375,8 @@ INTEGER D7305:=41000
        *45047                                    % word as number
        *146153                                   % word as number
 RBUS
+*)KILL XAPPB D2354 D2355 D2356 D2357 D2360 D2361 D2362
+*)KILL D2363 D2364 D2365 SIM2O D2366
 INTEGER ARRAY LIBAT:=(124012,171002,140065,124006,55041,46014,131003,135037,124360,124014,44004,135004)
 INTEGER ARRAY D2367:=(144400,124013,27,142555,55022,6031,170401,5025,124004,45020,146153,124001)
 INTEGER ARRAY D2370:=(170404,150401,150307,34305,54303,146173,54300,125304,20230,104114,32155,102630)
@@ -8229,9 +8444,9 @@ KGPAR: IF T><X THEN
        IF T:=D42 BIT 5 THEN
           A BONE 3
        FI
-       *LDX I *+23                               % R63
+       *LDX I *+23                               % R62
        X=:B
-       *JPL I *+24                               % R73
+       *JPL I *+24                               % R72
        *124003                                   % word as number
        *135023                                   % word as number
        *144400                                   % word as number
@@ -8246,6 +8461,13 @@ KGPAR: IF T><X THEN
        *124004                                   % word as number
        *135010                                   % word as number
 RBUS
+*)KILL LIBAT D2367 D2370 D2371 D2372 D2373 LIREQ D2374
+*)KILL LIBQU D2375 D2376 D2377 D2401 D2402 D2403 D2404
+*)KILL D2405 D2406 DELBE D2407 DELRE D2410 D2411 D2412
+*)KILL D2413 D2414 D2415 D2416 D2417 D2420 D2421 D2422
+*)KILL D2423 D2424 D2425 D2426 D2427 ABJOB D2430 D2431
+*)KILL D2432 D2433 ABBA D2434 D2435 CHBAT SCEDU D2436
+*)KILL D2437 D2440 D2441 D2442 D2443 D2444 D2445
 % BROWSER START 105034 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
 % BROWSER START 105077 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
 INTEGER ARRAY CLEBA:=(144400,124326,124364,32155,102630,32154,103204,102434,0,0,46375,131402)
@@ -8410,18 +8632,18 @@ DISP 22; INTEGER D22; PSID
 DISP 23; INTEGER D23; PSID
 DISP 30; INTEGER D30; PSID
 RTRAN: 0=:D7346
-       *STZ I -200,X                             % R21
+       *STZ I *-200,X                            % R5
        0=:L2
-       *JAF *-167                                % R69
-       *JAF *-166                                % R65
-       *STF I ,B ,X 71                           % R30
-       *STT I ,B ,X 155                          % R30
+       *JAF *-167                                % R68
+       *JAF *-166                                % R64
+       *STF I ,B ,X 71                           % R29
+       *STT I ,B ,X 155                          % R29
 L1:    A:=11=:D20
        0=:D21
        A:=1=:D22
        0=:D23
        A:=L6+B
-       *MON 315                                  % R28
+       *MON 315                                  % R27
        GO L7
        *44421                                    % word as number
        *5070                                     % word as number
@@ -8433,12 +8655,12 @@ INTEGER L2:=45065
        FI
        A:=L10
        IF A=0 THEN
-          *JPL L1                                % R6
+          *JPL L1                                % R5
        FI
        A:=3=:D20:=L10=:D21
        0=:D22
        A:=L12=:D23:=L6+B
-       *MON 315                                  % R28
+       *MON 315                                  % R27
        GO L7
        *170401                                   % word as number
        *5043                                     % word as number
@@ -8450,7 +8672,7 @@ WXTRA: A:=L11
        A:=L10=:D21:=4=:D20
        0=:D22
        A:=L6+B
-       *MON 315                                  % R28
+       *MON 315                                  % R27
        GO L7
 INTEGER ARRAY L13:=(1025,146142,44417,175215,125023,45020,131002,134355,45014,4421,1012,170402)
 INTEGER ARRAY L27:=(4420,44005,146035,153315,125003,125007)
@@ -8465,6 +8687,24 @@ INTEGER ARRAY L65:=(153315,125063,134255,44412,156566,5051,44057,54057,62357,550
 INTEGER ARRAY L101:=(5054,2021,44407,4414,407,125050,146157,47036,4421,170404,4420,422)
 INTEGER L115:=44033
 RBUS
+*)KILL CLEBA D2446 D2447 D2450 LIVER D2451 D2452 SNAMS
+*)KILL NAMSR D2453 D2454 D2455 D2456 D0014 D2457 D2460
+*)KILL STCH D2461 D2462 D2463 D2464 D2465 OLDST D2466
+*)KILL D2467 D2470 D2471 D2472 D2473 D2474 D2475 D2476
+*)KILL D2477 D2501 D2502 D2503 D2504 D2505 D2506 D2507
+*)KILL D2510 D2511 D2512 D2513 D2514 D2515 D2516 D2517
+*)KILL D2520 D2521 D2522 D2523 D2524 D2525 D2526 D2527
+*)KILL D2530 D2531 D2532 D2533 D2534 D2535 D2536 D2537
+*)KILL D2540 D2541 D2542 D2543 D2544 D2545 D2546 D2547
+*)KILL D2550 D2551 D2552 D2553 D2554 D2555 D2556 MOVSY
+*)KILL D2557 D2560 D2561 D2562 D2563 D2564 D2565 D2566
+*)KILL D2567 D2570 D2571 D2572 D2573 D2574 D2575 D2576
+*)KILL D2577 D2601 D2602 D2603 D2604 D2605 D2606 D2607
+*)KILL D2610 D2611 D2612 D2613 D2614 D2615 D2616 D2617
+*)KILL D2620 D2621 D2622 D2623 D2624 D2625 D2626 D2627
+*)KILL D2630 FLOGD D2631 D2632 FFLOG D2633 D2634 D2635
+*)KILL D2636 D2637 D2640 D2641 D2642 D2643 D2644 D2645
+*)KILL D2646 D2647 D2650 D7320
 INTEGER ARRAY UPDSI:=(146035,153315,125031,1022,44417,175015,124005,54026,46261,55025,6014,146142)
 INTEGER ARRAY D2651:=(45011,143050,125010,134352,45017,6021,44412,4407,125014,131612,110054,110042)
 INTEGER ARRAY D2652:=(4502,110046,24,110056,1546,130200,4010)
@@ -8580,6 +8820,11 @@ INTEGER ARRAY L613:=(142005,125015,146115,146142,131402,146142,146147,14427,4423
 INTEGER ARRAY L627:=(44423,125427,111423,11577,111427,170402,4425,124003,170404,4425,423,174000)
 INTEGER ARRAY L643:=(171401,47032,174200,146755,4426,174000,171400,47024,174200,4405,171052)
 RBUS
+*)KILL UPDSI D2651 D2652 INBRP D2653 D2654 D2655 D2656
+*)KILL D2657 D2660 D2661 D2662 CDVCO D2663 D2664 D2665
+*)KILL COPCO D2666 D2667 D2670 D2671 D2672 D2673 D2674
+*)KILL D2675 D2676 D2677 D2701 D2702 D2703 D2704 D2705
+*)KILL D2706 D2707 D2710 D2711 D2712 D2713 D2714 D2715
 INTEGER ARRAY MBTER:=(44405,60425,146157,135016,131002,40423,44405,174000,171402,63007,174200,4405)
 INTEGER ARRAY D2716:=(40426,124362,44423,125003,111223,111237,111405,44422,125001,144725,124013,124014)
 INTEGER ARRAY D2717:=(124015,124016,124017,124054,124056,124117,124120,146105,124012,170410,124010,170420)
@@ -8679,6 +8924,16 @@ INTEGER ARRAY L115:=(45142,146153,135142,130002,135141,45134,146153,135135,13000
 INTEGER ARRAY L131:=(135130,130002,135127,124007,45126,135126,146153,135121,130002,135120,135107,45114)
 INTEGER ARRAY L145:=(146153,142003,124027,10007,51114,144037,143320,144037,50002)
 RBUS
+*)KILL MBTER D2716 D2717 D2720 D2721 D2722 D2723 D2724
+*)KILL D2725 D2726 D2727 D2730 D2731 D2732 D2733 D2734
+*)KILL D2735 D2736 D2737 D2740 D2741 D2742 D2743 D2744
+*)KILL D2745 D2746 D2747 D2750 D2751 D2752 D2753 D2754
+*)KILL LISTR D2755 D2756 D2757 D2760 D2761 D2762 D2763
+*)KILL D2764 D2765 D2766 D2767 D2770 D2771 D2772 D2773
+*)KILL D2774 D2775 D2776 D2777 D3001 D3002 D3003 D3004
+*)KILL D3005 D3006 D3007 D3010 D3011 D3012 D3013 D3014
+*)KILL D3015 D3016 D3017 D3020 D3021 D3022 D3023 D3024
+*)KILL D3025
 INTEGER ARRAY TERMS:=(124002,0,156572,171011,140065,124011,45102,142035,124005,135100,146135,5075)
 INTEGER ARRAY D3026:=(135076,124003,45064,135073,45062,5072,55063,135071,1071,45054,146153,142003)
 INTEGER ARRAY D3027:=(124040,10007,51055,144037,143350,144037,50002,124002,0,5054,10007,51044)
@@ -8706,8 +8961,8 @@ INTEGER D7347=D3050
 INTEGER POINTER L2=?,L3=?
 CCTCO: X=:D
        T:=L2
-       *LDATX 10                                 % R5
-       *LDXTX                                    % R27
+       *LDATX 10                                 % R6
+       *LDXTX                                    % R26
        *STATX 10                                 % R2
        A:=:X
        *STATX                                    % R2
@@ -8737,6 +8992,9 @@ INTEGER ARRAY L144:=(135040,124004,44013,175265,124007,124004,44007,175265,12400
 INTEGER ARRAY L160:=(135024,0,0,114006,4417,747,753,2,174000,4407,114743,4320)
 INTEGER ARRAY L174:=(1700,1777,4007,4406,4405,115017,31164,31160,114000,116643,140007)
 RBUS
+*)KILL TERMS D3026 D3027 D3030 D3031 D3032 D3033 D3034
+*)KILL D3035 D3036 D3037 D3040 D3041 D3042 D3043 D3044
+*)KILL D3045 D3046 D3047 D3050 D3051 D3052
 SUBR UELGN
 INTEGER POINTER L12=?,L13=?,L14=?,L15=?,L16=?,L17=?,L20=?
 INTEGER POINTER L21=?,L22=?,L23=?,L24=?,L25=?
@@ -8744,7 +9002,7 @@ UELGN: GO L1
        *170777                                   % word as number
        *146142                                   % word as number
 L1:    T:=L12
-       *LDDTX 20                                 % R26
+       *LDDTX 20                                 % R25
        T:=L13
        IF T>=A THEN
           A+D
@@ -8756,22 +9014,22 @@ L3:    A:=L14
           *LDT *-44                              % R1
           IF T=0 THEN
              MIN L15
-             *SKP                                % R22
+             *SKP                                % R21
              MIN L16; GO L4
 L4:          T:=L17
              IF A=T THEN
                 MIN L20
-                *SKP                             % R22
+                *SKP                             % R21
                 MIN L21; GO L5
              FI
 L5:       ELSE
              MIN L22
-             *SKP                                % R22
+             *SKP                                % R21
              MIN L23; GO L7
 L7:          T:=L17
              IF A=T THEN
                 MIN L24
-                *SKP                             % R22
+                *SKP                             % R21
                 MIN L25; GO L10
              FI
           FI
@@ -8840,10 +9098,15 @@ SUBR SMBEG
 DISP 25; INTEGER D25; PSID
 SMBEG: X:=X.D25
 RBUS
+*)KILL STABA STOBA XBADM D3053 D3054 SRMMO SLCMO D3055
+*)KILL D3056 D3057 D3060 D3061 D3062 D3063 D3064 D3065
+*)KILL D3066 D3067 D3070 D3071 D3072 D3073 D3074 D3075
+*)KILL D3076 D3077 D3101 D3102 D3103 D3104 D3105 D3106
+*)KILL D3107 D3110 D3111 D3112 D3113 D3114
 SUBR TSLAN
 TSLAN: X+10
        T:=0
-       *SKP 504                                  % R6
+       *SKP 504                                  % R5
        X:=D
        EXIT
        *14366                                    % word as number
@@ -8861,7 +9124,7 @@ TSLOR: X:=X.D25
        A=:B
        T=:L1:=L10
 FRTSL: X:=:B
-       *LDATX 20                                 % R5
+       *LDATX 20                                 % R6
        X:=:B
        T:=L1; GO L2
 INTEGER L1:=0
@@ -8878,16 +9141,16 @@ L2:    A/\L11 SH 1+L12
 TOTSL:    T:=0
           *LDX *-46                              % R1
           X+D
-          *LDATX                                 % R5
+          *LDATX                                 % R6
           IF A><0 THEN
              X:=177760
 L4:          A SHR -1
              IF A<0 THEN
                 X=:T+X
-                *STZ I -60,X                     % R21
+                *STZ I *-60,X                    % R5
                 X:=T
              FI
-             *JNC L4                             % R80
+             *JNC L4                             % R79
           FI
           D+1
        OD
@@ -8898,6 +9161,7 @@ INTEGER L11:=1700
 INTEGER L12:=174000
 INTEGER ARRAY L13:=(175720,175726,175716,0,0,14376)
 RBUS
+*)KILL D7321
 INTEGER ARRAY C9GTL:=(146147,14375,1371,1371,1366,135076,55076,133021,144037,10007,51073,144037)
 INTEGER ARRAY D3115:=(143320,144037,50002,124002,0,154572)
 INTEGER ARRAY STAGP:=(171011,142065,124003,146135,135060,144037,55057,133021,144037,10007)
@@ -8916,7 +9180,7 @@ INTEGER ARRAY D3125:=(144037,10007,51026,144037,143320,144037,50002,124002,0,154
 INTEGER ARRAY D3126:=(124002,1010,146135,135012,144037,124235,4405,4406,4407,4514,115246,115077)
 INTEGER ARRAY D3127:=(4320,115306,0,0,0,0)
 SUBR SMSTR
-SMSTR: *STZ SMSTR                                % R32
+SMSTR: *STZ SMSTR                                % R31
        *45056                                    % word as number
        *131402                                   % word as number
        *146142                                   % word as number
@@ -8943,6 +9207,9 @@ SMSTR: *STZ SMSTR                                % R32
        *135032                                   % word as number
        *135032                                   % word as number
 RBUS
+*)KILL C9GTL D3115 STAGP STOGP D3116 XSBPR D3117 D3120
+*)KILL D3121 D3122 SRTON MEMSS D3123 D3124 D3125 D3126
+*)KILL D3127
 INTEGER ARRAY SAGPA:=(4344,54344,51025,124002,143301)
 INTEGER ARRAY SMSGP:=(124363,44335,146153,51016,54331)
 INTEGER ARRAY SMAGP:=(143300,131004,143370,131402,135014,50325)
@@ -9261,7 +9528,7 @@ INTEGER ARRAY IIDTA:=(70030,77032)
 INTEGER ARRAY RIDTA:=(4007,70027)
 INTEGER ARRAY IEIDT:=(146151,124027)
 SUBR REIDT
-REIDT: *STZ REIDT                                % R32
+REIDT: *STZ REIDT                                % R31
        *0                                        % word as number
        *0                                        % word as number
        *0                                        % word as number
@@ -9502,6 +9769,45 @@ REIDT: *STZ REIDT                                % R32
        *131417                                   % word as number
        *46022                                    % word as number
 RBUS
+*)KILL SAGPA SMSGP SMAGP SMGPA D3130 D3131 D3132 D3133
+*)KILL D3134 D3135 D3136 D3137 D3140 D3141 D3142 D3143
+*)KILL D3144 D3145 D3146 D3147 D3150 D3151 D3152 D3153
+*)KILL D3154 D3155 D3156 D3157 D3160 D3161 D3162 D3163
+*)KILL D3164 D3165 D3166 D3167 D3170 D3171 D3172 D3173
+*)KILL D3174 SMKGP D3175 SMCCL D3176 D3177 SMDDE D3200
+*)KILL D3201 D3202 D3203 SM2DE D3204 D3205 RRTSA RSSSA
+*)KILL R1PHS R1DSA R1PHI R1DME R1DIM R1RME R1RIM R1RSA
+*)KILL R1MME R1MIM R1MSA W1PHS WRTSA WSSSA W1DSA W1PHI
+*)KILL W1DME W1DIM W1RME W1RIM W1RSA W1MME W1MIM W1MSA
+*)KILL WPHBA WRTBA WSSBA WDSBA WPHIB WDIBA WRIBA WRSBA
+*)KILL WMIBA WMSBA RDSAV RDMEM RDIMA RSGSP D3206 D3207
+*)KILL D3210 D3211 D3212 D3213 D3214 D3215 D3216 D3217
+*)KILL D3220 D3221 D3222 D3223 D3224 D3225 D3226 D3227
+*)KILL D3230 D3231 D3232 D3233 D3234 D3235 D3236 D3237
+*)KILL D3240 D3241 D3242 D3243 D3244 D3245 D3246 D3247
+*)KILL D3250 D3251 D3252 D3253 D3254 D3255 D3256 D3257
+*)KILL D3260 D3261 D3262 D3263 D3264 D3265 D3266 D3267
+*)KILL D3270 D3271 D3272 D3273 D3274 D3275 D3276 D3277
+*)KILL D3300 D3301 D3302 D3303 D3304 PIKEY D3305 D3306
+*)KILL D3307 D3310 D3311 D3312 D3313 D3314 D3315 D3316
+*)KILL D3317 D3320 D3321 D3322 D3323 D3324 D3325 D3326
+*)KILL D3327 D3330 D3331 D3332 D3333 D3334 D3335 D3336
+*)KILL D3337 D3340 D3341 D3342 D3343 D3344 D3345 D3346
+*)KILL D3347 D3350 D3351 D3352 D3353 D3354 D3355 D3356
+*)KILL SERVS D3357 SSMON D3360 D3361 D3362 D3363 D3364
+*)KILL SSSLE SSLEA D3365 D3366 SMFIL D3367 D3370 D3371
+*)KILL D3372 D3373 D3374 D3375 D3376 D3377 D3400 D3401
+*)KILL D3402 D3403 D3404 D3405 D3406 D3407 D3410 D3411
+*)KILL D3412 D3413 D3414 D3415 DRTDE D3416 D3417 D3420
+*)KILL D3421 D3422 D3423 D3424 D3425 D3426 D3427 D3430
+*)KILL D3431 D3432 DSTEN D3433 D3434 D3435 D3436 D3437
+*)KILL D3440 D3441 D3442 SELAR D3443 D3444 D3445 D3446
+*)KILL D3447 D3450 D3451 ASKAR D3452 D3453 LEGSC D3454
+*)KILL D3455 GSGAN D3456 D3457 D3460 D3461 CHRTD D3462
+*)KILL FINTA IINTA D3463 D3464 FDMTA IDMTA D3465 D3466
+*)KILL FDSTA IDSTA D3467 D3470 ITIMT RTIMT D3471 D3472
+*)KILL D3473 D3474 D3475 D3476 CERR1 D3477 D3500 D3501
+*)KILL INORO D3502 D3503 IIDTA RIDTA IEIDT
 INTEGER ARRAY ADUMP:=(144075,51062)
 INTEGER ARRAY ODUMP:=(173404,143301,144075,171001,140065,124006,46014,143045,124003,146154,146171,173446)
 INTEGER ARRAY D3504:=(124346,146115,4300,54300,135054,125044,135044,44427,174335,4427,44270,142035)
@@ -9599,7 +9905,7 @@ DFPRM: A:=D7353
        A-L13
        IF A=0 THEN
           *LDD *-35                              % R1
-          *STD I L13                             % R6
+          *STD I L13                             % R5
        ELSE
           *LDX *-43                              % R1
           *LDD *-41                              % R1
@@ -9706,7 +10012,7 @@ INTEGER ARRAY L175:=(44745,60126,4345,342,54124)
           T:=X.D21
           X:=X.D22=:L25
           A:=177777=:D
-          *AAX 0                                 % R6
+          *AAX 0                                 % R5
           *STDTX                                 % R12
           X+5
           *STATX                                 % R2
@@ -9720,7 +10026,7 @@ INTEGER ARRAY L175:=(44745,60126,4345,342,54124)
              *STATX                              % R2
              A:=L35+1 SH -1+L36+L37 SH -12
              T:=L23
-             *RMPY 65                            % R83
+             *RMPY 65                            % R82
              A:=L40
              D+A
              A:=0
@@ -9874,11 +10180,11 @@ L60:   A:=DM24
              AD SH 6
              A-L77
              AD SHZ -5
-             *AAX 0                              % R6
+             *AAX 0                              % R5
              *STDTX                              % R12
           FI
           A:=DM13+150=:D
-          *AAB 46                                % R42
+          *AAB 46                                % R41
        OD
        A:=L76=:B; GO L101
 INTEGER POINTER L65:=106773
@@ -9957,6 +10263,15 @@ INTEGER ARRAY L333:=(100403,100407,100405,41,42,3,0,0,0,0,0,127707)
 INTEGER ARRAY L347:=(127505,127506,127507,127710,127710,0,0,0,0,0,171001,10362)
 INTEGER ARRAY L363:=(124002,360,4354,146145,4365,146115,4367,44153,146035)
 RBUS
+*)KILL ADUMP ODUMP D3504 D3505 D3506 D3507 D3510 D3511
+*)KILL D3512 D3513 D3514 D3515 D3516 D3517 D3520 D3521
+*)KILL D3522 D3523 D3524 D3525 IBACK RBACK D3526 D3527
+*)KILL D3530 D3531 D3532 D3533 D3534 D3535 D3536 D3537
+*)KILL D3540 D3541 D3542 DUSSU D3543 D3544 DURSU D3545
+*)KILL D3546 D3547 D3550 D3551 D3552 NURPR DURPR D3553
+*)KILL D3554 D3555 D3556 D3557 D3560 D3561 D3562 D3563
+*)KILL D3564 LIURP D3565 D3566 D3567 D3570 D7322 D7323
+*)KILL D7324 D3571 D3572 DVSTR
 INTEGER ARRAY DLSGF:=(4361,60151)
 INTEGER ARRAY DEFSG:=(4360,360,54357,50146,143067,124135,50352,142200,146106,174226,174216,174206)
 INTEGER ARRAY D3573:=(140065,124123,27341,131402,172401,142001,124120,60460,4320,146115,172777,60460)
@@ -10037,7 +10352,7 @@ GPGRG:       AD SH 12
 PTNO:        A/\1777
 SFLB:        A=:D
 GPDAD:       T:=0
-GPSGD:       *LDATX 10                           % R5
+GPSGD:       *LDATX 10                           % R6
 GPEXI:       A=:T
 BFIEL:       A SHZ -6
 GPALF:       A:=:T
@@ -10050,10 +10365,10 @@ INTEGER GPDRG:=STATX
           FI
 GP1BR:    MIN D7360
 GP1XR:    0/\0
-GP1TA:    *JMP *-33                              % R68
+GP1TA:    *JMP *-33                              % R67
        FI
-GP1AR: *AAB 5                                    % R42
-GP1DR: *JMP *-57                                 % R67
+GP1AR: *AAB 5                                    % R41
+GP1DR: *JMP *-57                                 % R66
 GP2BR: A:=23172
 GP2XR: A=:B
 GP2TA: A:=D7361
@@ -10061,6 +10376,14 @@ GP2AR: A=:D
 GP2DR: *JMP I *-115                              % R1
 INTEGER ARRAY GP3BR:=(107355,107401,200,174000,106764)
 RBUS
+*)KILL DLSGF DEFSG D3573 D3574 D3575 D3576 D3577 D3600
+*)KILL D3601 D3602 D3603 D3604 D3605 D3606 D3607 D0015
+*)KILL D0016 D0017 FV11 V12 WORKS SAVTA INDEX TTNO
+*)KILL TTIFI CPNT OPNT CSTRI OSTRI SPAST ACTPA CPLIS
+*)KILL TEXTA GPSEG PGPSE BC2SE BC1SE STPNT BSTAR BREST
+*)KILL LDADR HDADR LDDAD HDDAD W789P BCHFL BINDV FOBUF
+*)KILL FILNO NULL D0020 COMTA D7327 D3610 D7325 D7326
+*)KILL D3611 D3612
 *LOGPH=11577                                     % outside value
 % 11 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
 SUBR GP4TA,GP4AR,GP4DR,GP1EX,GP2EX,GP3EX,GP4EX,GP5EX,GP3PI,GP1SS,PPSGF,PPSGA
@@ -10091,6 +10414,7 @@ INTEGER POINTER DMRES:=74776
 INTEGER POINTER L1:=75002
 INTEGER ARRAY L6:=(0,0,0,0)
 RBUS
+*)KILL PASST
 *GNLPR=4250                                      % outside value
 *LAMAC=4246                                      % outside value
 *LAMDT=4245                                      % outside value
@@ -10108,7 +10432,7 @@ OXREG: T:=26
 OBREG: *SUB I (RTSTA                             % R10
 OTREG: A=:D
 OAREG: A:=0
-ODREG: *RDIV 60                                  % R43
+ODREG: *RDIV 60                                  % R42
 OLREG: *MPY I (GNLPR                             % R10
 ADDRO: A*2
 EUCNT: *ADD I (LAMAC                             % R10
@@ -10122,7 +10446,7 @@ EDREG: GO L3
 ELREG: A*2
 ADDRE: *ADD *-26                                 % R1
 COBST: X:=A
-MOBST: *LDT I (4244                              % R31
+MOBST: *LDT I (4244                              % R30
 INTEGER CMDFF:=LDATX
 PANAM: IF A><0 THEN
 ESCBL:    IF A>0 THEN
@@ -10134,7 +10458,7 @@ ESCBL:    IF A>0 THEN
           A*4
           *ADD I (SYLDT                          % R10
 BGFIE:    X:=A
-          *LDDTX                                 % R26
+          *LDDTX                                 % R25
           D+A-1
           *LDT *-50                              % R1
           IF T>>=A THEN
@@ -10151,6 +10475,7 @@ L3:    *LDX *-61                                 % R1
        *ION                                      % R8
        EXIT
 RBUS
+*)KILL CR
 INTEGER ARRAY D3613:=(12675,13062,34036,34167,34320,35524)
 INTEGER ARRAY DFS1:=(177777,33644,54312,54345,53430,53776,21604,21370,22342,22556,53641,54207)
 INTEGER ARRAY D3614:=(33443,33506,33547,33612,51177,51242,51303,51346,51407,51452,51513,51556)
@@ -10653,6 +10978,61 @@ INTEGER POINTER L5:=106461
 INTEGER POINTER L6:=106466
 INTEGER ARRAY L7:=(0,146145,4376,140007,124002)
 RBUS
+*)KILL D3613 DFS1 D3614 D3615 D3616 DFS2 D3617 D3620
+*)KILL D3621 DCOM D3622 D3623 D3624 STBEG D3625 CRBIN
+*)KILL D3626 D3627 D3630 D3631 D3632 D3633 D3634 D0021
+*)KILL D3635 IIIOX RFIOX D3636 D3637 FIBUF D3640 D3641
+*)KILL D3642 LISCO D3643 D0022 D3644 D3645 D3646 D3647
+*)KILL SMFIB D3650 D3651 D3652 D3653 D0023 D3654 D3655
+*)KILL D3656 D3657 D3660 TYPS TYPD SC100 XSC10 BAUSE
+*)KILL MODST D3661 MSTEN USPAR FLBGT FLQER FLLIP MINUS
+*)KILL LACTP MOFTY INLOG UEFLG UEDAT D3662 UESCR D3663
+*)KILL D3664 CHVAR UEXRE UECMR BACTP TXAPP MAILA MAILC
+*)KILL RUNLA OLDER BATBL BERNR BERTY BLREG BXREG BAPEO
+*)KILL BAPTP BAPXR BAPSA PRNAM CT500 CPUT5 PM144 RESIP
+*)KILL RESOP LSBUF DBPCO RINPA PAREE PWSBC D0024 D0025
+*)KILL DTTYP FTYEM RESRT BASEM KTEN PM60 HPAR BHLPA
+*)KILL P5WSB IMPAR IMDPA PWLOG PRESP PDSRE LRAPA LRAP1
+*)KILL PW5IS D3665 RC1PL SWDEN RC2PL RACPA GRPAR AFOPA
+*)KILL AFIPA AJOPA ICCPA RBPAR X025U SEGFN X5DSK DRUMF
+*)KILL MXTS0 MXTS1 MXTS2 MXTS3 ENDVT D3666 IEXI MOVFL
+*)KILL PARER PARRT PARSL OPPAR PARHO PPBPT PAPRS D3667
+*)KILL MLSEM SRVSE NACCR RTAPA AFIL2 PRON2 RTPR2 PUBAC
+*)KILL FR1AC FR2AC OWNAC PROJN XRTPR ILUTA RLUTA AFILN
+*)KILL PARV0 X175T MBOXF D0026 D0027 D0030 PARFL PM326
+*)KILL CUSN CPSW CCCST TDVN CUSER USDI USNO SCUSE
+*)KILL SUSDN CRTRE OFLCK RUSNA LOCUS RSYSN RPRPA FACFL
+*)KILL INSFG WPECT DRFSG UWLOG FILUL FENTL FWFLA SOERR
+*)KILL SCRWR FXSPF XSPFM XXSPM D3670 D3671 D3672 SSDNU
+*)KILL STACK D3673 D3674 D3675 D3676 D3677 D3700 D3701
+*)KILL D3702 D3703 D3704 D3705 D3706 D3707 D3710 DBSPR
+*)KILL D3711 D3712 D3713 ISPHE RSPHE D3714 D3715 D3716
+*)KILL D3717 D3720 D3721 D3722 D3723 D3724 D3725 D3726
+*)KILL D3727 D3730 D3731 D3732 D3733 D3734 D3735 D3736
+*)KILL D3737 D3740 D3741 ESTCK D0031 CSTCK XSTCX SPOOL
+*)KILL RPOOL NPOOL SDFLA DV100 OPTAB D3742 D3743 OPSPO
+*)KILL D3744 D3745 D3746 D3747 D3750 D3751 D3752 D0032
+*)KILL D3753 D3754 D3755 D3756 D3757 D3760 D3761 D3762
+*)KILL D3763 D3764 D3765 D3766 D3767 D3770 D3771 D3772
+*)KILL D3773 D3774 D3775 D3776 D3777 D4000 D4001 D4002
+*)KILL D4003 D4004 D4005 D4006 D4007 D4010 D4011 D4012
+*)KILL CDAFI D4013 D4014 D4015 D4016 D4017 D4020 D4021
+*)KILL D4022 D4023 D4024 D4025 D4026 D4027 D4030 D4031
+*)KILL D4032 D4033 D4034 D4035 D4036 D4037 D4040 D4041
+*)KILL D4042 D4043 D4044 DISPR D4045 D4046 D4047 D4050
+*)KILL D4051 D4052 D4053 D4054 D4055 D4056 D4057 D4060
+*)KILL CDRTC D4061 D4062 D4063 D4064 D4065 D4066 D4067
+*)KILL D4070 D4071 D4072 D4073 D4074 OSCPR D4075 D4076
+*)KILL D4077 D4100 D4101 D4102 D4103 D4104 D4105 RTDIS
+*)KILL D4106 SCPRO D4107 D4110 D4111 D4112 D4113 D4114
+*)KILL D4115 D4116 ENSCO REMCM D4117 D4120 D4121 D4122
+*)KILL D4123 D4124 D4125 SCSFS D4126 D4127 D4130 D4131
+*)KILL D4132 D4133 D4134 D4135 D4136 D4137 D4140 D4141
+*)KILL D4142 D4143 D4144 D4145 D4146 D4147 D4150 CHIOB
+*)KILL D4151 D4152 D4153 D4154 D4155 D4156 D4157 D4160
+*)KILL D4161 D4162 D4163 D4164 D4165 D4166 D4167 D4170
+*)KILL D4171 D4172 D4173 D4174 XINST CONTX D4175 D4176
+*)KILL D7330 D7331
 INTEGER ARRAY DUMF:=(173401,170417,146151)
 INTEGER ARRAY WAIF:=(146175,146107,141071,124012,7766,144075,143305,143315,143325,144075,172403,173401)
 INTEGER ARRAY D4177:=(124366,171417,146171,146107,141071)
@@ -10683,6 +11063,8 @@ INTEGER POINTER L1:=43217
 INTEGER POINTER L2:=LOGPH
 INTEGER D7306:=43142
 RBUS
+*)KILL DUMF WAIF D4177 XMCHK D4200 D4201 D4202 CCCOM
+*)KILL D4203 D4204 D4205 D4206 D4207
 INTEGER ARRAY D4210:=(124002,124001,135054,171400,47053,135053,146157,46376,50051,142065,124030,46375)
 INTEGER ARRAY D4211:=(60046,146156,170400,140660,171400,132000,170420,140660,171400,132000,175316,124003)
 INTEGER ARRAY D4212:=(44033,140660,173377,54031,132400,140660,175165,124003,175235,124372,174030,150005)
@@ -10729,8 +11111,14 @@ INTEGER ARRAY D4246:=(150415,170420,173342,150415,173377,150415,175255,124010,44
 INTEGER ARRAY D4247:=(170777,4773,124045,173001,44046,150415,44045,4773,40773,124377,170400,150415)
 INTEGER ARRAY D4250:=(173055,54037,150415,175075,124002)
 SUBR WGLOB
-WGLOB: *JNC *-3                                  % R51
+WGLOB: *JNC *-3                                  % R50
 RBUS
+*)KILL D4210 D4211 D4212 D4213 D4214 D4215 D4216 D4217
+*)KILL D4220 D4221 D4222 D4223 D4224 SGWPR SGWPE D4225
+*)KILL D4226 D4227 ADDD MOVB MOVBF VERSN D4230 D4231
+*)KILL D4232 D4233 D4234 DFHDL LIHDL D4235 D4236 ISETP
+*)KILL ICLEP ICLNR ICHRE D4237 D4240 D4241 D4242 D4243
+*)KILL D4244 D4245 D4246 D4247 D4250
 SUBR RGLOB,CNREK,LBIT,LBITP,SBIT,SBITP,LBTPH,SBTPH
 INTEGER L3=?,L4=?,L5=?
 DISP 177731; INTEGER DM47; PSID
@@ -10999,6 +11387,32 @@ SUBR MLDLM
 MLDLM: *MST PID                                  % R9
        EXITA
 RBUS
+*)KILL STMSY MLCTA FNO MESMA ORBIT D4251 D4252 D4253
+*)KILL D4254 D4255 D4256 D4257 D4260 D4261 D4262 D4263
+*)KILL D4264 D4265 D4266 D4267 D4270 D4271 D4272 D4273
+*)KILL D4274 D4275 FRUSE DATIM BITTA D4276 D4277 D4300
+*)KILL D4301 D4302 D4303 D4304 D4305 D4306 D4307 D4310
+*)KILL D4311 D4312 D4313 D4314 D4315 D4316 D4317 D4320
+*)KILL D4321 D4322 MESBU D4323 D4324 D4325 D4326 D4327
+*)KILL D4330 D4331 D4332 D4333 D4334 D4335 D4336 D4337
+*)KILL D4340 D4341 D4342 D4343 D4344 D4345 D4346 D4347
+*)KILL D0033 BDAT2 BFBPT D4350 D4351 D4352 D4353 MAIL
+*)KILL D4354 D4355 D4356 D4357 D4360 D4361 D4362 D4363
+*)KILL D4364 D4365 D4366 D4367 D4370 D4371 D4372 D4373
+*)KILL D4374 D4375 D4376 D4377 D4400 D4401 D4402 D4403
+*)KILL D4404 D4405 MOVNN MOVNA MOVNP MOVAN MOVAA MOVAP
+*)KILL MOVPN MOVPA MOVPP D4406 D4407 D4410 D4411 D4412
+*)KILL YOUHA D4413 D4414 MLHEL D4415 D4416 D0034 D0035
+*)KILL D0036 D0037 D0040 D0041 D0042 MLINI D4417 D4420
+*)KILL D4421 D4422 MLSTO MLRUN D4423 D4424 D4425 MLSEN
+*)KILL MLBRO D4426 D4427 D4430 D4431 D4432 D4433 D4434
+*)KILL D4435 D4436 D4437 D4440 D4441 EXPAN D4442 D4443
+*)KILL D4444 MLDSE D4445 D4446 D4447 D4450 D4451 D4452
+*)KILL D4453 D4454 D4455 D4456 MLDBR D4457 D4460 D4461
+*)KILL D4462 D4463 D4464 D4465 D4466 D4467 D4470 D4471
+*)KILL D4472 D0043 D4473 D4474 MLLME MLLBR D4475 D4476
+*)KILL D4477 D4500 D4501 D4502 D4503 D4504 D4505 D4506
+*)KILL D4507 D4510
 *DISPC=11264                                     % outside value
 % 3 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
 SUBR MLDLB

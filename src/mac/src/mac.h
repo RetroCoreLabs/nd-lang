@@ -337,6 +337,8 @@ typedef struct
     FILE       *punch;
     bool        own_punch;            /**< close on mac_close_streams         */
     bool        end_of_file_seen;     /**< set by )LINE                       */
+    int         nlocal;               /**< defined names that are not permanent and not killed (sym_take_local) */
+    bool        table_full;           /**< TABLE FULL / LOCAL was reported: nothing more is assembled */
 
     /* -------- address listing (-L) ------------------------------------
      * NOT a MAC feature: real MAC has no such mode. This is a mac-c

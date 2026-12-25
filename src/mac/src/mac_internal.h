@@ -87,6 +87,25 @@ mac_fixup **pending_chain_for(mac_sym *sym);
 void        pending_add(mac_sym *sym, uint16_t addr, uint16_t pc,
                         mac_fix_kind k, uint16_t addend, int sign);
 void        mac_err(mac_state *st, const char *msg, const char *detail);
+
+/* The real MAC (FMAC-1408D) holds at most MAC_LOCAL_MAX defined names that are not permanent; a )KILL gives a place back, a
+ * name that is only used (a forward reference) takes none. Measured on the ND-100 oracle lane, 2026-12-25, tests/mac/range
+ * TJ01..TJ06: 3584 names assemble, the 3585th definition prints TABLE FULL / LOCAL and nothing more is assembled. */
+#define MAC_LOCAL_MAX 3584
+
+/* Takes one place in the local table: true when there was one; otherwise reports TABLE FULL / LOCAL, ends the assembly and
+ * returns false. A )MCDEF takes a place too (tests/mac/range TL01..TL04). */
+bool        mac_local_take(mac_state *st);
+
+/* Called before `s` is given a value. Returns true when the definition may go on: `s` is already defined or permanent, or
+ * there is a free place. Otherwise reports TABLE FULL / LOCAL, ends the assembly and returns false. */
+bool        sym_take_local(mac_state *st, const mac_sym *s);
+
+/* The word of a memory reference or conditional jump: base (opcode and mode bits) plus the displacement `disp`, a 16 bit
+ * number. A displacement outside -0200..0177 is RANGE EXCEEDED, and the word is still written as the real MAC writes it:
+ * disp added as a 16 bit number, plus 0400 when bit 7 of disp is 1 (for -0200..0177 that is base + (disp & 0377)).
+ * Measured: tests/mac/range RA, RB, RC probes. */
+uint16_t    mac_rel8_word(mac_state *st, uint16_t base, uint16_t disp);
 void        emit(mac_state *st, uint16_t word);
 
 /* ---------------------------------------------------------------------- */
