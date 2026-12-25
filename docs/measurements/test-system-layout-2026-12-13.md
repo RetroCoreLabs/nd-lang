@@ -5398,7 +5398,7 @@ its own next instruction ("ERROR 31 AT 13; PERMIT VIOLATION"), because the new p
 Getting this right means sintranx and ndmonlib keep real memory areas and their access table, and change the
 program's page map as SINTRAN does: new structure in nd100x/sintranx. Options: (a, recommended once the carve
 of SINTRAN's page mapping is back) model it, so programs that use extra memory behave as on the real machine;
-(b) leave the call stopped by name (today's state). Blocks: XBU0001R and any program that asks for extra memory.
+(b) leave the call stopped by name (today's state). Blocks: XBU0001R and any program that asks for extra memory. Boot 54 (MON lane low, 25 Dec) measured it under the debugger: 315B returns with a skip and A=0; the program then runs on page table 1, ring 0, its code words at 10B-13B read as 0 (another page now sits at its address 0), and the next instruction faults with ERROR 31 PERMIT VIOLATION. Not measured: the page-table words themselves (nd100x's debugger gave no way to read them).
 
 **Q96 (new, 25 Dec): may nd100x offer one more terminal line over telnet, so real SINTRAN can be measured from a network-terminal line (MTAD)?**
 Some programs (COS-FILE-TRA-E02, KBS-PAD-GATE-A00) call 263B and 321B differently on a network-terminal line.
