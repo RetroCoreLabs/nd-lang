@@ -5381,6 +5381,14 @@ open in them. Two more of the same kind, found 25 Dec evening: ~/monb9-work (1.2
 Options: (a, recommended) Claude keeps any result files (transcripts, json, tsv) and deletes the rest; (b) Ronny looks
 first; (c) leave them. Blocks: nothing directly, but every run stops when the disk reaches the floor.
 
+**Q109 (new, 25 Dec evening): which missing files should be added to the test root?** In round 62, 25 programs stopped because a file they open is not in the root. Claude searched the floppy catalogue and the readable disc images (table: docs/measurements/round62-sort-2026-12-25.md section 4b). Nothing is copied yet.
+  - UE-ME-EN-C02:NDPF (floppy 210518C02-EN-01D) under USER-ENVIRONMENT: lets UE-MEMAIN-C03 go on. Recommended: yes.
+  - MON-CALL-NAMES-A:DATA under SYSTEM: see Q108 (also needed by PLANC-100).
+  - TAG-NAMES-07/08/09:TAGN, today under RT where PICDISP-07/08/09 cannot see them: (a, recommended) a copy under OTS-CRS-SOURC-1; (b) under SYSTEM; (c) leave them, which is what real SINTRAN does with this root. The other eight tables exist nowhere.
+  - Install floppies as floppy directories: 211224B01 (IN-LINK-XX-B01) and 211229A03 (IN-CONV-XX-A03), recommended yes (both copies agree). 210319H02 (two copies differ) and 210691D (D03 or D04) wait until Claude compares the copies.
+  - Found nowhere: PICASSO-DABAS:DATA (6 rows), ACCOUNT-SER-PROG:PROG (2 rows), 8 TAG-NAMES tables. Those rows stay stopped unless Ronny has the files elsewhere.
+  - FORTRAN-LIB-K02:SEG (TEST-REAL): no :SEG copy exists; recommended: let the FORTRAN-500 reinstall make it.
+
 **Q108 (new, 25 Dec evening): may Claude put MON-CALL-NAMES-A:DATA into SYSTEM in the test root?** The PLANC-500 compiler opens MON-CALL-NAMES:DATA for any program that uses MONITOR_CALL; without it the compile stops with "THE MON-CALL-NAMES FILE WAS NOT FOUND". The file is on floppy 210913A00-XX-01D and on the lane-2 pack (md5 2723b940). With it, in the application lane's own copy only, MCALL500 compiles, links with MON-CALL-LIB-A00 and prints the right text. Options: (a, recommended) copy it from the floppy into SYSTEM after a backup; (b) leave the root as it is. Blocks: PLANC-500 programs with monitor calls.
 
 **Q104 (new, 25 Dec): may Claude give users NOTIS, ND-OPERATIONS and RT their page reserves in the test root's user list?**
