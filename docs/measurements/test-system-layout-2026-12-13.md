@@ -5349,7 +5349,7 @@ copy that lost its reserve (not checked). With 0 reserved, SINTRAN answers a mis
 (73B) instead of "no such file" (56B): measured on real SINTRAN, where NOTIS has 9400 pages reserved (on wp1w.img) and NOTIS-BG gets 56B.
 Options: (a, recommended) Claude sets the reserves from the real disc pack (NOTIS 9400; ND-OPERATIONS and RT read from their packs),
 after a backup, when Ronny's sintranx is not running; (b) leave the test root as it is. Blocks: NOTIS-BG's first open matching real
-SINTRAN; most likely IR-SERVICE and SSY-MAIN-A05 too (being checked).
+SINTRAN, and IR-SERVICE (owner NOTIS) and SSY-MAIN-A05 (owner ND-OPERATIONS), checked in their call logs.
 
 **Q103 (new, 25 Dec): should sintranx keep the bytes a program wrote past the end of a file, the way the disk does?**
 On real SINTRAN (boot 43), a read past the end of a file hands back what still lies on the disk page: the end of what the program
