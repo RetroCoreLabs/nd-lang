@@ -1,2 +1,6 @@
 # MLB85 (MON lane low, 2026-12-25): a fresh copy of base8, user NOTIS (made by the harness if missing), MON trace.
 # Instruction lane row S2/(c): DS-BDSEG-D04 as NOTIS (BPUN files from the sintranx test root, put on NOTIS).
+KEYS	20	LOAD-BINARY DS-BDSEG-D04\r
+SLEEP	20	
+ESC	20	
+@	30	WHO-IS-ON
