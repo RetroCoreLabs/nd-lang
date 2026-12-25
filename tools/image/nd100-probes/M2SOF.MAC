@@ -2,6 +2,8 @@
 % on a file that is OPEN. M2SOE's case 101 did not reach 216B (its own word writes had damaged the entry and the 50B
 % open gave 076B); this is case 101 alone, on a new file. The carve (DWOBJ 104632B) says 105B when the entry's current
 % opens (word 22B) is not 0 (NOT VALIDATED until this runs).
+% Boot 67 (MON lane low) gave 076B at the 50B: the name was in quotes, and a quoted name of a file that is there
+% gives 076B (50B YAML, probe MFULL). The name is now plain.
 % Needs (SYSTEM)ZQOF:DATA made first with CREATE-FILE ZQOF:DATA,0 as SYSTEM, on your own pack copy.
 % The print frame is CPDLA.MAC's, as in M2SOE. Lines (each CR LF first):
 %   01: the object index of ZQOF:DATA, found by 215B over X 0 to 377B (T 0) ("NOF" and MON 0 if not found)
@@ -46,7 +48,7 @@ FN,     MIN     OBJ
 OBJ,    0
 II,     0
 FNO,    0
-SNAM,   '"ZQOF"'''
+SNAM,   'ZQOF'''
 FTYP,   'DATA'''
 )FILL
 FD,     JPL I   (SPC
