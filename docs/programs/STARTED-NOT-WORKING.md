@@ -43,6 +43,9 @@ real task done gets its own page instead.
 | `(ND-OPERATIONS)SSY-MAIN-A05` | `000073B: No space in default directories`. Whether sintranx causes this was not checked. |
 | `(UTILITY)PC-FT-B00` | `NO ROUTINEERROR HANDLER, ERRETURN=041677B`. Just before it, the program makes two XMSG calls (MON 200B), so it needs the XMSG network. |
 | `(UTILITY)XCL001FD` | a dated line ending `132B`, `NO FILE OPEN WITH THIS NUMBER` and `1757B`. It opens its file `XCL001FD:CONF`, but reading from it fails. |
+| `(SYSTEM)ER-S3WD-LOG-D01` | `ERS/SINTRAN III Error Log Lister Version D01 March 22, 1990` and the question `Log file name /ER-S3WD-LOG:DATA/ :`; there is no log file, so any answer gives `NO SUCH FILE NAME` |
+| `(SYSTEM)FONTLOAD` | `NO SUCH FILE NAME`, then a Swedish note that starting the Xerox printer has begun, and `Sl} p} RETURN f|r att forts{tta.` ("press RETURN to go on") |
+| `(SYSTEM)XCOM-L02` | `** Interactive Command Processor, D4 **` and the question `Command file (default extension :COM)?`; it needs a command file |
 
 **Full-screen programs.** They draw a form for a screen terminal; they were not driven further.
 
@@ -84,3 +87,9 @@ ESCAPE gives `USER BREAK AT` with the address shown, where there is one.
 | `(USER-ENVIRONMENT)UE-PMAN-EXT-C03` | waits; `USER BREAK AT      22B` |
 | `(NOTIS)BG-UI1-EN-C04` | waits; `USER BREAK AT      21B` |
 | `(NOTIS)IR-SERO-SW-G03`, `IR-DB-SW-G03`, `DS-SEG2-D04`, `IR-START-SW-G03`, `NCALC-S2-SW-D03`, `BG-UI2-EN-C04`, `IR-EDIT-SW-G03`; `(ND-OPERATIONS)FM-SIN-NO-C00`; `(USER-ENVIRONMENT)UE-MEUTIL-C03` | nothing |
+| `(SYSTEM)CC-COM-100` | waits; `USER BREAK AT 154020B` |
+| `(SYSTEM)FMAC-1920C` | waits; `USER BREAK AT 52416B` |
+| `(SYSTEM)TCCOM` | waits; `USER BREAK AT 23273B` |
+| `(SYSTEM)PLANC-100-B-I01` | waits; `USER BREAK AT 23B` |
+| `(SYSTEM)FM-SIN-EN-C01` | `WARNING; NO SUCH PAGE IN DATA BANK, PROGRAM STARTS AS 1-BANK`, then waits and prints nothing more |
+| `(SYSTEM)MAKEDRL-F02`, `(SYSTEM)Z` | print nothing and go back to `@` at once |
