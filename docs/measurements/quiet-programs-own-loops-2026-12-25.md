@@ -61,6 +61,47 @@ The trace, in order [measured]:
   - The only lane-2 measurements of never-written pages cover pages 1-4: 011546B, 044602B, 172761B and 050055B. See `reentrant-subsystem-start-2026-12-09.md` section 7 [read]. Page 0 was not measured.
   - Boot 130 reads it.
 
+## 2b. Real SINTRAN: lane-2 boot 123 (row DOCQ1)
+
+Files read: `~/mlow-keep/b123-transcript.txt`, `b123-emulator.err` (the MON trace) and
+`b123-md5.txt`. The md5 of WERRA-TEXT-PROC (fea745ab...) and of TF-UTIL-N09 (35f41f4c...) is the
+same as the sintranx test root's copy [measured].
+
+WERRA-TEXT-PROC, run by name as SYSTEM:
+
+- Lane 2 prints `ERROR 24 AT 120312; PRIVILEGED INSTRUCTION` and then @ [measured]. The error log then shows `ERROR * 15B:44B * ... * BAK01.120312B`, `SINTRAN III Runtime System`, `Privileged instruction` [measured].
+- AT is P after the faulting instruction. So the instruction that faulted is at 120311 [read]. In the file, 120311 is `160003`, IOT 3, a privileged instruction [read].
+- 120311 lies in the middle of words that are not code (120265-120330: stores through B, IOT, NLZ, IOX). It looks like data or text [read]. That it is data is a GUESS, NOT VALIDATED.
+- The one MON call WERRA makes on lane 2 is MON 34B with P = 120147. sintranx makes the same call with the same P [measured]. The registers at that call differ [measured]:
+
+  | | A | D | T | X | B | L |
+  |---|---|---|---|---|---|---|
+  | lane 2 | 074001 | 000004 | 0 | 0 | 110244 | 026244 |
+  | sintranx (nd100x shell) | 074000 | 0 | 0 | 0 | 0 | 026244 |
+
+  - A comes from `ORA *0` (OR with 074000), so lane 2's A had bit 0 set before 120145. D and B were already different at the start [read]. This is the same start-register difference as the M99 page (`m99-start-register-rows-2026-12-25.md`).
+- sintranx never reaches 120311. In the 4 s trace, after MON 34B it only runs 120147-120152 and then the jump-to-self at 120152 [measured].
+- So on lane 2 the test at 120151 (`BSKP ONE 2 DA` on word 000002) skips, the program goes on, and it ends in data at 120311 [read, from the code; the branch taken on lane 2 is NOT VALIDATED].
+- Why the test skips on lane 2 [NOT VALIDATED]. `LDA 3,X` reads word 000002 with X = 177777, and A, D and B do not enter that read. So the cause should be the word itself, which is in a page the program never loads. That is a GUESS, NOT VALIDATED.
+  - Boot 130 stops at 120151 and reads A (the word as loaded) to settle it.
+
+TF-UTIL-N09, WP-RES-N09, WP-SPOL-N09, run by name as SYSTEM:
+
+- Lane 2 prints nothing, and ESCAPE brings no @ back in the 25 s [measured].
+- The lane-2 MON trace for TF-UTIL-N09 repeats the same four calls the shell shows, with the same return addresses and registers [measured]:
+
+  | Call | Return address | Registers |
+  |---|---|---|
+  | MON 34B | 000013 | |
+  | MON 33B | 000015 | A = 000240 |
+  | MON 27B | 000046 | returns A = 0 |
+  | MON 323B | 000304 | A 3, T 47, X 26 |
+
+  B = 144200 on lane 2 and B = 0 in the shell. The code does not use B here [read].
+- So real SINTRAN gives these programs RSEGM 0 too, and they loop on real SINTRAN as on sintranx: **SAME** [measured: the same call loop; U20 itself is read in boot 130].
+- They also appear not to be in the reentrant table on base8, since a start by name ran the `:PROG` [measured: the `:PROG` code's calls are in the trace]. LIST-REENTRANT in boot 130 confirms it.
+- That ESCAPE gives no @ on lane 2 is a separate question [NOT VALIDATED]. The transcript shows no `USER BREAK` line after any of the three ESCAPEs.
+
 ## 3. How @ starts a name: RECOVER first looks in the reentrant table
 
 From the L07 carve, S3CP segment `003-S3CP.asm`, and the note `ITEM6-PROGRAM-START-RECOVER.md` in
@@ -97,6 +138,14 @@ The program-file path at 070374, read in order [read]:
 
 - **LAMDI (021140)** [NOT VALIDATED]. No carve gives its code. In the S3RTFIL carve that address is all zeros, and ten other segments have different code there. Which segment is mapped at 021140 while S3CP runs is not known, so whether LAMDI writes RSEGM is not known.
 - **After MON 117** (070423-070465) [read / NOT VALIDATED]. No instruction stores into the RT description directly [read]. The routines it calls through pool words at 070515, 070520 and others are not read [NOT VALIDATED].
+
+## 5b. Which lane fixes what
+
+- **TF-UTIL-N09, WP-RES-N09, WP-SPOL-N09:** nothing to fix in the loop itself. Lane 2 makes the same calls [measured, boot 123].
+  - The only open part is what ESCAPE does in that loop. Lane 2 gives no @ back. What sintranx does after that ESCAPE is NOT VALIDATED, so this is MON lane low's question if sintranx gives @.
+- **WERRA-TEXT-PROC:** the two machines differ.
+  - If boot 130 shows that word 000002 is not 0 on lane 2, the fix is in how the program's unloaded pages are filled. That is the core lane (program memory set-up in nd100x and sintranx). Owner GUESS, NOT VALIDATED, until boot 130.
+  - If instead the start registers matter, it belongs to M99 (start registers). That is NOT VALIDATED: the read at 120150 does not use them.
 
 ## 6. What boot 130 reads
 
