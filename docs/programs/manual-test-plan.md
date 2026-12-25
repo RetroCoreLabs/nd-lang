@@ -303,7 +303,7 @@ should see a throw of the dice, the board with points `A` to `X` and `BAR`, the 
 `S`, and either `Trykk RETURN?` or `Ditt trekk ?`. Today each board line starts with `#6` (see
 the page). Press ESCAPE: you should see `USER BREAK AT` and `@`.
 
-## Bigger examples - [CC-100-A](CC-100-A.md), [FORTRAN-100-A](FORTRAN-100-A.md), [FTN-2090H](FTN-2090H.md), [BASIC-H00](BASIC-H00.md), [PLANC-100-C](PLANC-100-C.md), [PLANC-500-G00](PLANC-500-G00.md), [ASSEMBLER-500](ASSEMBLER-500.md)
+## Bigger examples - [CC-100-A](CC-100-A.md), [FORTRAN-100-A](FORTRAN-100-A.md), [FTN-2090H](FTN-2090H.md), [BASIC-H00](BASIC-H00.md), [E-FORTRAN-100](E-FORTRAN-100.md), [PLANC-100-C](PLANC-100-C.md), [PLANC-500-G00](PLANC-500-G00.md), [ASSEMBLER-500](ASSEMBLER-500.md)
 
 (Needs step 0.1b. The sources are in the "A bigger example" section of each page.)
 
@@ -335,41 +335,45 @@ type `ND APPQ5-L`. You should see the same six lines.
 ASSEMBLER-500 page shows (`NO ERRORS DETECTED`), then type `ND APPAC-D`. You should see `1` to
 `5` on separate lines and `@`.
 
+**Test 45. E-FORTRAN-100 with a file.** Compile `APPBF:SYMB` with `E-FORTRAN-100` and link it
+as the E-FORTRAN-100 page shows, then type `PAPPBE`. You should see `PROGRAM SIZE=337`, then
+`N=   1 SQ=     1` to `N=   5 SQ=    25`, `SUM=   385` and `STOP 0`.
+
 ## BACKUP-SYS-I05 and BACKUP-H06 - [I05 page](BACKUP-SYS-I05.md), [H06 page](BACKUP-H06.md)
 
-**Test 45. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
+**Test 46. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
 `BACKUP-SYSTEM ver I05 881107` and `Ba-sy:`. Type `HELP`, RETURN, and RETURN again at
 `Command name:`. You should see the commands from `DESCRIBE-ALL-COMMANDS <Output file>` to
 `EXIT`, then `Ba-sy:`. Type `EXIT`: back at `@`.
 
-**Test 46. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
+**Test 47. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
 `BACKUP-SYSTEM / H06  87.01.17`, and the same list of commands should come.
 
 ## ND-500-MON-J - [page](ND-500-MON-J.md)
 
-**Test 47. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
+**Test 48. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
 `ND-500/5000 MONITOR  Version J04 88. 6.16 / 88. 8.17` and `ND-5000:`.
 
-**Test 48. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
+**Test 49. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
 `Command:`. You should see `LIST-DOMAIN  <Domain name: >` and `ND-5000:`. Type `EXIT`: back at
 `@`.
 
 ## TPE-MON-100-B00 - [page](TPE-MON-100-B00.md)
 
-**Test 49. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
+**Test 50. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
 `TPE Monitor, ND-100 series - Version: B00 - 1988-02-18`, the line about HELP, and `TPE>`.
 Type `PROGRAM-STATUS` and RETURN: you should see `TPE PROGRAM STATUS:` and
 `Test Program file name.......: No test program`.
 
-**Test 50. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
+**Test 51. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
 **This test fails today:** sintranx prints `[STOP] at P=054527: ...` before the `@`.
 
 ## KERMIT - [page](KERMIT.md)
 
-**Test 51. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
+**Test 52. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
 `NTH Kermit for ND-10/100 Version 3.1e` and `Kermit-ND>`. Type `?`: you should see
 `Use one of the following:` and the seven commands EXIT, HELP, QUIT, RECEIVE, SEND, SET,
 STATISTICS.
 
-**Test 52. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
+**Test 53. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
 `No transaction has been made yet.` and six lines of zeros. Type `EXIT` and RETURN: back at `@`.

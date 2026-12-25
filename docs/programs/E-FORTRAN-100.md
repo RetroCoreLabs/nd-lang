@@ -66,6 +66,41 @@ STOP 0
 @
 ```
 
+## A bigger example: a function, a subroutine and a file
+
+The program from the "A bigger example" section of the [FORTRAN-100-A page](FORTRAN-100-A.md)
+compiles and runs unchanged with this compiler. Put it in a file `APPBF:SYMB`.
+
+```
+@E-FORTRAN-100
+FTN: COMPILE APPBF:SYMB,0,"APPBE:BRF"
+- NO MESSAGES
+- PROGRAM SIZE=337 COMMON SIZE=0
+FTN: EXIT
+@BRF-LINKER-C01
+Brl: PROGRAM-FILE "PAPPBE"
+Brl: LOAD APPBE
+FREE: P 000521-177777
+Brl: LOAD FORT32-1BANK-G02
+FORTRAN-1BANK-G02 32-BIT FLOATING
+Brl message: Chechsum error  5MCLS....22663
+PLANC-1BANK-H00
+FREE: P 044347-177777
+Brl: EXIT
+@PAPPBE
+N=   1 SQ=     1
+N=   2 SQ=     4
+N=   3 SQ=     9
+N=   4 SQ=    16
+N=   5 SQ=    25
+SUM=   385
+STOP 0
+@
+```
+
+The program writes the file `APPFO:SYMB`. Running it a second time, with the file there, gives the
+same output. Not compared with real SINTRAN III.
+
 ## Things to know
 
 - `NAME?` is followed by a carriage return without a line feed. What you type is written over
