@@ -979,6 +979,12 @@ Not validated: that OEP-PERFO-A00's "AMBIGUOUS FILE NAME" on lane 2 comes from t
 that copy holds (C05 from the pack, B00, C09 and D00 added). That is a guess from the order of the lines only.
 SSY-SERVER-A05 and OEP-PERFO-A00 stay "not comparable" until a lane-2 run with the trace names their file.
 
+**Later, FONTLOAD:** the core lane reports that on sintranx m8, given lane 2's inputs (nothing typed, ESC after
+60 s), FONTLOAD prints nothing before the ESC and then `USER BREAK AT 2176B`, the same as lane 2. Round 58 had typed
+`HELP` into the program, so its row was not run with the same inputs. Its MON log is
+`~/core-f60/mon-logs/g5901-00/FONTLOAD-20261225-012820-T37-1.LOG`. That is the core lane's measurement; this page has
+not run it again.
+
 ### The NOTIS rows
 
 Five rows ran: UE-LOGIN-C03, UE-MENU-C00, UE-FUNC-C03, UE-RUN-C03, NOTIS-DS-SW-D04. All five are **not comparable**:
