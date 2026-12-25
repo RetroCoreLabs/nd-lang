@@ -5304,6 +5304,14 @@ to (b). A test that fails today is written and
 waits; the lane-2 run on a copy of the SMD0-L pack, which shows what real SINTRAN prints, is queued. Blocks:
 KALENDER and any other program with a hole.
 
+**Q99 (new, 25 Dec): may the program that hosts ndmonlib (sintranx, nd100x) tell it each user number on an entered floppy or extra disc?**
+When a program asks for the user number of a name on a floppy (MON 213B, "(FLOPPY-1:SYSTEM)"), real SINTRAN answers
+with that floppy's own user number (boot 23: 024000B). ndmonlib knows the floppy's folder but not its users' numbers,
+so today it answers "directory not entered", which is wrong; until this is decided it will stop by name instead.
+Options: (a, recommended) add one field to what the host already gives for an entered directory (its user list
+with numbers), so the real answer can be built; (b) leave it stopped by name. This is a change to how the host
+and ndmonlib talk, so it is Ronny's. Blocks: programs that name users on a floppy or second disc.
+
 **Q98 (new, 25 Dec): may Claude add each user's creation date to the test root's user list (USERS.JSON)?**
 FIND-FILE stops in sintranx because user CVS has no creation date in the root's user list, and SINTRAN's
 user-entry call (MON 44B) returns it; ndmonlib will not make one up. Options: (a, recommended) Claude copies the
