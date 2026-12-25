@@ -3279,6 +3279,24 @@ here: which of the 52 were traced on lane 2.
   first, then the build.
 - Still open from before, and not about missing segments: ESCAPE timing in the loop (question 24).
 
+## Round 61 (core lane): all 253 rows on `~/m10-sxpin`, sintranx c888df2, ndmonlib 87544ef (2026-12-25)
+
+- Build `~/m10-sxpin/sintranx`, md5 ba3e97499d1f91edb963e0aaa4790ae6 (nd100x 770a918, nd500x f9c16f3); round script
+  `runner_lo.py` (each row logs out and closes its terminal at its end); rows in two halves of 127 and 126, each on its
+  own copy of the test root; results WSL `~/ts61-work/res-r61-1.json`, `res-r61-2.json`; comparison with round 60
+  `~/ts61-work/cmp-r60-r61.txt` (scripts/compare.py, counts are round 60 / round 61).
+- Groups 1-4: the same counts as round 60 (group 1: 19 start, 10 print nothing, 13 SINTRAN error, 9 END OF FILE;
+  group 2: 7, 3, 1 part not built, 4, 1; group 3: 20 start, 22 print nothing, 2 SINTRAN error; group 4: 4 start).
+- Group 5 (138 rows in round 61): start 40 / 52, stop on a file 23 / 25, print nothing 43 / 51, part not built 1 / 0,
+  SINTRAN error 2 / 3, END OF FILE 7 / 7. 22 of its rows have no entry in round 60's results ("NEW ROW" in the
+  comparison: SSY-PSHA-A05 ... XIN0001U-A00), so the higher counts are those rows, not changed results. Why round 60
+  recorded no result for them is NOT VALIDATED.
+- 14 rows changed in what they print. 12 now show their error on terminal 1 (ACC-S-32-203900A, ACC-S-48-203899B,
+  COS-COSP-VSX-E02, COS-FSART-E02, DEBUGGER-F01, DEBUGGER, FTPRT-D02, PO-PWRFAIL-D02, TCPP-D02, UE-FUNC-NO-B01,
+  UE-PSERVER-C03, XMSG-FIDO-L03); XMSG-XROUT-L03 changed too (its text not read here); PICDISP-07 went from "a part
+  not built" (122B on a busy device) to "stops on a file": `Open error of TAG-NAMES-07:TAGN / NO SUCH FILE NAME`, now
+  that PICDISP-01 is logged out at its row's end. Each against lane 2: NOT VALIDATED here.
+
 ## Round 60 (core lane): all 253 rows on `~/m5-sxpin`, sintranx cf38678, ndmonlib 789670f (2026-12-24)
 
 - **Build:** `~/m5-sxpin/sintranx` (sintranx cf38678: nd100x ec6e3a8, nd500x 63b6b1f, ndmonlib 789670f), Release,
