@@ -5340,7 +5340,8 @@ src/devices/terminal/device_terminal.c:143-200.) Options: (a, recommended if M66
 typed-ahead keys the same way) sintranx feeds typed and pasted keys to the program at a set terminal speed,
 counted in emulated time, as nd100x's terminal does; (b) keep it as it is, and type slowly into such
 programs; (c) a setting per terminal. (a) changes how sintranx's terminals take input, so it is Ronny's
-call. Blocks: MULTI-1820P and any program that drops typed-ahead keys.
+call. Blocks: MULTI-1820P, INSTRUCTION-B (the same pattern, seen once its file was repaired, Q93) and any
+program that drops typed-ahead keys.
 
 and nd100x on its own can be stopped at an address and have memory read; sintranx cannot (checked in its source:
 no debugger connection on the ND-100 side). So when a program goes wrong only in sintranx (F32-EXTR-2232B writes
