@@ -5304,7 +5304,15 @@ to (b). A test that fails today is written and
 waits; the lane-2 run on a copy of the SMD0-L pack, which shows what real SINTRAN prints, is queued. Blocks:
 KALENDER and any other program with a hole.
 
+**Q98 (new, 25 Dec): may Claude add each user's creation date to the test root's user list (USERS.JSON)?**
+FIND-FILE stops in sintranx because user CVS has no creation date in the root's user list, and SINTRAN's
+user-entry call (MON 44B) returns it; ndmonlib will not make one up. Options: (a, recommended) Claude copies the
+creation date of every user from the disc image the root was made from into USERS.JSON (backup first, only
+while Ronny's sintranx is not running); (b) leave it: FIND-FILE stays stopped by name. Blocks: FIND-FILE.
+
 **Q97 (new, 25 Dec): should sintranx model the extra memory areas (LAMUs) that a program can ask SINTRAN for?**
+Boot 23: the same call with the page asked for at 200B or 272B instead of 100B works with no fault, so the fault
+belongs to where page 100B lands (inferred from those two results, not read in the code).
 XBU0001R asks SINTRAN for one extra page of memory (MON 315B function 12B). Measured on real SINTRAN (boot 21):
 the call works, a physical page is handed out and the program's memory map changes; the program then faults on
 its own next instruction ("ERROR 31 AT 13; PERMIT VIOLATION"), because the new page is mapped over its code.
