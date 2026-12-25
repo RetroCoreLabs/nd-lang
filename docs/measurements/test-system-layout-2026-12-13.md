@@ -3287,15 +3287,18 @@ here: which of the 52 were traced on lane 2.
   `~/ts61-work/cmp-r60-r61.txt` (scripts/compare.py, counts are round 60 / round 61).
 - Groups 1-4: the same counts as round 60 (group 1: 19 start, 10 print nothing, 13 SINTRAN error, 9 END OF FILE;
   group 2: 7, 3, 1 part not built, 4, 1; group 3: 20 start, 22 print nothing, 2 SINTRAN error; group 4: 4 start).
-- Group 5 (138 rows in round 61): start 40 / 52, stop on a file 23 / 25, print nothing 43 / 51, part not built 1 / 0,
-  SINTRAN error 2 / 3, END OF FILE 7 / 7. 22 of its rows have no entry in round 60's results ("NEW ROW" in the
-  comparison: SSY-PSHA-A05 ... XIN0001U-A00), so the higher counts are those rows, not changed results. Why round 60
-  recorded no result for them is NOT VALIDATED.
-- 14 rows changed in what they print. 12 now show their error on terminal 1 (ACC-S-32-203900A, ACC-S-48-203899B,
-  COS-COSP-VSX-E02, COS-FSART-E02, DEBUGGER-F01, DEBUGGER, FTPRT-D02, PO-PWRFAIL-D02, TCPP-D02, UE-FUNC-NO-B01,
-  UE-PSERVER-C03, XMSG-FIDO-L03); XMSG-XROUT-L03 changed too (its text not read here); PICDISP-07 went from "a part
-  not built" (122B on a busy device) to "stops on a file": `Open error of TAG-NAMES-07:TAGN / NO SUCH FILE NAME`, now
-  that PICDISP-01 is logged out at its row's end. Each against lane 2: NOT VALIDATED here.
+- Group 5 (138 rows): start 52 / 52, stop on a file 24 / 25, print nothing 51 / 51, part not built 1 / 0, SINTRAN
+  error 3 / 3, END OF FILE 7 / 7. Against round 60's whole first half, `~/ts60-work/res-r60-1all.json` (127 rows):
+  round 60 ran that half in two parts, `res-r60-1.json` (105 rows) and a rerun of the last 22 rows (`rows-r60-1b.tsv`,
+  `res-r60-1b.json`), and the first comparison (`cmp-r60-r61.txt`) was made against the 105-row file by mistake, so
+  its 22 "NEW ROW" lines were not new. The right comparison is `~/ts61-work/cmp-r60all-r61.txt` (0 NEW ROW).
+- 16 rows print something different. 12 now show their Runtime System error on terminal 1: ACC-S-32-203900A,
+  ACC-S-48-203899B, COS-COSP-VSX-E02, COS-FSART-E02, DEBUGGER-F01, DEBUGGER, FTPRT-D02, PO-PWRFAIL-D02, TCPP-D02,
+  UE-FUNC-NO-B01, UE-PSERVER-C03, XMSG-FIDO-L03. XMSG-XROUT-L03 shows on terminal 1 `ERROR * 15B:0B ... BAK03.21661B /
+  SINTRAN III Runtime System / Illegal monitor call / Monitor call number...142B`. PICDISP-07 went from "a part not
+  built" (122B on a busy device) to "stops on a file": `Open error of TAG-NAMES-07:TAGN / NO SUCH FILE NAME`, now that
+  PICDISP-01 is logged out at its row's end. TCCOM and UE-PMAN-NO-B00 differ too (not read here). Each against lane 2:
+  NOT VALIDATED here.
 
 ## Round 60 (core lane): all 253 rows on `~/m5-sxpin`, sintranx cf38678, ndmonlib 789670f (2026-12-24)
 
