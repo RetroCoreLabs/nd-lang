@@ -5346,7 +5346,7 @@ while Ronny's sintranx is not running); (b) leave it: FIND-FILE stays stopped by
 **Q107 (new, 25 Dec): add SYSTEM's ND-500 description file to the test root?**
 Typing an ND-500 domain name at @ (e.g. `ND FORTRAN-500-K02`) makes the ND-500 monitor open (SYSTEM)DESCRIPTION-FILE:DESC.
 The real pack has it (22528 bytes); the test root ~/sintranx-test/root has none, so sintranx prints DESCRIPTION FILE ERROR /
-NO SUCH FILE NAME where real SINTRAN prints NO SUCH DOMAIN (lane 2 boot 46). sintranx's answer is right for the root it has.
+NO SUCH FILE NAME where real SINTRAN prints NO SUCH DOMAIN (lane 2 boot 46). sintranx's answer is right for the root it has. Checked by the ND-500 lane: with the file added to its own root copy, sintranx m14 prints "NO SUCH DOMAIN " exactly as boot 46 did.
 Options: (a, recommended) Claude copies the file from the lane-2 FORTRAN500 pack into the root's SYSTEM folder, after a backup
 and while Ronny's sintranx is not running; (b) leave it, and every bare domain name keeps giving the file error.
 Blocks: every ND-500 program started by domain name from SYSTEM's description file.
