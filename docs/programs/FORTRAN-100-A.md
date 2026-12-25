@@ -55,6 +55,75 @@ STOP 0
 @
 ```
 
+## A bigger example: a function, a subroutine and a file
+
+This program writes five lines to a file `APPFO:SYMB` with `OPEN(UNIT=,FILE=)`, reads them back,
+and prints a sum computed by a subroutine. Put it in a file `APPBF:SYMB`:
+
+```
+      PROGRAM BIGF
+      INTEGER I, N, ISQ, ISUM, K
+      EXTERNAL ISQ
+      OPEN(UNIT=20,FILE='APPFO:SYMB')
+      DO 10 I=1,5
+         WRITE(20,100) I, ISQ(I)
+   10 CONTINUE
+      CLOSE(20)
+      OPEN(UNIT=21,FILE='APPFO:SYMB')
+      DO 20 I=1,5
+         READ(21,100) N, K
+         WRITE(1,200) N, K
+   20 CONTINUE
+      CLOSE(21)
+      CALL TOTAL(10, ISUM)
+      WRITE(1,300) ISUM
+  100 FORMAT(I4,I6)
+  200 FORMAT(' N=',I4,' SQ=',I6)
+  300 FORMAT(' SUM=',I6)
+      STOP
+      END
+      INTEGER FUNCTION ISQ(N)
+      INTEGER N
+      ISQ = N*N
+      RETURN
+      END
+      SUBROUTINE TOTAL(K, IS)
+      INTEGER K, IS, I, ISQ
+      IS = 0
+      DO 30 I=1,K
+         IS = IS + ISQ(I)
+   30 CONTINUE
+      RETURN
+      END
+```
+
+```
+@FORTRAN-100-A
+FTN:COMPILE APPBF:SYMB,0,"APPBA:BRF"
+- CPU TIME USED: 2.6 SECONDS.  34 LINES COMPILED.
+- NO MESSAGES
+- PROGRAM SIZE=332 COMMON SIZE=0
+FTN:EXIT
+@BRF-LINKER-C01
+Brl: PROGRAM-FILE "PAPPBA"
+Brl: LOAD APPBA
+FREE: P 000514-177777
+Brl: LOAD F32FORT-1BANK-A
+FREE: P 033301-177777
+Brl: EXIT
+@PAPPBA
+N=   1 SQ=     1
+N=   2 SQ=     4
+N=   3 SQ=     9
+N=   4 SQ=    16
+N=   5 SQ=    25
+SUM=   385
+STOP 0
+@
+```
+
+Not compared with real SINTRAN III.
+
 ## Things to know
 
 - Compile with list `0` (one-bank mode) and link the **1-bank** library.
