@@ -1,0 +1,10 @@
+# MLB124 (MON lane low for the application lane, 2026-12-25): what real SINTRAN III NOTIS-TF does with an empty
+# drawer name. As SYSTEM on a copy of ~/notis-lane/base/wp1w-ds.img ((NOTIS)TF-MAIN-N09:PROG is there; that the
+# reentrant NOTIS-TF is there is NOT VALIDATED, the run shows it). MON trace on. sintranx m17 goes straight back
+# to @ after an empty RETURN (WSL ~/app-keep/sys-tf1-m17).
+@	30	SET-TERMINAL-TYPE ,93
+Drawer name	30	NOTIS-TF
+KEYS	5	\r
+SLEEP	15	
+ESC	15	
+@	20	WHO-IS-ON
