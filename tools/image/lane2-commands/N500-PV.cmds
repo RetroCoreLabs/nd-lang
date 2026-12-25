@@ -1,0 +1,30 @@
+# N500-PV (ND-500 lane, 2026-12-26): what N500M (60B) gives the ND-500 monitor when a domain stops on a trap.
+# The case: PLANC-500 MCALL500 linked WITHOUT MON-CALL-LIB-A00 (#MON_P undefined), as MLB79 (boot 79).
+# Pack: a copy of ~/nd-planc-image/ND-PLANC.IMG, as MLB79. User SYSTEM. MON trace on (ND100X_GUEST_MON_TRACE=1).
+# DBG: debugger on. ARM when "WHO-IS-ON" (the row before ND MCALL500) shows as typed. Then a stop at 146256B (ND-100, the
+#   MON 60B itself, BEFORE it runs) and at 146257B and 146260B (plain and skip return), for EVERY 60B until @ is back.
+#   At each 146256B stop: A, D, T, X, PCR, the function word, the 4 list words at A, and 64 words at each list word
+#   that is an address. At each return stop: which return, A D T X, and the same 64-word areas again (after the call).
+#   Connect, attach and continue together. Results to lane 8 (ND-500 lane), file b<N>-dbg.txt.
+# Why (boot 79, b79-emulator.err, read by lane 8): from ND MCALL500 to @ there are 13 calls of 60B. The list addresses
+#   in A are 272, 1231, 2003 (x4: 18539 18646 18657 18661), 326, 317, 304, 463, 576, then 304 and 301. The ND-500 monitor
+#   prints the PROTECT VIOLATION block after the 576 call and before the second 304 call, and the
+#   ERROR * 76B:44B blocks come during the 301 call. Which function each call is and what it writes back is NOT
+#   in the trace; that is what this boot is for. sintranx m17 stops at the 12B with "stopped other than by its
+#   own end: not measured".
+# The screen is not the point of this boot: the stops slow it down (boot 112). Keep it anyway.
+@	30	SET-TERMINAL-TYPE ,2
+@	30	COPY-FILE "MCALL500:PLNC",(PLANC)MCALL500:PLNC
+@	60	ND (DOMAIN-USER)PLANC-500-G00
+:	300	COMPILE MCALL500,"MCALL500:LIST","MCALL500"
+:	60	EXIT
+@	60	ND (DOMAIN-USER)LINKER-B01
+:	60	OPEN-DOMAIN "MCALL500"
+:	60	LOAD MCALL500
+:	120	CLOSE
+:	60	EXIT
+# ARM here: set the stops when WHO-IS-ON shows as typed; the SLEEP gives time before the program line.
+@	30	WHO-IS-ON
+SLEEP	20	
+@	600	ND MCALL500
+@	120	WHO-IS-ON
