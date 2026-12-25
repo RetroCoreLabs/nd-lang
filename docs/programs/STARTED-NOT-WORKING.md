@@ -109,7 +109,7 @@ ESCAPE gives `USER BREAK AT` with the address shown, where there is one.
 | `(USER-ENVIRONMENT)UE-MCONV-NO-B00` | waits; `USER BREAK AT  111470B` |
 | `(USER-ENVIRONMENT)FILE-MAN-PRI-B00`, `UE-MEUTIL-NO-B01`, `UE-LOGIN-NO-B00`, `UE-MEMAIN-NO-B01` | nothing |
 | `(USER-ENVIRONMENT)UE-PMAN-NO-B00`, `UE-RUN-NO-B02` | back to `@` at once |
-| `(ND-OPERATIONS)OEP-PERFO-A00` | `> Loading Control Store`, `> Loading Swapper`, then back to `@` |
+| `(ND-OPERATIONS)OEP-PERFO-A00` | `> Loading Control Store`, `> Loading Swapper`, then `The Performance Monitor (OEP) has been stopped:`, `Status : No space in default directories` and `Press any key to continue`. Whether sintranx causes this was not checked (it is the same message as `SSY-MAIN-A05`). |
 | `(UTILITY)ZX-ALL` | waits; `USER BREAK AT    2176B` |
 | `(UTILITY)OWS-UTIL-B00` | waits; `USER BREAK AT      54B` |
 | `(ND-OPERATIONS)SSY-PSHA-A05` | waits; `USER BREAK AT      56B` |

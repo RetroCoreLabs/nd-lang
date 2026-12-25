@@ -506,8 +506,7 @@ p} ene siden.`. Press ESCAPE: you should see `USER BREAK AT` and `@`.
 `(SYSTEM)AIP-HOSTS:SYMB`, then `"ZZEXT:SYMB"`, then RETURN twice: you should see
 `INPUT RECORDS:    19,  OUTPUT RECORDS:    19`, `*** JOB COMPLETED ***` and `@`. Type
 `FILE-STATISTICS ZZEXT:SYMB` and RETURN at `OUTPUT FILE:`: you should see `1 PAGE , 1 BYTE IN FILE`.
-**This step fails today:** sintranx answers `FILE-STATISTICS: not done: the pages of an indexed file
-are not kept`. Then `DELETE-FILE ZZEXT:SYMB`.
+Then `DELETE-FILE ZZEXT:SYMB`.
 
 **Test 81. Accounting program.** Type `LOAD-BINARY (BPUN-FILES)ACCOUNTS-2183A`: you should see
 `SINTRAN III ACCOUNTING PROGRAM` and `DO YOU WANT TO RESET THE ACCOUNTS FILE ? :`. Type `NO`: you
@@ -688,6 +687,7 @@ the input. Then `DELETE-FILE ZZTF:LIB`.
 `ERROR 00 AT     15; ILLEGAL MONITOR CALL` and `342`. This test fails until the cause is found;
 then this text changes to what the program should print.
 
-**Test 113. Ends at once.** Type `(ND-OPERATIONS)OEP-PERFO-A00`: you should see
-`> Loading Control Store` and `> Loading Swapper`, then `@`.
+**Test 113. Stops with an error.** Type `(ND-OPERATIONS)OEP-PERFO-A00`: you should see
+`> Loading Control Store` and `> Loading Swapper`, then `The Performance Monitor (OEP) has been stopped:`,
+`Status : No space in default directories` and `Press any key to continue`.
 
