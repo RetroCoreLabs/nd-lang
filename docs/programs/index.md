@@ -71,6 +71,8 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [OES-MAIN-A00](OES-MAIN-A00.md) | operator tool: system status | Menu shows; ESCAPE does not leave |
 | [OEC-MAIN-A00](OEC-MAIN-A00.md) | operator tool: configuration overview | Menu shows; ESCAPE does not leave |
 | [FLOPPY](FLOPPY.md) | using a floppy image | Put in, enter, release, take out work; **listing and starting from the floppy do not** |
+| [LINKAGE-LOADER](LINKAGE-LOADER.md) | the old ND-500 Linkage-Loader | Starts with the standard-domain entry, `Nll:`, EXIT works; **the entry cannot be defined from SINTRAN** |
+| [FMAC-1408D](FMAC-1408D.md) | MAC assembler for files | Assembles a file into BRF, 0 diagnostics |
 | [BACKUP-SYS-I05](BACKUP-SYS-I05.md) | the Backup System, version I05: copy files to and from backup volumes | Start same as SINTRAN; commands not compared |
 | [BACKUP-H06](BACKUP-H06.md) | the Backup System, version H06 | Start same as SINTRAN; commands not compared |
 | [ND-500-MON-J](ND-500-MON-J.md) | the ND-500/5000 Monitor: start and list ND-500 programs | Start same as SINTRAN; commands not compared |

@@ -448,41 +448,52 @@ path in Image and press **Put in**: the list should show `FLOPPY-DISC-1 UNIT 0 :
 should say `the directory REE-1 is entered: RELEASE-DIRECTORY first`. Type `RELEASE-DIRECTORY REE-1`, then press **Take out**:
 the bottom line should say `the image is taken out` and the unit `empty`.
 
+## LINKAGE-LOADER and FMAC-1408D - [LINKAGE-LOADER page](LINKAGE-LOADER.md), [FMAC-1408D page](FMAC-1408D.md)
+
+**Test 71. Linkage-Loader.** Before starting sintranx, put the `LINKAGE-LOADER` entry from the page
+into `SINTRANX/STANDARD-DOMAINS.json` of your root copy. Type `ND LINKAGE-LOADER`: you should see
+`ND-Linkage-Loader -  H.02` and `Nll:`. Type `EXIT`: you should see `@`.
+
+**Test 72. MAC assembler.** Put `MSCL:MAC` as the FMAC-1408D page says. Type `FMAC-1408D`: you
+should see `- MACF -` and `IMAGE-FILE :`. Type `"M10MACIMG:DATA"`, then `)9ASSM MSCL:MAC,,"MSCL:BRF"`:
+you should see ` **** 000000 DIAGNOSTICS ****`. Type `)9TSS`: you should see `@`, and `MSCL:BRF`
+should exist.
+
 ## BACKUP-SYS-I05 and BACKUP-H06 - [I05 page](BACKUP-SYS-I05.md), [H06 page](BACKUP-H06.md)
 
-**Test 71. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
+**Test 73. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
 `BACKUP-SYSTEM ver I05 881107` and `Ba-sy:`. Type `HELP`, RETURN, and RETURN again at
 `Command name:`. You should see the commands from `DESCRIBE-ALL-COMMANDS <Output file>` to
 `EXIT`, then `Ba-sy:`. Type `EXIT`: back at `@`.
 
-**Test 72. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
+**Test 74. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
 `BACKUP-SYSTEM / H06  87.01.17`, and the same list of commands should come.
 
 ## ND-500-MON-J - [page](ND-500-MON-J.md)
 
-**Test 73. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
+**Test 75. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
 `ND-500/5000 MONITOR  Version J04 88. 6.16 / 88. 8.17` and `ND-5000:`.
 
-**Test 74. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
+**Test 76. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
 `Command:`. You should see `LIST-DOMAIN  <Domain name: >` and `ND-5000:`. Type `EXIT`: back at
 `@`.
 
 ## TPE-MON-100-B00 - [page](TPE-MON-100-B00.md)
 
-**Test 75. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
+**Test 77. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
 `TPE Monitor, ND-100 series - Version: B00 - 1988-02-18`, the line about HELP, and `TPE>`.
 Type `PROGRAM-STATUS` and RETURN: you should see `TPE PROGRAM STATUS:` and
 `Test Program file name.......: No test program`.
 
-**Test 76. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
+**Test 78. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
 **This test fails today:** sintranx prints `[STOP] at P=054527: ...` before the `@`.
 
 ## KERMIT - [page](KERMIT.md)
 
-**Test 77. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
+**Test 79. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
 `NTH Kermit for ND-10/100 Version 3.1e` and `Kermit-ND>`. Type `?`: you should see
 `Use one of the following:` and the seven commands EXIT, HELP, QUIT, RECEIVE, SEND, SET,
 STATISTICS.
 
-**Test 78. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
+**Test 80. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
 `No transaction has been made yet.` and six lines of zeros. Type `EXIT` and RETURN: back at `@`.
