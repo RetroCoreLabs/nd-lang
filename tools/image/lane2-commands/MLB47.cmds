@@ -1,0 +1,7 @@
+# MLB47 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, LANE2_DEBUGGER (DAP), ND100X_GUEST_MON_TRACE=1.
+# SERVER-ADM:PROG from the sintranx test root. Stops by hand at its first 122B (user P=423B), then in RESRV at
+# 037123B (the ring test, page table 10) and BRESE 010563B, to tell "held by another program" from the ring refusal.
+KEYS	20	SERVER-ADM\r
+SLEEP	900	
+ESC	20	
+@	30	WHO-IS-ON

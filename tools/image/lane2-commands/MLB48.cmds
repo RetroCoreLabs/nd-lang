@@ -1,0 +1,6 @@
+# MLB48 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, LANE2_DEBUGGER (DAP), ND100X_GUEST_MON_TRACE=1.
+# SERVER-ADM:PROG from the sintranx test root. Stops at its first 122B (user P=423B), then the CPU trace ring to the return at 424B.
+KEYS	20	SERVER-ADM\r
+SLEEP	900	
+ESC	20	
+@	30	WHO-IS-ON

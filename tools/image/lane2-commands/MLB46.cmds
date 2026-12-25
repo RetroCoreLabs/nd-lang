@@ -1,0 +1,7 @@
+# MLB46 (MON lane low, 2026-12-25): a copy of FORTRAN500.IMG (md5 58934e3e4313499d52997b869a43e6b2), SYSTEM,
+# ND100X_GUEST_MON_TRACE=1. ND with a directory name in the user part, and ND with no user part.
+@	180	ND (PACK-ONE:UTILITY)FORTRAN-500-K02
+IN:@	60	EXIT
+@	180	ND FORTRAN-500-K02
+IN:@	60	EXIT
+@	30	LIST-OPEN-FILES,,
