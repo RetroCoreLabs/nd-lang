@@ -37,6 +37,7 @@ the first program with every register 0.
 | 6 | TAILT and PTMT (probes) | The ESC address follows the frame of the start B [V] (lane-c-round5-2026-12-14.md) | At TAILT 000103B: X 24, T 1, D 124, L 1027, B 201 (lane-c-round6-2026-12-14.md) | Measured; probes only. Q47 |
 | 7 | Round-62 loop group (MON 27B, 323B, 34B, 33B; 49 rows) | Nothing on the screen [V] | B 201B on every call on lane 2, 515B in sintranx (boot 60; round62-sort-2026-12-25.md section 3.1) | Same screen. Register difference noted only |
 | 8 | FILE-EXTRACT (CVS) | Not shown: the shell trace starts with all registers 0 and loops through words that are in the file [V] (round62-sort-2026-12-25.md section 3.2) | Not measured | [OPEN]. Lane-2 row L7 reads the start registers |
+| 9 | FLOTE (SYSTEM, PROG) | Start 0; zero words up to 001400B; `MIN ,B 56` at 001403B adds 1 to word 000056B; `JPL I 67` at 002012B jumps to word 000056B, which runs as `STZ <count>`; at count 000456B that word is `STZ 56,B`, which with B 0 zeroes word 000056B itself, so the count starts again at 1. An endless loop with no MON call [V, nd100x af35eb6 shell trace]. With lane 2's B 201B both instructions address 000257B instead, so the path differs [I] | Not measured | [OPEN]. Waits on lane-2 boot 97 (ESC after 60 s) |
 
 ## Not known
 
@@ -44,3 +45,8 @@ the first program with every register 0.
   only P rewritten) before the load [OPEN] (nd100-instruction-diffs-2026-12-23.md, after the GRAFS table;
   NDInsight `CARVE-ANSWER-LOAD-BINARY-START-STATE-2026-12-25.md`).
 - No lane-2 L, B or D was found for any other ND-100 row.
+- FLOTE's first 512 bytes are not a normal program header: words 0-33 are rising pairs (000000 025455,
+  000000 025456, ...) [V, file]. So the file may be data with a PROG name, not a program [OPEN]. Read as a
+  header, they give start 0 and a data bank range that does not exist, hence sintranx's
+  `WARNING; NO SUCH PAGE IN DATA BANK, PROGRAM STARTS AS 1-BANK` (nd100x's shell prints the same). Boot 97
+  shows what real SINTRAN does with it.
