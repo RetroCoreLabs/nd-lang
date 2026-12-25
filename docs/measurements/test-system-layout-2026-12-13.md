@@ -2,7 +2,7 @@
 
 The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2026-12-13: every program copied off the ND disc images on 2026-12-09, many in several versions. This page is the plan to rebuild it as a real SINTRAN disc is laid out, with ONE version of each program, installed and tested phase by phase. The Norsk Data files stay outside every repository; this page only names them.
 
-**Next (25 Dec, 07:40):** program pages now cover 77 manual tests (games, NOTIS-DRAW, QED, the four ND operator tools); DUNGEON's "closed" is the game's own minute-for-hour bug; NOTIS rows run on a private root built from the lane-2 pack; lane 2 is on boot 6 (5b void, being rewritten), then 8a/8b/9; m10 waits on CI for sintranx c888df2. New questions Q81-Q83.
+**Next (25 Dec, 08:40):** on m10 the ND-100 compilers E-FORTRAN-100, FTN-2090H, PLANC-100-C, FMAC, NPL-1896D, BASIC and NODAL compile and run (COBOL waits on 144B, SIMULA on 222B in batch 7); UE-INSTALL-C01 with its floppy reaches "Deleting old UE version files" (next stop: LIST-FILES from a program with no output file); test roots now take segments, reentrant list and standard domains from the pack; batch 6 pins sintranx, batch 7 = ndmonlib 8136466; boot 8a done, mj4 then 8b on lane 2; 84 manual tests. New questions Q84-Q85, Q83 rewritten.
 
 **Earlier Next (25 Dec, 05:10):** every round-60 row is now sorted against lane 2: 0 new differences; known ones are
 P2-2 (ESCAPE in 5 loop rows), F32-MAC/DMAC (start registers, M99 open: values are S3CP's leftovers, carve
