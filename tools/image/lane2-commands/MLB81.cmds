@@ -1,0 +1,11 @@
+# MLB81 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, MON trace. For the app lane: LED-NEW (domain from the sintranx
+# test root) Read-file APPL:SYMB (20 bytes, even parity, put on SYSTEM); the screen after it.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	FILE-STATISTICS APPL:SYMB,TERMINAL
+KEYS	20	ND LED-NEW\r
+SLEEP	30	
+KEYS	20	Read-file APPL:SYMB\r
+SLEEP	40	
+ESC	20	
+@	30	FILE-STATISTICS APPL:SYMB,TERMINAL
+@	30	WHO-IS-ON

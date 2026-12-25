@@ -32,6 +32,10 @@
 # sees it and terminal 2 stays silent (lane B, 2026-12-20, docs/measurements/
 # p2-3-to-p2-7-lane2-2026-12-20.md). So: 2:KEYS \r, SLEEP, then 2:ESC or 2:KEYS \033.
 # Its text goes to the transcript under "[terminal 2]" and whole to OUT-DIR/term2.log.
+# "2:DROP" drops terminal 2's line: the telnet client lane2_term2_start recorded (OUT-DIR/term2.pid)
+# is killed by that PID, its log so far is kept as OUT-DIR/term2-dropN.log, and a new client connects
+# to the same port, as a user hanging up and dialling in again. SECS is the wait before the new
+# connection. The new connection answers nd100x's menu first again (2:KEYS \r, SLEEP).
 #
 # The pack: ND_BASE_IMAGE copied to OUT-DIR/ND5000.IMG (the base is only read), the work user
 # added (ndtool --useradd), then the files of LANE2_FILES put on it. At the end the work user's
@@ -156,7 +160,16 @@ while IFS="$TAB" read -r rx secs text; do
     2:*)
         [ -f "$OUT/term2.pid" ] || { note "no second terminal (LANE2_TELNET_PORT): $rx $text"; continue; }
         rx="${rx#2:}"
-        if [ "$rx" = "ESC" ]; then
+        if [ "$rx" = "DROP" ]; then
+            drops=$(( ${drops:-0} + 1 ))
+            note "terminal 2: line dropped (client PID $(cat "$OUT/term2.pid")), new connection in $secs s"
+            kill "$(cat "$OUT/term2.pid")" 2>/dev/null
+            cp "$OUT/term2.log" "$OUT/term2-drop$drops.log"
+            rm -f "$OUT/term2.pid" "$OUT/term2.fifo"
+            sleep "$secs"
+            lane2_term2_start "$OUT" "$LANE2_TELNET_PORT" || { note "terminal 2: no new connection after the drop"; continue; }
+            continue
+        elif [ "$rx" = "ESC" ]; then
             note "terminal 2 typed: ESCAPE"; t2keys '\033'
             t2expect "${text:-@}" "$secs" || note "terminal 2: no '${text:-@}' within $secs s after ESCAPE"
         elif [ "$rx" = "KEYS" ]; then

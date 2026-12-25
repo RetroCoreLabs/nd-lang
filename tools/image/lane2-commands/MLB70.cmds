@@ -1,0 +1,7 @@
+# MLB70 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM. 114B size row (low priority): TIME-USED before and after
+# work in the same log-in, to compare the step with sintranx.
+@	30	TIME-USED
+@	60	LIST-FILES ,,
+@	60	LIST-FILES ,,
+@	60	LIST-FILES ,,
+@	30	TIME-USED

@@ -1,0 +1,5 @@
+# MLB97 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, MON trace. For the app lane: FLOTE, 60 s, the screen, ESCAPE.
+KEYS	30	FLOTE\r
+SLEEP	60	
+ESC	20	
+@	30	WHO-IS-ON

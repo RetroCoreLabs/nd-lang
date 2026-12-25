@@ -1,0 +1,12 @@
+# MLB95 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, MON trace. M23T: 143B A=1 at the console, then 123B on
+# that device with IOFlag 7 and 1061B, and on device 1 (TPE-MON-100's EXIT, for the 123B build).
+IMAGE	60	FMAC-1408D
+.	30	MLAMACIMG:DATA
+DIAGNOSTICS	180	)9ASSM M23T:MAC,,"M23T:BRF"
+IN:@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM23T"
+Brl: 	120	LOAD M23T
+IN:@	60	EXIT
+@	120	PM23T
+@	30	WHO-IS-ON

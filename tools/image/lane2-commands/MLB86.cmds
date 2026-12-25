@@ -1,0 +1,9 @@
+# MLB86 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, MON trace. For the instruction lane: the CC-100 C chain on
+# HELLOC:C (7 lines, CR LF, put on SYSTEM).
+@	300	CC-100-A HELLOC:C
+@	60	NRL-1935L
+\*	60	PROG-FILE "HELLOC"
+\*	120	LOAD CC-2HEADER-A,HELLOC,CC-2BANK-A,CC-2TRAILER-A
+\*	60	EXIT
+@	120	HELLOC
+@	30	WHO-IS-ON

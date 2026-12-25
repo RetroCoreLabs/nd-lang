@@ -1,0 +1,13 @@
+# MLB75 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, MON trace, terminal 2 (LANE2_TELNET_PORT) logged in.
+# L2 again from terminal 2 (terminal 39): does XMSG-FIDO-L03's MON 2 with T=2 print on terminal 39 or on the console?
+@ *$	30	SET-AVAILABLE
+2:KEYS	10	\r
+SLEEP	5	
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+SLEEP	5	
+2:@	30	WHO-IS-ON
+2:@	60	XMSG-FIDO-L03
+SLEEP	30	
+2:@	30	WHO-IS-ON
+@	30	WHO-IS-ON

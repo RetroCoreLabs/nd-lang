@@ -1,0 +1,6 @@
+# MLB94 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, MON trace. For the app lane: DITAP on APPS:SYMB (35 bytes);
+# APPDT:BPUN is taken off at the end to compare with sintranx m15.
+DESTINATION	60	DITAP
+SOURCE	30	"APPDT"
+@	120	APPS:SYMB
+@	30	FILE-STATISTICS APPDT:BPUN,TERMINAL
