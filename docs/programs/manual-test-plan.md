@@ -586,6 +586,9 @@ screen and `Vinkel:45.0, Fart:28.0`. Press RETURN to fire: a shot should go off.
 RETURN at `COMMAND :` and `TERMINAL` at `OUTPUT FILE :`: you should see the list from EXIT to
 LIST-USERS-FILES. Type `LIST-TEMPORARY-FILES`, RETURN, `TERMINAL`: you should see the
 `Temporary files on user  SYSTEM` table. Type `EXIT`: you should see `--- EXIT---` and `@`.
+**Fails** when run after the other tests in this plan (in one root, tests 21 to 92 first): the
+table stops with `[STOP] GetObjectEntry (215B) ... (SYSTEM)AUTOMAKE-500-C00:DOM: the walk entry's open
+count: the placed domain's file (SYSTEM)DESCRIPTION-FILE:DESC is not there`. In a fresh root it passes.
 
 **Test 94. MULTI-FUNCTION.** Type `(SYSTEM)MULTI-FUNCTION`: you should see `Computer         : ND-100`
 and `--- Not Sintran III J-version ---`, then `@`.

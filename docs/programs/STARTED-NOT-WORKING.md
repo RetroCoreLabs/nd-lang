@@ -90,6 +90,7 @@ real task done gets its own page instead.
 | `(SYSTEM)NC-A06` |
  sintranx stops it at MON 114B (time used): it has no instructions-a-second figure for this CPU |
 | `(ND-OPERATIONS)OEP-PERFO-A00` | `> Loading Control Store`, `> Loading Swapper`, then `The Performance Monitor (OEP) has been stopped:`, `Status : No space in default directories` and `Press any key to continue`. Whether sintranx causes this was not checked (it is the same message as `SSY-MAIN-A05`). |
+| `COBOL` (a program of your own that writes a file and reads it back) | A COBOL program that writes five records to `APPKO:SYMB` (made first with `CREATE-FILE APPKO:SYMB,0`), closes it and opens it again for reading. It compiles (`*** NO ERROR MESSAGES ***`) and links with `COBLIB`. The run stops with `[STOP] DeviceFunction (144B) function 0 from an ND-100 program past the end of the file: SINTRAN gives the page's bytes after the end, which this host does not keep` at `P=017044`, and `@`. Without `CREATE-FILE` first, it ends with `** COBOL RUN ERROR ** IN LINE 21: I/O-ERR` and `NO SUCH FILE NAME`. |
 | `(FLOPPY-USER)COP-VERIFY-H00` (with `LOAD-BINARY`) | `ERROR 24 AT  11512; PRIVILEGED INSTRUCTION` |
 | `(FLOPPY-USER)FLOPP-TO-WIN-E00` (with `LOAD-BINARY`) | `ERROR 24 AT  60037; PRIVILEGED INSTRUCTION` |
 | `(FLOPPY-USER)FLOPPY-MON-H01` (with `LOAD-BINARY`) | `ERROR 24 AT      3; PRIVILEGED INSTRUCTION` |
