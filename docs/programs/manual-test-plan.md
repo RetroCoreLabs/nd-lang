@@ -262,7 +262,7 @@ You should see `Chart description stored in archive`, and `(NOTIS)APPCH:CDBG` sh
 `** PICASSO picture compiler V.2 **` and `=>`. Type `HELP`, RETURN, and RETURN at `COMMAND:`:
 13 commands from `CC` to `SET-BASE <x,y>`. Type `EXIT`: back at `@`.
 
-## DATABASE-GENERAT, STAR-TREK and GREP - [DATABASE-GENERAT page](DATABASE-GENERAT.md), [STAR-TREK page](STAR-TREK.md), [GREP page](GREP.md)
+## DATABASE-GENERAT, STAR-TREK, GREP, GPM-2365B, SYSTEM-CONFIG and BACKGAMMON - [DATABASE-GENERAT page](DATABASE-GENERAT.md), [STAR-TREK page](STAR-TREK.md), [GREP page](GREP.md), [GPM-2365B page](GPM-2365B.md), [SYSTEM-CONFIG page](SYSTEM-CONFIG.md), [BACKGAMMON page](BACKGAMMON.md)
 
 **Test 32. DATABASE-GENERAT.** As SYSTEM, type `CREATE-FILE PICASSO-DABAS:DATA,0`, then
 `DATABASE-GENERAT`. You should see `PICASSO standard database service program`,
@@ -286,41 +286,58 @@ should see `Hits on Klingon:`. Repeat `P`, `500` until you see `*** NO KLINGONS 
 see `Searching in (PACK-ONE:SYSTEM)APPT:SYMB;1`, then `HELLO WORLD` and `HELLO AGAIN`, and `@`.
 Run it again with `S`: you should see `Number of matches in (PACK-ONE:SYSTEM)APPT:SYMB;1 is     2`.
 
+**Test 35. GPM-2365B.** Make `~/sx-check-root/SYSTEM/APPT.SYMB` holding the one line
+`HELLO WORLD`, as a SINTRAN text file (step 0.1b). As SYSTEM, type `GPM-2365B`: you should see
+`CR/LF TO BE IGNORED ON INPUT?`. Press `Y` (no RETURN): `OUTPUT FILE NAME:`. Type `"APPO"`:
+`INPUT FILE NAME:`. Type `APPT`: `INPUT FILE NAME:` again. Press ESCAPE: `USER BREAK AT     232B`.
+The file `APPO:SYMB` should be 11 bytes, `HELLO WORLD` with no line end.
+
+**Test 36. SYSTEM-CONFIG.** As SYSTEM, type `(N500-USER-TEST)SYSTEM-CONFIG`. You should see
+`SYSTEM CONFIGURATION A00`, `Status on system 100. 100:`, `No ND500 family !`,
+`Operating syst.:  SINTRAN III VSX/500 -`, `Revision.......: 000000`, a `Local CPU......:` line and
+`@`. Today the CPU line is `ND-100/CX - 48 bit`; real SINTRAN III prints `Illigal !!` (see the
+page). Note which one you see.
+
+**Test 37. BACKGAMMON.** As SYSTEM, type `SET-TERMINAL-TYPE ,93`, then `(NO-GA)BACKGAMMON`. You
+should see a throw of the dice, the board with points `A` to `X` and `BAR`, the pieces `H` and
+`S`, and either `Trykk RETURN?` or `Ditt trekk ?`. Today each board line starts with `#6` (see
+the page). Press ESCAPE: you should see `USER BREAK AT` and `@`.
+
 ## BACKUP-SYS-I05 and BACKUP-H06 - [I05 page](BACKUP-SYS-I05.md), [H06 page](BACKUP-H06.md)
 
-**Test 35. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
+**Test 38. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
 `BACKUP-SYSTEM ver I05 881107` and `Ba-sy:`. Type `HELP`, RETURN, and RETURN again at
 `Command name:`. You should see the commands from `DESCRIBE-ALL-COMMANDS <Output file>` to
 `EXIT`, then `Ba-sy:`. Type `EXIT`: back at `@`.
 
-**Test 36. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
+**Test 39. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
 `BACKUP-SYSTEM / H06  87.01.17`, and the same list of commands should come.
 
 ## ND-500-MON-J - [page](ND-500-MON-J.md)
 
-**Test 37. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
+**Test 40. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
 `ND-500/5000 MONITOR  Version J04 88. 6.16 / 88. 8.17` and `ND-5000:`.
 
-**Test 38. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
+**Test 41. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
 `Command:`. You should see `LIST-DOMAIN  <Domain name: >` and `ND-5000:`. Type `EXIT`: back at
 `@`.
 
 ## TPE-MON-100-B00 - [page](TPE-MON-100-B00.md)
 
-**Test 39. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
+**Test 42. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
 `TPE Monitor, ND-100 series - Version: B00 - 1988-02-18`, the line about HELP, and `TPE>`.
 Type `PROGRAM-STATUS` and RETURN: you should see `TPE PROGRAM STATUS:` and
 `Test Program file name.......: No test program`.
 
-**Test 40. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
+**Test 43. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
 **This test fails today:** sintranx prints `[STOP] at P=054527: ...` before the `@`.
 
 ## KERMIT - [page](KERMIT.md)
 
-**Test 41. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
+**Test 44. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
 `NTH Kermit for ND-10/100 Version 3.1e` and `Kermit-ND>`. Type `?`: you should see
 `Use one of the following:` and the seven commands EXIT, HELP, QUIT, RECEIVE, SEND, SET,
 STATISTICS.
 
-**Test 42. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
+**Test 45. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
 `No transaction has been made yet.` and six lines of zeros. Type `EXIT` and RETURN: back at `@`.
