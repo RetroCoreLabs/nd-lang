@@ -409,8 +409,9 @@ you should see `(NO-GA)LABYRINT (J/N)?`.
 
 **Test 61. NOTIS-DRAW.** Type `(NOTIS)DRAW0-B04` and wait some seconds: you should see the menu
 line starting `DRAW: Draw  Library` and `ND-211016 B04   NOTIS-DRAW`. Today ESCAPE does not leave
-it. Close the window, then type `LOGOUT`, press ESCAPE and log in again as SYSTEM: after DRAW0-B04,
-ESCAPE stays off on that terminal until you log out, and the ESCAPE steps of the next tests fail.
+it, and no exit of its own is known. Close the window, then type `LOGOUT`, press ESCAPE and log in
+again as SYSTEM (or run this test last): DRAW0-B04 turns ESCAPE off, and it stays off on that
+terminal until a log-out, so the ESCAPE steps of the next tests would fail.
 
 ## QED, RSH, CLEAR-DEVICE, DMAC and BACKUP-SYSTEM - [QED-1644L](QED-1644L.md), [RSH-CLIEN-D01](RSH-CLIEN-D01.md), [CLEAR-DEVICE](CLEAR-DEVICE.md), [DMAC-1915E](DMAC-1915E.md), [BACKUP-SYSTEM-B](BACKUP-SYSTEM-B.md)
 
