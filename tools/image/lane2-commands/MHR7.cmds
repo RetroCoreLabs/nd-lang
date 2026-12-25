@@ -1,0 +1,15 @@
+# MHR7 (MON lane high, 2026-12-25, BUGS M219): 252B BackupClose with T 377B, -1 and -2, and which files are still
+# open after each, read with 62B (probe M252F). Boot 128 (MHR3) gave the skip for all three but could not say what
+# was closed: 43B skips for a number that is not open too, and LIST-OPEN-FILES asked for an OUTPUT FILE.
+# Needs LANE2_FILES (as SYSTEM): M252F:MAC (new-planc tools/image/nd100-probes). ND_WORK_USER=SYSTEM. Own pack copy.
+# LIST-OPEN-FILES now has the output file given as TERMINAL.
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM M252F:MAC,,"M252F:BRF"
+IN:@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM252F"
+Brl: 	120	LOAD M252F
+IN:@	60	EXIT
+@	60	PM252F
+@	30	LIST-OPEN-FILES TERMINAL
