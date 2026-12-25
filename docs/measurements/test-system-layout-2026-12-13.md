@@ -5370,7 +5370,9 @@ asks for its CPU time.
 The WSL disk is at 12 GB free; a machine start needs 10 GB, so runs stop at the floor (IR-SERVICE could not run tonight).
 Four folders are not from tonight's lanes and their owner is not known: ~/lb5-work (7.1 GB), ~/lb7-work (2.8 GB) and ~/lc4-work
 (2.8 GB), last changed 14 Dec (build and test logs, run folders), and ~/laneB-keep (3.5 GB), last changed 23 Dec. Nothing has a file
-open in them. Options: (a, recommended) Claude keeps any result files (transcripts, json, tsv) and deletes the rest; (b) Ronny looks
+open in them. Two more of the same kind, found 25 Dec evening: ~/monb9-work (1.2 GB) and ~/monb12-work (0.9 GB), made 14 Dec
+(results written up in monb12-2026-12-14.md); 7.6 GB free at 19:30, lane-2 boots paused at the floor.
+Options: (a, recommended) Claude keeps any result files (transcripts, json, tsv) and deletes the rest; (b) Ronny looks
 first; (c) leave them. Blocks: nothing directly, but every run stops when the disk reaches the floor.
 
 **Q104 (new, 25 Dec): may Claude give users NOTIS, ND-OPERATIONS and RT their page reserves in the test root's user list?**
