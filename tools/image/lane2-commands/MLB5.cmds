@@ -2,7 +2,8 @@
 # The pack: a copy of the application lane's f5-nll.img (ND-500-MONITOR J04, LINKAGE-LOADER standard domain there),
 # with what its app-plg2 run added (DOMAIN-USER quota 600, PLANC-500-G00:DOM, PLANC-LIB:NRF from ND-PLANC.IMG).
 # LANE2_FILES (SYSTEM): HELLO500:PLNC, G50H:PLNC (nd500-probes), G50GA:DATA. LANE2_FLOPPY the NFS floppy
-# 211299A00-XX-01D (archive md5 3a3535b2fe87e592619f9d67a82c21b5), LANE2_FLOPPY1 the RG floppy 210193C02-EN-01D.
+# 211299A00-XX-01D (archive md5 3a3535b2fe87e592619f9d67a82c21b5), LANE2_FLOPPY1 the NOTIS ID floppy 1
+# 211093A00-EN-01D (NOTIS lane ~/notis-lane/fl/ds-a00-1/img, md5 1beee8d40ec4a552d395dcd725bb85d3).
 # Parts:
 #   1 the PLANC-500 link of HELLO500 with the set-up the pack carries: the ND-100 side's 50B and 43B file numbers
 #     in SET-DOMAIN and the 117B reopen (ndmonlib, application lane ~/app-keep/plg-m6 calls #41 and #84)
@@ -11,7 +12,8 @@
 #     should make user NFS-A, NOT VALIDATED). Its questions are not known: the run waits, the screen is the record,
 #     ESC ends it if it waits. Then NFS-LOAD-A00:MODE (RT-LOADER, small-letter delete-program), then NFS-PLACE-PC-A00.
 #   4 DELETE-USERS-FILES at @ in DS's form, the line fixed after boot 4 (",," on LIST-FILES)
-#   5 LIST-DIRECTORIES-ENTERED with a short name with '-' parts, the RG floppy entered in unit 1
+#   5 LIST-DIRECTORIES-ENTERED with a short name with '-' parts (the NOTIS ID install's MODE job gives
+#     211093A--01D), the ID floppy entered in unit 1
 #   6 DELETE-PROGRAM in small letters at @ (mon_rt_find compares exactly)
 #
 # ---- 1: the traced PLANC-500 link, before anything else uses the ND-500 ----------------------------------------
@@ -76,11 +78,12 @@ ESC	30
 @|[:?] *$	30	delete-user-file ZQDEL-EN:LIST n
 @	30	LIST-FILES ZQDEL,,
 #
-# ---- 5: LIST-DIRECTORIES-ENTERED with '-' parts, the RG floppy in unit 1 ------------------------------------------
+# ---- 5: LIST-DIRECTORIES-ENTERED with '-' parts, the ID floppy in unit 1 ------------------------------------------
 @|[:?] *$	60	ENTER-DIRECTORY,,FLOPPY-DISC-1,1
 @	40	LIST-DIRECTORIES-ENTERED,,TERMINAL
-@	40	LIST-DIRECTORIES-ENTERED 210193C--01D,TERMINAL
-@	40	LIST-DIRECTORIES-ENTERED 210193C,TERMINAL
+@	40	LIST-DIRECTORIES-ENTERED 211093A--01D,TERMINAL
+@	40	LIST-DIRECTORIES-ENTERED 211093A,TERMINAL
+@	40	LIST-DIRECTORIES-ENTERED 211093A00-EN-01D,TERMINAL
 @	40	LIST-DIRECTORIES-ENTERED 21,TERMINAL
 #
 # ---- 6: DELETE-PROGRAM in small letters, on a program part 3's mode file declared -------------------------------
