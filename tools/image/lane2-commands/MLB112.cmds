@@ -1,6 +1,9 @@
 # MLB112 (MON lane low, 2026-12-25): a copy of FORTRAN500.IMG (58934e3e), SYSTEM, MON trace, debugger (stop at each MON 60B
 # DBG: stops at BOTH 146257B and 146260B: which one, A D T X, PCR, function word, the 4 list words at A, 24 words of the out area (list word 2; else 30 words at each list word) before and after the call. Screen exactly; every MON between the ND and the @. Results to lane 8 (ND-500 lane), file b112-dbg.txt.
 # return 146257B: A, D and the list). For the ND-500 lane: what 60B function 10B returns for ND NOSUCH-XYZ.
+# ARM: the stops are set when "WHO-IS-ON" (the row below) shows as typed; the SLEEP gives time to set them before the program line.
+@	30	WHO-IS-ON
+SLEEP	90	
 @	30	SET-TERMINAL-TYPE ,93
 KEYS	60	ND NOSUCH-XYZ\r
 SLEEP	60	

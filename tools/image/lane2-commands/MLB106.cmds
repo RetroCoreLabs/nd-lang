@@ -1,6 +1,9 @@
 # MLB106 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, MON trace, debugger (stop at 017045B, the return of MON 144B).
 # DBG: every return of MON 144B at 017045B, numbered: program name (terminal/RT), P A D T X B L, P+1 (error, A=code) or skip; the 144B parameter words (file no, block, count, buffer; from the trace in-line, else 10 words at X and 10 at T); first 8 buffer words after. FILE-STATISTICS APPKO:SYMB screen. Results to the application lane.
 # For the app lane: PAPPKB (the COBOL-100 program linked in sintranx m15, md5 23780768) writes APPKO:SYMB, reopens it, reads block 0.
+# ARM: the stops are set when "WHO-IS-ON" (the row below) shows as typed; the SLEEP gives time to set them before the program line.
+@	30	WHO-IS-ON
+SLEEP	90	
 @	120	PAPPKB
 @	30	FILE-STATISTICS APPKO:SYMB,TERMINAL
 @	30	WHO-IS-ON

@@ -1,6 +1,9 @@
 # MLB108 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, MON trace, debugger (stops at 077264B and 000066B, PIL 1).
 # DBG: 077264B, 000066B, step, 002400B, CPU ring; all regs + PCR at every stop; at 000066B (JMP I *116) also the pointer word 000204B (normal page table), then step 1 and read P (sintranx goes to 000530B). STS at every stop; at 000066B the word the JMP I reads its target through. Results to the instruction lane and lane 7.
 # For the instruction lane: INSTALL-TLX-B01 after its MON 33B; where JMP I *116 really goes.
+# ARM: the stops are set when "WHO-IS-ON" (the row below) shows as typed; the SLEEP gives time to set them before the program line.
+@	30	WHO-IS-ON
+SLEEP	90	
 KEYS	60	INSTALL-TLX-B01\r
 SLEEP	60	
 ESC	20	

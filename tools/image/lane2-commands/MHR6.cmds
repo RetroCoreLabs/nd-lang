@@ -12,6 +12,9 @@
 # choice), in the command processor's own address space (as boot 130's stop at 070416B). At each hit read A, D, T, X,
 # B and the PCR, and step on through 070002B for about 30 instructions, writing down each JPL and MON reached.
 # Write each reading to ~/mlow-keep/bNN-dbg.txt as it is read.
+# ARM: the stops are set when "WHO-IS-ON" (the row below) shows as typed; the SLEEP gives time to set them before the program line.
+@	30	WHO-IS-ON
+SLEEP	90	
 @	30	SET-TERMINAL-TYPE ,93
 @	60	LIST-REENTRANT LINKAGE-LOADER
 # 1. the name typed at @ (RECOVER); wait for whatever prompt comes, then leave it

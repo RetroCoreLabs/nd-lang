@@ -19,6 +19,9 @@
 # Same answers in parts 1 and 2: the pack changes nothing. Different: name what differs.
 #
 # Part 1: the user name without a pack.
+# ARM: the stops are set when "WHO-IS-ON" (the row below) shows as typed; the SLEEP gives time to set them before the program line.
+@	30	WHO-IS-ON
+SLEEP	90	
 @	30	SET-TERMINAL-TYPE ,93
 @	60	ND (SYSTEM)COBOL-85-K01
 SLEEP	30

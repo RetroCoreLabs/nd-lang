@@ -13,6 +13,9 @@
 # as MHNE1:MAC, assembled and linked as PMHNE1 by the lines below (the form of MHR1).
 # Fixed 2026-12-25 after boot 125: LF line ends only, and )9TSS and EXIT wait for IN:@ as in MLB22 (the runner types
 # the text first, then waits for the pattern).
+# ARM: the stops are set when "WHO-IS-ON" (the row below) shows as typed; the SLEEP gives time to set them before the program line.
+@	30	WHO-IS-ON
+SLEEP	90	
 IMAGE	60	FMAC-1408D
 .	30	"M5MACIMG:DATA"
 DIAGNOSTICS	120	)9ASSM MHNE1:MAC,,"MHNE1:BRF"

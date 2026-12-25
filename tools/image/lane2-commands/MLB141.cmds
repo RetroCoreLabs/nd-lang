@@ -21,6 +21,9 @@
 # trace between the ND and the 421B (which DESCRIPTION-FILE, if any, is opened, and as which user).
 #
 # Part 1: the list, so the result shows COBOL is a standard domain on this copy.
+# ARM: the stops are set when "WHO-IS-ON" (the row below) shows as typed; the SLEEP gives time to set them before the program line.
+@	30	WHO-IS-ON
+SLEEP	90	
 @	30	SET-TERMINAL-TYPE ,93
 @	60	ND-500-MONITOR
 KEYS	30	LIST-STANDARD-DOMAINS\r

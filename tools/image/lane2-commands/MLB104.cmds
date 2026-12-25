@@ -1,6 +1,9 @@
 # MLB104 (MON lane low, 2026-12-25): a copy of FORTRAN500.IMG (md5 58934e3e), SYSTEM, MON trace, debugger (stops at 146257B, the
 # DBG (boot 118 reuses this row): 531B-532B at the 130B call, at the 12B call and its return; 367B-370B at the 12B call and its return; stops 146256B/146260B, no condition. At the 12B call also the 4-word list at A and the word its first word points at, before and after (did 12B write 0 000064 at 531B with no 10B before?). Results to MON lane high.
 # return after MON 60B). For MON lane high: the 60B functions of ND-500-MONITOR, then LINKAGE-LOADER at its prompt.
+# ARM: the stops are set when "WHO-IS-ON" (the row below) shows as typed; the SLEEP gives time to set them before the program line.
+@	30	WHO-IS-ON
+SLEEP	90	
 @	30	SET-TERMINAL-TYPE ,93
 KEYS	60	ND-500-MONITOR\r
 SLEEP	20	

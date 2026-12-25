@@ -5,6 +5,9 @@
 # base8 with both programs put on SYSTEM from the sintranx test root (md5 as DOCQ1). The long SLEEPs leave time
 # for the readings. Also (coordinator): LIST-REENTRANT first; TF-UTIL-N09 by bare name and as (SYSTEM)TF-UTIL-N09:PROG;
 # a stop at S3CP 070416B (the MON 167 at the @ start of a :PROG): A, T and the 8 words at A, each hit with its PCR.
+# ARM: the stops are set when "WHO-IS-ON" (the row below) shows as typed; the SLEEP gives time to set them before the program line.
+@	30	WHO-IS-ON
+SLEEP	90	
 @	30	LIST-REENTRANT
 KEYS	40	WERRA-TEXT-PROC\r
 SLEEP	150	
