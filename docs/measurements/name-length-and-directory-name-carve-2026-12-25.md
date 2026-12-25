@@ -21,9 +21,13 @@ Sources (NDInsight `tools/sintran-segment-carver/versions/L-VSX-500/`): `re/003-
   104 characters applies (GPAR.md section 5).
 - [V] The command line itself: CREAD stops at index 150 of the line buffer, 104 characters
   (ITEM1-MAIN-COMMAND-LOOP.md).
-- [OPEN] A command or program name typed at @: the lookup (COMAB/ABLOO 035344/035351, compare ABL1 035457) is not
-  read in full. No length test was found in what is read. So whether a typed name longer than 16 characters is
-  refused at @ is not settled by the carve. Boot 119 measures it.
+- A command or program name typed at @: the lookup (COMAB/ABLOO 035344/035351, compare ABL1 035457) is not read in
+  full, and no length test was found in what is read [OPEN in the carve]. **Already measured on lane 2** (found
+  after this page was first written, in the comment of ndmonlib src/support/mon_command.c above the program-name
+  check): 17, 21 and 25 characters at @ gave "NAME", CR LF, TOO LONG PARAMETER (MON lane low, ~/laneB-keep/qlen,
+  2026-12-23), and NOTIS-CALC-SW-D03, a subsystem LIST-REENTRANT listed, gave TOO LONG PARAMETER too (application
+  lane, ~/app-l2/nclseg, 2026-12-23). So at @ the limit is 16 and comes before the reentrant table; which code gives
+  it is not read. ndmonlib already answers so. Boot 119 measures the same case again.
 
 ## 2. DUMP-REENTRANT, DUMP-PROGRAM-REENTRANT, DEFINE-REENTRANT-PROGRAM: the stored name (S3CP 046104-046175)
 
@@ -48,9 +52,9 @@ Sources (NDInsight `tools/sintran-segment-carver/versions/L-VSX-500/`): `re/003-
 - LIST-REENTRANT prints the stored name from word 0 of the record up to its `'` (REENTRANT-TABLE.md), so a
   17-character name is printed whole [I].
 
-What this means for ndmonlib [I]: mon_command_line.c refuses a reentrant name of more than 16 characters at @
-(`strlen > 16`). The carve allows 17 characters in the table, the case of NOTIS-CALC-SW-D03. Whether @ finds a
-17-character name is what boot 119 decides (section 1, OPEN).
+What this means for ndmonlib [I]: the table may hold a 17-character name (DUMP-PROGRAM-REENTRANT takes it), but @ refuses
+it with TOO LONG PARAMETER, as lane 2 did (section 1). So NOTIS-CALC-SW-D03 cannot be started at @ on real SINTRAN
+either; ndmonlib's 16-character refusal at @ is right.
 
 ## 3. DIRECTORY-STATISTICS (DIRST, S3FS 141531)
 
@@ -100,6 +104,47 @@ printing each match. The one shared compare stays; only the walk differs.
 
 | Boot | Question | Carve's answer |
 |---|---|---|
-| 119 | a 17-character reentrant name: stored? started at @? | stored [I]; @ [OPEN] |
+| 119 | a 17-character reentrant name: stored? started at @? | stored [I]; @ gives TOO LONG PARAMETER (already measured 2026-12-23) |
 | 103 | DIRECTORY-STATISTICS with a short name, with two names that shorten, with no match | every match printed; nothing printed and no error for no match [I] |
 | 117 | ENTER-DIRECTORY with a short name of the label | taken; not a start gives 40B [I] |
+
+## 6. The program start at @: the order, MON 167, and the ND-500 standard domains
+
+Asked by the coordinator from the instruction lane's carve (NDInsight .../re/command-processor/ITEM6-PROGRAM-START-RECOVER.md).
+
+SINTRAN III L07 (S3CP), read again here:
+- [V] RECOVER 070134B: a word that is no command goes to the reentrant-subsystem table (044002B, ABLOO) first, and only
+  when it is not there to 070374B (ITEM6 lines 20-38).
+- [V] 070374B-070400B: MON 50 OPEN with X = the name (B-143) and T = 3.
+- [V] 070401B-070413B: two checks on the open file (the routine at 070510B, then word 3 AND the literal at 070511B);
+  either one failing goes to 070350B with A = 133B.
+- [V] 070414B-070416B: T = the file number (B-100), A = the word at 070512B = 145702B, MON 167 (AttachSegment).
+  - What the parameter at 145702B holds, so which segment 167 is given, is [OPEN]: it is S3CP's runtime data, not in
+    the carved image.
+  - Boot 130 (row MLB130) reads A and the words at A at a debugger stop on 070416B.
+- [V] 070417B-070421B: then the routine at 070513B (resident 021140B, LAMDI), and MON 117 (read from the file) with A =
+  145774B.
+- [V] The reentrant table holds the ND-500 standard domains too: records with word 1 = 177777B, which LIST-REENTRANT
+  prints as "ND-500 STANDARD DOMAIN: name" (REENTRANT-TABLE.md). Lane 2 boot 17 printed that line for
+  LINKAGE-LOADER on the FORTRAN500 pack (WSL ~/mlow-keep/b17-transcript.txt line 57).
+- [OPEN] What RECOVER does when ABLOO finds such a record: the path for a record with word 1 = 177777B (070002B per
+  the ndmonlib comment below) is not read. So whether LINKAGE-LOADER typed at the ND-100 @ starts the ND-500 domain is
+  not measured.
+
+ndmonlib (WSL ~/repos/ndmonlib, src/support/mon_command.c, around lines 1840-1960, read 2026-12-25):
+- [V] The order is the same as SINTRAN's: the 16-character check, then reentrant_lookup (the table, as COMAB/ABLOO),
+  and only when it is not found, mon_file_find_program.
+- [V] reentrant_lookup walks only MonSegmentTable.reentrant, the subsystems DUMP-PROGRAM-REENTRANT made. Its comment
+  says "070002B (record word 1 177777B, the ND-500 standard domains) has no record here". So the ND-500 standard
+  domains (ndmonlib keeps them apart, in SINTRANX/STANDARD-DOMAINS.json, mon_standard_domains.c) are not looked up at
+  @. A name that is only a standard domain goes on to the file look-up, and gives NO SUCH FILE NAME.
+  - This is what sintranx m17 printed for LINKAGE-LOADER at @.
+  - Two gaps, both [V]: the look-up at @ never asks the standard-domain table, and the test root
+    (~/sintranx-test/root) holds no SINTRANX/STANDARD-DOMAINS.json at all (find, depth 4).
+  - So it is a build question as well as a root one. And it is not buildable yet: what real SINTRAN does at @ with a
+    standard-domain name is the OPEN line above.
+- [V] No MON 167 step in the file path: mon_command.c's program start does no AttachSegment (or the equivalent RSEGM
+  change) before the program is read. Whether that matters depends on what 145702B holds (boot 130). If it holds 0,
+  167 detaches any segment (M151: 0 clears the bitmap and sets RSEGM 0), and a program start in ndmonlib begins with
+  RSEGM 0 already (BUGS M224).
+  - Not checked: that every caller of the program start in ndmonlib, nd100x and sintranx begins with RSEGM 0.
