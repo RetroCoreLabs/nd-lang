@@ -34,6 +34,11 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [CC-100-A](CC-100-A.md) | the ND-100 C compiler | Compile, link and run work; not compared |
 | [NRL-1935L](NRL-1935L.md) | the relocating loader for ND-100 programs | Works for the C program; not compared |
 | [PICASSO-COMPILER](PICASSO-COMPILER.md) | the PICASSO picture compiler (no manual found) | Starts; nothing compiled; not compared |
+| [TLX-RP](TLX-RP.md) | NOTIS-RP Report Production for the telex system (from floppy) | Install runs, starts, asks its questions; no report made; not compared |
+| [FILE-MAN-EN-B](FILE-MAN-EN-B.md) | the User Environment File Manager (from floppy) | Install runs; **stops at start: error message file not available** |
+| [TF-MAIN-N09](TF-MAIN-N09.md) | NOTIS-TF text filing | Start and first questions same as SINTRAN |
+| [ID-SETLNG-1-B03](ID-SETLNG-1-B03.md) | a NOTIS-ID set-up program (no manual found) | Start and first questions same as SINTRAN |
+| [IR-SERVICE-SW-G3](IR-SERVICE-SW-G3.md) | the NOTIS-IR database service program | Start and menu same as SINTRAN |
 | [BACKUP-SYS-I05](BACKUP-SYS-I05.md) | the Backup System, version I05: copy files to and from backup volumes | Start same as SINTRAN; commands not compared |
 | [BACKUP-H06](BACKUP-H06.md) | the Backup System, version H06 | Start same as SINTRAN; commands not compared |
 | [ND-500-MON-J](ND-500-MON-J.md) | the ND-500/5000 Monitor: start and list ND-500 programs | Start same as SINTRAN; commands not compared |

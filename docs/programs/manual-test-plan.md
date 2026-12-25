@@ -197,6 +197,43 @@ see `Undefined entries: None`), `CLOSE`. At CLOSE you should see
 warning is expected (see the page). Type `EXIT`. Type `ND HELLOA-D`: you should see
 `HELLO FROM THE ND-500 ASSEMBLER` and `@`.
 
+## NOTIS and User Environment programs - [TLX-RP](TLX-RP.md), [FILE-MAN-EN-B](FILE-MAN-EN-B.md), [TF-MAIN-N09](TF-MAIN-N09.md), [ID-SETLNG-1-B03](ID-SETLNG-1-B03.md), [IR-SERVICE-SW-G3](IR-SERVICE-SW-G3.md)
+
+Tests 19 and 20 install from floppies and change the root: run them only on `~/sx-check-root`.
+The floppy images are in the floppy catalogue: `10732B01-EN-01D` and `211089B01-EN-01D`. Put one
+at a time in FLOPPY-DISC-1 unit 0; before the second, type `RELEASE-DIRECTORY 10732B01-EN-01D`
+and take the first one out.
+
+**Test 19. TLX-RP.** As SYSTEM, with `10732B01-EN-01D` in the drive, type
+`ENTER-DIRECTORY ,FLOPPY-DISC-1,0`, then `MODE (10732B01-EN-01D:FLOPPY-USER)DUMP-RP-TLX-B00:MODE,,,`.
+You should see `INSTALL REPORT PRODUCTION PROGRAM FOR TELEX SYSTEM.`, five lines answering
+`NO SUCH USER NAME IN MAIN DIRECTORY` (expected, see the page), and at the end
+`@LOAD-REENTRANT-SEGMENT        (10732:FL-US)TLX-RP1 TLXRP1` and `@`. Type `TLX-RP`: you should
+see `NOTIS-RP Report Production  --  ND-100 version B02 -- 1985-06-20` and `Report library :`.
+Type `(10732B01-EN-01D:FLOPPY-USER)TELEX--B00`: you should see `Report name    :`. Press RETURN:
+back to `@`.
+
+**Test 20. FILE-MAN-EN-B.** As SYSTEM, with `211089B01-EN-01D` in the drive, type
+`ENTER-DIRECTORY ,FLOPPY-DISC-1,0`, then `MODE (211089B01-EN-01D:FLOPPY-USER)FILE-MAN-INSTALL:MODE,,,`.
+The install ends with
+`@dump-program-reentrant file-man-EN-b (user-environment)file-man-EN-b fmEN` and `@`. Type
+`LIST-REENTRANT`: the last line should be `FILE-MAN-EN-B` on segment `214B`. Type `FILE-MAN-EN-B`:
+today you see `The error message file:           UE-ERMSG-EN-B             is not available.` and
+`@`. That is the known fault on the page; any other answer is a change to report.
+
+**Test 21. TF-MAIN-N09.** Log out, press ESCAPE, log in as `NOTIS` with an empty password. Type
+`TF-MAIN-N09`: you should see `Failed to read Conversation Language from User Environment`,
+`NOTIS-TF version N09 ND-210079  1988-12-06` and `Drawer name:`. Type `HELP`: you should see
+`Folder name:`. Press ESCAPE: `USER BREAK AT    2176B`.
+
+**Test 22. ID-SETLNG-1-B03.** As NOTIS, type `ID-SETLNG-1-B03`: you should see
+`Binary file (:D100):`. Type `HELP`: you should see `:PROG file name (:PROG):`. Press ESCAPE.
+
+**Test 23. IR-SERVICE-SW-G3.** As NOTIS, type `IR-SERVICE-SW-G3`: you should see
+`IR-SERVICE - Ver. G03 - 1987-11-01`, the menu of 11 lines ending in `SLUT`, and
+`Ange funktion:`. Type `HELP`: you should see `Otill}ten funktion.`, the menu again and `Funktion:`.
+Type `SLUT`: you should see `IR-SERVICE avslutas` and `@`.
+
 ## PICASSO-COMPILER - [page](PICASSO-COMPILER.md)
 
 **Test 10h. PICASSO starts.** Type `PICASSO-COMPILER`. You should see
