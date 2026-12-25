@@ -552,6 +552,10 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     58ed49a7002b1a1f2b08dda36ed932d0 before, 2cac5a3e520e670088e638ed03e86715 after. From round 57 on, rows that
     print DIRECTORY-STATISTICS differ from lane 2 on that number; that is expected.
 - **Question 47: what registers should the first program after a sintranx start get? (MON lane high, 2026-12-23)**
+  - **25 Dec evening:** the lane-2 pack's saved block (page 2942, word 330B) holds exactly the D 124, L 1027, B 201 that
+    GRAFS starts with on real SINTRAN and fails without in sintranx. So GRAFS (and probably DB-GRAFS and BACKUP-SYSTEM's
+    D and B) waits on this answer and on Question 48. MON lane high's build plan for M99 sorts each such program by what
+    ran before it; a write-watch lane-2 row (error end, ESCAPE at @, LOAD-BINARY, log-out and log-in) is queued.
   - **What it is.** When SINTRAN starts a program, the program's registers X T A D L B are taken from a saved block
     (ESCBL, 144330B). The program before it on that terminal left its registers in that block when it ended:
     at MON 0, at an ESCAPE. That part is measured on lane 2 and built in ndmonlib: a second program gets the
