@@ -1148,10 +1148,35 @@ Environment can therefore differ for that reason alone; the table says so where 
 Seven SAME, three that differ because sintranx has no UE log-in (WP-MAIN, TF-MAIN) or no XMSG server (DS-SUPPORT),
 two not comparable, and six DIFFERS.
 
-**The six DIFFERS have one shape.** NOTIS-ID-B06N, DRAW0, BG-PR0, DS-BACKUP and BG-UI0 answer `NO SUCH SEGMENT NAME`
-on lane 2 and start on sintranx. IR-MAIN prints nothing on lane 2 and starts on sintranx. These are reentrant
-programs started through a segment that lane 2's pack does not have loaded. That is a GUESS, NOT VALIDATED: which
-segment each one asks for, and how sintranx starts them without it, were not read. Owner: whoever owns starting
-reentrant segments in sintranx (core lane).
+**Correction (later the same day): the six DIFFERS came from the test root, not from sintranx.** The guess above was
+wrong. Each of the six programs first calls MON 322B GetSegmentNo for its own segment (DRAW0-B04 asks for NDR3B,
+IR-MAIN-SW-G03 for IRDBSWG, NOTIS-ID-B06N for ID2B, BG-PR0-EN-C04 for PREN1C, BG-UI0-EN-C04 for BGEN2C). The root's
+`SEGMENTS.JSON` had been copied from an older test root that holds those NOTIS segments, so 322B found them. The
+lane-2 pack's own segment table (`ndtool --segments`, 117 segments) has none of the five names. The script now makes
+`SEGMENTS.JSON` and the `SEGMENTS/` page files from the pack's own table (`insn-pack-segments.py`, called by
+`insn-mkroot.sh`). The pack's reentrant-subsystem table is not read by any tool yet, so the new root lists no
+reentrant subsystems. Rerun of rows p02, p03, p04, p06 and p08 on that root:
 
-Source: the instruction lane's run folder `sx10` (`sx-p0N.noue.out` and `sx-p0N.noue-monlog/`); lane 2 in `st3/p0N/`.
+| Program | Lane 2 | sintranx m10, pack segments | Verdict |
+|---------|--------|-----------------------------|---------|
+| NOTIS-ID-B06N | `QPL10\PL20\PL30\PL40\NO SUCH SEGMENT NAME` | the same text (with the screen codes) | SAME |
+| DRAW0-B04 | `NO SUCH SEGMENT NAME` | the same | SAME |
+| BG-PR0-EN-C04 | `NO SUCH SEGMENT NAME` | the same | SAME |
+| DS-BACKUP-SW-D04 | `NO SUCH SEGMENT NAME` | the same | SAME |
+| BG-UI0-EN-C04 | `NO SUCH SEGMENT NAME` | the same | SAME |
+| IR-MAIN-SW-G03 | nothing, @ | nothing, @ | SAME |
+| WP-PRINT-N09 | `SPRINT not started.` | `NO SUCH SEGMENT NAME` (SAME in the first run) | DIFFERS, new |
+
+So the program-start code (ndmonlib `mon_command_program`) and 322B do what lane 2 does on these six; nothing is to
+be built for them. On lane 2 the 322B answer itself is not in the trace (only the registers going in are logged),
+so "322B fails there" is read from the pack's table and the printed text, not measured on lane 2.
+
+**New DIFFERS: WP-PRINT-N09.** Its 322B asks for WPMAINN, which is segment 152B in the pack's table and in the new
+`SEGMENTS.JSON`, as entry 98 of 111. sintranx answers P+1, A 177777B. ndmonlib keeps at most 64 segments
+(`MON_SEGMENTS_MAX` in `mon_segments.h`), and its reader passes over every entry after the 64th without saying so
+(`mon_segments.c`, `ready()`). The pack has 111 named segments, so 47 of them, WPMAINN among them, are not found.
+Owner: ndmonlib, the segment table (MON lane high). Proposed test: a `SEGMENTS.JSON` with more than 64 segments and
+322B for the last one; it must find it, or the load must stop by name. How many segments SINTRAN L's table can
+hold is not read here.
+
+Source: the instruction lane's run folder `sx10` (`sx-p0N.noue.out` and `sx-p0N.noue-monlog/`; the rerun's log `run-seg.log`); lane 2 in `st3/p0N/`.
