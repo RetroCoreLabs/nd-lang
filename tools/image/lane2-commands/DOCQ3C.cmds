@@ -1,0 +1,11 @@
+# DOCQ3C (documentation lane): TF-UTIL-N09 alone on a fresh terminal. In boot 142 (DOCQ1B) it ran after XBU0001R, and
+# its typed name was not even echoed; whether the terminal was still held is NOT VALIDATED. Run on its own boot,
+# so the login is fresh: as SYSTEM, ND100X_GUEST_MON_TRACE=1, LANE2_CPU=ND100, base8. File on SYSTEM from the
+# sintranx test root (NOTIS): TF-UTIL-N09:PROG, md5 35f41f4c6b8d6521a2ef2823d1f45dfa. Started at @, left 25 s, ESCAPE, then WHO-IS-ON shows
+# whether @ came back.
+@	10	WHO-IS-ON
+KEYS	40	TF-UTIL-N09\r
+SLEEP	25	
+ESC	15	
+IN:@	20	
+@	20	WHO-IS-ON
