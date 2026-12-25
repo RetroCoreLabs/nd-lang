@@ -1,0 +1,23 @@
+# MHR4 (MON lane high, 2026-12-25): the "so, not run" lines of new-planc
+# docs/measurements/name-length-and-directory-name-carve-2026-12-25.md that boots 103, 117 and 119 do not measure.
+# (103 has a short name matching two floppies, no match, and ENTER-DIRECTORY with an empty name; 117 a short label
+# name and the name the directory gets; 119 a 17-character name at @.)
+# Machine: a fresh copy of base8, ND_WORK_USER=SYSTEM, MON trace; LANE2_FLOPPY unit 0 = 210691D04-XX-01D (the floppy
+# of MLB103). The reentrant lines write the reentrant table of this pack copy (segment 3 written back, MON 164).
+# NOT VALIDATED: that (SYSTEM)BRF-LINKER-C01:PROG is on base8 as a :PROG (rows run BRF-LINKER-C01 by name).
+# 1. ENTER-DIRECTORY with a name that is not a start of the label: carve ENDIR 140354-140361, COMPS +0 -> 140773,
+#    error 40B. Then the right name, so 2 and 3 have a floppy entered.
+@	60	ENTER-DIRECTORY QQWRONG,FLOPPY-DISC-1,0
+@	60	ENTER-DIRECTORY 210691,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+# 2. DIRECTORY-STATISTICS with an empty name (carve DIRST 141550-141620: CLPAR T 20B, COMPS for each index; an
+#    empty name matching every directory is [I]) and with 17 characters (CLPAR T 20B: TOO LONG PARAMETER).
+@	60	DIRECTORY-STATISTICS ,TERMINAL
+@	60	DIRECTORY-STATISTICS 210691D04-XX-01DX,TERMINAL
+@	60	DIRECTORY-STATISTICS 210691D04-XX-01D,TERMINAL
+# 3. The stored reentrant name (carve S3CP 046135-046175, counter from -23B; 046535 "TOO LONG SUBSYSTEM NAME"):
+#    17 characters stored, 18 refused, then LIST-REENTRANT shows which are in the table.
+@	90	DUMP-PROGRAM-REENTRANT QQABCDEFGHIJKLMNO (SYSTEM)BRF-LINKER-C01:PROG
+@	90	DUMP-PROGRAM-REENTRANT QQABCDEFGHIJKLMNOP (SYSTEM)BRF-LINKER-C01:PROG
+@	60	LIST-REENTRANT
+@	30	WHO-IS-ON
