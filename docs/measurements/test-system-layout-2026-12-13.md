@@ -5284,6 +5284,20 @@ building.
 
 **Q89 (new, 25 Dec): should the test files' user list match the NOTIS pack?** sintranx's shared test files have user NOTIS with 0 pages reserved (the real NOTIS pack has 9400) and a user NOTIS-DS that the real pack does not have until the NOTIS DS installer creates it. So on sintranx the installer skips making NOTIS-DS and prints a line real SINTRAN does not ("Giving PACK-ONE:NOTIS 8106 pages."). NOTIS and NOTIS-DS both first appear in the root backups between 13 Dec 12:10 and 13:27; NOTIS's 0 reserved pages appear between 19 and 22 Dec; which run wrote either is not known. Options: (a, recommended) give NOTIS the pack's 9400 pages and take NOTIS-DS out, with a backup first, so the install starts from the same state as on the real pack; (b) only give NOTIS its 9400 pages and keep NOTIS-DS; (c) leave the test files as they are and accept that the DS install differs from real SINTRAN at that point. Blocks: nothing hard (the DS install stops later at Q70 either way), but the comparison with real SINTRAN is not clean until it is decided.
 
+**Q90 (new, 25 Dec): how should the program loader learn which pages of a :PROG file are missing?** A
+SINTRAN file can have "holes": pages in its index with no disc page behind them. KALENDER (user NO-GA) has
+its start code in such a page, on the original pack too. Real SINTRAN's loader (read in the L07 code) refuses
+to start a program when a page of its first bank is missing, and starts it as 1-bank with warning 310B when a
+page of its second bank is missing. sintranx's loader (in nd100x) reads the host file and sees zeros in a
+hole, so KALENDER starts and fails with ERROR 24. The list of holes is only in the file's side file, which
+ndmonlib reads; nd100x's loader does not. Options: (a, recommended) the program that starts the run
+(sintranx, or nd100x's own program mode) reads the hole list through ndmonlib and passes it to the loader;
+the loader itself stays free of ndmonlib; (b) nd100x's loader calls ndmonlib's side-file code itself (nd100x
+already calls ndmonlib in its program mode); (c) leave it, and KALENDER stays stopped. Both (a) and (b) are a
+new connection between nd100x and ndmonlib, so it is Ronny's call. A test that fails today is written and
+waits; the lane-2 run on a copy of the SMD0-L pack, which shows what real SINTRAN prints, is queued. Blocks:
+KALENDER and any other program with a hole.
+
 and nd100x on its own can be stopped at an address and have memory read; sintranx cannot (checked in its source:
 no debugger connection on the ND-100 side). So when a program goes wrong only in sintranx (F32-EXTR-2232B writes
 1 byte instead of 19 records), the lanes must rebuild the case in nd100x's own program mode to look inside.
