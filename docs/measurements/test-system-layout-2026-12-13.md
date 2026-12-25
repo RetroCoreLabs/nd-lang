@@ -5237,6 +5237,8 @@ partly by the way of counting. Details: Round 12 below.
 - CONVERT-DOM-A03: the files of user DOMAIN-USER have no side files (.xat), so they get the owner's default rights and NOT READ ACCESS (111B); the floppy gives them 3777B. Asked in full as Question 115.
 - FMAC-1920C: the root copy is damaged. Asked in full as Question 116.
 - MCALL500: its names file is not in the root.
+- AIM: the root's AIM:PROG is 6065 words shorter than its bank 1 needs (it ends at word 011400B, the program needs words to 025260B).
+- TEST-REAL: (SYSTEM)FORTRAN-LIB-K02:SEG is not in the root ("FREE SEGMENT NOT FOUND").
 - ND LINKER-B01 with an ND-500 assembler object: LINKER-AUTO-5ASM:JOB is not in the root (a warning at CLOSE; the program still links and runs).
 - Ada: user ADA-COMMON (Q113).
 Options: (a, recommended) Claude looks each file up in the floppy catalogue and the disc images, lists where it was found, and copies the ones found, after a backup and with sintranx not running; (b) leave the root as it is, and these items stay stopped. Blocks: ORDER, AD-PRODUCTION, NOTIS-TF, CONVERT-DOM-A03 as DOMAIN-USER, FMAC-1920C, MCALL500, the Ada install.
