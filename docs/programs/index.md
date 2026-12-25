@@ -61,6 +61,11 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [BONDESJAKK](BONDESJAKK.md) | noughts and crosses (Norwegian) | Starts, asks about the rules; not played |
 | [LIST-RANKING](LIST-RANKING.md) | lists a game score file | Asks its questions; no list printed |
 | [DRAW0-B04](DRAW0-B04.md) | NOTIS-DRAW drawing program | Shows its menu; **ESCAPE does not leave** |
+| [QED-1644L](QED-1644L.md) | line editor QED | Read, list, append, write and EX work |
+| [RSH-CLIEN-D01](RSH-CLIEN-D01.md) | remote shell client (TCP/IP) | Starts, prints help; no network |
+| [CLEAR-DEVICE](CLEAR-DEVICE.md) | clear a device (SYSTEM only) | Asks for the unit; nothing cleared |
+| [DMAC-1915E](DMAC-1915E.md) | DMAC | Prints its name and waits; input not known |
+| [BACKUP-SYSTEM-B](BACKUP-SYSTEM-B.md) | back up users' files | Lists its commands and leaves; no backup tried |
 | [BACKUP-SYS-I05](BACKUP-SYS-I05.md) | the Backup System, version I05: copy files to and from backup volumes | Start same as SINTRAN; commands not compared |
 | [BACKUP-H06](BACKUP-H06.md) | the Backup System, version H06 | Start same as SINTRAN; commands not compared |
 | [ND-500-MON-J](ND-500-MON-J.md) | the ND-500/5000 Monitor: start and list ND-500 programs | Start same as SINTRAN; commands not compared |
