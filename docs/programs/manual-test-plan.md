@@ -663,6 +663,14 @@ You should see `Bytes in input file:            36864`, `Total pages to write:  
 missing page` and `PROGRAM END`. Type `ZZP`: you should see `--- Not Sintran III J-version ---`. Then
 `DELETE-FILE ZZP:PROG`.
 
+## TF-LIB-COMPRESS - [page](TF-LIB-COMPRESS.md)
+
+**Test 114. Compress the TF library.** Type `CREATE-FILE ZZTF:LIB,0`, then
+`(NOTIS)TF-LIB-COMPRESS`. At `Input file (default type :LIB):` type `(NOTIS)NOTIS-TF-SW-N05:LIB`,
+at `Output file (default type :LIB):` type `ZZTF:LIB`, and at `Suppress IR-directives ("N" if no) ?`
+press RETURN. You should be back at `@`. `FILE-STATISTICS ZZTF:LIB` should show a file smaller than
+the input. Then `DELETE-FILE ZZTF:LIB`.
+
 ## Programs that start but do no work yet - [list](STARTED-NOT-WORKING.md)
 
 **Test 110. Needs NOTIS or the User Environment.** Type `(NOTIS)WP-MAIN-N09`: you should see

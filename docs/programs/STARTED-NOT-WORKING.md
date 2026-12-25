@@ -58,6 +58,9 @@ real task done gets its own page instead.
 | `(SYSTEM)PICASSO-LINKER` | `-- PICASSO linker Version 4.4 June 1990 --`, `Error when opening database file: NO SUCH FILE NAME`, `File name = PICASSO-DABAS:DATA`, then the prompt `=>` |
 | `(RONNY)CONFIGURATIO-C08`, `(RONNY)FS`, `(EMULATOR)FLOPPY-FU-1986F`, `(BPUN)MCOPY-HP-1650G` (all with `LOAD-BINARY`, logged in as SYSTEM) | `NOT READ ACCESS`. Whether real SINTRAN gives SYSTEM read access to these files was not checked. |
 | `(BPUN-FILES)DMAC-1915G`, `INSTRUCTION-B`, `MEMTOF-2326A`; `(SYSTEM)RONNY` (all with `LOAD-BINARY`) | `END OF FILE` |
+| `(GAMES)SPILL-48`, `(GAMES)SPILL-32` | `Du m} vente mens jeg }pner filene.` ("wait while I open the files"), then `FORTRAN RUN-TIME ERROR 000056 AT ADDRESS 063301`, `NO SUCH FILE NAME`, `***JOB ABORTED***` |
+| `(BPUN-FILES)TNCT-2039B` (with `LOAD-BINARY`) | `*** NORD COLOUR-TERMINAL TEST-PROGRAM ***` and the question `SPECIFY FILE-NAME FOR NCT:` |
+| `(BPUN-FILES)TPE-MON-100-B01` (with `LOAD-BINARY`) | `TPE Monitor, ND-100 series - Version: B01 - 1988-10-07` and the prompt `TPE>`. `HELP` lists only `EXIT`, and typing `EXIT` gives `TPE>` again. |
 
 **Full-screen programs.** They draw a form for a screen terminal; they were not driven further.
 
@@ -134,3 +137,4 @@ These were not started on purpose.
 |---|---|
 | `(SYSTEM)NEW-SYSTEM`, `INSTALL-ADA-A00`, `ADA-INST-DD-A00`, `INSTALL-DS-D`, `INSTALL-FH-C01`, `INSTALL-GAMES-NO`, `INSTALL-TLX-B01`, `INSTALL-UNIQ`, `INST-BASY-I05`, `INST-BG-500-C02`, `UE-INST-C07`, `UE-INSTALL-C` | install programs: they change the SINTRAN folders |
 | `(SYSTEM)ECHOMA`, `ECHOPL`, `ECHOUD`, `FINGER`, `TELEFIX-A-RECE-C`, `TELEFIX-A-TRAN-C`, `TLX-RP1-B00`, `STOP-OSEBERG`, `UTBILDNING` | network, telex or COSMOS programs: not tested yet |
+| `(TCP-IP)FTP-CLIEN-D01`, `TELNET-CLIEN-D01`, `PO-PWRFAIL-D02`, `PO-STOP-D02`; `(UTILITY)ERFAR-S`, `TO-B06`, `SNA-3270-SW-C032`, `COS-FAU-VSX-E03` | network or COSMOS programs: not tested yet |
