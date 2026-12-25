@@ -1090,6 +1090,12 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     free pages.", as on lane 2), then its batch job runs `@RT-LOADER` and `*DUMP-SEGFIL-BITMAP,,,` and sintranx answers "the command
     DUMP-SEGFILE-BITMAP is not built", so the job aborts. Lane 2 prints "There is enough continous pages free on SEGFILE." there.
     NOTIS DS and RG wait on the same step. The jobs use the short name and three commas; the measured form has four.
+  - **Second route, same stop (NOTIS lane, m16, 25 Dec night):** with NOTIS given pages first (`GIVE-USER-SPACE
+    PACK-ONE:NOTIS 8400` in a root copy), NOTIS ID writes `(SYSTEM)X-COM-001:MODE` (`@DISABLE-ESCAPE-FUNCTION,,`,
+    `@RT-LOADER`, `DUMP-SEGFIL-BITMAP,,,`, `EXIT`), runs it through MON 70B `MODE ...,(SYSTEM)TEMP-FILE-1D:TEMP` and
+    leaves. The output file says "the command DUMP-SEGFILE-BITMAP is not built", then BATCH JOB ABORTED. Evidence: WSL
+    `~/notis-lane/sx/sid16/TEMP-FILE-1D.TEMP` and `X-COM-001.MODE`. Lane 2 boot 77 measured the short form: it prints
+    the same dump as the long form.
   - **What it is.** DUMP-SEGFILE-BITMAP prints which pages of each segment file are in use: the files SINTRAN keeps
     its programs' segments in. On lane 2 it prints files 0, 1 and 2 (10000, 500 and 1000 pages; file 0 nearly all
     in use by SINTRAN's own segments), then `SEGMENT FILE NO.   3 NOT DEFINED`. The NOTIS DS install's batch job
