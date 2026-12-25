@@ -1103,3 +1103,55 @@ Compare file: `~/insn-lane/st3/compare-r4.txt`.
 The DS rows ask XMSG for a server, and XMSG work is parked. The ID-USSERVER and ID-TSSERVER rows open a UE error
 file that neither machine has, and answer it differently: worth a same-input rerun first. Every row in this
 table needs sintranx run after the same UE log-in before it is traced.
+
+## 27. The 18 NOTIS rows on sintranx m10, on a root made from the lane-2 pack (2026-12-25)
+
+**Root.** A private sintranx root made from a copy of the lane-2 pack `wp1w-dsid-rg.img`: every user's files
+taken out byte for byte with ndtool 0.0.9, and `USERS.JSON` from the pack's 12 users (slot, password word, pages
+reserved and used, default access, dates, friends). The script is kept in the instruction lane's work folder
+(`insn-mkroot.sh`); the rows were run with the sintranx MCP client `src/tools/sintranx_mcp.py`. Build: m10
+(sintranx c888df2, md5 ba3e9749...).
+
+**The UE log-in is not reached on sintranx.**
+- `@MODE (USER-ENVIRONMENT)UE-LOAD:MODE` runs through, as on lane 2.
+- `UE-FUNC-C START-PROFILE-MANAGER` prints `VÄNTA -- Detta tar lite tid att utföra.` and then loops on MON 104B.
+  Its RT program UEXPS, the UE P.server, has stopped by name at its 24th call:
+  `ExecutionInfo (143B): the current user has no directory and user index in USERS.JSON`.
+- Lane 2 prints `UE P.server is started` at that step.
+- `UE-AUTOMATIC-LOGIN` on: not built (where the log-in reads the bit is not carved).
+
+So the rows below ran with the plain log-in only: SYSTEM with an empty password, `SET-TERMINAL-TYPE ,93`, then each
+program, then ESCAPE. Lane 2's rows ran after the UE log-in (section 26). A row whose program needs the User
+Environment can therefore differ for that reason alone; the table says so where the text shows it.
+
+| Pair | Program | Lane 2 (after the UE log-in) | sintranx m10 (plain log-in) | Verdict |
+|------|---------|------------------------------|-----------------------------|---------|
+| p01 | WP-MAIN-N09 | the NOTIS-WP editor menus | `You must log in via USER-ENVIRONMENT`, @ | differs: needs UE |
+| p01 | NCALC-S1-SW-D03 | void (typed into WP's form) | `NCALC-xx-D:NDPF ERRCODE = 56B`, @ | not comparable |
+| p02 | NOTIS-ID-B06N | `NO SUCH SEGMENT NAME` | starts: the NOTIS-ID information text | DIFFERS |
+| p02 | TF-MAIN-N09 | banner `NOTIS-TF version N09 ND-210079 1988-12-06`, `Drawer name:` | `Failed to read Conversation Language from User Environment`, then the same banner and prompt | differs by one line: needs UE |
+| p03 | WP-PRINT-N09 | `SPRINT not started.` | `SPRINT not started.` | SAME |
+| p03 | DRAW0-B04 | `NO SUCH SEGMENT NAME` | starts: `DRAW: Initializing` and its screen | DIFFERS |
+| p04 | BG-PR0-EN-C04 | `NO SUCH SEGMENT NAME` | escape codes only, no text | DIFFERS |
+| p04 | DS-BACKUP-SW-D04 | `NO SUCH SEGMENT NAME` | nothing | DIFFERS |
+| p05 | ID-SERVICE-B03 | banner, `Error occurred, but no error message available ...` | the same text | SAME (first lines) |
+| p05 | ID-TSSERVER-B03 | `NO SUCH FILE NAME`, `ERROR * 15B:35B * ... BAK01.67052B` | the same | SAME |
+| p06 | BG-UI0-EN-C04 | `NO SUCH SEGMENT NAME` | starts: `Cannot find the BG-PRINTERS file ...`, the BG menus; ESCAPE did not end it | DIFFERS |
+| p06 | DS-SERVICE-D04 | banner `NOTIS-DS Service Program Version D04`, `Missing mandatory parameter` | void: BG-UI0 was still running | not comparable |
+| p07 | DS-SUPPORT-D04 | banner, `Database directory // :` | `Unknown name (of server or system)`, then the same banner and prompt | differs by one line (XMSG, parked) |
+| p07 | ID-SETLNG-1-B03 | `Binary file (:D100):` | `Binary file (:D100):` | SAME |
+| p08 | ID-USSERVER-B03 | `UNABLE TO OPEN THE FILE UE-ERMSG-SW-C. ERROR CODE IS : 56B` | the same | SAME |
+| p08 | IR-MAIN-SW-G03 | nothing, @ | banner `NOTIS-IR-100 - Ver. G03`, `Formulärsdatabasen finns inte`, `IR:` | DIFFERS |
+| p09 | IR-SERVICE-SW-G3 | the IR-SERVICE function list | the same | SAME |
+| p09 | NOTIS-BG-SW-B02 | `< NOTIS-BG VERSION B02 85-12-15 >`, `DIAGRAM FILE NAME :` | the same | SAME |
+
+Seven SAME, three that differ because sintranx has no UE log-in (WP-MAIN, TF-MAIN) or no XMSG server (DS-SUPPORT),
+two not comparable, and six DIFFERS.
+
+**The six DIFFERS have one shape.** NOTIS-ID-B06N, DRAW0, BG-PR0, DS-BACKUP and BG-UI0 answer `NO SUCH SEGMENT NAME`
+on lane 2 and start on sintranx. IR-MAIN prints nothing on lane 2 and starts on sintranx. These are reentrant
+programs started through a segment that lane 2's pack does not have loaded. That is a GUESS, NOT VALIDATED: which
+segment each one asks for, and how sintranx starts them without it, were not read. Owner: whoever owns starting
+reentrant segments in sintranx (core lane).
+
+Source: the instruction lane's run folder `sx10` (`sx-p0N.noue.out` and `sx-p0N.noue-monlog/`); lane 2 in `st3/p0N/`.
