@@ -5244,6 +5244,14 @@ ask for them today (it works them out only for the main directory). Options: (a,
 function "page counts of directory n", answered by sintranx from the image, with a test; (b) keep stopping by
 name at the count lines. It is a new host interface, so it is Ronny's call. Blocks: INST-BASY-I05.
 
+**Q86 (new, 25 Dec): may sintranx tell ndmonlib "the ND-500 was already started at boot"?** On real SINTRAN the
+first ND-500 use after a boot prints "Loading Control Store" and "Loading Swapper" (lane 2, MRVB run 5), and
+ndmonlib prints the same. Ronny's rule for sintranx is that the ND-500 behaves as if its microcode is already
+loaded and the swapper started, so in sintranx those lines should never show (OEP-PERFO-A00 prints them on m10,
+lane 2 printed neither in that run). Options: (a, recommended) one start-up setting that sintranx turns on, so
+ndmonlib starts with the ND-500 marked as started; nd100x leaves it off and keeps the real text; (b) keep the
+lines in sintranx. It is a new host setting, so it is Ronny's call. Blocks: OEP-PERFO-A00 matching lane 2.
+
 **Answered by Ronny on 2026-12-18** (his words, as passed on by the coordinator):
 
 - **Question 24 (ESCAPE while a program loops on 323B):** "carve out the binary to disassembly for mon 323b to
