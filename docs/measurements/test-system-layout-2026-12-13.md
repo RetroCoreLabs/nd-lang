@@ -5395,9 +5395,11 @@ text is lost on screen; (b) stop, as the TDV switch's default position is said t
 manual). RetroTermWeb is owned by its own session, so the change is made there. Blocks nothing; it hides the
 end of long lines.
 
-**Q91 OPEN AGAIN (boot 21 checked):** M66T asked about device 0, but MULTI-1820P asks about device 1 (sintranx
-log), whose answer (the number of waiting keys) was already measured (MC27) and matches ndmonlib. So 66B is right,
-and the letter loss comes from keys arriving all at once in sintranx, as the question below says.
+**Q91 MOSTLY SETTLED BY MEASUREMENT (boot 25):** run from terminal 2 with HELP typed in one write, real SINTRAN's
+INSTRUCTION-B lost the same letters as sintranx ("HL", then "No such command !"). The "keys waiting" call counts
+the program's own terminal and answers 0 for another, as ndmonlib does. So sintranx behaves like the real machine
+here, and nothing needs changing. MULTI-1820P gets the same test in the next boot; if it also matches, this
+question can be closed with no answer needed.
 **Q91 (new, 25 Dec; waits for probe M66T on real SINTRAN): should keys typed into sintranx reach a program
 at terminal speed?** On a real terminal, keys arrive one at a time (9600 baud is about 1 ms a key), so a
 program that asks "is another key waiting?" (MON 66B) right after reading one usually hears "no". sintranx
