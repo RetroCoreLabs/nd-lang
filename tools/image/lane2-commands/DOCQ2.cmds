@@ -1,0 +1,28 @@
+# DOCQ2 (documentation lane, 2026-12-25): manual test 100. In sintranx, after FILE-PATCHER is left at FP: with
+# ESCAPE (which does nothing there in sintranx), the next line (UTILITY)BACKUP-H06 gives AMBIGUOUS FILE NAME.
+# GUESS, NOT VALIDATED: the line went to FILE-PATCHER, not to SINTRAN. This row shows what real SINTRAN III does
+# with ESCAPE at FP:, and what the next line then gives. Run as SYSTEM with ND100X_GUEST_MON_TRACE=1 on base8.
+# Files from the sintranx test root, put on SYSTEM: FILE-PATCHER:PROG, BACKUP-H06:PROG (in the test root it is
+# under UTILITY; here it is started as (SYSTEM)BACKUP-H06, which is NOT VALIDATED to behave the same), and
+# md5: FILE-PATCHER.PROG 5c3b6a921e99cecec97797c2d06e9095, BACKUP-H06.PROG 5f38f41bc17c51facf9b7267710151e8. And
+# SORTIN:SYMB with the bytes PEAR CR APPLE CR FIG CR BANANA CR (no LF), as manual test 98 makes it.
+# Part 1 is test 98 as the plan types it, up to the dump; then ESCAPE at FP: and the BACKUP-H06 line.
+@	10	SET-TERMINAL-TYPE ,93
+KEYS	20	FILE-PATCHER\r
+SLEEP	5	
+KEYS	10	R
+KEYS	10	SORTIN:SYMB\r
+KEYS	10	\r
+SLEEP	5	
+KEYS	10	\033
+SLEEP	10	
+KEYS	60	(SYSTEM)BACKUP-H06\r
+SLEEP	20	
+KEYS	10	\033
+SLEEP	10	
+# Part 2: E (FILE-PATCHER's exit, if it is still running), then BACKUP-H06 at @ on its own.
+KEYS	10	E
+SLEEP	5	
+@	60	(SYSTEM)BACKUP-H06
+SLEEP	20	
+ESC	15	

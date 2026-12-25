@@ -1,0 +1,15 @@
+# DOCQ2B (documentation lane, 2026-12-25): DEFINE-STANDARD-DOMAIN of the same name twice. In sintranx the second
+# one stops: [STOP] WarningMessage (64B) for error code 2102B: not measured on SINTRAN III. This row records what
+# real SINTRAN III prints for the second. Run as SYSTEM with ND100X_GUEST_MON_TRACE=1 on a copy of FORTRAN500.IMG,
+# which holds (SYSTEM)PLANC-500-G00:DOM (MLB131 header). Same arguments as manual test 14. The prompts of
+# ND-500-MONITOR are not written here, so each line is typed and the console left to settle.
+KEYS	30	ND-500-MONITOR\r
+SLEEP	5	
+KEYS	20	DEFINE-STANDARD-DOMAIN PLANC-500 (SYSTEM)PLANC-500-G00\r
+SLEEP	5	
+KEYS	20	DEFINE-STANDARD-DOMAIN PLANC-500 (SYSTEM)PLANC-500-G00\r
+SLEEP	5	
+KEYS	20	EXIT\r
+SLEEP	5	
+@	20	LIST-REENTRANT
+ESC	15	
