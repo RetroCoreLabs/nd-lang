@@ -939,9 +939,9 @@ Evidence: `~/insn-lane/st3/n00/transcript.txt`, lines 133-158. So every other NO
 | FONTLOAD:PROG | DIFFERS | lane 2: `USER BREAK AT 2176B` (still running at the ESC); sintranx prints nothing |
 | FILE-MAN-NO-C00:PROG | DIFFERS | `Errorcode: 46` / `Errorcode: 59`, both then `Error in texts` |
 | BACKGAMMON:PROG | not comparable | the dice differ (`4 og 6` / `3 og 2`); the board before is the same |
-| OR-MAIN-EN-C00:PROG | not comparable | sintranx stops on `NTX-EN-J:INIT- No such file name`; lane 2 printed nothing in 60 s |
+| OR-MAIN-EN-C00:PROG | DIFFERS (see "Files" below) | sintranx stops on `NTX-EN-J:INIT- No such file name`; lane 2 printed nothing in 60 s |
 | SSY-SERVER-A05:PROG | not comparable | lane 2: `000056B: No such file name` (a file missing on lane 2); sintranx: `000073B: No space in default directories` |
-| OEB-BCKUP-A00:PROG | not comparable | lane 2: error-message library `UE-ERMSG-NO-C` not found |
+| OEB-BCKUP-A00:PROG | DIFFERS (see "Files" below) | lane 2: error-message library `UE-ERMSG-NO-C` not found; sintranx: a backup-stopped screen |
 | OEP-PERFO-A00:PROG | not comparable | lane 2: `Cause: Missing file(s) used by OEP.` |
 
 "Not comparable" means one machine stopped on a file the other has: the two runs did not start from the same files.
@@ -951,6 +951,33 @@ before the first throw is the same.
 The six real DIFFERS rows have no MON-call trace (round 3 ran without one). Proposed test for each: run the row
 once more on lane 2 with `ND100X_GUEST_MON_TRACE=1`, and on sintranx with its MON log, and compare the call lists up
 to the first call that answers differently. Which call that is, is NOT VALIDATED for every row.
+
+### Files: what each of the five "not comparable" rows stops on
+
+Sources: the lane-2 transcripts in `~/insn-lane/st3`, round 58's sintranx MON logs (`~/ts58-work/mon-logs`; only
+the last 64 KB of each was kept, so only the last opens are seen), `ndtool -t` of the lane-2 base pack, the round-58
+root (`~/ts58-work/root-src`) and the floppy catalogue (`catalog/floppies.json` in the software archive).
+Round 3 had no trace on lane 2, so a file lane 2 does not name in its own output cannot be named here.
+
+| Row | File it stops on | Lane 2 pack | sintranx root | Copy in the catalogue |
+|---|---|---|---|---|
+| BACKGAMMON | none: no file is involved, only the dice | - | - | - |
+| OR-MAIN-EN-C00 | sintranx names `NTX-EN-J:INIT` and `(WORKFILES-NTX)TABFIL-EDITOR`; its last opens, both answered 56B, are a `NORTX-SEM-...:DATA` file (the full name is not in the log) and `AD-SETUP:DATA` | none of them (no user WORKFILES-NTX either) | none of them | `NTX-EN-J`: nowhere (only `NTX-EN-L00:HELP`/`:TAB`). `TABFIL-EDITOR-K7:DATA` (user WORKFILES-NTX) on floppy 210800L05-XX-02D, md5 cb7fcb83ad8732da9bdb7b727a07e705. `NORTX-SEM-<language>-L07:DATA` (user RELEASE-NTX) on 210800L05-EN-03D, md5 7d49345caa0e05825ec24c42d65fd5c7. `AD-SETUP`: nowhere |
+| SSY-SERVER-A05 | lane 2: a file in the routine "read groups", answered 56B; the name is not printed | (unknown which) | (unknown which) | - |
+| OEB-BCKUP-A00 | `UE-ERMSG-NO-C` (an abbreviated name, type ERR); both machines name it | missing | missing: 257B answers 56B, then 50B answers **73B** | `UE-ERMSG-NO-C06:ERR` on 210079N08-NO-02D (md5 381c04cb707278dc16f7eedbbb4dfa34) and four other floppies; `UE-ERMSG-NO-C03:ERR` on 211005C05-NO-01D (md5 20d14c064f5627cada2533bd8d07c5c7) |
+| OEP-PERFO-A00 | lane 2: "Missing file(s) used by OEP", then `AMBIGUOUS FILE NAME`; the name is not printed | (unknown which) | sintranx opens `UE-ERMSG-EN-...:ERR` and the open works | - |
+
+**Corrected: OR-MAIN-EN-C00 and OEB-BCKUP-A00 are not "not comparable".** The files they stop on are missing on both
+machines, so the runs started from the same files and the output still differs:
+- OEB-BCKUP-A00: on sintranx, MON 50B for the missing `UE-ERMSG-NO-C` answers 73B ("no space in default
+  directories"), after 257B for the same name answered 56B. sintranx's SSY-SERVER-A05 run also prints 73B. What lane 2's
+  50B answers for this name is NOT VALIDATED (no trace).
+- OR-MAIN-EN-C00: sintranx stops on the missing NTX files; lane 2, with the same files missing, prints nothing in 60 s
+  and is at `@` after the ESC.
+
+Not validated: that OEP-PERFO-A00's "AMBIGUOUS FILE NAME" on lane 2 comes from the four `UE-ERMSG-EN-*:ERR` files
+that copy holds (C05 from the pack, B00, C09 and D00 added). That is a guess from the order of the lines only.
+SSY-SERVER-A05 and OEP-PERFO-A00 stay "not comparable" until a lane-2 run with the trace names their file.
 
 ### The NOTIS rows
 
