@@ -367,41 +367,76 @@ and `@`.
 one question at a time: `N`, a name, `1`, `N`. You should see the map and
 `Safe on path ..... Which way?`. Press ESCAPE: `USER BREAK AT` and `@`.
 
+## More games and NOTIS-DRAW - [DIGGER](DIGGER.md), [FIDO](FIDO.md), [MACMAN](MACMAN.md), [TERRANOVA](TERRANOVA.md), [TRON](TRON.md), [SKATTEJAKT](SKATTEJAKT.md), [INVADERS](INVADERS.md), [BONDESJAKK](BONDESJAKK.md), [LIST-RANKING](LIST-RANKING.md), [DRAW0-B04](DRAW0-B04.md)
+
+As SYSTEM, type `SET-TERMINAL-TYPE ,93` first. After each game, press ESCAPE: you should see
+`USER BREAK AT` and `@`.
+
+**Test 51. DIGGER.** Type `(GAMES)DIGGER-48-NO`: you should see `Skriv navnet ditt , avslutt ved`.
+Do the same with `(GAMES)DIGGER-32-NO`.
+
+**Test 52. FIDO.** Type `(GAMES)FIDO-48-NO`, then `(GAMES)FIDO-32-NO`: you should see `FIDO` in
+large letters, `(C) Jan Bech 83` and `instruksjoner (J/N)`.
+
+**Test 53. MACMAN.** Type `(GAMES)MACMAN-48-NO`, then `(GAMES)MACMAN-32-NO`: you should see
+`MAC:MAN` in large letters and `Skriv navnet ditt`.
+
+**Test 54. TERRANOVA.** Type `(GAMES)TERRANOVA-48-NO`, then `(GAMES)TERRANOVA-32-NO`: you should
+see `ADVARSEL`, the big title and `Kan du reglene...?  (J/N)`.
+
+**Test 55. TRON.** Type `(GAMES)TRON-32-NO`: you should see `S T U D I O - 5 4`, `TRON` in large
+letters and `Svar H for hjelp eller S for spill`.
+
+**Test 56. SKATTEJAKT.** Type `(GAMES)SKATTEJAKT`: you should see `* * N Y H E T * *` and
+`Velkommen til Skattejakt!!`.
+
+**Test 57. INVADERS.** Type `(GAMES)INVADERS`. Today you see only ` @ @ @ @ @ @` on the top line.
+
+**Test 58. BONDESJAKK.** Type `(NO-GA)BONDESJAKK`: you should see
+`Velkommen til bondesjakk! Kan du reglene?`.
+
+**Test 59. LIST-RANKING.** Type `(NO-GA)LIST-RANKING`: you should see `File name:`. Press RETURN:
+you should see `(NO-GA)LABYRINT (J/N)?`.
+
+**Test 60. NOTIS-DRAW.** Type `(NOTIS)DRAW0-B04` and wait some seconds: you should see the menu
+line starting `DRAW: Draw  Library` and `ND-211016 B04   NOTIS-DRAW`. Today ESCAPE does not leave
+it.
+
 ## BACKUP-SYS-I05 and BACKUP-H06 - [I05 page](BACKUP-SYS-I05.md), [H06 page](BACKUP-H06.md)
 
-**Test 51. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
+**Test 61. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
 `BACKUP-SYSTEM ver I05 881107` and `Ba-sy:`. Type `HELP`, RETURN, and RETURN again at
 `Command name:`. You should see the commands from `DESCRIBE-ALL-COMMANDS <Output file>` to
 `EXIT`, then `Ba-sy:`. Type `EXIT`: back at `@`.
 
-**Test 52. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
+**Test 62. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
 `BACKUP-SYSTEM / H06  87.01.17`, and the same list of commands should come.
 
 ## ND-500-MON-J - [page](ND-500-MON-J.md)
 
-**Test 53. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
+**Test 63. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
 `ND-500/5000 MONITOR  Version J04 88. 6.16 / 88. 8.17` and `ND-5000:`.
 
-**Test 54. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
+**Test 64. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
 `Command:`. You should see `LIST-DOMAIN  <Domain name: >` and `ND-5000:`. Type `EXIT`: back at
 `@`.
 
 ## TPE-MON-100-B00 - [page](TPE-MON-100-B00.md)
 
-**Test 55. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
+**Test 65. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
 `TPE Monitor, ND-100 series - Version: B00 - 1988-02-18`, the line about HELP, and `TPE>`.
 Type `PROGRAM-STATUS` and RETURN: you should see `TPE PROGRAM STATUS:` and
 `Test Program file name.......: No test program`.
 
-**Test 56. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
+**Test 66. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
 **This test fails today:** sintranx prints `[STOP] at P=054527: ...` before the `@`.
 
 ## KERMIT - [page](KERMIT.md)
 
-**Test 57. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
+**Test 67. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
 `NTH Kermit for ND-10/100 Version 3.1e` and `Kermit-ND>`. Type `?`: you should see
 `Use one of the following:` and the seven commands EXIT, HELP, QUIT, RECEIVE, SEND, SET,
 STATISTICS.
 
-**Test 58. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
+**Test 68. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
 `No transaction has been made yet.` and six lines of zeros. Type `EXIT` and RETURN: back at `@`.

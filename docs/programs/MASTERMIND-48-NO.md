@@ -14,7 +14,8 @@ compared with real SINTRAN III.
 
 ## Where it is
 
-`(GAMES)MASTERMIND-48-NO:PROG` in the test root.
+`(GAMES)MASTERMIND-48-NO:PROG` in the test root. `(GAMES)MASTERMIND-32-NO:PROG` shows the same rules
+page. The copy in NO-GA is reported not to start (NOT VALIDATED); use the one in GAMES.
 
 ## Start it
 
@@ -31,7 +32,10 @@ ESCAPE leaves the game (`USER BREAK AT ...`).
 ## What does not work yet
 
 - The Norwegian letters show as `}`, `\`, `]` and `{` (for example `R\D` for RØD and `BL]` for
-  BLÅ). In the Norwegian 7-bit character set these codes are meant to be Ø, Å, æ and å (NOT
-  VALIDATED against a character table); the terminal window shows the US characters for them.
-  What a real TDV 2200 shows is NOT VALIDATED.
+  BLÅ). The program sends 7-bit codes. On a TDV 2200 the national character set is chosen in the
+  terminal's set-up, or by the program with `CSI n U` (TDV 2200/9 User's Guide, section 11.2,
+  "Set national character generator"). In the Norwegian set the codes `[ \ ]` and `{ | }` are
+  drawn as Æ Ø Å and æ ø å (the character table of the terminal code that draws the sintranx
+  window). The sintranx terminal window draws the US characters instead, so a Norwegian program
+  shows `R\D` where a Norwegian TDV 2200 shows RØD.
 - A game has not been played.

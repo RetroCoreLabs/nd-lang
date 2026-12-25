@@ -51,6 +51,16 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [MASTERMIND-48-NO](MASTERMIND-48-NO.md) | Mastermind (Norwegian) | Rules and first question show; Norwegian letters show as `}` `\` `]`; not played |
 | [LIMERICKS](LIMERICKS.md) | prints a limerick | Runs and ends |
 | [VALLEY](VALLEY.md) | adventure game | New character and map show; not played |
+| [DIGGER](DIGGER.md) | a digging game (Norwegian) | Starts (48 and 32), asks for a name; not played |
+| [FIDO](FIDO.md) | a game by Jan Bech (Norwegian) | Starts (48 and 32), asks about instructions; not played |
+| [MACMAN](MACMAN.md) | Pac-Man style game (Norwegian) | Starts (48 and 32), asks for a name; not played |
+| [TERRANOVA](TERRANOVA.md) | battle game (Norwegian) | Starts (48 and 32), asks about the rules; not played |
+| [TRON](TRON.md) | game after the film Tron (Norwegian) | TRON-32-NO starts; not played |
+| [SKATTEJAKT](SKATTEJAKT.md) | treasure hunt adventure (Norwegian) | Starts, asks about the rules; not played |
+| [INVADERS](INVADERS.md) | Space Invaders style game | **Shows only a row of `@`** |
+| [BONDESJAKK](BONDESJAKK.md) | noughts and crosses (Norwegian) | Starts, asks about the rules; not played |
+| [LIST-RANKING](LIST-RANKING.md) | lists a game score file | Asks its questions; no list printed |
+| [DRAW0-B04](DRAW0-B04.md) | NOTIS-DRAW drawing program | Shows its menu; **ESCAPE does not leave** |
 | [BACKUP-SYS-I05](BACKUP-SYS-I05.md) | the Backup System, version I05: copy files to and from backup volumes | Start same as SINTRAN; commands not compared |
 | [BACKUP-H06](BACKUP-H06.md) | the Backup System, version H06 | Start same as SINTRAN; commands not compared |
 | [ND-500-MON-J](ND-500-MON-J.md) | the ND-500/5000 Monitor: start and list ND-500 programs | Start same as SINTRAN; commands not compared |
