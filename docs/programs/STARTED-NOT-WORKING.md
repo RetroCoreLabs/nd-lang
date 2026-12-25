@@ -46,6 +46,13 @@ real task done gets its own page instead.
 | `(SYSTEM)ER-S3WD-LOG-D01` | `ERS/SINTRAN III Error Log Lister Version D01 March 22, 1990` and the question `Log file name /ER-S3WD-LOG:DATA/ :`; there is no log file, so any answer gives `NO SUCH FILE NAME` |
 | `(SYSTEM)FONTLOAD` | `NO SUCH FILE NAME`, then a Swedish note that starting the Xerox printer has begun, and `Sl} p} RETURN f|r att forts{tta.` ("press RETURN to go on") |
 | `(SYSTEM)XCOM-L02` | `** Interactive Command Processor, D4 **` and the question `Command file (default extension :COM)?`; it needs a command file |
+| `(SYSTEM)ACC-S-32-203900A`, `(SYSTEM)ACC-S-48-203899B` | `NO SUCH FILE NAME` |
+| `(SYSTEM)IDB-XREF` | `--- IDB cross reference preparation program ---`, then `Error when connecting to DBSERV input port " A-DBSERV-IN "` and `--- PROGRAM TERMINATES ----`. It needs the SCOPS database server. |
+| `(SYSTEM)IN-CONV-XX-A03`, `IN-LINK-XX-B01`, `IN-NLL-XX-H02` | `SINTRAN file-error when calling file!`, `^callfile (2112nn:f)in-:init ^` and `DIRECTORY NOT ENTERED`: each wants its own floppy entered |
+| `(SYSTEM)MELD-LINKER`, `(SYSTEM)NORA-LINKER` | the linker banner, then `Error when opening the data base file "PICASSO-DABAS:DATA"` and `NO SUCH FILE NAME` |
+| `(SYSTEM)NORA-FRANZ-LINK` | `NORA + FRANZ-MELD linker program , version 14/10-87` and a drawing of the files it joins (`NORA:NORA`, `FRANZ-MELD:MELD` and others); what it does without those files was not seen |
+| `(SYSTEM)NFS-PLACE-FS-A00`, `NFS-PLACE-PC-A00`, `NFS-PLACE-PM-A00` | `NO SUCH USER NAME IN MAIN DIRECTORY` |
+| `(SYSTEM)OR-MAIN-EN-C00` | `NTX:Initializing`, `NTX-EN-J:INIT- No such file name`, `Problems with (WORKFILES-NTX)TABFIL-EDITOR`, `Error initializing hyphenation tables in LAMU` |
 
 **Full-screen programs.** They draw a form for a screen terminal; they were not driven further.
 
@@ -61,6 +68,10 @@ real task done gets its own page instead.
 | Program | What it prints when started |
 |---|---|
 | `(USER-ENVIRONMENT)UE-ST-LAMU-C01` | `ERROR 00 AT     15; ILLEGAL MONITOR CALL` and `342`. The cause is not known yet. |
+| `(SYSTEM)ACCOUN-SERV-PROG` | `ERROR 24 AT  67402; PRIVILEGED INSTRUCTION` |
+| `(SYSTEM)FILE-MAN-EN-C00` | `ERROR 24 AT   1404; PRIVILEGED INSTRUCTION` |
+| `(SYSTEM)DEBUGGER` | `ERROR 14 AT      7; OUTSIDE SEGMENT BOUNDS` `PAGE NO.: 100` |
+| `(SYSTEM)NC-A06` | sintranx stops it at MON 114B (time used): it has no instructions-a-second figure for this CPU |
 
 **Prints nothing, or ends at once.** These print nothing for 8 seconds, or go straight back to `@`.
 ESCAPE gives `USER BREAK AT` with the address shown, where there is one.
@@ -93,3 +104,15 @@ ESCAPE gives `USER BREAK AT` with the address shown, where there is one.
 | `(SYSTEM)PLANC-100-B-I01` | waits; `USER BREAK AT 23B` |
 | `(SYSTEM)FM-SIN-EN-C01` | `WARNING; NO SUCH PAGE IN DATA BANK, PROGRAM STARTS AS 1-BANK`, then waits and prints nothing more |
 | `(SYSTEM)MAKEDRL-F02`, `(SYSTEM)Z` | print nothing and go back to `@` at once |
+| `(SYSTEM)NFS-FSTAD-A00` | back to `@` at once |
+| `(SYSTEM)OR-DISPLAY-C00`, `OR-EDITOR-C00`, `OR-INVEDIT-C00` | waits; `USER BREAK AT 303B`, `275B`, `27B` |
+| `(SYSTEM)OR-ADUTILITY-C00`, `OR-COMMAND-C00`, `OR-JULIE-C00`, `OR-UTILITY-C00`, `PG-BATCH-2-K66`, `PG-BATCH-3-K66`, `PG-EDITOR-K66`, `PG-JULIE-K66`, `PG-PAGINATE-K66` | nothing, not even after ESCAPE |
+
+## Not run
+
+These were not started on purpose.
+
+| Program | Why |
+|---|---|
+| `(SYSTEM)NEW-SYSTEM`, `INSTALL-ADA-A00`, `ADA-INST-DD-A00`, `INSTALL-DS-D`, `INSTALL-FH-C01`, `INSTALL-GAMES-NO`, `INSTALL-TLX-B01`, `INSTALL-UNIQ`, `INST-BASY-I05`, `INST-BG-500-C02`, `UE-INST-C07`, `UE-INSTALL-C` | install programs: they change the SINTRAN folders |
+| `(SYSTEM)ECHOMA`, `ECHOPL`, `ECHOUD`, `FINGER`, `TELEFIX-A-RECE-C`, `TELEFIX-A-TRAN-C`, `TLX-RP1-B00`, `STOP-OSEBERG`, `UTBILDNING` | network, telex or COSMOS programs: not tested yet |
