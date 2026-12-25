@@ -75,6 +75,11 @@ SECTIONS = [
             "docs/guide/lang-nd500-asm.md",
         ]),
         ("Tools", ["docs/guide/tool-*.md"]),
+        ("Programs on sintranx", [
+            "docs/programs/index.md",
+            "docs/programs/manual-test-plan.md",
+            "docs/programs/*.md",
+        ]),
     ]),
     ("Getting started", [
         "docs/setup-new-machine.md",
