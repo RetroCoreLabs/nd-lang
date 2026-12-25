@@ -1026,4 +1026,80 @@ sintranx from a plain `@`, where UE-LOGIN-C03 shows `Security check ...` and NOT
 `NO SUCH SEGMENT NAME`. They can be compared once sintranx runs them in the same kind of session.
 
 The other 18 NOTIS rows did not run within the time cap and wait at the end of the machine queue:
-`~/insn-lane/st3/jobs-single.txt`, rows s05-s22.
+`~/insn-lane/st3/jobs-single.txt`, rows s05-s22. They ran in round 4 (section 26).
+
+## 26. Round 4: the 18 NOTIS rows, four no-MON files, PED then FTN-2090H, WERRA (2026-12-25)
+
+Lane 2 (SINTRAN III VSX/500 L on nd100x), 11 boots in 95 minutes, every boot rc 0. Runner and job lists:
+`~/insn-lane/st3/tools/insn-r4run.sh`, `~/insn-lane/st3/jobs-r4p.txt`; transcripts in `~/insn-lane/st3/p01`..`q02`.
+The sintranx side is round 58 (m8: sintranx bf37f09, nd100x 70cf1f4) unless a row says otherwise.
+
+### PED then LOAD-BINARY FTN-2090H: real SINTRAN resets the page table, sintranx does not
+
+On m8, a :BPUN started by LOAD-BINARY in a terminal that had run PED-ENG-J printed zero bytes where FTN-2090H's
+banner should be. Read in the code (not run): sintranx starts a LOAD-BINARY program with `nd100_run_start_at`
+(src/subsys/nd100/nd100.c, the `j->binary` branch), which sets P only, so the PCR PED left stays. PED's last
+page-table call is MON 33B, which on lane 2 sets the alternative page table to 2 (nd100x machine.c, measured in
+lane-c-round5-2026-12-14.md). The block is written through page table 1 (`nd100_run_place`); FTN's data
+references go through page table 2.
+
+Lane 2, boot q01, one terminal: `(SYSTEM)PED-ENG-J`, then `LOAD-BINARY (SYSTEM)FTN-2090H`.
+- PED gave 34B, 33B, 34B, 33B (the last at P=153553B), then 76B and 50B, printed
+  `UE-ERRORS-ENG-A:ERR missing, PED terminated` and ended with MON 0B at P=152305B, D=000033B. The UE error file
+  was not on the plain pack; PED still gave its 33B calls first.
+- FTN-2090H then printed `NORD 10/100 FORTRAN COMPILER FTN-2090H` and `$`. Its first MON 2B had A=000116B ('N')
+  and D=000033B, PED's D.
+
+So on lane 2 the registers carry over from PED (as on sintranx), but the data references see the loaded block.
+**DIFFERS**, owner sintranx/nd100x (the LOAD-BINARY start path). What SINTRAN sets (the PCR, or the page table
+behind it) is not read: S3CP's start at 070555B -> 014220B is not carved.
+
+### WERRA-TEXT-PROC with nothing run before it
+
+Boot q02, after FILE-EXTRACT and F32-FMAC-1920C in the same terminal, with a memory dump at its first 34B
+(P=120147B, `ND100X_GUEST_MON_DUMP`). The dump holds the program (120146B = 153034B MON 34, 120150B = 046003B
+LDA ,X 3). Virtual 000000B-000007B are 0 in both the fetch and the data space. Bit 2 of word 000002B is therefore
+0, and WERRA stopped in the loop: `USER BREAK AT 120152B`, as sintranx does when WERRA runs first. This confirms
+the silent lane's finding: the word is what the program before left, and the earlier lane-2 ERROR 24 at 120312B
+followed UE-MEMAIN-NO-B01 (its virtual 000002B is 000614B, bit 2 set). Not a defect.
+
+### The four no-MON files
+
+| Row | Lane 2 (boot q01/q02) | sintranx m8 | |
+|---|---|---|---|
+| LOAD-BINARY XMSG-KERNEL-L03 | nothing printed, `USER BREAK AT 116537B` | nothing, USER BREAK at 113266B | SAME output; break address depends on timing |
+| LOAD-BINARY XMSG-KERN-CX-L03 (floppy 210373L03-XX-01D) | nothing, `USER BREAK AT 75B` | not run | its block begins with zero words |
+| LOAD-BINARY DB-GRAFS | nothing, `USER BREAK AT 150B` | nothing, USER BREAK at 0B | see below |
+| (CVS)FILE-EXTRACT | nothing, `USER BREAK AT 65645B` | nothing, USER BREAK at 145660B | SAME output |
+| (SYSTEM)F32-FMAC-1920C (floppy ND-BFLY-SIN-J01) | `- MACF -`, `IMAGE-FILE : `, waits, `USER BREAK AT 160066B` | not run | |
+
+DB-GRAFS: the file is the same as the floppy copy on GRAFS-1 (md5 cf1340af...): one block at 0B, 28672 words,
+checksum right, and the file ends after the checksum with no action word. Lane 2 ran it (P was at 150B at the ESC).
+sintranx's break at 0B and nd100x's shell refusal ("Could not load the :BPUN file", load_bpun.c returns false when
+the action word is missing) are two different answers; whether sintranx ran the program is not read from its log.
+
+FMAC-1920C: the test root's FMAC-1920C.PROG is 30720 bytes with 5769 bytes different from the floppy
+F32-FMAC-1920C:PROG (28792 bytes, the exact size its header asks for). The floppy copy waits for its image file on
+lane 2 at 160066B, the same place it waits in the nd100x shell. The root copy runs into zero words. Where the root
+copy came from is not known.
+
+### The 18 NOTIS rows
+
+Lane 2 ran each pair after a User Environment log-in as SYSTEM (UEPASS, menu 7 "to SINTRAN"); round 58 ran them on
+sintranx from a plain `@` with no UE log-in. So the inputs differ, and most rows are not comparable yet.
+Compare file: `~/insn-lane/st3/compare-r4.txt`.
+
+| Group | Rows | Lane 2 | sintranx (round 58) |
+|---|---|---|---|
+| Same lines | IR-SERVICE-SW-G3, NOTIS-BG-SW-B02, ID-SETLNG-1-B03, WP-PRINT-N09 | | |
+| Not on lane 2's pack | BG-UI0-EN-C04, BG-PR0-EN-C04, DS-BACKUP-SW-D04, DRAW0-B04, NOTIS-ID-B06N | `NO SUCH SEGMENT NAME` | runs |
+| Needs the UE log-in on sintranx | WP-MAIN-N09, TF-MAIN-N09 | WP initialises; TF prints its banner | `You must log in via USER-ENVIRONMENT`; `Failed to read Conversation Language from User Environment` |
+| XMSG server look-up | DS-SUPPORT-D04, DS-SERVICE-D04 | banner and form | `Unknown name (of server or system)` |
+| Error-file open | ID-USSERVER-B03, ID-TSSERVER-B03 | `UNABLE TO OPEN THE FILE UE-ERMSG-SW-C. ERROR CODE IS : 56B`; `NO SUCH FILE NAME` | `NO ROUTINEERROR HANDLER, ERRETURN=000123B` |
+| Text | ID-SERVICE-B03 | prompt `ID-Service:` | prompt `ID:` |
+| Nothing printed | IR-MAIN-SW-G03 | `@` | its screen |
+| Void | NCALC-S1-SW-D03 | the ESC before it did not end WP-MAIN's form, so its name was typed into WP (`Unknown command`) | |
+
+The DS rows ask XMSG for a server, and XMSG work is parked. The ID-USSERVER and ID-TSSERVER rows open a UE error
+file that neither machine has, and answer it differently: worth a same-input rerun first. Every row in this
+table needs sintranx run after the same UE log-in before it is traced.
