@@ -100,7 +100,12 @@ TF-UTIL-N09, WP-RES-N09, WP-SPOL-N09, run by name as SYSTEM:
   B = 144200 on lane 2 and B = 0 in the shell. The code does not use B here [read].
 - So real SINTRAN gives these programs RSEGM 0 too, and they loop on real SINTRAN as on sintranx: **SAME** [measured: the same call loop; U20 itself is read in boot 130].
 - They also appear not to be in the reentrant table on base8, since a start by name ran the `:PROG` [measured: the `:PROG` code's calls are in the trace]. LIST-REENTRANT in boot 130 confirms it.
-- That ESCAPE gives no @ on lane 2 is a separate question [NOT VALIDATED]. The transcript shows no `USER BREAK` line after any of the three ESCAPEs.
+- On lane 2, ESCAPE gives no @. The transcript shows no `USER BREAK` line after any of the three ESCAPEs [measured].
+- sintranx m17 gives the same: **SAME** [measured, 2026-12-25].
+  - How it was run: `(NOTIS)TF-UTIL-N09` as SYSTEM on a fresh copy of the test root, left 25 s, then ESCAPE, then `WHO-IS-ON` after 10 s.
+  - Nothing came back: no `USER BREAK`, no @, and `WHO-IS-ON` was not echoed.
+  - The MON log has 53923 calls, still the 34B/33B/27B/323B loop up to the end of the run. No other call came after the ESCAPE.
+  - Why ESCAPE does not stop the loop on either machine [NOT VALIDATED]. GUESS: the program switches to the alternative page table (33B) and sets the PTM bit every round, and SINTRAN may hold the break back while that state is on. Not read in the code.
 
 ## 3. How @ starts a name: RECOVER first looks in the reentrant table
 
@@ -142,7 +147,7 @@ The program-file path at 070374, read in order [read]:
 ## 5b. Which lane fixes what
 
 - **TF-UTIL-N09, WP-RES-N09, WP-SPOL-N09:** nothing to fix in the loop itself. Lane 2 makes the same calls [measured, boot 123].
-  - The only open part is what ESCAPE does in that loop. Lane 2 gives no @ back. What sintranx does after that ESCAPE is NOT VALIDATED, so this is MON lane low's question if sintranx gives @.
+  - ESCAPE in the loop gives no @ on either machine [measured], so there is nothing to hand over.
 - **WERRA-TEXT-PROC:** the two machines differ.
   - If boot 130 shows that word 000002 is not 0 on lane 2, the fix is in how the program's unloaded pages are filled. That is the core lane (program memory set-up in nd100x and sintranx). Owner GUESS, NOT VALIDATED, until boot 130.
   - If instead the start registers matter, it belongs to M99 (start registers). That is NOT VALIDATED: the read at 120150 does not use them.
