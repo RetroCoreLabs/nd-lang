@@ -84,6 +84,8 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [MAC-1415C](MAC-1415C.md) | MAC assembler | Assembles a file; object same as FMAC-1408D |
 | [MAC-1628C](MAC-1628C.md) | MAC assembler | Assembles a file; object same as FMAC-1408D |
 | [F48-FMAC-1408D](F48-FMAC-1408D.md) | MAC assembler for files | Assembles a file; object same as FMAC-1408D |
+| [FTN-2090I](FTN-2090I.md) | the NORD-10/ND-100 FORTRAN compiler, version I | Compile, link and run work; not compared |
+| [FORTRAN-100-F02](FORTRAN-100-F02.md) | the ND-100 FORTRAN 77 compiler, version F02 | Compile, link (2-bank) and run work; not compared |
 | [BACKUP-SYS-I05](BACKUP-SYS-I05.md) | the Backup System, version I05: copy files to and from backup volumes | Start same as SINTRAN; commands not compared |
 | [BACKUP-H06](BACKUP-H06.md) | the Backup System, version H06 | Start same as SINTRAN; commands not compared |
 | [ND-500-MON-J](ND-500-MON-J.md) | the ND-500/5000 Monitor: start and list ND-500 programs | Start same as SINTRAN; commands not compared |
