@@ -1,0 +1,15 @@
+# MLB117 (MON lane low, 2026-12-25): base8, SYSTEM, MON trace, floppy unit 0 ND-disk-00163 = 210374E04-XX-01D (ca81dbe5).
+# For the instruction lane. base8 has no user COSMOS-BASIC, so COS-BAS-IN-E04:PROG (sintranx test root) is put on SYSTEM.
+# Part A: the short directory name at @. Part B: the installer; each row answers RETURN and waits for the next prompt.
+@	30	SET-TERMINAL-TYPE ,93
+@	60	ENTER-DIRECTORY 210374E04-XX-01,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@	60	RELEASE-DIRECTORY 210374E04-XX-01D
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+[Hh]it CR to continue	120	COS-BAS-IN-E04
+Hit CR to continue:	60	
+Which services	60	
+Insert floppy	60	
+@	600	
+ESC	20	
+@	30	WHO-IS-ON
