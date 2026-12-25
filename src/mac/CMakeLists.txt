@@ -32,3 +32,5 @@ add_test(NAME mac_unit COMMAND mac_unit_tests WORKING_DIRECTORY ${CMAKE_CURRENT_
 add_executable(mac_brf_tests tests/test_brf.c)
 target_link_libraries(mac_brf_tests PRIVATE maccore)
 add_test(NAME mac_brf COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/npl/probes WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+# Location lines (N/, *N/, NAME/): 17 MAC texts and the BRF the real MAC made of each (tests/mac/origin/MANIFEST).
+add_test(NAME mac_brf_origin COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/mac/origin 17 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})

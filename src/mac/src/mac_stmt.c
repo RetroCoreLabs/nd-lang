@@ -225,7 +225,7 @@ void assemble_stmt(mac_state *st, char *stmt)
                 mac_err(st, "undefined symbol in location set:", u->name);
             }
             st->loc = v;
-            brf_setloc(st, v);
+            brf_origin(st, v, brf_rel_class(st, u != NULL), st->ev_off);
             assemble_stmt(st, sl + 1); /* continue with whatever follows */
             return;
         }
@@ -283,6 +283,7 @@ void assemble_stmt(mac_state *st, char *stmt)
             s->value = st->loc;
             s->defined = true;
             s->address = true;
+            s->brf_off = st->brf_off; /* BRF: the offset of the area the label is in */
             srcmap_label(st, s->name, s->value);
             s->def_seq = ++st->def_seq;
             mac_fixup **head = pending_chain_for(s);
@@ -337,6 +338,7 @@ void assemble_stmt(mac_state *st, char *stmt)
         s->value = v;
         s->defined = true;
         s->address = a;
+        s->brf_off = st->ev_off; /* BRF: NAME=* or NAME=V+2 keeps the area of its address term */
         if (a)
         {
             srcmap_label(st, s->name, v);
@@ -801,6 +803,7 @@ void assemble_stmt(mac_state *st, char *stmt)
         uint16_t v = eval_expr(st, stmt, &u, &a);
         uint16_t here = st->loc;
         st->next_rel = brf_rel_class(st, u != NULL);
+        st->next_off = st->ev_off;
         /* emit() so the -L listing records this word too; the constant
          * part is pre-stored and every undefined USE gets its own SIGNED
          * FULL fixup - "HSIZ, 8TBE-TBOOT" with both forward is one +8TBE

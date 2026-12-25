@@ -1422,8 +1422,9 @@ static int one_line(R *r, size_t i)
         return 1;
     }
     /* ctx.words: BSET ONE/ZRO with no D field and the field 20..70 is a one-bit register set to 1 or 0 (CONST_LOAD
-     * expr.inc:169-170; measured with our npl: K:=1 is BSET ONE SSK, K:="0" and K:=0 are BSET ZRO SSK; SSK..SSM are 20,
-     * 30, .. 70: K Z Q O C M). "0 BZERO 2" gives the same word; the sources write K:="0" (J06 T1XEXI) */
+     * expr.inc: K:=1 is BSET ONE SSK, K:="0" is BSET ZRO SSK; SSK..SSM are 20, 30, .. 70: K Z Q O C M). The 0 is
+     * written quoted: the real NPL-1896D refuses K:=0 with ILL. OPERATION -K- and writes no word (probes FK01..FK27,
+     * 025-S3IRPIT 2026-12-25). "0 BZERO 2" gives the same word; the sources write K:="0" (J06 T1XEXI) */
     /* ctx.words: BSET ZRO 0 (the words' decoder writes BSET alone) and BSET ONE 0, no D field: bit 0 of the zero
      * register is 0 BZERO "0" / 0 BONE "0" (real NPL-1896D, probe BS01 of the 006-S3FS round 13; the unquoted
      * 0 BZERO 0 is ILL. OPERATION there; 0 BONE 1 is BSET ONE 10). The sources write 0 BZERO "0" (MP-P2-DISK-START) */
@@ -1437,7 +1438,7 @@ static int one_line(R *r, size_t i)
     if (r->ctx.words && l->ntok == 3 && !strcmp(l->tok[0], "BSET") &&
         (!strcmp(l->tok[1], "ONE") || !strcmp(l->tok[1], "ZRO")) && onebit_reg(l->tok[2]))
     {
-        snprintf(s, sizeof s, "%c:=%c", onebit_reg(l->tok[2]), l->tok[1][0] == 'O' ? '1' : '0');
+        snprintf(s, sizeof s, "%c:=%s", onebit_reg(l->tok[2]), l->tok[1][0] == 'O' ? "1" : "\"0\"");
         stmt(r, s);
         return 1;
     }

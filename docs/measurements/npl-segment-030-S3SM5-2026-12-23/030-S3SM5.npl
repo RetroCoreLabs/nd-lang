@@ -903,7 +903,7 @@ DNE:               T:=DM46
                       *SKP ST DD EQL             % R10
                    FI
                    GO L10
-L7:                K:=0
+L7:                K:="0"
                    EXIT
                 FI
              FI

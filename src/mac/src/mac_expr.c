@@ -43,6 +43,7 @@ uint16_t eval_term(mac_state *st, const char *tok, mac_sym **undef_sym,
     if (tok[0] == '*')
     {
         *is_addr = true;
+        st->term_off = st->brf_off;
         if (tok[1] == '\0')
         {
             return st->loc;
@@ -120,6 +121,7 @@ uint16_t eval_term(mac_state *st, const char *tok, mac_sym **undef_sym,
     if (s->address)
     {
         *is_addr = true;
+        st->term_off = s->brf_off;
     }
     return s->value;
 }
@@ -133,6 +135,7 @@ uint16_t eval_expr(mac_state *st, const char *expr, mac_sym **undef_sym,
     uint16_t acc = 0;
     int rel = 0;           /* address terms added minus address terms subtracted (BRF output) */
     int und = 0;           /* the undefined names among them */
+    uint8_t off = 1;       /* the area offset of the last added address term (BRF output) */
     int sign = 1;
     char tok[64];
     /* fresh undefined-use list for this expression (see mac_state.eu)     */
@@ -206,6 +209,10 @@ uint16_t eval_expr(mac_state *st, const char *expr, mac_sym **undef_sym,
                 if (taddr)
                 {
                     rel += eff_sign;
+                    if (eff_sign > 0)
+                    {
+                        off = st->term_off; /* BRF: the area of the added address */
+                    }
                 }
                 else if (tu != NULL)
                 {
@@ -283,6 +290,7 @@ uint16_t eval_expr(mac_state *st, const char *expr, mac_sym **undef_sym,
     }
     st->ev_rel = rel;
     st->ev_und = und;
+    st->ev_off = off;
     return acc;
 }
 
@@ -311,6 +319,7 @@ int literal_intern(mac_state *st, const char *inner)
      * on SINTRAN III: "(1" and "(SVN" with SVN at relative address 1 gave
      * two cells, the first LF, the second LR; nd-lang tests/moncall M3). */
     int rel = brf_rel_class(st, u != NULL);
+    uint8_t off = st->ev_off; /* BRF: a label in another area is another value (brf_origin) */
 
     /* )9LITR on: every use allocates its own cell, so skip the search
      * (the manual names debugging as the reason to want copies).        */
@@ -321,7 +330,7 @@ int literal_intern(mac_state *st, const char *inner)
         {
             continue; /* already dumped; a later use needs a fresh cell */
         }
-        if (u == NULL && L->resolved && L->value == v && L->rel == rel)
+        if (u == NULL && L->resolved && L->value == v && L->rel == rel && L->off == off)
         {
             return i;
         }
@@ -343,6 +352,7 @@ int literal_intern(mac_state *st, const char *inner)
         L->resolved = true;
         L->value = v;
         L->rel = rel;
+        L->off = off;
     }
     else
     {

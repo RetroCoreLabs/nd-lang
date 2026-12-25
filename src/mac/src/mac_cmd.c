@@ -25,6 +25,7 @@ void cmd_fill(mac_state *st)
         if (L->resolved)
         {
             st->next_rel = L->rel;
+            st->next_off = L->off;
             emit(st, (uint16_t)(L->value + L->extra));
         }
         else
@@ -38,6 +39,7 @@ void cmd_fill(mac_state *st)
                  * real MAC (2026-12-21, test_mac.c [33]): "LDA (XRTAC", then "XRTAC=13552", then )FILL gives
                  * LR 013552. */
                 st->next_rel = s->address ? MAC_REL_REL : MAC_REL_UNDEF;
+                st->next_off = s->brf_off;
                 emit(st, (uint16_t)(s->value + L->extra));
             }
             else
@@ -59,7 +61,7 @@ void cmd_fill(mac_state *st)
         if (st->brf != NULL && L->rel != MAC_REL_BAD)
         {
             /* the references to this cell, in the order they were made (the list is newest first): one AFR group each, that adds
-             * the cell (1 based) to the word of the reference */
+             * the cell's place to the word of the reference (places: brf_place) */
             int refs[256], nr = 0;
             for (litref *q = g_litrefs; q != NULL && nr < 256; q = q->next)
             {
@@ -70,7 +72,7 @@ void cmd_fill(mac_state *st)
             }
             while (nr > 0)
             {
-                brf_afr(st, (uint16_t)(L->cell + 1), (uint16_t)(refs[--nr] + 1));
+                brf_afr(st, brf_place(st, L->cell), brf_place(st, (uint16_t)refs[--nr]));
             }
         }
     }

@@ -85,10 +85,10 @@ void sym_resolve_fixups(mac_state *st, mac_sym *sym, mac_fixup **head)
         case MAC_FIX_FULL:
             if (st->brf != NULL)
             {
-                /* the word was stored with the constant part (LR); the AFR group adds the name: a label counted from 1, a constant as it
-                 * is, with the sign of the term */
-                unsigned v = (unsigned)sym->value + (sym->address ? 1u : 0u);
-                brf_afr(st, (uint16_t)(f->sign < 0 ? 0u - v : v), (uint16_t)(f->addr + 1));
+                /* the word was stored with the constant part (LR); the AFR group adds the name (brf_sym_value: a label with
+                 * the offset of its area, a constant as it is), with the sign of the term, at the place of the word */
+                unsigned v = brf_sym_value(sym);
+                brf_afr(st, (uint16_t)(f->sign < 0 ? 0u - v : v), brf_place(st, f->addr));
             }
             /* "added or subtracted (whichever is appropriate)" - the sign
              * the use carried in its expression (ND-60.096.01 line 1949) */
@@ -100,8 +100,10 @@ void sym_resolve_fixups(mac_state *st, mac_sym *sym, mac_fixup **head)
         {
             if (st->brf != NULL)
             {
-                /* the word was stored with the placeholder -(pc+1) (brf_placeholder); the AFR group adds the label (1 based) */
-                brf_afr(st, (uint16_t)(sym->value + f->addend + 1), (uint16_t)(f->addr + 1));
+                /* the word was stored with the placeholder, minus the place of pc (brf_placeholder); the AFR group adds the
+                 * place of the target: a label with the offset of its area (a name that is no label: counted from 1, as before) */
+                unsigned off = sym->address ? sym->brf_off : 1u;
+                brf_afr(st, (uint16_t)(sym->value + f->addend + off), brf_place(st, f->addr));
             }
             /* P-relative: EA = (P) + disp where P is the instruction's OWN
              * address (ND-60.096.01 sec 2.3.1; verified against MAC.BPUN:
@@ -122,8 +124,8 @@ void sym_resolve_fixups(mac_state *st, mac_sym *sym, mac_fixup **head)
             {
                 /* the word was stored as LR with the constant part; the AFR group adds the name, a label counted from 1 (real MAC,
                  * MK02: AFR 000003 000001 for X=3; a label was not measured, it follows the data-word rule of MAC_FIX_FULL) */
-                unsigned v = (unsigned)sym->value + (sym->address ? 1u : 0u);
-                brf_afr(st, (uint16_t)v, (uint16_t)(f->addr + 1));
+                unsigned v = brf_sym_value(sym);
+                brf_afr(st, (uint16_t)v, brf_place(st, f->addr));
             }
             /* same addend rule for argument instructions (SAA FOO+2)      */
             st->mem[f->addr] = (uint16_t)((st->mem[f->addr] & 0xFF00) |
@@ -232,6 +234,7 @@ void emit(mac_state *st, uint16_t word)
         brf_word(st, st->loc, word, st->next_rel);
     }
     st->next_rel = MAC_REL_ABS;
+    st->next_off = 1;
     if (st->loc < st->lo_used)
     {
         st->lo_used = st->loc;

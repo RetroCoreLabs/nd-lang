@@ -1129,7 +1129,7 @@ B8OIN: A:=D7
        T:=L10
 X223T: *SKP ST DA EQL                            % R16
 S13ER: GO L12
-       K:=0; GO L4
+       K:="0"; GO L4
 L5:    0=:D7340
 S14ER: X:=D21
        *IRR 15                                   % R2
@@ -3580,7 +3580,7 @@ RBUS
 SUBR MSTTY,MGTTY
 INTEGER POINTER L2=?
 MSTTY: K:=1; GO L1
-MGTTY: K:=0
+MGTTY: K:="0"
 L1:    CALL L2
        *44411                                    % word as number
        *51075                                    % word as number
@@ -4364,7 +4364,7 @@ RBUS
 SUBR MCDES,MCEES
 INTEGER POINTER L2=?
 MCDES: K:=1; GO L1
-MCEES: K:=0
+MCEES: K:="0"
 L1:    CALL L2
        *175220                                   % word as number
        *124021                                   % word as number
@@ -4407,7 +4407,7 @@ RBUS
 SUBR LAOB3,MGDAE
 INTEGER POINTER L2=?
 LAOB3: K:=1; GO L1
-MGDAE: K:=0
+MGDAE: K:="0"
 L1:    CALL L2
 INTEGER BPOPE:=175220
        *124013                                   % word as number
@@ -4919,7 +4919,7 @@ DISP 14; INTEGER D14; PSID
 DISP 17; INTEGER D17; PSID
 DISP 0; INTEGER D0; PSID
 IMPUT: K:=1; GO L1
-IMGET: K:=0
+IMGET: K:="0"
 L1:    X=:D:=L7
        IF X:=X.D14><T THEN
 P2MPI:    X:=L7
@@ -6012,7 +6012,7 @@ DISP 21; INTEGER D21; PSID
 DISP 22; INTEGER D22; PSID
 DISP 17; INTEGER D17; PSID
 DISP 12; INTEGER D12; PSID
-CRARR: K:=0; GO L1
+CRARR: K:="0"; GO L1
 INTEGER CARRA:=174220
 L1:    A:=L=:D31
        IF A:=D21>=T THEN

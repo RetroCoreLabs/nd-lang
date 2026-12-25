@@ -1,0 +1,7 @@
+
+SYMBOL ZZ=0
+SUBR S
+S: K:=ZZ
+EXIT
+RBUS
+@EOF

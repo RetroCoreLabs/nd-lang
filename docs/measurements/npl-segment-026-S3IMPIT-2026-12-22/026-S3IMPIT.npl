@@ -292,7 +292,7 @@ MFIX:  A:=L14
        *146135                                   % word as number
 INTEGER X094T:=135037
        *125026                                   % word as number
-MSIBA: K:=0
+MSIBA: K:="0"
        *124002                                   % word as number
 MSIB:  K:=1
 INTEGER ARRAY L15:=(153616,70035,51035,141456,124003,140006,124004,170574,153415,125011,146157,175220)
@@ -1369,7 +1369,7 @@ DISP 177767; INTEGER DM11; PSID
 DISP 177770; INTEGER DM10; PSID
 DISP 177766; INTEGER DM12; PSID
 SKICK: K:=1; GO L1
-SIDEN: K:=0
+SIDEN: K:="0"
 L1:    A=:D
        *JXN L2                                   % R10
        X+177775
@@ -1646,7 +1646,7 @@ ABS1:  IF K AND D>>=X THEN
           IF A=0 THEN
              *LDATX                              % R3
              IF A=0 THEN
-                K:=0
+                K:="0"
              FI
           FI
 DABST:    X+3

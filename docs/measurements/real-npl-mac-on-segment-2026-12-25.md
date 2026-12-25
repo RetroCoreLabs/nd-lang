@@ -111,3 +111,38 @@ ORACLE_MAC=2 ND100_WORK=~/<work> NPL_TIMEOUT=3000 tools/oracle/npl-oracle.sh S3I
 The group reader was a short C program on `libndbrf` (brf_reader_init / brf_next printing control, load
 address and words). The image and the compare were a short Python step. Both lived in the work folder and
 are gone.
+
+## 025-S3IRPIT again, after the K:=0 fix (2026-12-25, second run)
+
+Tool changes first, each measured on the real tools, each with tests that failed before the change:
+
+- **K:=0.** Probes FK01..FK28 (tests/npl/probes) on the real NPL-1896D: the bare number 0 into K, Z, Q, O, C or M is
+  `ILL. OPERATION -R-` and writes no word; `R:="0"`, `R:=-0` and a SYMBOL of value 0 are BSET ZRO. Our npl now does
+  the same (28 of 28 probes equal; 10 differed before). npl-rev writes BSET ZRO SSR as `R:="0"`, a real NPL statement,
+  so no `*` line is needed (docs/real-compiler-faults.md).
+- **UNDEF LOGPH and RET.** Probes GU01..GU08: GO and GO FAR to a name the SUBR does not know are no error in the real
+  NPL. The listing gets `%****UNDEF: NAME` and the MAC text gets `)KILL NAME`. The `*LOGPH=10376` line still gives
+  the word its value. Our npl already did the same on all eight probes, and the listing of this run has the same two
+  lines. The text is not at fault.
+- **MAC origin.** Probes MO01..MO17 (tests/mac/origin) on the real MAC: `N/` with an absolute value is SFL N, and
+  from there the object counts places as the addresses themselves. Our mac now writes the same (17 of 17; 15
+  differed before).
+- **Quiet wait.** npl-oracle.sh has `MAC_QUIET` (seconds of silence before `)9TSS`, default 3). This run used 120.
+
+The text: pass B with the committed walk-summary.json and the new tools. It differs from the committed text in six
+lines only, `K:=0` becoming `K:="0"` (lines 1132, 3583, 4367, 4410, 4922, 6015). With our tools: 52,224 of 52,224
+words equal, 0 npl errors, line check 0 mismatches.
+
+| step | result |
+|---|---|
+| real NPL (138 s) | **0 ERRORS DETECTED**; listing `%****UNDEF: LOGPH`, `%****UNDEF: RET` |
+| real NPL's MAC text against ours | one difference: the real one has an empty line between `)KILL ... L4` and `)KILL RET` (text line 15940); no word depends on it |
+| real MAC (179 s, ended on its own) | **000004 DIAGNOSTICS**: RANGE EXCEEDED at 037352, 041245 and 075162; TABLE FULL / LOCAL at 146504 |
+| real MAC's words against the carved .bin | **39,232 of 52,224 equal**; no word written from 146504 on (the 12,988 words at 146504-177777 are missing), and 037352, 041245, 042530, 075162 differ |
+
+The image was built from the real BRF (BEG, SFL 032000, 39,212 LF, 24 LR, 585 AFR). The same loader on our own mac's
+BRF of the same text gives 52,224 of 52,224, so the loader is not what differs.
+
+Open (BUGS.md B45): what the real MAC refuses at 037352, 041245 and 075162 (075162 is `MIN I 165,X` in our listing),
+and its local symbol table filling at 146504. This was not looked at yet, and our mac gives no diagnostic on any of
+these lines. The empty line before an UNDEF name's `)KILL` line in the middle of a list is not in our npl (BUGS.md B45).

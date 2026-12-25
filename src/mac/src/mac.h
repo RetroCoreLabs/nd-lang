@@ -84,7 +84,10 @@ typedef struct mac_sym
     bool           defined;               /**< false = referenced but not yet defined */
     bool           address;               /**< value is an address (label / *), which
                                                makes MRI operands P-relative          */
-    bool           permanent;             /**< from the built-in table; )KILL-able but
+    uint8_t        brf_off;               /**< BRF (-B), an address: what the object adds to
+                                               the value, the area offset where it was
+                                               defined (mac_state.brf_off)            */
+    bool           permanent;            /**< from the built-in table; )KILL-able but
                                                never listed by )LIST                  */
     mac_sym_class  cls;                   /**< statement class when leading token     */
     uint32_t       def_seq;               /**< definition sequence number, for )PCL   */
@@ -184,6 +187,7 @@ typedef struct
     uint16_t cell;        /**< assigned memory address once dumped         */
     bool     placed;
     int      rel;         /**< MAC_REL_* of the cell's value (BRF output)   */
+    uint8_t  off;         /**< the area offset of its address term (BRF)    */
 } mac_literal;
 
 /* -------- macros ()MCDEF) --------------------------------------------- */
@@ -212,13 +216,20 @@ typedef struct
 /* The object file of the real MAC (relocatable binary, the format of src/ndtools/brf) is a stream of groups. During assembly each word
  * stored and each fixup that MAC would write as a group is kept as an event; mac_close_streams writes them (mac_brf.c).
  * How much of the relocatable output MAC produces is known from 622 pairs of MAC text and BRF made by the real MAC: see
- * tests/npl/probes/NAME.brf and docs/npl/brf-output.md. */
-enum { MAC_BEV_WORD = 1, MAC_BEV_AFR, MAC_BEV_SRL };
+ * tests/npl/probes/NAME.brf and docs/npl/brf-output.md.
+ *
+ * The object counts places from 1 (an address A is A+1 in SRL, AFR and LR) until a location line sets an absolute value
+ * (`N/`): from there it writes SFL N and counts places as the addresses themselves (A is A). A location line with an address
+ * (`*3/`, `V/`) writes SRL and goes on in the area of that address. Each word and each label keeps the offset of the area it
+ * was placed or defined in (real MAC, tests/mac/origin MO01..MO17, 2026-12-25). */
+enum { MAC_BEV_WORD = 1, MAC_BEV_AFR, MAC_BEV_SRL, MAC_BEV_SFL };
 enum { MAC_REL_ABS = 0, MAC_REL_REL, MAC_REL_UNDEF, MAC_REL_BAD };   /* class of a word: LF, LR, LR 0 (undefined symbol), INHB */
 typedef struct
 {
-    uint8_t  kind;      /**< MAC_BEV_WORD, MAC_BEV_AFR or MAC_BEV_SRL (a: the new load address, 1 based) */
+    uint8_t  kind;      /**< MAC_BEV_WORD, MAC_BEV_AFR, MAC_BEV_SRL or MAC_BEV_SFL (a: the new load address as written) */
     uint8_t  rel;       /**< MAC_BEV_WORD: MAC_REL_*                                          */
+    uint8_t  off;       /**< MAC_BEV_WORD: the area offset where the word stands (its place in the object is addr + off) */
+    uint8_t  voff;      /**< MAC_BEV_WORD, MAC_REL_REL: what LR adds to the value (the offset of its address term) */
     uint16_t addr;      /**< MAC_BEV_WORD: where the word stands (0 based)                    */
     uint16_t a, b;      /**< MAC_BEV_WORD: the word; MAC_BEV_AFR: W1 and W2                   */
 } mac_brf_ev;
@@ -370,6 +381,10 @@ typedef struct
     uint16_t    brf_pos;              /**< where the next word stands in the stream written so far (0 based) */
     int         ev_rel;               /**< net count of address terms (defined labels and undefined names) in the last eval_expr: + for each added, - for each subtracted */
     int         ev_und;               /**< the part of ev_rel that came from undefined names */
+    uint8_t     brf_off;              /**< the area offset now: 1 (places counted from 1) until an absolute location line, then 0 */
+    uint8_t     term_off;             /**< eval_term: the area offset of the address term it just read */
+    uint8_t     ev_off;               /**< the area offset of the last added address term in the last eval_expr (1 when none) */
+    uint8_t     next_off;             /**< the voff of the word emit() stores next (reset to 1 after it) */
 } mac_state;
 
 /* -------- public API --------------------------------------------------- */

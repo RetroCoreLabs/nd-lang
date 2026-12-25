@@ -1,0 +1,12 @@
+100/
+SAA 1
+JMP L
+V=*
+*3/
+L=*
+V
+SAA 2
+)FILL
+%
+)LINE
+%

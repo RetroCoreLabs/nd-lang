@@ -11583,7 +11583,7 @@
   {
    "line": 674,
    "addr": "030434",
-   "text": "SUCPB: K:=0"
+   "text": "SUCPB: K:=\"0\""
   },
   {
    "line": 675,
@@ -11623,7 +11623,7 @@
   {
    "line": 682,
    "addr": "030446",
-   "text": "       M:=0"
+   "text": "       M:=\"0\""
   },
   {
    "line": 683,
@@ -16296,17 +16296,17 @@
   {
    "line": 1879,
    "addr": "043437",
-   "text": "       K:=0; GO L1"
+   "text": "       K:=\"0\"; GO L1"
   },
   {
    "line": 1880,
    "addr": "043441",
-   "text": "GDIRT: M:=0"
+   "text": "GDIRT: M:=\"0\""
   },
   {
    "line": 1881,
    "addr": "043442",
-   "text": "       K:=0; GO L1"
+   "text": "       K:=\"0\"; GO L1"
   },
   {
    "line": 1882,
@@ -16641,12 +16641,12 @@
   {
    "line": 1973,
    "addr": "044121",
-   "text": "RLPAG: K:=0"
+   "text": "RLPAG: K:=\"0\""
   },
   {
    "line": 1974,
    "addr": "044122",
-   "text": "       M:=0"
+   "text": "       M:=\"0\""
   },
   {
    "line": 1975,
@@ -17187,7 +17187,7 @@
   {
    "line": 2117,
    "addr": "044733",
-   "text": "RINDX: K:=0"
+   "text": "RINDX: K:=\"0\""
   },
   {
    "line": 2118,
@@ -18734,7 +18734,7 @@
   {
    "line": 2512,
    "addr": "050324",
-   "text": "GUSEN: K:=0; GO L1"
+   "text": "GUSEN: K:=\"0\"; GO L1"
   },
   {
    "line": 2513,
@@ -23765,7 +23765,7 @@
   {
    "line": 3743,
    "addr": "065417",
-   "text": "GBUF:  K:=0; GO L1"
+   "text": "GBUF:  K:=\"0\"; GO L1"
   },
   {
    "line": 3744,
@@ -23945,7 +23945,7 @@
   {
    "line": 3789,
    "addr": "066012",
-   "text": "RBYTE: K:=0; GO L1"
+   "text": "RBYTE: K:=\"0\"; GO L1"
   },
   {
    "line": 3790,
@@ -24240,7 +24240,7 @@
   {
    "line": 3870,
    "addr": "066600",
-   "text": "SBYTE: K:=0"
+   "text": "SBYTE: K:=\"0\""
   },
   {
    "line": 3871,
@@ -24795,7 +24795,7 @@
   {
    "line": 4007,
    "addr": "070474",
-   "text": "GPREA: M:=0"
+   "text": "GPREA: M:=\"0\""
   },
   {
    "line": 4008,
@@ -24805,12 +24805,12 @@
   {
    "line": 4009,
    "addr": "070477",
-   "text": "GPADR: M:=0"
+   "text": "GPADR: M:=\"0\""
   },
   {
    "line": 4010,
    "addr": "070500",
-   "text": "       K:=0"
+   "text": "       K:=\"0\""
   },
   {
    "line": 4011,
@@ -26125,7 +26125,7 @@
   {
    "line": 4333,
    "addr": "075154",
-   "text": "RDISK: K:=0; GO L1"
+   "text": "RDISK: K:=\"0\"; GO L1"
   },
   {
    "line": 4334,
@@ -26400,22 +26400,22 @@
   {
    "line": 4393,
    "addr": "076123",
-   "text": "       K:=0; GO L1"
+   "text": "       K:=\"0\"; GO L1"
   },
   {
    "line": 4394,
    "addr": "076125",
-   "text": "OPFIL: M:=0"
+   "text": "OPFIL: M:=\"0\""
   },
   {
    "line": 4395,
    "addr": "076126",
-   "text": "       K:=0; GO L1"
+   "text": "       K:=\"0\"; GO L1"
   },
   {
    "line": 4396,
    "addr": "076130",
-   "text": "OLDOP: M:=0"
+   "text": "OLDOP: M:=\"0\""
   },
   {
    "line": 4397,
@@ -26540,7 +26540,7 @@
   {
    "line": 4427,
    "addr": "076431",
-   "text": "BCLOS: M:=0"
+   "text": "BCLOS: M:=\"0\""
   },
   {
    "line": 4428,
@@ -26555,12 +26555,12 @@
   {
    "line": 4430,
    "addr": "076436",
-   "text": "CLOFI: K:=0"
+   "text": "CLOFI: K:=\"0\""
   },
   {
    "line": 4431,
    "addr": "076437",
-   "text": "       M:=0"
+   "text": "       M:=\"0\""
   },
   {
    "line": 4432,
@@ -27105,7 +27105,7 @@
   {
    "line": 4567,
    "addr": "077106",
-   "text": "DROBJ: K:=0"
+   "text": "DROBJ: K:=\"0\""
   },
   {
    "line": 4568,
@@ -27430,7 +27430,7 @@
   {
    "line": 4649,
    "addr": "100104",
-   "text": "MRUSE: K:=0; GO L1"
+   "text": "MRUSE: K:=\"0\"; GO L1"
   },
   {
    "line": 4650,
@@ -27695,7 +27695,7 @@
   {
    "line": 4717,
    "addr": "100642",
-   "text": "       K:=0; GO L2"
+   "text": "       K:=\"0\"; GO L2"
   },
   {
    "line": 4718,
@@ -27705,12 +27705,12 @@
   {
    "line": 4719,
    "addr": "100646",
-   "text": "CRALF: K:=0"
+   "text": "CRALF: K:=\"0\""
   },
   {
    "line": 4720,
    "addr": "100647",
-   "text": "L1:    M:=0"
+   "text": "L1:    M:=\"0\""
   },
   {
    "line": 4721,
@@ -27880,7 +27880,7 @@
   {
    "line": 4759,
    "addr": "101144",
-   "text": "MRNFI: M:=0"
+   "text": "MRNFI: M:=\"0\""
   },
   {
    "line": 4760,
@@ -27895,7 +27895,7 @@
   {
    "line": 4762,
    "addr": "101147",
-   "text": "MDLFI: M:=0"
+   "text": "MDLFI: M:=\"0\""
   },
   {
    "line": 4763,
@@ -28382,7 +28382,7 @@
   {
    "line": 4894,
    "addr": "102142",
-   "text": "FDINA: K:=0"
+   "text": "FDINA: K:=\"0\""
   },
   {
    "line": 4895,
@@ -28472,17 +28472,17 @@
   {
    "line": 4919,
    "addr": "102306",
-   "text": "       K:=0; GO L1"
+   "text": "       K:=\"0\"; GO L1"
   },
   {
    "line": 4920,
    "addr": "102310",
-   "text": "GDIEN: K:=0"
+   "text": "GDIEN: K:=\"0\""
   },
   {
    "line": 4921,
    "addr": "102311",
-   "text": "       M:=0; GO L1"
+   "text": "       M:=\"0\"; GO L1"
   },
   {
    "line": 4922,
@@ -28492,7 +28492,7 @@
   {
    "line": 4923,
    "addr": "102314",
-   "text": "       M:=0"
+   "text": "       M:=\"0\""
   },
   {
    "line": 4924,
@@ -28607,7 +28607,7 @@
   {
    "line": 4951,
    "addr": "102572",
-   "text": "RESDI: K:=0; GO L1"
+   "text": "RESDI: K:=\"0\"; GO L1"
   },
   {
    "line": 4952,
@@ -28662,7 +28662,7 @@
   {
    "line": 4968,
    "addr": "102625",
-   "text": "500RD: K:=0; GO L1"
+   "text": "500RD: K:=\"0\"; GO L1"
   },
   {
    "line": 4969,
@@ -28707,7 +28707,7 @@
   {
    "line": 4977,
    "addr": "102640",
-   "text": "RDPAG: K:=0; GO L2"
+   "text": "RDPAG: K:=\"0\"; GO L2"
   },
   {
    "line": 4978,
@@ -29152,7 +29152,7 @@
   {
    "line": 5087,
    "addr": "104210",
-   "text": "DEABF: K:=0"
+   "text": "DEABF: K:=\"0\""
   },
   {
    "line": 5088,
@@ -29242,7 +29242,7 @@
   {
    "line": 5111,
    "addr": "104367",
-   "text": "FOPFN: K:=0"
+   "text": "FOPFN: K:=\"0\""
   },
   {
    "line": 5112,
@@ -33647,7 +33647,7 @@
   {
    "line": 6107,
    "addr": "124430",
-   "text": "SRESD: K:=0; GO L1"
+   "text": "SRESD: K:=\"0\"; GO L1"
   },
   {
    "line": 6108,

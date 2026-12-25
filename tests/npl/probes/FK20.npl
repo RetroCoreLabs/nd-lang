@@ -1,0 +1,6 @@
+SUBR S
+S: GO L12
+K:=0; GO L4
+L12: A:=1
+L4: EXIT
+RBUS

@@ -347,7 +347,7 @@ INTEGER X101T:=135045
        *146135                                   % word as number
        *135037                                   % word as number
        *125026                                   % word as number
-MSIBA: K:=0
+MSIBA: K:="0"
        *124002                                   % word as number
 MSIB:  K:=1
 INTEGER ARRAY L15:=(153616,70035,51035,141456,124003,140006,124004,170574,153415,125011,146157,175220)
@@ -1445,7 +1445,7 @@ DISP 177767; INTEGER DM11; PSID
 DISP 177770; INTEGER DM10; PSID
 DISP 177766; INTEGER DM12; PSID
 SKICK: K:=1; GO L1
-CHTER: K:=0
+CHTER: K:="0"
 L1:    A=:D
        *JXN L2                                   % R10
        X+177775
@@ -1749,7 +1749,7 @@ L15:         IF K AND D>>=X THEN
                 IF A=0 THEN
                    *LDATX                        % R4
                    IF A=0 THEN
-                      K:=0
+                      K:="0"
                    FI
                 FI
                 X+3
@@ -3663,7 +3663,7 @@ INTEGER ARRAY D1307:=(131406,50775,173001,170400,150415,125011,170404)
 SUBR OPCOM
 INTEGER POINTER L1=?
 OPCOM: A=:L1
-       K:=0
+       K:="0"
        *JMP I *-27                               % R1
 INTEGER ARRAY L2:=(146142,110244,110245,54263,57154)
 INTEGER POINTER L1:=57650

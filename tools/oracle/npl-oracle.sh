@@ -19,6 +19,9 @@
 #   ND100_BOOT_MARK, ND100_KEEP    as in planc100-oracle.sh (same defaults)
 #   NPL_PROGRAM     name that starts the compiler on the pack          (default: NPL)
 #   NPL_TIMEOUT     seconds for one compile                             (default: 60)
+#   MAC_QUIET       seconds of silence after )9ASSM before )9TSS is sent (default: 3). The real MAC is
+#                   silent for longer than 3 s inside a large text (measured 2026-12-25 on a 52,224-word
+#                   text), so raise it for big texts; NPL_TIMEOUT still caps the whole wait.
 #
 # Each output directory receives:
 #   NAME.NPL     the source as given to the compiler (CR LF, 7-bit)
@@ -44,6 +47,7 @@ ND100_BOOT_MARK="${ND100_BOOT_MARK-START COSMOS BASIC MODULE}"
 ND100_KEEP="${ND100_KEEP:-0}"
 NPL_PROGRAM="${NPL_PROGRAM:-NPL}"
 NPL_TIMEOUT="${NPL_TIMEOUT:-60}"
+MAC_QUIET="${MAC_QUIET:-3}"
 
 die() { echo "npl-oracle: $*" >&2; exit 2; }
 
@@ -281,7 +285,7 @@ if [ "${ORACLE_MAC:-0}" = "1" ] || [ "$MACONLY" -eq 1 ]; then
         wait_quiet 2 20
         { echo "== MAC"; since_mark; } >> "$o/mac.log"
         if [ "$MACONLY" -eq 1 ]; then send ")9ASSM $n:MAC,,\"$n:BRF\""; else send ")9ASSM $n:MAC,\"$n:LST\","; fi
-        wait_quiet 3 "$NPL_TIMEOUT"
+        wait_quiet "$MAC_QUIET" "$NPL_TIMEOUT"
         { echo "== )9ASSM"; since_mark; } >> "$o/mac.log"
         send ")9TSS"
         if ! wait_tail $'\n@' 20; then

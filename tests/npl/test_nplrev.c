@@ -568,11 +568,12 @@ static void test_words(void)
         {"\n              EN=*\nRADD ST DP\nJMP ,0001\nJMP ,0002\nJMP ,0003\n              ,0001=*\nSAA 1\n"
          "              ,0002=*\nSAA 2\n              ,0003=*\nEXIT\n)FILL\n%\n)LINE\n%\n\f",
          0, "T GOSW L1,L2,L3\nL1:\nA:=1\nL2:\nA:=2\nL3:\nEXIT\n"},
-        /* round 17: the K register (our npl: K:=1 is BSET ONE SSK, K:=0 BSET ZRO SSK, IF K THEN BSKP ONE SSK, JMP; the
-         * words' decoder writes SSK as 20; J06 T1XEX) */
+        /* round 17: the K register (our npl: K:=1 is BSET ONE SSK, K:="0" BSET ZRO SSK, IF K THEN BSKP ONE SSK, JMP; the
+         * words' decoder writes SSK as 20; J06 T1XEX). BSET ZRO is K:="0", never K:=0: the real NPL-1896D refuses the
+         * bare 0 (ILL. OPERATION -K-, no word; probes FK01..FK27, 025-S3IRPIT on the real NPL 2026-12-25) */
         {"\n              EN=*\nBSET ONE 20\nBSET ZRO 20\nBSKP ONE 20\nJMP ,0001\nSAA 1\n              ,0001=*\nEXIT\n"
          ")FILL\n%\n)LINE\n%\n\f",
-         0, "K:=1\nK:=0\nIF K THEN\nA:=1\nFI\n"},
+         0, "K:=1\nK:=\"0\"\nIF K THEN\nA:=1\nFI\n"},
         /* 006-S3FS round 13: BSET ZRO 0 (written BSET) and BSET ONE 0 with no D field are 0 BZERO "0" and
          * 0 BONE "0" (real NPL-1896D, probe BS01 in probes-round13; 0 BZERO 0 with an unquoted 0 is ILL. OPERATION
          * there). The real sources write the same (0 BZERO "0", 0 BONE "0") */

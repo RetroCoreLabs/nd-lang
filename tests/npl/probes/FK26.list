@@ -1,0 +1,8 @@
+
+SUBR S
+S: K:=00
+***** ERROR, ILL. OPERATION  -K-
+
+EXIT
+RBUS
+@EOF

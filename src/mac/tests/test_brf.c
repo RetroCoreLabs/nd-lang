@@ -2,11 +2,12 @@
  * Copyright (c) 2026 RetroCore Labs */
 /* test_brf.c - the BRF output of mac (-B) against the objects the real MAC wrote.
  *
- *   mac_brf_tests PROBE-DIR
+ *   mac_brf_tests PROBE-DIR [MIN-PAIRS]
  *
  * PROBE-DIR (tests/npl/probes) holds NAME.mac, the MAC text the NPL compiler wrote, and NAME.brf, the BRF the real MAC made of it on
  * the oracle lane (tools/npl/object-check.sh). The names are those of MANIFEST. Every pair is assembled here and the two objects
- * must be equal byte for byte; the count must be the 622 pairs there are.
+ * must be equal byte for byte; the count must be the 622 pairs there are, or MIN-PAIRS when it is given (tests/mac/origin: MAC
+ * texts of their own with location lines, and the BRF the real MAC made of each).
  */
 #include "mac.h"
 #include <stdio.h>
@@ -54,6 +55,7 @@ static unsigned char *read_file(const char *path, size_t *n)
 int main(int argc, char **argv)
 {
     const char *dir = argc > 1 ? argv[1] : ".";
+    int min_pairs = argc > 2 ? atoi(argv[2]) : MIN_PAIRS;
     char path[1024], line[256], tmp[] = "mac_brf_test.tmp";
     FILE *mf;
     int pairs = 0, bad = 0;
@@ -108,9 +110,9 @@ int main(int argc, char **argv)
     fclose(mf);
     remove(tmp);
     free(st);
-    if (pairs < MIN_PAIRS)
+    if (pairs < min_pairs)
     {
-        printf("FAIL: only %d pairs of MAC text and BRF, expected %d\n", pairs, MIN_PAIRS);
+        printf("FAIL: only %d pairs of MAC text and BRF, expected %d\n", pairs, min_pairs);
         bad++;
     }
     printf("%d pairs, %d failed\n", pairs, bad);

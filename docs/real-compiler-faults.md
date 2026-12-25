@@ -2204,3 +2204,35 @@ docs/measurements/npl-segment-006-S3FS-2026-12-21/probes-round24) with the macro
   loader binds to that one symbol. A name that is not used writes no word (NS72, NS75).
 - **Ours:** the same for two imported routines (src/planc/be-nd100/emit100_mod.inc mod_two_imported_routines); two
   imported data-elements stay refused (the register memory would take them for one).
+
+## NPL: the number 0 into a one-bit register is ILL. OPERATION; "0" is taken (FK01..FK28, 2026-12-25)
+
+- **Probes** (tests/npl/probes FK01..FK28, real NPL-1896D on the ND-100 oracle lane): `R:=0`, `R:=1` and `R:="0"` for
+  each of K Z Q O C M; `K:=0; GO L4`; `K:=0` after a GO and in a chain of statements; `K:=2`, `K:=-0`, `K:=00`, `K:=0B`
+  and `K:=ZZ` with `SYMBOL ZZ=0`.
+- **Real NPL-1896D:** `R:=1` is BSET ONE SSR. `R:="0"`, `R:=-0` and `R:=ZZ` (ZZ=0) are BSET ZRO SSR. The bare number
+  (`R:=0`, `R:=00`) is `ERROR, ILL. OPERATION -R-` and writes no word, on all six registers; the rest of the line goes
+  on (`K:=0; GO L4` keeps its JMP). `K:=2` is the same error, `K:=0B` names `-0B-`.
+- **Why it matters:** the decompiler texts wrote `K:=0`; the real compiler left six words out of 025-S3IRPIT.
+- **Ours:** copied (src/npl/compiler/expr.inc CONST_LOAD: the ZRO row takes only a 0 that is not the bare number).
+  npl-rev writes BSET ZRO SSR as `R:="0"`.
+
+## NPL: GO and GO FAR to a name not known in the SUBR list it as UNDEF; no error (GU01..GU08, 2026-12-25)
+
+- **Probes** (tests/npl/probes GU01..GU08): `GO FAR LOGPH` and `GO LOGPH` with LOGPH given only by a MAC line
+  `*LOGPH=10376`, with no definition at all, in two SUBRs, after a POINTER that names it; `CALL LOGPH` for comparison.
+- **Real NPL-1896D:** 0 errors. The word is JMP I (LOGPH (JMP LOGPH for GO), the MAC text gets `)KILL LOGPH` after the
+  SUBR, and the listing gets a line `%****UNDEF: LOGPH`. CALL LOGPH gives JPL I (LOGPH with no UNDEF line and no KILL.
+  The `*LOGPH=` line passes to MAC, so the word still gets the value; the KILL takes the name away after the SUBR.
+- **Ours:** already the same on all eight probes.
+
+## MAC: an absolute location line starts an area that the object counts from 0 (MO01..MO17, 2026-12-25)
+
+- **Probes** (tests/mac/origin, real MAC FMAC-1408D, 000000 DIAGNOSTICS each).
+- **Real MAC:** places in the object count from 1 (A is A+1 in SRL, AFR and LR) until a line `N/` with an absolute
+  value. That line is SFL N, and from there a place is the address itself: AFR target and position, a P-relative
+  placeholder (minus the place of the instruction), and LR of a label defined there. A location line with an address
+  (`*3/`, `V/`) is SRL and goes on in the area of that address: `V/` with V from the first area goes back to counting
+  from 1 (MO16). A label keeps the counting of the area it was defined in (MO11: LR 000002 inside an absolute area).
+- **Ours:** copied (src/mac/src/mac_brf.c brf_origin, brf_place, brf_sym_value). docs/npl/brf-output.md still says
+  `N/` is SRL N+1; that row was measured on `*N/` lines only.

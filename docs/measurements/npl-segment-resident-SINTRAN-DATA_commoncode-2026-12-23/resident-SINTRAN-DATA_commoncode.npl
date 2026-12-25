@@ -640,7 +640,7 @@ INTEGER POINTER ARPIT=?,ILN5S=?
 DOUBLE POINTER ILMIC=?
 COPYT: K:=1
 S1733: GO ARPIT
-COPYF: K:=0
+COPYF: K:="0"
 COPYC: AD=:ILMIC
        A:=L
 S1737: B=:D
@@ -3385,7 +3385,7 @@ LMDF:     GO L2
        FI
        EXIT
 L2:    EXITA
-CHRLI: K:=0
+CHRLI: K:="0"
        *JMP LMFIE                                % R11
 CHLIM: K:=1
 LMFIE: *IOF                                      % R2
@@ -5003,7 +5003,7 @@ RBUS
 SUBR XISWT,XISTA,BISWT,BOSWT
 DISP 12; INTEGER D12; PSID
 XISWT: K:=1; GO L1
-XISTA: K:=0
+XISTA: K:="0"
 L1:    *STF *-7                                  % R1
        A:=L
        *STA *-6                                  % R1
@@ -5346,7 +5346,7 @@ INTEGER L7=?
 INTEGER POINTER L4=?,L5=?,L6=?
 LAMIN: X:=1; GO L1
 LAMEE: X:=0
-       K:=0; GO L2
+       K:="0"; GO L2
 LAMEN: X:=0
 L1:    K:=1
 L2:    A-L4=:D:=0
@@ -7695,7 +7695,7 @@ CLERT: *LDX *-10                                 % R1
        IF A=1 THEN
           K:=1
        ELSE
-          K:=0
+          K:="0"
        FI
        IF K THEN
           *LDT *-16                              % R1
@@ -7709,7 +7709,7 @@ CLERT: *LDX *-10                                 % R1
              A:=X
              *SUB *-27                           % R1
              X:=A
-             K:=0
+             K:="0"
           FI
        FI
        *LDT *-42                                 % R1
@@ -7732,7 +7732,7 @@ SUBR T5ERR
 T5ERR: IF A=1 THEN
           K:=1
        ELSE
-          K:=0
+          K:="0"
        FI
        *BSKP ONE 20                              % R15
        *JMP *+16                                 % R144
@@ -9259,7 +9259,7 @@ DT43R: T:=177761
 RBUS
 SUBR PL046,DT43W,ECHSU,DT44R,GTMAG,STDIS,DT44W,PRABP
 INTEGER POINTER L10=?
-PL046: K:=0; GO L1
+PL046: K:="0"; GO L1
        *174220                                   % word as number
 L1:    A=:D
        DO

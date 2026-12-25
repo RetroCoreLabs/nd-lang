@@ -1,0 +1,17 @@
+
+L7=*
+LOGPH
+              F=*
+EXIT
+)FILL
+)KILL L7
+LOGPH=10376
+              G=*
+JMP    I     (LOGPH
+)FILL
+
+)KILL LOGPH
+%
+)LINE
+%
+

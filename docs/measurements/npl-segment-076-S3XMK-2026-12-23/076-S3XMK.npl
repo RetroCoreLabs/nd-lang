@@ -673,7 +673,7 @@ DISP 0; INTEGER D0; PSID
 DISP 1; INTEGER D1; PSID
 DISP 2; INTEGER D2; PSID
 YMSET: K:=1; GO L1
-YMFET: K:=0
+YMFET: K:="0"
 L1:    A=:D:=T
        *STX *-6                                  % R16
        T:=D133

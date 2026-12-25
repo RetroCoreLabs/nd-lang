@@ -137,7 +137,7 @@ enum
     V_1,
     V_SMALL,
     V_LARGE
-}; /* the zero register ("0"), 0, 1, -128..127, else */
+}; /* the bare number 0 (parse_operand: O_ZERO), any other 0 ("0", -0, a SYMBOL), 1, -128..127, else */
 enum
 {
     RC_DLP,
@@ -167,7 +167,9 @@ static const struct const_load CONST_LOAD[] = {
     {RC_LETTER, (1 << V_0) | (1 << V_1) | (1 << V_SMALL), H_SET, NULL}, /* SAA           5 */
     {RC_16, (1 << V_ZERO_REG), H_COPY, NULL},                 /* COPY      DT (the zero register) */
     {RC_1BIT, (1 << V_1), H_BSET, "ONE"},                     /* BSET  ONE 170 DK */
-    {RC_1BIT, (1 << V_0) | (1 << V_ZERO_REG), H_BSET, "ZRO"}, /* BSET  ZRO 170 DK */
+    /* BSET  ZRO 170 DK: K:="0", K:=-0 or a SYMBOL of value 0. The bare number 0 (or 00) has no row: K:=0 is
+     * ILL. OPERATION -K- and writes nothing, on K Z Q O C M alike (real NPL-1896D, probes FK01..FK27) */
+    {RC_1BIT, (1 << V_0), H_BSET, "ZRO"},
 };
 
 /* the registers that load or store a variable, and how many words the variable must have (INTEGER 1, DOUBLE 2,

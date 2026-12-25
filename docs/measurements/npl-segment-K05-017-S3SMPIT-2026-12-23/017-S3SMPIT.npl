@@ -268,7 +268,7 @@ MFIX:  A:=L16
        *146135                                   % word as number
        *135040                                   % word as number
        *125026                                   % word as number
-MSIBA: K:=0
+MSIBA: K:="0"
        *124002                                   % word as number
 MSIB:  K:=1
 INTEGER ARRAY L17:=(153616,70036,51036,141456,124003,140006,124004,170574,153415,125011,146157,175220)

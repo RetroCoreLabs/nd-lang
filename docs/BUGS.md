@@ -9643,3 +9643,16 @@ or explained:
   goldens made on other days).
 - **Not measured:** whether BRF-LINKER goes through a library more than once (ndlink goes once, front to back;
   PLANC-1BANK-F00 is ordered so that both give the same result for every program here).
+
+## B45 - 025-S3IRPIT on the real MAC: 4 diagnostics our mac does not give; one empty line in the KILL list (OPEN, found 2026-12-25)
+
+- **Seen:** the 025-S3IRPIT text with `K:="0"` takes the real NPL-1896D with 0 errors. Then the real MAC (FMAC-1408D)
+  prints RANGE EXCEEDED at 037352, 041245 and 075162 and TABLE FULL / LOCAL at 146504, and writes no word from
+  146504 on: 39,232 of 52,224 words are equal to the carved .bin. Our mac assembles the same text with 0 diagnostics
+  and all words equal (docs/measurements/real-npl-mac-on-segment-2026-12-25.md, second run).
+- **Also:** the real NPL writes an empty line before `)KILL RET` when that UNDEF name is not the first of the
+  SUBR's KILL list (text line 15940). Our npl does not. GU01..GU08 have the UNDEF name first only.
+- **Next:** for each address, probe the line on the real MAC (`MIN I 165,X` at 075162; the lines at 037352 and
+  041245); measure where the local symbol table fills (number of names since the last )KILL); probe an UNDEF label
+  that comes later in the hash order of the KILL list. Copy the real MAC into src/mac, or change the reverser's text
+  as a general rule.

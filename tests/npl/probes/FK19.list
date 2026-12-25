@@ -1,0 +1,8 @@
+
+SUBR S
+S: K:=0; GO L4
+***** ERROR, ILL. OPERATION  -K-
+
+L4: EXIT
+RBUS
+@EOF

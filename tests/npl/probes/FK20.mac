@@ -1,0 +1,15 @@
+
+              S=*
+JMP           L12
+
+JMP           L4
+              L12=*
+SAA           1
+              L4=*
+EXIT
+)FILL
+)KILL L12 L4
+%
+)LINE
+%
+

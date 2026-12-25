@@ -17,6 +17,7 @@ enum
     BRF_C_LF = 001,
     BRF_C_LR = 002,
     BRF_C_AFR = 006,
+    BRF_C_SFL = 010,
     BRF_C_SRL = 012,
     BRF_C_BEG = 017,
     BRF_C_END = 021,
@@ -95,13 +96,30 @@ void brf_word(mac_state *st, uint16_t addr, uint16_t word, int rel)
     st->bev_at[addr] = st->nbev - 1; /* the index of the event just made */
     e->kind = MAC_BEV_WORD;
     e->rel = (uint8_t)rel;
+    e->off = st->brf_off;
+    e->voff = st->next_off;
     e->addr = addr;
     e->a = word;
     st->brf_pos = (uint16_t)(addr + 1);
 }
 
-/* The location counter was set: the next word does not follow the last one (or does not any more), so the load address is set (SRL,
- * counted from 1) at once, also when no word follows (measured: an array reserved at the end of the text). */
+/* The place in the object of the word at `addr`: the address plus the offset of the area the word was stored in (the area now
+ * when no word is stored there yet). */
+uint16_t brf_place(const mac_state *st, uint16_t addr)
+{
+    int at = st->bev_at != NULL ? st->bev_at[addr] : -1;
+    return (uint16_t)(addr + (at >= 0 ? st->bev[at].off : st->brf_off));
+}
+
+/* The value the object gives a defined name: an address (a label, NAME=*) plus the offset of the area it was defined in, any
+ * other value as it is. */
+uint16_t brf_sym_value(const mac_sym *s)
+{
+    return (uint16_t)(s->value + (s->address ? s->brf_off : 0u));
+}
+
+/* The next word does not follow the last one (the cell of an unresolved literal after a jump): the load address is set (SRL, the
+ * place in the area now) at once. */
 void brf_setloc(mac_state *st, uint16_t loc)
 {
     mac_brf_ev *e;
@@ -115,7 +133,34 @@ void brf_setloc(mac_state *st, uint16_t loc)
         return;
     }
     e->kind = MAC_BEV_SRL;
-    e->a = (uint16_t)(loc + 1);
+    e->a = (uint16_t)(loc + st->brf_off);
+    st->brf_pos = loc;
+}
+
+/* A location line (`N/`, `*3/`, `V/`) set the counter to `loc`, an expression of relocation class `rel` (brf_rel_class) whose
+ * address term lies in an area of offset `off`. An absolute value starts an area of offset 0 and is written SFL N; an address
+ * goes on in its own area and is written SRL (place). Also when no word follows, and also to the place it is at (measured: an
+ * array reserved at the end of the text; real MAC, tests/mac/origin MO01..MO17). */
+void brf_origin(mac_state *st, uint16_t loc, int rel, uint8_t off)
+{
+    mac_brf_ev *e;
+    st->brf_off = rel == MAC_REL_ABS ? 0u : off;
+    if (st->brf == NULL)
+    {
+        return;
+    }
+    if (rel != MAC_REL_ABS)
+    {
+        brf_setloc(st, loc);
+        return;
+    }
+    e = ev_new(st);
+    if (e == NULL)
+    {
+        return;
+    }
+    e->kind = MAC_BEV_SFL;
+    e->a = loc;
     st->brf_pos = loc;
 }
 
@@ -147,16 +192,16 @@ void brf_fix_word(mac_state *st, uint16_t addr, uint16_t word)
     st->bev[st->bev_at[addr]].a = word;
 }
 
-/* The word at `addr` refers P-relative to a place that is not known yet: it keeps its opcode and gets -(pc+1) as a 16 bit number, which the
- * AFR group of the place adds the place (1 based) to (measured: C02, C23: a reference to a name that is never defined has the
- * placeholder and no AFR). */
+/* The word at `addr` refers P-relative to a place that is not known yet: it keeps its opcode and gets minus the place of pc (pc+1
+ * where places count from 1, pc after an absolute origin) as a 16 bit number, which the AFR group of the target adds the target's
+ * place to (measured: C02, C23: a reference to a name that is never defined has the placeholder and no AFR; MO03, MO12). */
 void brf_placeholder(mac_state *st, uint16_t addr, uint16_t pc)
 {
     if (st->brf == NULL)
     {
         return;
     }
-    brf_fix_word(st, addr, (uint16_t)((st->mem[addr] & 0xFF00) + (0u - (unsigned)(pc + 1))));
+    brf_fix_word(st, addr, (uint16_t)((st->mem[addr] & 0xFF00) + (0u - (unsigned)brf_place(st, pc))));
 }
 
 /* ---- writing --------------------------------------------------------------------------------------------------------------- */
@@ -219,9 +264,9 @@ void brf_write(mac_state *st)
             have_words = 1;
             continue;
         }
-        if (e->kind == MAC_BEV_SRL)
+        if (e->kind == MAC_BEV_SRL || e->kind == MAC_BEV_SFL)
         {
-            put(&b, BRF_C_SRL);
+            put(&b, e->kind == MAC_BEV_SRL ? BRF_C_SRL : BRF_C_SFL);
             put_word(&b, e->a);
             have_words = 1;
             continue;
@@ -230,7 +275,7 @@ void brf_write(mac_state *st)
         {
         case MAC_REL_REL:
             put(&b, BRF_C_LR);
-            put_word(&b, (unsigned)e->a + 1);
+            put_word(&b, (unsigned)e->a + e->voff);
             break;
         case MAC_REL_UNDEF:
             put(&b, BRF_C_LR);

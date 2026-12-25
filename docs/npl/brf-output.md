@@ -28,7 +28,8 @@ Positions count from 1 in the object: the first word of the unit is 1 (BD 5 of `
 | a word whose value is one undefined name added, constant part c (`L2`, `(NOTDE+2`) | `LR c`, and an `AFR` when the name is defined later |
 | a word whose value is an address term added to another (`G+H`) or subtracted (a minus without a plus) | `INHB`, no word, and the references to a literal cell like that get no `AFR` |
 | an address term minus another (`F2-F1`) | absolute: `LF` |
-| the location counter is set (`*N/`, `N/`), also when no word follows and also to the place it is at | `SRL N+1` at once |
+| the location counter is set to a plain number (`N/`), also when no word follows | `SFL N` at once; from there the object counts places as the addresses themselves (real MAC, tests/mac/origin MO01..MO17, 2026-12-25) |
+| the location counter is set by `*N/` or to a symbol's value (`V/`), also when no word follows and also to the place it is at | `SRL N+1` at once, in the area of that address (MO01..MO17) |
 | a word at a place other than the one after the last word (the cell of an unresolved literal) | an `SRL` first |
 
 The relocation class of an expression is the net count of address terms: a defined label counts, an undefined name counts, a constant

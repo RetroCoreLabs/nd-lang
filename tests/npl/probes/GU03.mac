@@ -1,0 +1,10 @@
+
+              G=*
+JMP    I     (LOGPH
+)FILL
+
+)KILL LOGPH
+%
+)LINE
+%
+

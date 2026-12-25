@@ -564,7 +564,7 @@ SUBR COPYT,COPYF,COPYC
 INTEGER POINTER L1=?,L3=?
 DOUBLE POINTER L2=?
 COPYT: K:=1; GO L1
-COPYF: K:=0
+COPYF: K:="0"
 COPYC: AD=:L2
        A:=L
        B=:D:=7
@@ -3592,7 +3592,7 @@ BIGDI: IF A=0 GO L3
        FI
        EXIT
 L3:    EXITA
-CHRLI: K:=0; GO L4
+CHRLI: K:="0"; GO L4
 CHLIM: K:=1
 L4:    *IOF                                      % R2
        *STF *-41                                 % R1
@@ -4885,7 +4885,7 @@ RBUS
 SUBR XISWT,XISTA,BISWT,BOSWT,M2DO1
 DISP 12; INTEGER D12; PSID
 XISWT: K:=1; GO L1
-XISTA: K:=0
+XISTA: K:="0"
 L1:    *STF *-7                                  % R1
        A:=L
        *STA *-6                                  % R1
@@ -8757,7 +8757,7 @@ INTEGER ARRAY D1544:=(171002,135013,44712,172500,4712,124366,44734,172401,4734)
 INTEGER ARRAY RFUNC:=(124351,124060,117511,113706)
 SUBR PL046,HOLI2
 INTEGER POINTER L12=?
-PL046: K:=0; GO L1
+PL046: K:="0"; GO L1
        *174220                                   % word as number
 L1:    A=:D
        DO

@@ -3404,7 +3404,7 @@ RBUS
 SUBR MSTTY,MGTTY
 INTEGER POINTER L2=?
 MSTTY: K:=1; GO L1
-MGTTY: K:=0
+MGTTY: K:="0"
 L1:    CALL L2
        *44411                                    % word as number
        *51074                                    % word as number
@@ -4115,7 +4115,7 @@ RBUS
 % BROWSER START 041560 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
 SUBR MCDES,MCEES
 MCDES: K:=1; GO L1
-MCEES: K:=0
+MCEES: K:="0"
 L1:    *JPL I (144247                            % R85
        *175220                                   % word as number
        *124007                                   % word as number
@@ -4141,7 +4141,7 @@ INTEGER ARRAY D0330:=(144265,105077,11542)
 SUBR MSDAE,MGDAE
 INTEGER POINTER L2=?
 MSDAE: K:=1; GO L1
-MGDAE: K:=0
+MGDAE: K:="0"
 L1:    CALL L2
        *175220                                   % word as number
        *124012                                   % word as number
@@ -4272,7 +4272,7 @@ RBUS
 SUBR IMPUT,IMGET,SSDIS
 IMPUT: K:=1
        *JMP SSDIS                                % R14
-IMGET: K:=0
+IMGET: K:="0"
 SSDIS: X=:D
 RBUS
 *LDDTX=143302                                    % outside value
@@ -5547,7 +5547,7 @@ DISP 21; INTEGER D21; PSID
 DISP 22; INTEGER D22; PSID
 DISP 17; INTEGER D17; PSID
 DISP 12; INTEGER D12; PSID
-CRARR: K:=0; GO L1
+CRARR: K:="0"; GO L1
 INTEGER CARRA:=174220
 L1:    A:=L=:D31
        IF A:=D21>=T THEN

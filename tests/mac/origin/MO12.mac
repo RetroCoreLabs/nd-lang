@@ -1,0 +1,10 @@
+26000/
+SAA 1
+*3/
+JMP L
+L=*
+SAA 2
+)FILL
+%
+)LINE
+%

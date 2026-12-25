@@ -1,0 +1,4 @@
+SUBR S
+S: C:="0"
+EXIT
+RBUS

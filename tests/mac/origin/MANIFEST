@@ -1,0 +1,19 @@
+# MAC texts with a location line (N/, *N/, NAME/) and the BRF the real MAC (FMAC-1408D) made of each on the ND-100
+# oracle lane: ORACLE_MAC=2 tools/oracle/run-probes-npl.sh, 000000 DIAGNOSTICS each (2026-12-25). Read by mac_brf_origin.
+MO01
+MO02
+MO03
+MO04
+MO05
+MO06
+MO07
+MO08
+MO09
+MO10
+MO11
+MO12
+MO13
+MO14
+MO15
+MO16
+MO17

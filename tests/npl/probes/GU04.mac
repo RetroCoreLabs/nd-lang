@@ -1,0 +1,11 @@
+
+LOGPH=10376
+              G=*
+JMP           LOGPH
+)FILL
+
+)KILL LOGPH
+%
+)LINE
+%
+

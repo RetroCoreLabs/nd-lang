@@ -1,0 +1,12 @@
+
+              S=*
+
+JMP           L4
+              L4=*
+EXIT
+)FILL
+)KILL L4
+%
+)LINE
+%
+

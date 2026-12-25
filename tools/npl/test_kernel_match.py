@@ -573,4 +573,25 @@ check("stand-in overwrites: a '*-1/' rewrite (the sources do that on purpose) is
       km.standin_overwrites([(1, 0, [1, 2], ""), (2, 2, [], ""), (3, 1, [5], "")], ["1;2", "*-1/", "5"],
                             {"98END"}) == {})
 
+# The RT-loader area file (MACM-AREA:DATA blocks 64-127, NDInsight EXTRACTING-RESIDENT-CODE.md) holds two things
+# (release manual ND-860230-6 section 8.1): disk block 100B, the error messages loaded at 30000B, and from disk block
+# 137B, 41B pages, the RT-loader loaded at 30000B. The image is the RT-loader alone: file page 37B (block 137B - 100B)
+# onwards, 41B pages, base 030000. Its key does not start with "resident " (that is the common code under it).
+with tempfile.TemporaryDirectory() as td:
+    os.makedirs(os.path.join(td, "segments"))
+    os.makedirs(os.path.join(td, "resident"))
+    rt = bytearray(64 * 2048)
+    rt[0:2] = b"\x00\x01"                     # file page 0: the error messages copy
+    rt[0o37 * 2048:0o37 * 2048 + 2] = b"\x12\x34"   # file page 37B: the RT-loader's first word
+    rt[(0o37 + 0o41) * 2048 - 2:(0o37 + 0o41) * 2048] = b"\x56\x78"  # its last word
+    open(os.path.join(td, "resident", "MACM-AREA-DATA_rtloader.bin"), "wb").write(bytes(rt))
+    open(os.path.join(td, "resident", "SINTRAN-DATA_commoncode.bin"), "wb").write(bytes(4))
+    RI = km.load_images(td)
+rl = RI.get("rtloader MACM-AREA-DATA_rtloader")
+check("load images: the RT-loader area is file pages 37B.. (disk block 137B), 41B pages, at 030000",
+      rl is not None and rl.base == 0o30000 and len(rl.words) == 0o41 * 1024 and rl.get(0o30000) == 0x1234
+      and rl.get(0o30000 + 0o41 * 1024 - 1) == 0x5678)
+check("load images: the RT-loader is not keyed as resident common code; the common code keeps its key",
+      [k for k in RI if k.startswith("resident ")] == ["resident SINTRAN-DATA_commoncode"])
+
 sys.exit(1 if FAILS else 0)

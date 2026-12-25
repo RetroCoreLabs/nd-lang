@@ -28832,7 +28832,7 @@
   {
    "line": 3407,
    "addr": "037574",
-   "text": "MGTTY: K:=0"
+   "text": "MGTTY: K:=\"0\""
   },
   {
    "line": 3408,
@@ -32037,7 +32037,7 @@
   {
    "line": 4118,
    "addr": "041556",
-   "text": "MCEES: K:=0"
+   "text": "MCEES: K:=\"0\""
   },
   {
    "line": 4119,
@@ -32153,7 +32153,7 @@
   {
    "line": 4144,
    "addr": "041610",
-   "text": "MGDAE: K:=0"
+   "text": "MGDAE: K:=\"0\""
   },
   {
    "line": 4145,
@@ -32709,7 +32709,7 @@
   {
    "line": 4275,
    "addr": "041777",
-   "text": "IMGET: K:=0"
+   "text": "IMGET: K:=\"0\""
   },
   {
    "line": 4276,
@@ -38692,7 +38692,7 @@
   {
    "line": 5550,
    "addr": "052245",
-   "text": "CRARR: K:=0; GO L1"
+   "text": "CRARR: K:=\"0\"; GO L1"
   },
   {
    "line": 5551,

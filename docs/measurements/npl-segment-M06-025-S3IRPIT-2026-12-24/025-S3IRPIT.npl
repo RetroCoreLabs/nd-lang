@@ -3519,7 +3519,7 @@ RBUS
 SUBR MSTTY,MGTTY
 INTEGER POINTER SSLEA=?
 MSTTY: K:=1; GO L1
-MGTTY: K:=0
+MGTTY: K:="0"
 L1:    CALL SSLEA
        *44411                                    % word as number
        *51075                                    % word as number
@@ -4369,7 +4369,7 @@ RBUS
 SUBR MSDAE,MGDAE
 INTEGER POINTER L2=?
 MSDAE: K:=1; GO L1
-MGDAE: K:=0
+MGDAE: K:="0"
 L1:    CALL L2
        *175220                                   % word as number
        *124013                                   % word as number
@@ -4897,7 +4897,7 @@ INTEGER L12:=0
 INTEGER L22:=0
 INTEGER L13:=0
 IMPUT: K:=1; GO L14
-IMGET: K:=0
+IMGET: K:="0"
 L14:   X=:D
        *LDX I (4010                              % R18
        X:=X.D14
@@ -5923,7 +5923,7 @@ DISP 21; INTEGER D21; PSID
 DISP 22; INTEGER D22; PSID
 DISP 17; INTEGER D17; PSID
 DISP 12; INTEGER D12; PSID
-CRARR: K:=0
+CRARR: K:="0"
 MMOVE: GO L1
 INTEGER CARRA:=174220
 L1:    A:=L=:D31
@@ -11029,7 +11029,7 @@ STPNT: X=:NULL
 BSTAR: T=:P3RET
 BREST: A:=COMTA
 LDADR: A=:D
-HDADR: K:=0
+HDADR: K:="0"
 LDDAD: CALL RERNU
 INTEGER ARRAY HDDAD:=(174220,44014,54007,52017,146161,175220,145451,50003,125006)
 INTEGER NULL:=0

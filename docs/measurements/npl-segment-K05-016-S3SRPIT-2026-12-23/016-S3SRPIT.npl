@@ -1113,7 +1113,7 @@ RBUS
 SUBR IMPUT,IMGET,SSDIS
 IMPUT: K:=1
        *JMP SSDIS                                % R14
-IMGET: K:=0
+IMGET: K:="0"
 SSDIS: X=:D
 RBUS
 *LDDTX=143302                                    % outside value

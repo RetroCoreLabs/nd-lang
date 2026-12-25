@@ -271,8 +271,10 @@ def align_unit(unitlines, origlines):
 class Image:
     """A carved image: big-endian words placed at a load address."""
 
-    def __init__(self, path, base):
+    def __init__(self, path, base, first=0, nwords=None):
+        """first, nwords: only the words first .. first + nwords - 1 of the file (all of it by default)"""
         data = open(path, "rb").read()
+        data = data[2 * first:] if nwords is None else data[2 * first:2 * (first + nwords)]
         self.base = base
         self.words = [(data[i] << 8) | data[i + 1] for i in range(0, len(data) - 1, 2)]
 
@@ -299,6 +301,14 @@ def load_images(carve):
         if f.endswith("DATA_commoncode.bin"):
             # base 0 (NDInsight tools/sintran-segment-carver/EXTRACTING-RESIDENT-CODE.md section 4)
             imgs["resident " + f[:-4]] = Image(os.path.join(resdir, f), 0)
+        elif f.endswith("_rtloader.bin"):
+            # MACM-AREA:DATA blocks 64-127 (EXTRACTING-RESIDENT-CODE.md section 2). Release manual ND-860230-6 section
+            # 8.1 SYSTEM LAYOUT ON DISK: block 100B holds the error messages (seg addr 30000B, the words of segment
+            # 014-S3ERRP), block 137B the RT-loader, 41B pages, seg addr 30000B. The image is the RT-loader alone.
+            # Measured K05, L07, M06: file pages 37B-56B equal 004-S3RTL's pages 0-17B word for word (S3RTL is the
+            # RT-loader segment at 030000); file pages 0-17B equal 014-S3ERRP. Not keyed "resident ": the resident
+            # common code is the code below it.
+            imgs["rtloader " + f[:-4]] = Image(os.path.join(resdir, f), 0o30000, (0o137 - 0o100) * 1024, 0o41 * 1024)
     place_by_segment_table(imgs)
     return imgs
 

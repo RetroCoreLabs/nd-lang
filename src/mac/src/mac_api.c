@@ -45,6 +45,9 @@ void mac_init(mac_state *st)
     st->parity_check = true;   /* parity check is on at the start         */
     st->write_mode = false;    /* MAC starts with write mode off          */
     st->dup_literals = false;  /* literals are shared unless )9LITR is set */
+    st->brf_off = 1;           /* BRF: places counted from 1 until an absolute location line */
+    st->ev_off = 1;
+    st->next_off = 1;
     /* the lists of the previous assembly (one assembly at a time) */
     free_module_lists();
 

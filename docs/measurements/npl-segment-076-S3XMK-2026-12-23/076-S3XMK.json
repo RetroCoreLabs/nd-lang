@@ -7284,7 +7284,7 @@
   {
    "line": 676,
    "addr": "130127",
-   "text": "YMFET: K:=0"
+   "text": "YMFET: K:=\"0\""
   },
   {
    "line": 677,

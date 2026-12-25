@@ -742,7 +742,7 @@ INTEGER ARRAY D0055:=(146354,3776)
 SUBR SUCPB,USCPB,USCPS
 INTEGER POINTER L3=?
 DOUBLE POINTER L2=?
-SUCPB: K:=0
+SUCPB: K:="0"
        M:=1; GO L1
 USCPB: K:=1
        *174270                                   % word as number
@@ -2368,8 +2368,8 @@ SUBR GDDRT,GDIRT
 INTEGER POINTER L3=?
 DOUBLE POINTER L2=?
 GDDRT: M:=1
-       K:=0; GO L1
-GDIRT: M:=0
+       K:="0"; GO L1
+GDIRT: M:="0"
        *174020                                   % word as number
        *124006                                   % word as number
 INTEGER PDDRT:=174270
@@ -2477,8 +2477,8 @@ SUBR RLPAG
 INTEGER POINTER L5=?
 DOUBLE POINTER L4=?
 DISP 7; INTEGER D7; PSID
-RLPAG: K:=0
-       M:=0
+RLPAG: K:="0"
+       M:="0"
        AD=:L4
        A:=L
        B=:D:=12
@@ -2644,7 +2644,7 @@ SUBR GP5IX,RINDX
 INTEGER POINTER L4=?
 DOUBLE POINTER L3=?
 GP5IX: K:=1; GO L1
-RINDX: K:=0
+RINDX: K:="0"
 L1:    AD=:L3
        A:=L
        B=:D:=21
@@ -2975,7 +2975,7 @@ INTEGER MINBT:=3776
 SUBR GUSEN
 INTEGER POINTER L3=?
 DOUBLE POINTER L2=?
-GUSEN: K:=0; GO L1
+GUSEN: K:="0"; GO L1
 INTEGER NGUSN:=174220
 L1:    AD=:L2
        A:=L
@@ -4353,7 +4353,7 @@ RBUS
 SUBR RBYTE,RMAXB
 INTEGER POINTER L3=?
 DOUBLE POINTER L2=?
-RBYTE: K:=0; GO L1
+RBYTE: K:="0"; GO L1
 RMAXB: K:=1
 L1:    AD=:L2
        A:=L
@@ -4436,7 +4436,7 @@ SUBR SMAXB,SBYTE
 INTEGER POINTER L3=?
 DOUBLE POINTER L2=?
 SMAXB: K:=1; GO L1
-SBYTE: K:=0
+SBYTE: K:="0"
 L1:    AD=:L2
        A:=L
        B=:D:=10
@@ -4567,7 +4567,7 @@ INTEGER GPCOP:=174270
 RBUS
 % 2 WORDS THE BROWSER LISTS AS CODE ARE DATA HERE: THE PROVED WALK DOES NOT REACH THEM %
 SUBR GPREA
-GPREA: M:=0
+GPREA: M:="0"
        *174220                                   % word as number
        *124003                                   % word as number
 RBUS
@@ -4582,7 +4582,7 @@ RBUS
 % BROWSER START 075577 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
 % BROWSER START 075643 NOT TAKEN: IN NO SYMBOL LIST, NOT REACHED BY THE PROVED WALK %
 SUBR GPADR
-GPADR: M:=0
+GPADR: M:="0"
        *174020                                   % word as number
        *21151                                    % word as number
        *146145                                   % word as number
@@ -5192,7 +5192,7 @@ INTEGER ARRAY D1154:=(170772,125012,4402,124375,147417,3752,147505,10376,33740,1
 SUBR RDISK,WDISK
 INTEGER POINTER L3=?
 DOUBLE POINTER L2=?
-RDISK: K:=0; GO L1
+RDISK: K:="0"; GO L1
 WDISK: K:=1
 L1:    AD=:L2
        A:=L
@@ -5277,10 +5277,10 @@ DOPEN: M:=1
 SCROP: M:=1
        *174020                                   % word as number
        *124006                                   % word as number
-OPFIL: M:=0
+OPFIL: M:="0"
        *174020                                   % word as number
        *124003                                   % word as number
-OLDOP: M:=0
+OLDOP: M:="0"
        *174220                                   % word as number
 L1:    AD=:L2
        A:=L
@@ -5310,11 +5310,11 @@ INTEGER ARRAY D1210:=(146276,3776,120027,10506)
 SUBR BCLOS,SPERM,CLOFI
 INTEGER POINTER L3=?
 DOUBLE POINTER L2=?
-BCLOS: M:=0
+BCLOS: M:="0"
        K:=1; GO L1
 SPERM: M:=1
        *124003                                   % word as number
-CLOFI: K:=0
+CLOFI: K:="0"
        *174070                                   % word as number
 L1:    AD=:L2
        A:=L
@@ -5455,7 +5455,7 @@ SUBR MROBJ,DROBJ
 INTEGER POINTER L3=?
 DOUBLE POINTER L2=?
 MROBJ: K:=1; GO L1
-DROBJ: K:=0
+DROBJ: K:="0"
 L1:    AD=:L2
        A:=L
        B=:D:=131
@@ -5524,7 +5524,7 @@ INTEGER ARRAY D1252:=(1224,157777,20000,55750,3776,56307)
 SUBR MRUSE,MUIDI
 INTEGER POINTER L3=?
 DOUBLE POINTER L2=?
-MRUSE: K:=0; GO L1
+MRUSE: K:="0"; GO L1
 MUIDI: K:=1
 L1:    AD=:L2
        A:=L
@@ -5597,7 +5597,7 @@ EXPFI: M:=1
        *124005                                   % word as number
 CRALN: K:=1
        *124002                                   % word as number
-CRALF: K:=0
+CRALF: K:="0"
        *174070                                   % word as number
 L1:    AD=:L2
        A:=L
@@ -5634,10 +5634,10 @@ SETTF: AD=:NOMIR
 STEFI: M:=1
        K:=1; GO L1
 SPEFI: M:=1
-       K:=0; GO L1
-MRNFI: M:=0
+       K:="0"; GO L1
+MRNFI: M:="0"
        K:=1; GO L1
-MDLFI: M:=0
+MDLFI: M:="0"
        *174020                                   % word as number
 L1:    AD=:NOMIR
        A:=L
@@ -5729,7 +5729,7 @@ SUBR FDFDI,FDINA
 INTEGER POINTER L3=?
 DOUBLE POINTER L2=?
 FDFDI: K:=1; GO L1
-FDINA: K:=0
+FDINA: K:="0"
 L1:    AD=:L2
        A:=L
        B=:D:=75
@@ -5753,8 +5753,8 @@ SUBR WDIEN,GDIEN,GNAEN
 INTEGER POINTER L3=?
 DOUBLE POINTER L2=?
 WDIEN: M:=1
-       K:=0; GO L1
-GDIEN: K:=0
+       K:="0"; GO L1
+GDIEN: K:="0"
        *174070                                   % word as number
        *124003                                   % word as number
 GNAEN: K:=1
@@ -5786,7 +5786,7 @@ INTEGER ARRAY D1302:=(31067,317,47716,3776)
 SUBR RESDI,RELDI
 INTEGER POINTER L3=?
 DOUBLE POINTER L2=?
-RESDI: K:=0; GO L1
+RESDI: K:="0"; GO L1
 RELDI: K:=1
 L1:    AD=:L2
        A:=L
@@ -5803,7 +5803,7 @@ RBUS
 SUBR 500RD,500WD,RDPAG,WDPAG
 INTEGER POINTER L3=?
 DOUBLE POINTER L2=?
-500RD: K:=0; GO L1
+500RD: K:="0"; GO L1
 500WD: K:=1
 L1:    AD=:L2
        A:=L
@@ -5812,7 +5812,7 @@ L1:    AD=:L2
        *170401                                   % word as number
        *4421                                     % word as number
        *124012                                   % word as number
-RDPAG: K:=0
+RDPAG: K:="0"
        *124002                                   % word as number
 WDPAG: K:=1
 INTEGER ARRAY L4:=(21047,146145,146131,170022,135044,421,175220,124003,170461,124002,170460,4420)
@@ -5912,7 +5912,7 @@ SUBR MGFIL,DEABF
 INTEGER POINTER L3=?
 DOUBLE POINTER L2=?
 MGFIL: K:=1; GO L1
-DEABF: K:=0
+DEABF: K:="0"
 L1:    AD=:L2
        A:=L
        B=:D:=165
@@ -5937,7 +5937,7 @@ SUBR FOBJN,FOPFN
 INTEGER POINTER L3=?
 DOUBLE POINTER L2=?
 FOBJN: K:=1; GO L1
-FOPFN: K:=0
+FOPFN: K:="0"
 L1:    AD=:L2
        A:=L
        B=:D:=122
@@ -7064,7 +7064,7 @@ INTEGER ARRAY D2221:=(3752,132072,120027,10500,131732,30225,10506,3776)
 SUBR SRESD,SRELD
 INTEGER POINTER L3=?
 DOUBLE POINTER L2=?
-SRESD: K:=0; GO L1
+SRESD: K:="0"; GO L1
 SRELD: K:=1
 L1:    AD=:L2
        A:=L

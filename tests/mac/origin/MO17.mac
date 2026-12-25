@@ -1,0 +1,12 @@
+100/
+W=*
+SAA 1
+LDA (W
+JMP L
+SAA 2
+L=*
+W
+)FILL
+%
+)LINE
+%
