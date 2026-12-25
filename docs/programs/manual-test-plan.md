@@ -409,7 +409,8 @@ you should see `(NO-GA)LABYRINT (J/N)?`.
 
 **Test 61. NOTIS-DRAW.** Type `(NOTIS)DRAW0-B04` and wait some seconds: you should see the menu
 line starting `DRAW: Draw  Library` and `ND-211016 B04   NOTIS-DRAW`. Today ESCAPE does not leave
-it.
+it. Close the window, then type `LOGOUT`, press ESCAPE and log in again as SYSTEM: after DRAW0-B04,
+ESCAPE stays off on that terminal until you log out, and the ESCAPE steps of the next tests fail.
 
 ## QED, RSH, CLEAR-DEVICE, DMAC and BACKUP-SYSTEM - [QED-1644L](QED-1644L.md), [RSH-CLIEN-D01](RSH-CLIEN-D01.md), [CLEAR-DEVICE](CLEAR-DEVICE.md), [DMAC-1915E](DMAC-1915E.md), [BACKUP-SYSTEM-B](BACKUP-SYSTEM-B.md)
 
@@ -476,8 +477,10 @@ the 11 lines from the page, then `RUN`: you should see ` 1  1` to ` 10  100`, `S
 
 **Test 75. NORD PL.** Put `APPN1:NPL` as the NPL-1896D page says. Type `NPL-1896D`: you should see
 `NORD PL NOVEMBER 1979`. Type `@DEV APPN1:NPL,"APPN1:LIST","APPN1:MAC"`: you should see
-`- END OF COMPILATION`, `0 ERRORS DETECTED` and `@`. Then assemble `APPN1:MAC` with `FMAC-1408D`
-as the page shows: you should see ` **** 000000 DIAGNOSTICS ****`.
+`- END OF COMPILATION`, `0 ERRORS DETECTED` and `@`. Then type `FMAC-1408D`, at `IMAGE-FILE :` type `"APPN1IMG:DATA"`
+(its own image file: test 73 already made `M10MACIMG:DATA`, and a quoted name that exists gives
+`NO SUCH FILE NAME`), then `)9ASSM APPN1:MAC,,"APPN1:BRF"`: you should see
+` **** 000000 DIAGNOSTICS ****`. Type `)9TSS`: you should see `@`.
 
 ## NODAL-ND - [page](NODAL-ND.md)
 
@@ -600,7 +603,10 @@ up: the whole maze is drawn. Press ESCAPE to leave.
 `LIST-ENTRIES PLANC-1BANK-I01:BRF` and RETURN at `OUTPUT FILE:`: you should see lines from
 `2  5BLACK  LIB` to `120  FREE_P  ENTR`, then `*`. Type `EXIT`: back at `@`.
 
-**Test 98. FILE-PATCHER.** Make `SORTIN:SYMB` holding the lines `PEAR`, `APPLE`, `FIG`, `BANANA`.
+**Test 98. FILE-PATCHER.** Make `SORTIN:SYMB` holding the lines `PEAR`, `APPLE`, `FIG`, `BANANA`,
+each ending with CR only (`printf 'PEAR\rAPPLE\rFIG\rBANANA\r'`; the step 0.1b recipe ends lines
+with CR LF, which shows two dots between the words). The bottom line names the file `SORTIN:PROG`
+(see the page). After `SET-TERMINAL-TYPE ,2` the program answers `This terminal can not be used.`
 Type `FILE-PATCHER`: you should see `F I L E - P A T C H E R` and `FP:`. Type `R` (no RETURN),
 `SORTIN:SYMB` and RETURN, and RETURN at `Block size (in words, octal) :`. Type `A`: the first line
 should read `0000:  PEAR.APPLE.FIG.BANANA`. Type `C` (`File closed.`) and `E`: back at `@`.
@@ -632,7 +638,6 @@ Type `PROGRAM-STATUS` and RETURN: you should see `TPE PROGRAM STATUS:` and
 `Test Program file name.......: No test program`.
 
 **Test 104. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
-**This test fails today:** sintranx prints `[STOP] at P=054527: ...` before the `@`.
 
 ## KERMIT - [page](KERMIT.md)
 
@@ -672,6 +677,17 @@ missing page` and `PROGRAM END`. Type `ZZP`: you should see `--- Not Sintran III
 at `Output file (default type :LIB):` type `ZZTF:LIB`, and at `Suppress IR-directives ("N" if no) ?`
 press RETURN. You should be back at `@`. `FILE-STATISTICS ZZTF:LIB` should show a file smaller than
 the input. Then `DELETE-FILE ZZTF:LIB`.
+
+## CC-COM-100 - [page](CC-COM-100.md)
+
+**Test 115. The C compiler pass.** Type `CC-COM-100`: nothing is printed. Press ESCAPE: you should
+see `USER BREAK AT 154020B` and `@`. The compile through `CC-100-A` is test 16.
+
+## PLANC-500 monitor calls - [page](PLANC-500-G00.md)
+
+**Test 116. PLANC-500 monitor calls.** Copy `MON-CALL-NAMES-A:DATA` from the floppy
+`210913A00-XX-01D` into SYSTEM and put the program from the page in `MCALL500:PLNC`. Compile and link it
+as the page shows. Type `ND MCALL500`: you should see `MC` and `@`.
 
 ## Programs that start but do no work yet - [list](STARTED-NOT-WORKING.md)
 

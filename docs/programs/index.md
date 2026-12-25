@@ -96,6 +96,7 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [PREP2B](PREP2B.md) | pad a program file to whole pages | Copies a program file; the copy runs; not compared |
 | [Started, not working](STARTED-NOT-WORKING.md) | programs that start but do no work yet | A list: what each prints and what it needs |
 | [TF-LIB-COMPRESS](TF-LIB-COMPRESS.md) | make the NOTIS-TF macro library smaller | Writes a smaller copy of the library; not compared |
+| [CC-COM-100](CC-COM-100.md) | the compiler pass of the ND-100 C compiler | Runs through CC-100-A; not compared |
 | [JEC-B00](JEC-B00.md) | show the job completion codes | Runs and prints its report; not compared |
 | [MULTI-FUNCTION](MULTI-FUNCTION.md) | show the machine and SINTRAN version | Runs and prints its report; not compared |
 | [P-BACKUP-25I](P-BACKUP-25I.md) | the backup system, version 25I | Starts; HELP and EXIT work; no backup run |

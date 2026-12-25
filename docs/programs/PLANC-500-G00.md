@@ -68,6 +68,83 @@ HELLO FROM PLANC-500 ...
 @
 ```
 
+## Let the linker load the library
+
+`CLOSE` in the linker runs the PLANC auto job, which loads the PLANC library by itself. Here the
+compiler is started by its domain name, so the set-up above is not needed:
+
+```
+@ND PLANC-500-G00
+- ND-500 PLANC COMPILER - JUNE 9, 1986   VERSION G
+*COMPILE HELLO500,"HELLO500:LIST","HELLO500"
+      9 LINES COMPILED.       0 DIAGNOSTICS.
+*EXIT
+@ND LINKER-B01
+NDL(ADV): OPEN-DOMAIN "HELLO500"
+NDL(ADV): LOAD HELLO500
+Program:.........64B P01   Data:..........2354B D01
+NDL(ADV): CLOSE
+NDL(ADV): PLANC Auto Job  -  Link/load part.
+NDL(ADV): SPECIAL-LOAD (SYSTEM)PLANC-LIB LIBRARY
+PLANC-LIB-F00
+Program:.......1326B P01   Data:..........2354B D01
+NDL(ADV): EXIT
+@ND HELLO500
+HELLO FROM PLANC-500 ...
+@
+```
+
+## Monitor calls from PLANC
+
+This 12-line program, `MCALL500:PLNC`, writes two characters with monitor calls, once by the
+call's name and once by its number:
+
+```
+MODULE mcall
+INTEGER ARRAY : stack(0:300)
+INTEGER : dev, ch
+PROGRAM : main
+INISTACK stack
+1 =: dev
+77 =: ch
+MONITOR_CALL('OutByte', dev, ch)
+67 =: ch
+MONITOR_CALL(2B, dev, ch)
+ENDROUTINE
+ENDMODULE
+```
+
+The compiler needs the file `MON-CALL-NAMES-A:DATA` in SYSTEM to know the call names. The test
+root does not have it; it is on the floppy `210913A00-XX-01D`, with `MON-CALL-LIB-A00:NRF`. The
+linker needs `MON-CALL-LIB-A00`, which the test root has.
+
+```
+@ND PLANC-500-G00
+*COMPILE MCALL500,"MCALL500:LIST","MCALL500"
+     13 LINES COMPILED.       0 DIAGNOSTICS.
+*EXIT
+@ND LINKER-B01
+NDL(ADV): OPEN-DOMAIN "MCALL500"
+NDL(ADV): LOAD MCALL500
+Program:........127B P01   Data:..........2300B D01
+NDL(ADV): LOAD MON-CALL-LIB-A00
+Program:.......4162B P01   Data:..........4014B D01
+NDL(ADV): CLOSE
+NDL(ADV): PLANC Auto Job  -  Link/load part.
+NDL(ADV): SPECIAL-LOAD (SYSTEM)PLANC-LIB LIBRARY
+PLANC-LIB-F00
+NDL(ADV): EXIT
+@ND MCALL500
+MC
+@
+```
+
+`M` is character 77 and `C` is 67. Not compared with real SINTRAN III.
+
+**Test 116. PLANC-500 monitor calls.** Copy `MON-CALL-NAMES-A:DATA` from the floppy
+`210913A00-XX-01D` into SYSTEM and put the program above in `MCALL500:PLNC`. Compile and link it
+as shown. Type `ND MCALL500`: you should see `MC` and `@`.
+
 ## A bigger example: two routines and a loop
 
 The same program as on the [PLANC-100-C page](PLANC-100-C.md), with the first line

@@ -10,8 +10,7 @@ Under SINTRAN it starts as `@TPE-MON <file name>`, or alone and then `LOAD-PROGR
 
 **Status in sintranx:** the start screen is the same as on real SINTRAN III (section 21 of
 the comparison page (`docs/measurements/nd100-instruction-diffs-2026-12-23.md`)). The commands below
-ran on sintranx but have **not been compared with real SINTRAN yet**. **EXIT does not work today**
-(see below).
+ran on sintranx but have **not been compared with real SINTRAN yet**.
 
 ## Where it is
 
@@ -32,6 +31,6 @@ TPE>
 |---|---|
 | `HELP`, then RETURN at `Command:` | the program writes `All-commands` after `Command:`; one more RETURN prints the list (MODE, DATCL, ... UPDAT) |
 | `PROGRAM-STATUS` | `TPE PROGRAM STATUS:` with the date and time, the TPE version, console and printer device `37D / 45B`, and `Test Program file name.......: No test program` |
-| `EXIT` | **fails**: `[STOP] at P=054527: ...` and the `@` prompt. The program asked to release its terminal (monitor call 123B) and sintranx does not carry that call out for this case yet |
+| `EXIT` | `@` |
 
 The device number (37D) is the number of the terminal the program runs on, so it may differ.
