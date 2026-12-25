@@ -79,6 +79,7 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [XKATTEJAKT](XKATTEJAKT.md) | treasure hunt adventure with opening hours (Norwegian) | Get in as a guest, walk and look work |
 | [F32-EXTR-2232B](F32-EXTR-2232B.md) | NORD file extract utility: copy and pick records | Same as real SINTRAN III; output file holds 1 byte on both |
 | [ACCOUNTS-2183A](ACCOUNTS-2183A.md) | SINTRAN III accounting program | Same as real SINTRAN III; no accounting file in the test root |
+| [MOVER-1863C](MOVER-1863C.md) | moving memory test of the program's own address space | Asks its questions and runs with no error lines; not compared |
 | [BACKUP-SYS-I05](BACKUP-SYS-I05.md) | the Backup System, version I05: copy files to and from backup volumes | Start same as SINTRAN; commands not compared |
 | [BACKUP-H06](BACKUP-H06.md) | the Backup System, version H06 | Start same as SINTRAN; commands not compared |
 | [ND-500-MON-J](ND-500-MON-J.md) | the ND-500/5000 Monitor: start and list ND-500 programs | Start same as SINTRAN; commands not compared |
