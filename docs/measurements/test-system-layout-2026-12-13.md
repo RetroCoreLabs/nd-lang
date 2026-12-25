@@ -5237,6 +5237,7 @@ partly by the way of counting. Details: Round 12 below.
 - CONVERT-DOM-A03: the files of user DOMAIN-USER have no side files (.xat), so they get the owner's default rights and NOT READ ACCESS (111B); the floppy gives them 3777B. Asked in full as Question 115.
 - FMAC-1920C: the root copy is damaged. Asked in full as Question 116.
 - MCALL500: its names file is not in the root.
+- E-FORTRAN-100: (SYSTEM)FORTRAN-100-E00:PROG, the compiler's second part, is not in the root; the listing is printed, then NO SUCH FILE NAME (with it added in a private copy on 2026-12-24 the whole chain ran).
 - AIM: the root's AIM:PROG is 6065 words shorter than its bank 1 needs (it ends at word 011400B, the program needs words to 025260B).
 - TEST-REAL: (SYSTEM)FORTRAN-LIB-K02:SEG is not in the root ("FREE SEGMENT NOT FOUND").
 - ND LINKER-B01 with an ND-500 assembler object: LINKER-AUTO-5ASM:JOB is not in the root (a warning at CLOSE; the program still links and runs).
