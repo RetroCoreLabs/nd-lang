@@ -1,146 +1,93 @@
-% MONRJ - ND-100 probe: 221B CreateFile with a start address and a page count both not 0 (sintranx PLAN.md
-% H11; IN-COS-BAS-F03). A D the start address, T the address of the page count (two words), X the name.
-% Each case: CR LF, the case, ":", " N" (P+1) or " S" (skip), A, A again, T and X after the call
-% (NRMR and SKPR store with STD RD, so the second number is A, not D). The pack is listed afterwards.
-%   01 MRJ-A' A 0 D 1 pages 0 1         02 MRJ-B' A 0 D 5 pages 0 1
-%   03 MRJ-C' A 0 D 100000B pages 0 1   04 MRJ-D' A 0 D 177777B pages 0 4
-%   05 MRJ-E' A 1 D 0 pages 0 1         06 MRJ-F' A 177777B D 177777B pages 0 1
-%   07 MRJ-G' A 0 D 60000B pages 0 2    08 MRJ-H' A 0 D 60000B pages 0 1 (the same page as 07)
-START,  LDA     (CTAB
-        STA     CP
-        SAA     1
-        STA     CN
-LOOP,   LDA I   CP
+% MONRJ - ND-100 probe for 244B GetDirEntry with the registers INST-RG-100-C02 used (ndmonlib BUGS M207; NOTIS
+% lane, lane 2 run nrg3 emulator.err line 72960: A 667B D 27B T 50B X 667B, skip with A 3). Made from MONRH. Enter
+% 210193C02-EN-01D on FLOPPY-DISC-1 unit 0 first; its directory index must be 50B (check with LIST-DIRECTORIES).
+% For T 50B, then 0: the buffer filled with 177777B, D 27B, A and X the buffer address, MON 244. Prints CR LF, T in
+% octal, N (P+1) or S (skip), A D T X after the call, then the 25B words of the buffer.
+START,  LDA     (TAB
+        STA     PTR
+LOOP,   LDA I   PTR
+        STA     IDX
+        AAA     1
         JAZ     DONE
-        STA     NM
-        MIN     CP
-        LDA I   CP
-        STA     VA
-        MIN     CP
-        LDA I   CP
-        STA     VD
-        MIN     CP
-        LDA I   CP
-        STA     PG+1
-        MIN     CP
-        LDA     NM
-        JPL I   (C221
-        MIN     CN
+        JPL     DOIT
+        MIN     PTR
         JMP     LOOP
-DONE,   JPL I   (NL
+DONE,   JPL     NL
         MON     0
-CP,     0
-NM,     0
-CTAB,   T1
-        0
-        1
-        1
-        T2
-        0
-        5
-        1
-        T3
-        0
-        100000
-        1
-        T4
+PTR,    0
+IDX,    0
+TAB,    50
         0
         177777
-        4
-        T5
-        1
-        0
-        1
-        T6
-        177777
-        177777
-        1
-        T7
-        0
-        60000
-        2
-        T8
-        0
-        60000
-        1
-        0
-T1,     'MRJ-A'''
-T2,     'MRJ-B'''
-T3,     'MRJ-C'''
-T4,     'MRJ-D'''
-T5,     'MRJ-E'''
-T6,     'MRJ-F'''
-T7,     'MRJ-G'''
-T8,     'MRJ-H'''
-VA,     0
-VD,     0
-PG,     0
-        0
 )FILL
-% C221: 221B with X the name (in A on entry), A D = VA VD, T the address of PG
-C221,   STA     KX
-        COPY    SL DA
-        STA     R7
-        JPL I   (HEAD
-        LDA     VD
+DOIT,   COPY    SL DA
+        STA     DRET
+        LDX     (BUF
+        LDA     (-30
+        STA     CNT
+FLP,    SAA     -1
+        STA     ,X 0
+        AAX     1
+        MIN     CNT
+        JMP     FLP
+        LDA     (27
         COPY    SA DD
-        LDA     VA
-        LDT     (PG
-        LDX     KX
-        MON     221
-        JMP     *+3
-        JPL I   (SKPR
-        JMP I   R7
-        JPL I   (NRMR
-        JMP I   R7
-R7,     0
-KX,     0
-HEAD,   COPY    SL DA
-        STA     HRET
-        JPL I   (NL
-        LDA     CN
-        JPL I   (POCT
-        SAA     72
-        JPL I   (OUT
-        JMP I   HRET
-NRMR,   STD     RD
-        STT     RT
-        STX     RX
-        STA     RA
-        SAA     116
-        JMP     SHW
-SKPR,   STD     RD
-        STT     RT
-        STX     RX
-        STA     RA
+        LDT     IDX
+        LDX     (BUF
+        LDA     (BUF
+        MON     244
+        JMP     NOSK
+        JPL     SAVE
         SAA     123
-SHW,    STA     NS
-        COPY    SL DA
-        STA     SRT
-        JPL I   (SPC
-        LDA     NS
-        JPL I   (OUT
-        JPL I   (SPC
+        JMP     SHOW
+NOSK,   JPL     SAVE
+        SAA     116
+SHOW,   STA     CH
+        JPL     NL
+        LDA     IDX
+        JPL     POCT
+        JPL     SPC
+        LDA     CH
+        JPL     OUT
+        JPL     SPC
         LDA     RA
-        JPL I   (POCT
-        JPL I   (SPC
+        JPL     POCT
+        JPL     SPC
         LDA     RD
-        JPL I   (POCT
-        JPL I   (SPC
+        JPL     POCT
+        JPL     SPC
         LDA     RT
-        JPL I   (POCT
-        JPL I   (SPC
+        JPL     POCT
+        JPL     SPC
         LDA     RX
-        JPL I   (POCT
-        JMP I   SRT
-CN,     0
-HRET,   0
+        JPL     POCT
+        LDA     (BUF
+        STA     BP
+        LDA     (-25
+        STA     CNT
+DUMP,   JPL     SPC
+        LDA I   BP
+        JPL     POCT
+        MIN     BP
+        MIN     CNT
+        JMP     DUMP
+        JMP I   DRET
+SAVE,   STA     RA
+        COPY    SD DA
+        STA     RD
+        COPY    ST DA
+        STA     RT
+        COPY    SX DA
+        STA     RX
+        EXIT
+CH,     0
 RA,     0
 RD,     0
 RT,     0
 RX,     0
-NS,     0
-SRT,    0
+BP,     0
+CNT,    0
+DRET,   0
 )FILL
 NL,     COPY    SL DA
         STA     NRET
@@ -183,4 +130,29 @@ SRET,   0
 PV,     0
 PRET,   0
 PCN,    0
+)FILL
+BUF,    0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
 )FILL
