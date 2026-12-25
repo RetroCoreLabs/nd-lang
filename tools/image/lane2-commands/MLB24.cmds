@@ -1,0 +1,87 @@
+# MLB24 (MON lane low, 2026-12-25): a fresh copy of base8, no floppy, SYSTEM, ND100X_GUEST_MON_TRACE=1,
+# ND100X_INPUT_TRACE=<file>, LANE2_TELNET_PORT (terminal 2).
+# SET-AVAILABLE on terminal 1 FIRST, then terminal 2's menu and log-in at once: in boot 21 the menu timed out, and in
+# boot 23 the log-in got SYSTEM UNAVAILABLE because SET-AVAILABLE came after it.
+# Files (LANE2_FILES, SYSTEM): M66U M65X (:MAC), MLAMACIMG:DATA, INSTRUCTION-B:BPUN (md5 15611068...);
+# UTILITY: COS-FILE-TRA-E02:PROG, KBS-PAD-GATE-A00:PROG.
+@ *$	30	SET-AVAILABLE
+2:KEYS	10	\r
+SLEEP	5	
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+SLEEP	5	
+@	40	WHO-IS-ON
+# ---- 1: no termination defined ----
+@	30	LIST-TERMINATION-HANDLING B,TERMINAL
+# ---- 2: M66U (instruction lane): 66B with T 44B, D 44B; HELP CR in one write at '>' ----
+IMAGE	60	FMAC-1408D
+.	30	MLAMACIMG:DATA
+DIAGNOSTICS	180	)9ASSM M66U:MAC,,"M66U:BRF"
+IN:@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM66U"
+Brl: 	120	LOAD M66U
+IN:@	60	EXIT
+KEYS	20	PM66U\r
+SLEEP	1	
+KEYS	20	HELP\r
+SLEEP	10	
+ESC	20	
+@	30	WHO-IS-ON
+# ---- 3: INSTRUCTION-B with HELP CR typed in one write (does real SINTRAN lose letters too?) ----
+KEYS	20	LOAD-BINARY INSTRUCTION-B\r
+SLEEP	10	
+KEYS	20	HELP\r
+SLEEP	10	
+ESC	20	
+@	30	WHO-IS-ON
+# ---- 4: M65X run on terminal 2: which terminal shows the ERROR box? ----
+IMAGE	60	FMAC-1408D
+.	30	MLAMACIMG:DATA
+DIAGNOSTICS	180	)9ASSM M65X:MAC,,"M65X:BRF"
+IN:@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM65X"
+Brl: 	120	LOAD M65X
+IN:@	60	EXIT
+2:@	60	PM65X
+SLEEP	10	
+@	30	WHO-IS-ON
+# ---- 5: M2MT (MON lane high) on terminal 2: 263B and 321B in the trace ----
+2:KEYS	20	(UTILITY)KBS-PAD-GATE-A00\r
+SLEEP	10	
+2:KEYS	10	EXIT\r
+SLEEP	5	
+2:KEYS	20	(UTILITY)COS-FILE-TRA-E02\r
+SLEEP	10	
+2:KEYS	10	H
+2:KEYS	10	E
+2:KEYS	10	L
+2:KEYS	10	P
+2:KEYS	10	\r
+SLEEP	5	
+2:KEYS	10	EXIT\r
+SLEEP	5	
+2:KEYS	15	LOGOUT\r
+SLEEP	5	
+# ---- 6: SERVER-ADM started and left at once (silent lane: the device of its two 122B calls, in the trace) ----
+KEYS	20	SERVER-ADM\r
+SLEEP	15	
+ESC	20	
+@	30	WHO-IS-ON
+# ---- 7: BASIC SAVE to a new name without quotes (application lane); BASIC:PROG from LUNDIN-8 (ND-disk-00345,
+# image md5 d848f74f...), the file md5 6f08a41a..., the same bytes as the sintranx test root's ----
+@	30	FILE-STATISTICS HELBAS,TERMINAL
+KEYS	30	BASIC\r
+SLEEP	10	
+KEYS	10	10 PRINT "HELLO"\r
+SLEEP	3	
+KEYS	10	20 END\r
+SLEEP	3	
+KEYS	20	SAVE HELBAS\r
+SLEEP	10	
+KEYS	20	SAVE "HELBAS"\r
+SLEEP	10	
+KEYS	20	BYE\r
+SLEEP	10	
+@	30	FILE-STATISTICS HELBAS,TERMINAL

@@ -1,11 +1,10 @@
 % M66T - ND-100 probe (2026-12-25, MON lane low, for the instruction lane's 66B carve of MULTI-1820P): prints
-% '>', waits 3 s (104B HOLD, A 3, T 2 = seconds), while the operator types HELP and CR in one write, then 6
-% times: 66B InBufferSpace with T 0 and D 1 (as MULTI loads them), printing CR LF, the round, ':' and A in
+% '>', waits 3 s (104B HOLD, A the address of the list 3, 2 = seconds), while the operator types HELP and CR in one write, then 6
+% times: 66B InBufferSpace with T 0 and D 1 (MULTI really loads T 1; T 0 gave 240B, boot 21), printing CR LF, the round, ":" and A in
 % octal; then 1B on file 1 (the terminal), printing ' ' and the byte in octal (or N and A at P+1).
 START,  SAA     76
         JPL I   (OUT
-        SAA     3
-        SAT     2
+        LDA     (HPAR
         MON     104
         SAA     0
         STA     K
@@ -38,6 +37,10 @@ NEXT,   MIN     K
         MON     0
 K,      0
 RB,     0
+HPAR,   HTIM
+        HUNT
+HTIM,   3
+HUNT,   2
 )FILL
 NL,     COPY    SL DA
         STA     NRET

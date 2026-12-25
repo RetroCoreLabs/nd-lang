@@ -1,0 +1,118 @@
+# MLB22 (MON lane low, 2026-12-25): the second FORTRAN500 boot, a COPY of FORTRAN500.IMG, SYSTEM on terminal 1,
+# ND100X_GUEST_MON_TRACE=1, ND100X_INPUT_TRACE=<file>, ND100X_GUEST_MON_DUMP=50@176472 with NTH=2.
+# Rows 0a-0c first (MON lane low), then the ND-500 lane's N500-F5B.cmds from part 2 on (part 1 was measured in
+# boot 17), with one row added to part 5: LOAD-SEGMENT (SYSTEM)MON-CALL-LIB-A00 (it defines #MON_P; MON lane high).
+# Files (LANE2_FILES, SYSTEM): MONFQ:MAC, MONUS:MAC, MLAMACIMG:DATA (empty), HELLO500:PLNC, M2G4X:PLNC.
+# ---- 0a: LIST-REENTRANT, plain and with LINKAGE-LOADER, for the bytes (input trace) ---------------------------
+@	60	LIST-REENTRANT
+@	30	LIST-REENTRANT LINKAGE-LOADER
+@	30	LIST-REENTRANT LINK
+# ---- 0b: 213B on :SYSTEM' (MONFQ case q; the FORTRAN-500 installer's "0 object entries") ----------------------
+IMAGE	60	FMAC-1408D
+.	30	MLAMACIMG:DATA
+DIAGNOSTICS	180	)9ASSM MONFQ:MAC,,"MONFQ:BRF"
+IN:@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PMONFQ"
+Brl: 	120	LOAD MONFQ
+IN:@	60	EXIT
+@	60	PMONFQ
+# ---- 0c: 44B GetUserEntry for SYSTEM, word by word (MONUS key 1, then N ends it; ND-500 lane) -----------------
+IMAGE	60	FMAC-1408D
+.	30	MLAMACIMG:DATA
+DIAGNOSTICS	180	)9ASSM MONUS:MAC,,"MONUS:BRF"
+IN:@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PMONUS"
+Brl: 	120	LOAD MONUS
+IN:@	60	EXIT
+KEYS	20	PMONUS\r
+SLEEP	5	
+KEYS	20	1
+SLEEP	5	
+KEYS	20	N
+SLEEP	5	
+@	30	WHO-IS-ON
+# ---- 2: LINKAGE-LOADER typed inside the ND-500 monitor ------------------------------------------------------------
+# DEBUGGER STOP HERE: break at P=146256 (ND-100, the 60B) for each 60B of the next row; at each stop dump A, the
+# parameter list A points at, and 4 words of the second parameter, before and after the call; after the 12B returns
+# also A, D, T, X. (MON lane low sets these.)
+ND-5000: *$	600	ND
+Nll: *$	120	LINKAGE-LOADER
+ND-5000: *$	60	EXIT
+IN:@	60	EXIT
+#
+# ---- 3: FORTRAN-500 started by its file name (S125) ---------------------------------------------------------------
+# The compiler's own prompt is NOT VALIDATED, so this waits for @ and notes a timeout if the compiler stays in;
+# the next row then types EXIT to it. Keep the screen of both rows.
+# DEBUGGER STOP HERE: break at P=146256 (ND-100, the 60B) for each 60B of the next row; at each stop dump A (the
+# function), the parameter list A points at and the first 200B bytes of parameter 1. Prediction (nd-lang
+# docs/measurements/nd500-s125-domain-place-2026-12-25.md 5c): no 130B; 50B on (DOMAIN-USER)FORTRAN-500-K02 type DO
+# fails 56B, then 50B on (DOMAIN-USER)DESCRIPTION-FILE access RX succeeds, then 140B 55B 6B 6B 56B.
+@	180	ND (DOMAIN-USER)FORTRAN-500-K02
+IN:@	60	EXIT
+@	30	LIST-OPEN-FILES,,
+# 3b: a directory name that is also a standard domain (LINKAGE-LOADER is DOMAIN-USER's LINKAGE-LOAD-H02 here):
+# separates "has a directory" from "is not a standard domain". Same debugger stop as above.
+@	180	ND (DOMAIN-USER)LINKAGE-LOAD-H02
+Nll: *$	60	EXIT
+@	30	LIST-OPEN-FILES,,
+# 3c (MON lane low): access as SYSTEM to another user's file: FILE-STATISTICS shows its public/friend/own access,
+# then COPY-FILE reads it (destination first). The 50B access-1 open of the same file needs a probe and is NOT in
+# this boot.
+@	30	FILE-STATISTICS (DOMAIN-USER)DESCRIPTION-FILE:DESC,TERMINAL
+@	60	COPY-FILE "ZQACC:DATA",(DOMAIN-USER)DESCRIPTION-FILE:DESC
+@	30	FILE-STATISTICS ZQACC:DATA,TERMINAL
+#
+# ---- 4: the PLANC-500 compile and link of HELLO500 ----------------------------------------------------------------
+# PLANC-500 is no standard domain on this pack; PLANC-500-G00:DOM is under SYSTEM here (on MLB4's pack it was
+# DOMAIN-USER). The DEFINE changes only the pack copy.
+@	30	SET-TERMINAL-TYPE ,93
+ND-5000: *$	60	ND-500-MONITOR
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN PLANC-500 (SYSTEM)PLANC-500-G00
+ND-5000: *$	60	LIST-STANDARD-DOMAINS
+IN:@	30	EXIT
+\*	90	ND PLANC-500
+\*	180	COMPILE HELLO500:PLNC,"HELLO500:LIST","HELLO500-O:NRF"
+IN:@	60	EXIT
+Nll: *$	90	ND LINKAGE-LOADER
+Nll: *$	90	SET-DOMAIN "HELLO-N"
+Nll: *$	60	SET-IO-BUFFER 30D
+attributes: *$	60	OPEN-SEGMENT "HELLO-N"
+Nll: *$	60
+Nll: *$	120	LOAD-SEGMENT HELLO500-O
+Nll: *$	60	LIST-ENTRIES-UNDEFINED
+Nll: *$	120	LOAD-SEGMENT (SYSTEM)PLANC-LIB
+Nll: *$	60	LIST-ENTRIES-UNDEFINED
+IN:@	120	EXIT
+@	60	ND HELLO-N
+@	30	LIST-OPEN-FILES,,
+#
+# ---- 5 (MON lane low): MON lane high's M2G4X (413B with one file number as both parameters) --------------------
+# Needs LANE2_FILES: ~/mh-g4x/M2G4X.PLNC=SYSTEM/M2G4X:PLNC (CR LF). Built and linked as HELLO500 in part 4.
+\*	90	ND PLANC-500
+\*	180	COMPILE M2G4X:PLNC,"M2G4X:LIST","M2G4X-O:NRF"
+IN:@	60	EXIT
+Nll: *$	90	ND LINKAGE-LOADER
+Nll: *$	90	SET-DOMAIN "M2G4X"
+Nll: *$	60	SET-IO-BUFFER 30D
+attributes: *$	60	OPEN-SEGMENT "M2G4X"
+Nll: *$	60
+Nll: *$	120	LOAD-SEGMENT M2G4X-O
+Nll: *$	120	LOAD-SEGMENT (SYSTEM)PLANC-LIB
+Nll: *$	120	LOAD-SEGMENT (SYSTEM)MON-CALL-LIB-A00
+Nll: *$	60	LIST-ENTRIES-UNDEFINED
+IN:@	120	EXIT
+@	120	ND M2G4X
+@	30	LIST-OPEN-FILES,,
+#
+# ---- 6 (MON lane low): a name that is both a DESCRIPTION-FILE entry and a :DOM file ----------------------------
+# DOMAIN-USER's DESCRIPTION-FILE names FORTRAN-500-K02. A copy of HELLO-N:DOM (part 4) is given that name; then
+# ND (DOMAIN-USER)FORTRAN-500-K02 shows which one SINTRAN starts (FORTRAN's prompt, or HELLO's text).
+# After part 4 on purpose: it needs HELLO-N:DOM. Same debugger stop as part 3.
+# Prediction (S125 page 5b-5c, NOT VALIDATED): the :DOM is opened first, so HELLO's text is printed, not FORTRAN's
+# prompt. Not checked: that SYSTEM may create a file in DOMAIN-USER here (the COPY-FILE may answer an access error).
+@	60	COPY-FILE "(DOMAIN-USER)FORTRAN-500-K02:DOM",HELLO-N:DOM
+@	180	ND (DOMAIN-USER)FORTRAN-500-K02
+IN:@	60	EXIT
+@	30	LIST-OPEN-FILES,,
