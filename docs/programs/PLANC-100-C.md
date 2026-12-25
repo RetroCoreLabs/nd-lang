@@ -62,6 +62,12 @@ line of its own. What `$` means to PLANC is not covered here.
 The quotes make the new files `APPP3:LIST` (the listing) and `APPP3:BRF` (the object code).
 Real SINTRAN III compiled the same program with one comment line more and printed `9 LINES COMPILED.`
 
+The source must be a SINTRAN text file with even parity on every character (the file made by
+PED is). A file written without parity compiles too, but the line reads
+`LINES COMPILED. (PARITY ERRORS)       0 DIAGNOSTICS.`. The line count also adds up over the
+compiles in one start of the compiler: compiling the 7-line program a second time without EXIT
+in between shows `16 LINES COMPILED.`
+
 ## Link and run
 
 With [BRF-LINKER-C01](BRF-LINKER-C01.md) and the 1-bank PLANC library:
