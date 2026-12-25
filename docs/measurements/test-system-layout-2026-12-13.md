@@ -5225,6 +5225,13 @@ Options: (a, recommended) measure it on lane 2 with a timed loop and an instruct
 default, so 114B keeps stopping by name until it is filled in; (c) Ronny gives the number. Blocks: NC-A06 and
 any ND-500 program that asks for its CPU time.
 
+**Q84 (new, 25 Dec): fill the disc entry's head words in MON 244B with lane 2's values?** On 2026-12-09 Ronny
+decided ndmonlib gives 0 for the directory entry's head and table-pointer words (ndmonlib BUGS M90, M105).
+Lane 2 fills them (words 0-4 and 13-18, measured by probe MONWE), and SINTRAN's code copies its own entry word
+for word (NDInsight 244B-GetDirEntry/PACK-ONE-ENTRY-COMPARED.md). OEA-AREAS-A00 lists no areas with the zeros.
+Options: (a, recommended) give lane 2's measured values for the disc that holds the root, with the test already
+written; (b) keep the zeros. Blocks: OEA-AREAS-A00 and any program that reads those words.
+
 **Answered by Ronny on 2026-12-18** (his words, as passed on by the coordinator):
 
 - **Question 24 (ESCAPE while a program loops on 323B):** "carve out the binary to disassembly for mon 323b to
