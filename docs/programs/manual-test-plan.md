@@ -439,41 +439,50 @@ list is empty.
 **Test 69. OEC.** Type `(ND-OPERATIONS)OEC-MAIN-A00`: you should see `OEC:  Maskinvare    Kjerne`
 with the date and time, `KONFIGURASJONSOVERSIKT` and `Bruker:`.
 
+## Using a floppy - [FLOPPY page](FLOPPY.md)
+
+**Test 70. Floppy in and out.** Make a floppy image file (for example the `REE-1` floppy from the
+floppy catalogue, unpacked). Open **Disc drives**, choose `FLOPPY-DISC-1 UNIT 0`, type the image
+path in Image and press **Put in**: the list should show `FLOPPY-DISC-1 UNIT 0 : <path> : REE-1`. In a terminal type
+`ENTER-DIRECTORY ,FLOPPY-DISC-1,0`: you should get `@` and no message. Choose unit 0 and press **Take out**: the bottom line
+should say `the directory REE-1 is entered: RELEASE-DIRECTORY first`. Type `RELEASE-DIRECTORY REE-1`, then press **Take out**:
+the bottom line should say `the image is taken out` and the unit `empty`.
+
 ## BACKUP-SYS-I05 and BACKUP-H06 - [I05 page](BACKUP-SYS-I05.md), [H06 page](BACKUP-H06.md)
 
-**Test 70. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
+**Test 71. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
 `BACKUP-SYSTEM ver I05 881107` and `Ba-sy:`. Type `HELP`, RETURN, and RETURN again at
 `Command name:`. You should see the commands from `DESCRIBE-ALL-COMMANDS <Output file>` to
 `EXIT`, then `Ba-sy:`. Type `EXIT`: back at `@`.
 
-**Test 71. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
+**Test 72. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
 `BACKUP-SYSTEM / H06  87.01.17`, and the same list of commands should come.
 
 ## ND-500-MON-J - [page](ND-500-MON-J.md)
 
-**Test 72. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
+**Test 73. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
 `ND-500/5000 MONITOR  Version J04 88. 6.16 / 88. 8.17` and `ND-5000:`.
 
-**Test 73. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
+**Test 74. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
 `Command:`. You should see `LIST-DOMAIN  <Domain name: >` and `ND-5000:`. Type `EXIT`: back at
 `@`.
 
 ## TPE-MON-100-B00 - [page](TPE-MON-100-B00.md)
 
-**Test 74. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
+**Test 75. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
 `TPE Monitor, ND-100 series - Version: B00 - 1988-02-18`, the line about HELP, and `TPE>`.
 Type `PROGRAM-STATUS` and RETURN: you should see `TPE PROGRAM STATUS:` and
 `Test Program file name.......: No test program`.
 
-**Test 75. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
+**Test 76. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
 **This test fails today:** sintranx prints `[STOP] at P=054527: ...` before the `@`.
 
 ## KERMIT - [page](KERMIT.md)
 
-**Test 76. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
+**Test 77. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
 `NTH Kermit for ND-10/100 Version 3.1e` and `Kermit-ND>`. Type `?`: you should see
 `Use one of the following:` and the seven commands EXIT, HELP, QUIT, RECEIVE, SEND, SET,
 STATISTICS.
 
-**Test 77. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
+**Test 78. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
 `No transaction has been made yet.` and six lines of zeros. Type `EXIT` and RETURN: back at `@`.
