@@ -1,0 +1,18 @@
+# DOCQ2C (documentation lane): manual test 100, fixed. Boot 137 (DOCQ2) showed ESCAPE at FP: does nothing on real
+# SINTRAN III too, and the keys after it went into FILE-PATCHER. This row leaves FILE-PATCHER with E only, waits for
+# @, then starts BACKUP-H06 at @. Same set-up as DOCQ2: base8, as SYSTEM, ND100X_GUEST_MON_TRACE=1; files on SYSTEM:
+# FILE-PATCHER:PROG md5 5c3b6a921e99cecec97797c2d06e9095, BACKUP-H06:PROG md5 5f38f41bc17c51facf9b7267710151e8,
+# SORTIN:SYMB with the bytes PEAR CR APPLE CR FIG CR BANANA CR (no LF).
+# In boot 137, E printed EXIT but @ did not come back after the stray keys; whether E alone returns to @ is NOT
+# VALIDATED. If @ does not come back, the row stops there and that is the result.
+@	10	SET-TERMINAL-TYPE ,93
+FP:	20	FILE-PATCHER
+KEYS	10	R
+KEYS	10	SORTIN:SYMB\r
+KEYS	10	\r
+SLEEP	5	
+KEYS	10	E
+IN:@	60	
+@	60	(SYSTEM)BACKUP-H06
+SLEEP	20	
+ESC	15	

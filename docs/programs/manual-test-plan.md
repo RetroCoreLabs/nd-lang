@@ -580,10 +580,14 @@ Press ESCAPE to leave.
 **This test fails in most runs today**, as SYSTEM and as GAMES: after the introduction the game prints
 `"You shall not pass."` and `As he grabs you by the neck all grows dim about you.` and ends at
 `@` (as SYSTEM it also prints `Some error with (GAMES)DUNGEON:LOG...` and `NOT WRITE AND APPEND ACCESS`).
-In two runs the game instead went on to wait for input; what it showed then was not kept. The
-cause is not known. What the monitor-call log shows in a failing run: the game opens its time
-table `(GAMES)TIDER:DUN` (the first open answers error 113B, the second works), reads it, asks for
-the time of day (MON 113B), and then prints the figure. The time table has every hour open. As
+In two runs the game instead went on to wait for input; what it showed then was not kept. **Do not count a fail here as a sintranx fail: the result depends on the
+minute of the clock.** Reading the program says this is the game's own check: it looks up its hour
+table `(GAMES)TIDER:DUN` by the minutes word of MON 113B, not the hours word, so from minute 24 on it
+reads past the end of a row. A run on real SINTRAN III (`DOCDUN1`) is still needed to confirm it
+behaves the same there. See `../measurements/dungeon-opening-hours-check.md`. What the
+monitor-call log shows in a failing run: the game opens `(GAMES)TIDER:DUN` (the first open answers
+error 113B, the second works), reads it, asks for the time of day (MON 113B), and then prints the
+figure. The four hour rows in this copy of the table hold NUL bytes, not the digits 0 and 1. As
 SYSTEM it then opens `(GAMES)DUNGEON:LOG` (rights 3135B, owner GAMES) for write and append, and gets
 error 110B. What real SINTRAN III answers to these calls, and whether it lets the game start, has
 not been measured yet; a command file for a run on real SINTRAN III is written for it (`tools/image/lane2-commands/DOCDUN1.cmds`).
