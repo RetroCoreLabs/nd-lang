@@ -33,6 +33,13 @@ cp ~/app-keep/l2cg-in/HELLOCB.SYMB ~/app-ue/p3sx/APPP3.PLNC ~/app-ue/p3sx/APPP3.
 The last two lines are for the floppy compilers (tests 10i to 10o): PLANC-100-F00, BASIC-H00,
 FTN-2090H, COBOL version A, FORTRAN-100-A and their libraries, and two source files.
 
+For test 10p, make the assembler source a SINTRAN text file (run from the NDInsight repository):
+
+```
+tr -d '\r' < Developer/ND500/examples/assembler-500/HELLO.SYMB | sed 's/$/\r/' > ~/sx-check-root/SYSTEM/HELLOA.SYMB
+printf '{"ndfs.parity": true}\n' > ~/sx-check-root/SYSTEM/HELLOA.SYMB.xat
+```
+
 0.2. Start sintranx on the copy, logged in as SYSTEM:
 `<build>/sintranx --root ~/sx-check-root --user SYSTEM`
 
@@ -179,6 +186,16 @@ should see `*** NO ERROR MESSAGES ***`. Type `EXIT`.
 `ND-100 COBOL Compiler  -  ND-10176H` and `*`. Type `COMPILE HELLOCB:SYMB,1,"HELLOCB2:BRF"`. You
 should see the heading and source lines 1 to 6, then nothing more and no prompt. That is the
 same as real SINTRAN III, so it is a pass. Press ESCAPE.
+
+**Test 10p. ASSEMBLER-500 and LINKER-B01.** (Needs step 0.1b.) Type `ASSEMBLER-500`: you should
+see `ND-500 ASSEMBLER 2.15, 13 JANUARY 1982.` and `$`. Type `ASSEMBLE HELLOA,"HELLOA","HELLOA"`:
+you should see `NO ERRORS DETECTED`. Type `EXIT`. Type `ND LINKER-B01`, then
+`OPEN-DOMAIN "HELLOA-D"`, `LOAD HELLOA` (you should see
+`Program:.........35B P01   Data:...........104B D01`), `LIST-ENTRIES`, `Undefined` (you should
+see `Undefined entries: None`), `CLOSE`. At CLOSE you should see
+`*** WARNING - "LINKER-AUTO-5ASM:JOB"` and `No such file name`, then `LINKER-AUTO:JOB`; this
+warning is expected (see the page). Type `EXIT`. Type `ND HELLOA-D`: you should see
+`HELLO FROM THE ND-500 ASSEMBLER` and `@`.
 
 ## PICASSO-COMPILER - [page](PICASSO-COMPILER.md)
 

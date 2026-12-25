@@ -22,12 +22,13 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [PLANC-100-C](PLANC-100-C.md) | the PLANC compiler for the ND-100 | Compile, link and run same as SINTRAN |
 | [PLANC-100-F00](PLANC-100-F00.md) | the PLANC compiler for the ND-100, version F (from floppy) | Compile, link and run work; not compared |
 | [BASIC-H00](BASIC-H00.md) | the BASIC compiler: type a program and RUN it (from floppy) | Works; not compared |
-| [FTN-2090H](FTN-2090H.md) | the older NORD-10/ND-100 FORTRAN compiler (from floppy) | Compile, link and run work; not compared; **one unexplained screen fault** |
+| [FTN-2090H](FTN-2090H.md) | the older NORD-10/ND-100 FORTRAN compiler (from floppy) | Compile, link and run work; not compared; **Fault after PED in the same window** |
 | [FORTRAN-100-A](FORTRAN-100-A.md) | the ND-100 FORTRAN 77 compiler, version A (from floppy) | Compile, link and run work with the 1-bank library; **Fault with the 2-bank library** |
 | [COBOL-A](COBOL-A.md) | the NORD-10/ND-100 COBOL compiler, version A (from floppy) | Compile, link and run work; not compared |
 | [COBOL-100-H00](COBOL-100-H00.md) | the ND-100 COBOL compiler, version H | Stops after source line 6, the same as on SINTRAN |
 | [E-FORTRAN-100](E-FORTRAN-100.md) | the ND-100 FORTRAN 77 compiler | Compile, link and run same as SINTRAN; **needs a file the test root lacks** |
 | [BRF-LINKER-C01](BRF-LINKER-C01.md) | joins ND-100 object files and libraries into a program | Same as SINTRAN for the FORTRAN and PLANC programs |
+| [ASSEMBLER-500](ASSEMBLER-500.md) | the ND-500 assembler | Assemble, link and run work; not compared |
 | [PLANC-500-G00](PLANC-500-G00.md) | the PLANC compiler for the ND-500 | Compile, link and run same as SINTRAN |
 | [LINKER-B01](LINKER-B01.md) | the ND Linker: makes ND-500 programs (domains) | Same as SINTRAN for the PLANC-500 program |
 | [CC-100-A](CC-100-A.md) | the ND-100 C compiler | Compile, link and run work; not compared |
