@@ -5304,6 +5304,18 @@ to (b). A test that fails today is written and
 waits; the lane-2 run on a copy of the SMD0-L pack, which shows what real SINTRAN prints, is queued. Blocks:
 KALENDER and any other program with a hole.
 
+**Q94 (new, 25 Dec): how should the SINTRAN root folder say that a name is a device ("peripheral file")?**
+On a real pack, (SYSTEM)FLOPPY-1 is a file entry marked PERIPHERAL with device number 1000B (beside TERMINAL
+and LINE-PRINTER). Measured on real SINTRAN (boots 18 and 19): opening FLOPPY-1 always works and gives back
+1000B as the file number, with or without a floppy; a read without reserving the device gives error 5. sintranx's
+root folder has no way to describe such an entry today (TERMINAL and LINE-PRINTER are known by name in the code),
+so DUMPFL-2327A stops at "no such file". Options: (a, recommended) the file's side file (.xat, which already
+carries values copied from the real file entry, such as parity and rights) gets one more such value, the device
+number, and SYSTEM gets an empty FLOPPY-1 file with it; every pack's peripheral files can then be described the
+same way, as on the real disc; (b) a list of peripheral files in the existing DEVICES.JSON; (c) FLOPPY-1 known by
+name in the code, as LINE-PRINTER is now (smallest, but a name-keyed case). (a) and (b) are new parts of the root
+folder's format, so it is Ronny's call. Blocks: DUMPFL-2327A and any program that opens a peripheral file.
+
 **Q93 (new, 25 Dec): four program files in the test root were damaged when they were copied in on
 2026-12-09. Put the disc originals back?** The documentation lane compared every file in the test root with
 the floppy catalogue (table: Claude's scratch file front-block-sweep.md, md5s of every image checked). In
