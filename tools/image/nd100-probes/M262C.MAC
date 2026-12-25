@@ -1,0 +1,160 @@
+% M262C - ND-100 probe (2026-12-25, MON lane low, for the instruction lane): MON 262B GetSystemInfo with the
+% registers 210733C00-IN gives it at 067751B (A 0, D 13B, T and X the buffer; sintranx m13 call #204), on the
+% machine as it is. sintranx wrote 12 words there; lane 2's 210733C00-IN then said "Wrong CPU-Type. Must be
+% 48-bits CPU". Buffer set to 177777 first. Prints CR LF "1:", " N" (P+1) or " S" (skip) and A D T X after the
+% call, then the 16 buffer words in octal, then CR LF "BACK".
+START,  SAA     1
+        STA     CN
+        JPL I   (HEAD
+        SAA     0
+        STA     K
+FL,     LDA     K
+        ADD     (BUF
+        COPY    SA DX
+        SAA     -1
+        STA     ,X
+        MIN     K
+        LDA     K
+        SUB     (20
+        JAN     FL
+        LDA     (BUF
+        COPY    SA DT
+        COPY    SA DX
+        SAA     13
+        COPY    SA DD
+        SAA     0
+        MON     262
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        SAA     0
+        STA     K
+PW,     JPL I   (SPC
+        LDA     K
+        ADD     (BUF
+        COPY    SA DX
+        LDA     ,X
+        JPL I   (POCT
+        MIN     K
+        LDA     K
+        SUB     (20
+        JAN     PW
+        JPL I   (NL
+        SAA     102
+        JPL I   (OUT
+        SAA     101
+        JPL I   (OUT
+        SAA     103
+        JPL I   (OUT
+        SAA     113
+        JPL I   (OUT
+        JPL I   (NL
+        MON     0
+K,      0
+)FILL
+BUF,    0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

@@ -47,6 +47,14 @@ enabled = yes
 enabled = yes
 station = 070B
 EOF
+    # LANE2_CPU=MODEL (opt-in; unset leaves the machine above as it is): the [machine] cpu line for one run,
+    # a model name nd100x takes (ND100, ND110CX, ND120CX, ...; nd100x src/machine/machine_config.c). For a
+    # program that checks the CPU type itself (210733C00-IN said "Wrong CPU-Type. Must be 48-bits CPU" on
+    # ND120CX, lane 2 boot 33). The NUCLEUS note above says what ND120CX is there for.
+    if [ -n "${LANE2_CPU:-}" ]; then
+        sed -i "s/^cpu = ND120CX\$/cpu = ${LANE2_CPU}/" "$OUT/machine.ini" || return 1
+        grep -qx "cpu = ${LANE2_CPU}" "$OUT/machine.ini" || return 1
+    fi
     # LANE2_FLOPPY=IMAGE: a floppy controller too (IOX 1560-1567, as nd100x.ini), with a copy of
     # IMAGE (raw, or .gz) in unit 0 as DIR/FLOPPY.IMG; the image itself is only read.
     if [ -n "${LANE2_FLOPPY:-}" ]; then
