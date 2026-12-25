@@ -90,6 +90,8 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [SVHA-ADVENTURE](SVHA-ADVENTURE.md) | the cave adventure game, NORD version | Starts and answers moves; not compared |
 | [DUNGEON](DUNGEON.md) | the Dungeon adventure game | Starts and answers moves; not compared |
 | [IN-HUFFMAN-D00](IN-HUFFMAN-D00.md) | pack and unpack a file | Pack and unpack work; file comes back the same; not compared |
+| [FYR-LAUS](FYR-LAUS.md) | a shooting game (Norwegian) | Starts and fires; one shot tried; not compared |
+| [NEW-USER-F05](NEW-USER-F05.md) | list a user's files by kind | HELP, LIST-TEMPORARY-FILES and EXIT work; not compared |
 | [BACKUP-SYS-I05](BACKUP-SYS-I05.md) | the Backup System, version I05: copy files to and from backup volumes | Start same as SINTRAN; commands not compared |
 | [BACKUP-H06](BACKUP-H06.md) | the Backup System, version H06 | Start same as SINTRAN; commands not compared |
 | [ND-500-MON-J](ND-500-MON-J.md) | the ND-500/5000 Monitor: start and list ND-500 programs | Start same as SINTRAN; commands not compared |
