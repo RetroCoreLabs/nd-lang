@@ -5232,6 +5232,13 @@ for word (NDInsight 244B-GetDirEntry/PACK-ONE-ENTRY-COMPARED.md). OEA-AREAS-A00 
 Options: (a, recommended) give lane 2's measured values for the disc that holds the root, with the test already
 written; (b) keep the zeros. Blocks: OEA-AREAS-A00 and any program that reads those words.
 
+**Q85 (new, 25 Dec): may ndmonlib ask the host for an entered floppy's page counts?** DIRECTORY-STATISTICS on a
+floppy (INST-BASY-I05 runs it on its product floppy) prints that floppy's free pages, capacity and longest free
+run. Those numbers are on the floppy image, which sintranx reads through norskdata-ndfs; ndmonlib has no way to
+ask for them today (it works them out only for the main directory). Options: (a, recommended) add one host
+function "page counts of directory n", answered by sintranx from the image, with a test; (b) keep stopping by
+name at the count lines. It is a new host interface, so it is Ronny's call. Blocks: INST-BASY-I05.
+
 **Answered by Ronny on 2026-12-18** (his words, as passed on by the coordinator):
 
 - **Question 24 (ESCAPE while a program loops on 323B):** "carve out the binary to disassembly for mon 323b to
