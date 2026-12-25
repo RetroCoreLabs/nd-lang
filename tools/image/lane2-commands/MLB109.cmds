@@ -1,5 +1,5 @@
 # MLB109 (MON lane low, 2026-12-25): a copy of FORTRAN500.IMG (58934e3e), SYSTEM, MON trace, debugger (stop at 056455B,
-# DBG: stop 056455B: all regs, PCR.
+# DBG: stop at the MON 213B in BACKUP-SYSTEM: A and the 16 words of name text at A; stop 056455B (its return): A, T, P+1 or skip, all regs, PCR. Results to MON lane high.
 # PIL 1, the return of MON 213B for 210190K--01D:SYSTEM); floppy unit 0 ND-disk-00093 = 210190K02-XX-01D (7cde7e41).
 # For lane 8 and MON lane high: BACKUP-SYSTEM COPY as FORTRAN-500 install module 4 runs it.
 @	30	SET-TERMINAL-TYPE ,93

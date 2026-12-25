@@ -1,5 +1,5 @@
 # MLB80 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, MON trace, debugger, terminal 2 (terminal 39) logged in.
-# DBG: 100574B, 105236B, 101032B: all regs, PCR.
+# DBG: 100574B, 105236B, 101032B: all regs, PCR; at each also the return (next instruction): A D T X, P+1 or skip; above all MON 13B at 101032B in and out values (non-console terminal). Results to lane 7.
 # Lane 7 row L5b: terminal type 93 on 39, then UE-LOGIN-NO-B00 from terminal 39; stops at 100574B, 105236B, 101032B.
 @ *$	30	SET-AVAILABLE
 @	30	SET-TERMINAL-TYPE 39,93

@@ -1,5 +1,5 @@
 # MHR2 (MON lane high, 2026-12-25, BUGS M209/M207): where MON 245B GetNameEntry reads its 14 words. The L07 carve
-# DBG: after ENTER-DIRECTORY: 127510B-127543B and 166352B-166367B (file system space and physical); GNAEN 107250B during 245B T=1: A, X, page table.
+# DBG: after ENTER-DIRECTORY: 127510B-127543B and 166352B-166367B (file system space and physical); GNAEN 107250B during 245B T=1: A, X, page table; at each address also the page-table number (file-system space and physical).
 # (GNAMA 030235B) gives X = T * 16B + 127510B, so name index 1 is at 127526B; lane 2 (probe MHNE) returned the words
 # that sit at 166352B (S3DNAM, loaded at 164000B). GUESS, NOT VALIDATED: COPYB maps 127526B onto S3DNAM through
 # another page table, or 127510B holds a copy. Machine: LANE2_FLOPPY = ND-disk-00178 (210518C03-SW-01D) in unit 0,

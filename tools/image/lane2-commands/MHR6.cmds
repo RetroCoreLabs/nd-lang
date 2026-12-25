@@ -1,5 +1,5 @@
 # MHR6 (MON lane high, 2026-12-25): what real SINTRAN does with an ND-500 standard-domain name typed at the ND-100 @
-# DBG: S3CP 070002B and 070273B: A D T X B PCR; from 070002B step ~30, note every JPL and MON.
+# DBG: S3CP 070002B and 070273B: A D T X B PCR; from 070002B step ~30, note every JPL and MON. If 070002B never hits, say so; also stops 070334B (ordinary reentrant) and 070374B (program file). Results to MON lane high.
 # (sintranx m17 answers LINKAGE-LOADER at @ with NO SUCH FILE NAME: ndmonlib's @ look-up has no standard-domain
 # records, new-planc docs/measurements/name-length-and-directory-name-carve-2026-12-25.md section 6).
 # Pack: a COPY of FORTRAN500.IMG (md5 58934e3e, as N500-F5B; boot 17 line 57: LINKAGE-LOADER is a standard domain

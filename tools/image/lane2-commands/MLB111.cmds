@@ -1,5 +1,5 @@
 # MLB111 (MON lane low, 2026-12-25): base8, SYSTEM, MON trace, debugger (stop at 016061B, PIL 1, CPU ring). For the
-# DBG: stop 016061B: all regs, PCR.
+# DBG: stop 016061B: all regs, PCR, and the CPU ring (last ~200 instructions before the stop). Results to the instruction lane.
 # instruction and app lanes: COBOL-100-H00 compiling APPKB:SYMB; sintranx m16 gave ERROR 24 AT 16062 PRIVILEGED INSTRUCTION.
 @	30	SET-TERMINAL-TYPE ,93
 KEYS	60	COBOL-100-H00\r
