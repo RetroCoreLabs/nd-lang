@@ -1,0 +1,152 @@
+% M65UE - ND-100 probe (2026-12-25, MON lane low): MON 65B with UEFLG bit 2 set, as UE-INSTALL-C01 does (321B
+% function 3, T 0, X the address of a word holding 4) - is the text printed, and is the console's report written?
+% Case 1: 65B with A 46B (control). Case 2: 321B fn 3 with 4, then 65B with A 46B. Then 321B fn 3 with 0.
+% Each case prints "<n", then after the 65B: ">" N or S, A D T X. 321B's result: "U" N or S and A.
+START,  SAA     61
+        STA     CN
+        JPL I   KCASE
+        SAA     3
+        SAT     0
+        LDX     KW4
+        MON     321
+        JMP     U1N
+        SAA     123
+        JMP     U1S
+U1N,    STA     RA
+        SAA     116
+U1S,    JPL I   KUSH
+        SAA     62
+        STA     CN
+        JPL I   KCASE
+        SAA     3
+        SAT     0
+        LDX     KW0
+        MON     321
+        JMP     U2N
+        SAA     123
+        JMP     U2S
+U2N,    STA     RA
+        SAA     116
+U2S,    JPL I   KUSH
+        JPL I   KNL
+        MON     0
+KW4,    W4
+KW0,    W0
+W4,     4
+W0,     0
+KCASE,  CASE
+KUSH,   USH
+CN,     0
+% CASE: "<" CN, the 65B, then ">" N or S, A D T X
+CASE,   COPY    SL DA
+        STA     CRET
+        SAA     74
+        JPL I   KOUT
+        LDA     CN
+        JPL I   KOUT
+        LDA     KD
+        COPY    SA DD
+        LDT     KT
+        LDX     KX
+        LDA     KA
+        MON     65
+        JMP     NRM
+        STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+        JMP     SHOW
+NRM,    STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+SHOW,   STA     NS
+        SAA     76
+        JPL I   KOUT
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RD
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RT
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     RX
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   CRET
+CRET,   0
+% USH: A = N or S; prints " U", it, and RA (321B's A on N)
+USH,    STA     NS
+        COPY    SL DA
+        STA     URET
+        SAA     125
+        JPL I   KOUT
+        LDA     NS
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        JPL I   KNL
+        JMP I   URET
+URET,   0
+KA,     46
+KD,     1
+KT,     1747
+KX,     20362
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+NS,     0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

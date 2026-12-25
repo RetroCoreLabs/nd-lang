@@ -1,0 +1,22 @@
+# MLB50 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, ND100X_GUEST_MON_TRACE=1, terminal 2
+# (LANE2_TELNET_PORT) logged in. M65UE: 65B with A 46B, without and with UEFLG bit 2 (321B fn 3 with 4), on the
+# console and then on terminal 2. The console transcript holds any error-device report.
+@ *$	30	SET-AVAILABLE
+2:KEYS	10	\r
+SLEEP	5	
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+SLEEP	5	
+2:@	30	WHO-IS-ON
+IMAGE	60	FMAC-1408D
+.	30	MLAMACIMG:DATA
+DIAGNOSTICS	180	)9ASSM M65UE:MAC,,"M65UE:BRF"
+IN:@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM65UE"
+Brl: 	120	LOAD M65UE
+IN:@	60	EXIT
+@	60	PM65UE
+2:@	60	PM65UE
+SLEEP	10	
+@	30	WHO-IS-ON

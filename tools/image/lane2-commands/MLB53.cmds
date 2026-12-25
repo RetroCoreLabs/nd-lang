@@ -1,0 +1,11 @@
+# MLB53 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, ND100X_GUEST_MON_TRACE=1. For lane 7: do
+# ACCOUN-SERV-PROG and FILE-MAN-EN-C00 (copies from the sintranx test root) end with a privileged-instruction
+# error, as in sintranx m14? Both may keep their own prompt, so each is followed by ESCAPE.
+@	60	ACCOUN-SERV-PROG
+SLEEP	15	
+ESC	20	
+@	30	WHO-IS-ON
+@	60	FILE-MAN-EN-C00
+SLEEP	15	
+ESC	20	
+@	30	WHO-IS-ON
