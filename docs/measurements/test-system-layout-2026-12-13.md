@@ -1039,6 +1039,10 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
 
 
 - **Question 70: what should RT-LOADER's DUMP-SEGFILE-BITMAP print on sintranx? (MON lane low, 2026-12-24)**
+  - **Now blocks the NOTIS installs (NOTIS lane, m15, 25 Dec evening):** NOTIS ID gets past LIST-USERS ("User NOTIS has enough
+    free pages.", as on lane 2), then its batch job runs `@RT-LOADER` and `*DUMP-SEGFIL-BITMAP,,,` and sintranx answers "the command
+    DUMP-SEGFILE-BITMAP is not built", so the job aborts. Lane 2 prints "There is enough continous pages free on SEGFILE." there.
+    NOTIS DS and RG wait on the same step. The jobs use the short name and three commas; the measured form has four.
   - **What it is.** DUMP-SEGFILE-BITMAP prints which pages of each segment file are in use: the files SINTRAN keeps
     its programs' segments in. On lane 2 it prints files 0, 1 and 2 (10000, 500 and 1000 pages; file 0 nearly all
     in use by SINTRAN's own segments), then `SEGMENT FILE NO.   3 NOT DEFINED`. The NOTIS DS install's batch job
