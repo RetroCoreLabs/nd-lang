@@ -1,0 +1,90 @@
+# MLB5: MON lane low's boot 5 (2026-12-25), user SYSTEM on terminal 1. Run with ND100X_GUEST_MON_TRACE=1.
+# The pack: a copy of the application lane's f5-nll.img (ND-500-MONITOR J04, LINKAGE-LOADER standard domain there),
+# with what its app-plg2 run added (DOMAIN-USER quota 600, PLANC-500-G00:DOM, PLANC-LIB:NRF from ND-PLANC.IMG).
+# LANE2_FILES (SYSTEM): HELLO500:PLNC, G50H:PLNC (nd500-probes), G50GA:DATA. LANE2_FLOPPY the NFS floppy
+# 211299A00-XX-01D (archive md5 3a3535b2fe87e592619f9d67a82c21b5), LANE2_FLOPPY1 the RG floppy 210193C02-EN-01D.
+# Parts:
+#   1 the PLANC-500 link of HELLO500 with the set-up the pack carries: the ND-100 side's 50B and 43B file numbers
+#     in SET-DOMAIN and the 117B reopen (ndmonlib, application lane ~/app-keep/plg-m6 calls #41 and #84)
+#   2 G50H: 50B from the ND-500 asking for file number 117B and for taken numbers (ND-500 lane)
+#   3 P2-3 set-up: the NFS installer IN-NFS-XX-A00 (installation description ND-895520: user SYSTEM runs it; it
+#     should make user NFS-A, NOT VALIDATED). Its questions are not known: the run waits, the screen is the record,
+#     ESC ends it if it waits. Then NFS-LOAD-A00:MODE (RT-LOADER, small-letter delete-program), then NFS-PLACE-PC-A00.
+#   4 DELETE-USERS-FILES at @ in DS's form, the line fixed after boot 4 (",," on LIST-FILES)
+#   5 LIST-DIRECTORIES-ENTERED with a short name with '-' parts, the RG floppy entered in unit 1
+#   6 DELETE-PROGRAM in small letters at @ (mon_rt_find compares exactly)
+#
+# ---- 1: the traced PLANC-500 link, before anything else uses the ND-500 ----------------------------------------
+@	30	SET-TERMINAL-TYPE ,93
+ND-5000: *$	60	ND-500-MONITOR
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN PLANC-500 (DOMAIN-USER)PLANC-500-G00
+ND-5000: *$	60	LIST-STANDARD-DOMAINS
+@	30	EXIT
+\*	90	ND PLANC-500
+\*	180	COMPILE HELLO500:PLNC,"HELLO500:LIST","HELLO500-O:NRF"
+\*	180	COMPILE G50H:PLNC,"G50H:LIST","G50H-O:NRF"
+@	60	EXIT
+Nll: *$	90	ND LINKAGE-LOADER
+Nll: *$	90	SET-DOMAIN "HELLO-N"
+Nll: *$	60	SET-IO-BUFFER 30D
+attributes: *$	60	OPEN-SEGMENT "HELLO-N"
+Nll: *$	60
+Nll: *$	120	LOAD-SEGMENT HELLO500-O
+Nll: *$	60	LIST-ENTRIES-UNDEFINED
+Nll: *$	120	LOAD-SEGMENT (SYSTEM)PLANC-LIB
+Nll: *$	60	LIST-ENTRIES-UNDEFINED
+Nll: *$	120	EXIT
+@	60	EXIT
+@	60	ND HELLO-N
+@	30	LIST-OPEN-FILES,,
+#
+# ---- 2: G50H (check the listing: 0 diagnostics) ------------------------------------------------------------------
+@	30	TYPE G50H:LIST
+Nll: *$	90	ND LINKAGE-LOADER
+Nll: *$	90	SET-DOMAIN "G50H-N"
+Nll: *$	60	SET-IO-BUFFER 30D
+attributes: *$	60	OPEN-SEGMENT "G50H-N"
+Nll: *$	60
+Nll: *$	120	LOAD-SEGMENT G50H-O
+Nll: *$	120	LOAD-SEGMENT (SYSTEM)PLANC-LIB
+Nll: *$	60	LIST-ENTRIES-UNDEFINED
+Nll: *$	120	EXIT
+@	60	EXIT
+@	120	ND G50H-N
+@	30	LIST-OPEN-FILES,,
+#
+# ---- 3: P2-3 set-up, the NFS installer from the floppy in unit 0 -------------------------------------------------
+@|[:?] *$	60	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	40	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@	40	LIST-FILES (211299A00-XX-01D:FLOPPY-USER),,
+[:?] *$	300	(211299A00-XX-01D:FLOPPY-USER)IN-NFS-XX-A00
+SLEEP	20
+ESC	30
+@	30	LIST-USERS NFS-A,TERMINAL
+@	30	LIST-FILES (NFS-A),,
+@	300	MODE (NFS-A)NFS-LOAD:MODE,,,
+@	30	LIST-RT-DESCRIPTION NFSPC
+@	60	NFS-PLACE-PC-A00
+@	30	LIST-OPEN-FILES,,
+#
+# ---- 4: DELETE-USERS-FILES at @, DS's form ------------------------------------------------------------------------
+@|[:?] *$	30	CREATE-FILE ZQDEL-EN:LIST,0
+@|[:?] *$	30	CREATE-FILE ZQDEL-EN-C02:LIST,0
+@	30	LIST-FILES ZQDEL,,
+@|[:?] *$	30	delete-user-file ZQDEL-EN:LIST n
+@	30	LIST-FILES ZQDEL,,
+@|[:?] *$	30	delete-user-file ZQDEL-EN:LIST n
+@	30	LIST-FILES ZQDEL,,
+#
+# ---- 5: LIST-DIRECTORIES-ENTERED with '-' parts, the RG floppy in unit 1 ------------------------------------------
+@|[:?] *$	60	ENTER-DIRECTORY,,FLOPPY-DISC-1,1
+@	40	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@	40	LIST-DIRECTORIES-ENTERED 210193C--01D,TERMINAL
+@	40	LIST-DIRECTORIES-ENTERED 210193C,TERMINAL
+@	40	LIST-DIRECTORIES-ENTERED 21,TERMINAL
+#
+# ---- 6: DELETE-PROGRAM in small letters, on a program part 3's mode file declared -------------------------------
+@	30	LIST-RT-DESCRIPTION NFSFS
+@|[:?] *$	30	delete-program nfsfs
+@	30	LIST-RT-DESCRIPTION NFSFS
+@|[:?] *$	30	DELETE-PROGRAM ZZNORT
