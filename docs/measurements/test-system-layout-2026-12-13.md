@@ -5290,11 +5290,17 @@ its start code in such a page, on the original pack too. Real SINTRAN's loader (
 to start a program when a page of its first bank is missing, and starts it as 1-bank with warning 310B when a
 page of its second bank is missing. sintranx's loader (in nd100x) reads the host file and sees zeros in a
 hole, so KALENDER starts and fails with ERROR 24. The list of holes is only in the file's side file, which
-ndmonlib reads; nd100x's loader does not. Options: (a, recommended) the program that starts the run
+ndmonlib reads; nd100x's loader does not. Options: (a) the program that starts the run
 (sintranx, or nd100x's own program mode) reads the hole list through ndmonlib and passes it to the loader;
 the loader itself stays free of ndmonlib; (b) nd100x's loader calls ndmonlib's side-file code itself (nd100x
 already calls ndmonlib in its program mode); (c) leave it, and KALENDER stays stopped. Both (a) and (b) are a
-new connection between nd100x and ndmonlib, so it is Ronny's call. A test that fails today is written and
+new connection between nd100x and ndmonlib, so it is Ronny's call. Read in the code since: the load
+step takes only a file name today, so (a) changes the load function's arguments and every caller; and
+nd100x's file-opening code already calls ndmonlib when nd100x is built with it (checked in nd100x
+src/ndlib/ndlib.c, the open of a program image), so (b) widens a link that exists rather than adding a new
+one. Builds without ndmonlib (the browser build) keep today's behaviour with either. Both need a new
+ndmonlib reader for the hole list. On these facts (b) is the smaller change; Claude's recommendation moves
+to (b). A test that fails today is written and
 waits; the lane-2 run on a copy of the SMD0-L pack, which shows what real SINTRAN prints, is queued. Blocks:
 KALENDER and any other program with a hole.
 
