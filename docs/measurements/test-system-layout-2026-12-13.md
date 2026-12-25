@@ -5157,10 +5157,16 @@ question.
 Parked with XMSG (Ronny's XMSG freeze): NOTIS-BG Archive > Fetch sends a letter to *DSSERVER on *DSSYSTEM and
 prints "RR: Unknown system" from the reply (calls #853-#876, ~/app-keep/bgc-m8); NOTIS-ID's *UEXPM lookup.
 The 317B DEFINE-ESCAPE-CHARACTER stop is in at least 8 installer programs on the floppies (IN-OE, IN-OEA,
-IN-OEC, IN-OEV, IN-OEP, IN-FM, IN-OEM, IN-BCKMAN); run on m8: 7 of them (all but IN-BCKMAN, still running)
-stop at the same place, P=116453, after the third "Press CR to continue". One fix opens all 7.
+IN-OEC, IN-OEV, IN-OEP, IN-FM, IN-OEM, IN-BCKMAN); run on m8: 7 of them stop at the same place, P=116453, after the third
+"Press CR to continue". One fix opens all 7. IN-BCKMAN-XX-B02 stops earlier, at once, on MON 330B TerminalStatus
+for a terminal with a user ("the text after the minutes is not understood", P=117607); routed to MON lane high.
 
-**Q78 (new, 25 Dec): replace damaged test-root files with Ronny's floppy copies?** Some "END OF FILE at load"
+**Q78 (new, 25 Dec): replace damaged test-root files with Ronny's floppy copies?** Checked 25 Dec (application lane,
+~/app-keep/sys-eof-m8): MEMTOF-2326A, INSTRUCTION-B and RTC differ from catalogue-valid floppy copies and the floppy
+copies load on m8 (INSTRUCTION-B runs to its prompt); DMAC-1915G is byte-equal to the floppy and gives END OF FILE because
+it has no start address (no 125001B in its lead-in); that is SINTRAN's rule, measured on lane 2 for 9 files of the same
+layout (bpun-start-s98-2026-12-13.md). PLACE-BINARY + GOTO-USER 64000 runs it on m8 to ERROR 24. Lane 2 for DMAC itself:
+boot 8a. Some "END OF FILE at load"
 files in the test root differ from the floppy copies of the same name: MEMTOF-2326A:BPUN (2169 of 2612 bytes
 differ) and INSTRUCTION-B:BPUN (44061 of 46566). The root copies look damaged; the floppy copies are a whole
 BPUN text. FMAC-1920C:PROG is the same kind of case: the floppy file (SYSTEM)F32-FMAC-1920C:PROG has the

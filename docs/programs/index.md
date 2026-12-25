@@ -42,6 +42,7 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [NOTIS-BG](NOTIS-BG.md) | NOTIS Business Graphics: make and store charts | Starts, makes and stores a chart; **Fetch fails**; not compared |
 | [DATABASE-GENERAT](DATABASE-GENERAT.md) | the PICASSO database service program | Sets up an empty database, gives its prompt; **counts print blank**; not compared |
 | [STAR-TREK](STAR-TREK.md) | the Page-STAR-TREK game | Plays and can be won; **needs a terminal file**; not compared |
+| [GREP](GREP.md) | search a text file for a string | List and count work; not compared |
 | [BACKUP-SYS-I05](BACKUP-SYS-I05.md) | the Backup System, version I05: copy files to and from backup volumes | Start same as SINTRAN; commands not compared |
 | [BACKUP-H06](BACKUP-H06.md) | the Backup System, version H06 | Start same as SINTRAN; commands not compared |
 | [ND-500-MON-J](ND-500-MON-J.md) | the ND-500/5000 Monitor: start and list ND-500 programs | Start same as SINTRAN; commands not compared |
