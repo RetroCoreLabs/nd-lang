@@ -1,0 +1,6 @@
+# MHR8 (MON lane high, 2026-12-25, ndmonlib BUGS M221): 317B LIST-FILES NAME,, from an ND-500 program (probe
+# nd500-probes/M317L.PLNC). ND_WORK_USER=SYSTEM. LANE2_FILES: M317L:DOM (lane2-probes.sh M317L.PLNC). Then the
+# same two lines typed at @ to compare.
+@ *$	120	ND M317L
+@	30	LIST-FILES M317L,,
+@	30	LIST-FILES ZQNONE,,

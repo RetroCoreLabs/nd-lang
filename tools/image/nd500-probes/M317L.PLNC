@@ -1,0 +1,45 @@
+MODULE mM317L
+% 317B 'LIST-FILES M317L,,' and 'LIST-FILES ZQNONE,,' from an ND-500 program (MON lane high, 2026-12-25, ndmonlib
+% BUGS M221: CONVERT-DOM-A03 typed "@LIST-FILES LINKAGE-LOAD-H02,," and ndmonlib stops by name, as the ND-500 form
+% was never measured). The ND-100 form was measured on boot 125 (probe LF317): the FILE lines, then the normal
+% return with A D T X as loaded; a name no file fits printed nothing. Here: BEFORE, then per case what LIST-FILES
+% prints, then the case number, N (normal) or R (ON ROUTINEERROR ran) and ERRCODE. M317L:DOM and its own files
+% match the first name; nothing should match ZQNONE.
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (BYTES) : ucom(p0)
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(317B, p0)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : rep(c)
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'I4',c)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O6',mec)
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+OUTPUT(1,'A6','BEFORE')
+OUTPUT(1,'A2',crlf)
+ucom('LIST-FILES M317L,,''')
+rep(1)
+ucom('LIST-FILES ZQNONE,,''')
+rep(2)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE
