@@ -715,6 +715,26 @@ see `USER BREAK AT 154020B` and `@`. The compile through `CC-100-A` is test 16.
 `210913A00-XX-01D` into SYSTEM and put the program from the page in `MCALL500:PLNC`. Compile and link it
 as the page shows. Type `ND MCALL500`: you should see `MC` and `@`.
 
+## 210733C00-IN and 210636C00-IN-EN - [210733C00-IN page](210733C00-IN.md), [210636C00-IN-EN page](210636C00-IN-EN.md)
+
+**Test 118. The AD ORDER installer starts.** Type `210733C00-IN`. You should see
+`SINTRAN Version and SYSTEM Information OK ...`, a box with `Installation of AD ORDER  Version C00`,
+`USER-BREAK TERMINATION ENABLED`, `FATAL-ERROR TERMINATION ENABLED` and the question
+`User to hold :PROG-files (Def: ADSYSTEM) @:`. Press ESCAPE: you should see the
+`I N S T A L L   A D - O R D E R   A B O R T S` box with `ESCAPE   was pressed !`,
+`Ignore the two following messages ...`, `USER-BREAK TERMINATION DISABLED`,
+`FATAL-ERROR TERMINATION DISABLED` and `@`.
+
+**Test 119. The English AD ORDER installer starts.** Start sintranx again first (see the note).
+Type `210636C00-IN-EN`. You should see the same lines as in test 118, up to the question
+`User to hold :PROG-files (Def: ADSYSTEM) @:`; ESCAPE there gives the same box and `@`.
+
+Note: when test 119 is run in the same start of sintranx right after test 118, it fails. After
+`Installation of AD ORDER  Version C00` it stops with
+`[STOP] ExecuteCommand (317B) from an ND-100 program: the command LIST-TERMINATION-HANDLING
+(line LIST-TERMINATION-HANDLING,B,(SYSTEM)TEMP-FILE-37D:TEMP) is not built here` at P=071324.
+Run on its own, it passes.
+
 ## Programs that start but do no work yet - [list](STARTED-NOT-WORKING.md)
 
 **Test 110. Needs NOTIS or the User Environment.** Type `(NOTIS)WP-MAIN-N09`: you should see
