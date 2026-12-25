@@ -1,5 +1,5 @@
 # MLB77 (MON lane low, 2026-12-25): a copy of ~/notis-lane/base/wp1w.img (md5 5f3ed632670d6aa5477419dd3b0d8502), SYSTEM, MON trace.
 # For the NOTIS lane (Q70): DUMP-SEGFIL-BITMAP,,, (the short name) in RT-LOADER.
-@\s*$	60	@RT-LOADER
+@\s*$	60	RT-LOADER
 \*\s*$	60	DUMP-SEGFIL-BITMAP,,,
 \*\s*$	120	EXIT

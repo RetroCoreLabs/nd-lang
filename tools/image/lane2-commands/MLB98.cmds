@@ -1,0 +1,17 @@
+# MLB98 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, MON trace. For the app lane: INST-BASY-I05 and INSTALL-UNIQ up to their
+# first question (answered N, then ESCAPE), INSTALL-FH-C01 to its end (N to each question).
+KEYS	60	INST-BASY-I05\r
+SLEEP	30	
+KEYS	20	N\r
+SLEEP	10	
+ESC	20	
+KEYS	60	INSTALL-UNIQ\r
+SLEEP	30	
+ESC	20	
+KEYS	60	INSTALL-FH-C01\r
+SLEEP	30	
+KEYS	20	N\r
+SLEEP	20	
+KEYS	20	N\r
+SLEEP	20	
+@	60	WHO-IS-ON
