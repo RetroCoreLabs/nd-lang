@@ -1,0 +1,28 @@
+# N500-PKO (the ND-500 lane, 2026-12-25): whether the PACK NAME in a domain name such as
+# "(PACK-ONE:ADA-COMMON)ADA-COMPILER-A00" changes which user owns the domain (whose DESCRIPTION-FILE it is counted
+# through, and the directory part 421B gives).
+# Pack: a COPY of COBOL500.IMG (md5 47a7660e2f81aec28ea99a9c96fe1ae2), never the file under lane2-packs itself.
+# User SYSTEM on terminal 1. Run with ND100X_GUEST_MON_TRACE=1.
+#
+# Why: sintranx (commit b250dc3, nd500_domain.c named_desc_owner) takes the part after the pack as the owner,
+# "(PACK-ONE:ADA-COMMON)X" -> ADA-COMMON; that the pack plays no part is not measured.
+# On this pack SYSTEM's DESCRIPTION-FILE holds COBOL-85-K01 (nd500-registers-2026-12-23.md section 6) and there is
+# no COBOL-85-K01:DOM. NOT VALIDATED: that the pack's directory is called PACK-ONE on this copy; the 421B buffer
+# shows the name SINTRAN gives (the 421B segment name of moncall-421b-old-format-2026-12-01.md had PACK-ONE on ND5000.IMG).
+#
+# Take, in each part, between the ND and the first 421B of COBOL-85-K01:
+#  - every 50B name and its answer (which DESCRIPTION-FILE is opened: "(SYSTEM)DESCRIPTION-FILE" or
+#    "(PACK-ONE:SYSTEM)DESCRIPTION-FILE", and the file number);
+#  - at the first 421B, the whole out buffer (2048 bytes), A and the return (dump of D space at that MON).
+# Same answers in parts 1 and 2: the pack changes nothing. Different: name what differs.
+#
+# Part 1: the user name without a pack.
+@	30	SET-TERMINAL-TYPE ,93
+@	60	ND (SYSTEM)COBOL-85-K01
+SLEEP	30
+ESC	20
+# Part 2: the same domain with the pack name.
+@	60	ND (PACK-ONE:SYSTEM)COBOL-85-K01
+SLEEP	30
+ESC	20
+@	30	WHO-IS-ON

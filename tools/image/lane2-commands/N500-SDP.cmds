@@ -1,0 +1,34 @@
+# N500-SDP (the ND-500 lane, 2026-12-25): the format and owner SINTRAN III gives a STANDARD DOMAIN MADE OF A
+# :PSEG/:DSEG PAIR (no :DOM file), against the same domain started from its DESCRIPTION-FILE entry.
+# Pack: a COPY of COBOL500.IMG (md5 47a7660e2f81aec28ea99a9c96fe1ae2), never the file under lane2-packs itself.
+# User SYSTEM on terminal 1. Run with ND100X_GUEST_MON_TRACE=1 (every guest monitor call in emulator.err).
+#
+# Why: sintranx (commit b250dc3, src/subsys/nd500/nd500_domain.c stage_standard) gives a pair standard domain
+# "old format, owner = the logged-in user"; that is not measured. A :DOM keeps new format and the :DOM's user, a
+# DESCRIPTION-FILE entry is old format owned by that file's user (MON lane high's test 93 215B stop).
+#
+# What tells the format: MON 421B (GetActiveSegment). Lane 2 (docs/measurements/moncall-421b-old-format-2026-12-01.md)
+# showed that for an old-format domain 421B names the SEGMENT, "(PACK-ONE:LANE2)SEGMENT-D002-S01'", and for a :DOM
+# (moncall-421b-2026-11-30.md) the domain. COBOL-85-K01 calls 421B first thing (that note, section 1).
+# On this pack `COBOL` is the standard domain (SYSTEM)COBOL-85-K01:PSEG/:DSEG and SYSTEM's DESCRIPTION-FILE
+# also holds the entry COBOL-85-K01 (nd500-registers-2026-12-23.md section 6). NOT VALIDATED: that the copy of
+# COBOL500.IMG still lists COBOL as a standard domain; part 1 shows it.
+#
+# Take, at the FIRST 421B of each part: the whole out buffer (2048 bytes) as the program gets it back, A and the
+# return (dump of D space at that MON, the method of nd500-registers section 16). Also every 50B name in the
+# trace between the ND and the 421B (which DESCRIPTION-FILE, if any, is opened, and as which user).
+#
+# Part 1: the list, so the result shows COBOL is a standard domain on this copy.
+@	30	SET-TERMINAL-TYPE ,93
+@	60	ND-500-MONITOR
+KEYS	30	LIST-STANDARD-DOMAINS\r
+KEYS	30	EXIT\r
+# Part 2: the pair standard domain. Dump the 421B buffer.
+@	60	ND COBOL
+SLEEP	30
+ESC	20
+# Part 3: the same code as the DESCRIPTION-FILE entry. Dump the 421B buffer.
+@	60	ND COBOL-85-K01
+SLEEP	30
+ESC	20
+@	30	WHO-IS-ON
