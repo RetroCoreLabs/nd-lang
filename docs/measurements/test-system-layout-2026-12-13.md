@@ -5225,6 +5225,16 @@ partly by the way of counting. Details: Round 12 below.
 
 ## Questions for Ronny
 
+**Q-APP (new, 25 Dec night; number to be given on commit): which of these missing or broken files should be added to the test root?** The application lane ran Phase 3 items on sintranx m17 (and m16) in private root copies. Each item below stops only because the root lacks a file or a user; the program asks for it by name and gets 56B (NO SUCH FILE NAME) or a user error. Nothing is copied yet; the root is unchanged.
+- ORDER: NTX-EN-J:INIT-TEXT, NTX-EN-J:TAB, DATA-SEM-DATA, (SYSTEM)TABFIL-NAMES:SYMB, (SYSTEM)FORMAT-NAMES:SYMB, and a user it looks up ("NO SUCH USER NAME IN MAIN DIRECTORY").
+- AD-PRODUCTION: AD-SETUP:DATA and PROD-ERR.
+- NOTIS-TF: (NOTIS)NOTIS-NTX-WP:INIT-TEXT. Its drawers and folders are NOTIS-DS objects, so it also needs NOTIS-DS installed (INSTALL-DS-D, which today stops at 317B).
+- CONVERT-DOM-A03: the files of user DOMAIN-USER have no side files (.xat), so they get the owner's default rights and NOT READ ACCESS (111B); the floppy gives them 3777B.
+- FMAC-1920C: the root copy is damaged.
+- MCALL500: its names file is not in the root.
+- Ada: user ADA-COMMON (Q113).
+Options: (a, recommended) Claude looks each file up in the floppy catalogue and the disc images, lists where it was found, and copies the ones found, after a backup and with sintranx not running; (b) leave the root as it is, and these items stay stopped. Blocks: ORDER, AD-PRODUCTION, NOTIS-TF, CONVERT-DOM-A03 as DOMAIN-USER, FMAC-1920C, MCALL500, the Ada install.
+
 **Q76 (new, 25 Dec): run the missing product installs in the test root?** 29 round-60 rows are parts of
 subsystems, which real SINTRAN loops on too when they are typed alone. 23 more have no segment in the root at
 all (PG-K66, OWS, OES, OEC, SSY, TLX, UE-MEUTIL, FILE-MAN-PRI and others), and COS-FA-SERV-E04's subsystem
