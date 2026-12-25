@@ -83,6 +83,68 @@ HELLO, WORLD
 
 Both `FREE:` lines are the same as on real SINTRAN III.
 
+## A bigger example: two routines and a loop
+
+Put this in a file `APPP4:SYMB` (28 lines):
+
+```
+MODULE appp4
+INTEGER ARRAY : stack(0:200)
+ROUTINE VOID, INTEGER (INTEGER) : sq(n)
+  n*n RETURN
+ENDROUTINE
+ROUTINE VOID, INTEGER (INTEGER) : total(k)
+  INTEGER : i, s
+  0 =: s
+  FOR i IN 1:k DO
+    s + sq(i) =: s
+  ENDFOR
+  s RETURN
+ENDROUTINE
+PROGRAM : main
+  INTEGER : i
+  INISTACK stack
+  FOR i IN 1:5 DO
+    OUTPUT(1,'A','N=')
+    OUTPUT(1,'I',i)
+    OUTPUT(1,'A',' SQ=')
+    OUTPUT(1,'I',sq(i))
+    OUTPUT(1,'A','$')
+  ENDFOR
+  OUTPUT(1,'A','SUM=')
+  OUTPUT(1,'I',total(10))
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE
+```
+
+The `1` in `COMPILE` lists the program on the terminal; the last line of the list is the count.
+
+```
+@PLANC-100-C
+*COMPILE APPP4:SYMB,1,"APPP4:BRF"
+     29 LINES COMPILED.       0 DIAGNOSTICS.
+*EXIT
+@BRF-LINKER-C01
+Brl: PROGRAM-FILE "PAPPP4"
+Brl: LOAD APPP4:BRF
+FREE: P 000653-177777
+Brl: LOAD PLANC-1BANK-I01
+PLANC-1BANK-I01
+FREE: P 004140-177777
+Brl: EXIT
+@PAPPP4
+N=1 SQ=1
+N=2 SQ=4
+N=3 SQ=9
+N=4 SQ=16
+N=5 SQ=25
+SUM=385
+@
+```
+
+Not compared with real SINTRAN III.
+
 ## Things to know
 
 - `PLANC-LIB:NRF` in the test root is the ND-500 library (for [PLANC-500-G00](PLANC-500-G00.md)).

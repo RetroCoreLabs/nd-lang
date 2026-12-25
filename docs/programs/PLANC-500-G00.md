@@ -67,3 +67,37 @@ Then link it with [LINKER-B01](LINKER-B01.md) and run it:
 HELLO FROM PLANC-500 ...
 @
 ```
+
+## A bigger example: two routines and a loop
+
+The same program as on the [PLANC-100-C page](PLANC-100-C.md), with the first line
+`MODULE appq5`, in a file `APPQ5:PLNC`. Set up the compiler as above first.
+
+```
+@ND PLANC-500
+*COMPILE APPQ5:PLNC,0,"APPQ5-O:NRF"
+     29 LINES COMPILED.       0 DIAGNOSTICS.
+*EXIT
+@ND LINKER-B01
+NDL: SET-ADVANCED-MODE
+NDL(ADV): OPEN-DOMAIN "APPQ5-L"
+NDL(ADV): LOAD APPQ5-O
+Program:........517B P01   Data:..........1754B D01
+NDL(ADV): LOAD (SYSTEM)PLANC-LIB
+PLANC-LIB-F00
+Program:.......3350B P01   Data:..........2054B D01
+NDL(ADV): LIST-ENTRIES
+Entry selection (Undefined,Defined,All): UNDEFINED
+Undefined entries: None
+NDL(ADV): EXIT
+@ND APPQ5-L
+N=1 SQ=1
+N=2 SQ=4
+N=3 SQ=9
+N=4 SQ=16
+N=5 SQ=25
+SUM=385
+@
+```
+
+Not compared with real SINTRAN III.
