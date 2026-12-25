@@ -1,0 +1,46 @@
+
+D31=31
+D21=21
+D22=22
+D17=17
+D12=12
+              CRARR=*
+BSET  ZRO SSK
+JMP           L1
+CARRA=*
+174220
+              L1=*
+COPY  SL  DA
+STA     ,B    D31
+LDA     ,B    D21
+SKP   ST  DA  GRE
+JMP           ,0001
+LDA     ,B    D22
+LDX     ,B    D17
+COPY  DD  SX
+LDX I (RTREF
+BSKP  ONE SSK
+JMP           ,0002
+JPL    I     (CHLIM
+124007
+124003
+              ,0002=*
+JPL    I     (CHRLI
+124004
+125431
+              ,0001=*
+LDA          (354
+JMP           L4
+170553
+              L4=*
+STA     ,B    D12
+JMP    I     (RET
+)FILL
+)KILL D12 D17 D21 CARRA D22 D31 L1 L4
+
+)KILL RET
+)KILL ,0001 ,0002
+%
+)LINE
+%
+

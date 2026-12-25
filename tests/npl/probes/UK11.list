@@ -1,0 +1,8 @@
+
+SUBR G
+G: GO FAR XX
+GO FAR RET
+RBUS
+%****UNDEF: XX
+%****UNDEF: RET
+@EOF

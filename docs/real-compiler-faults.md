@@ -2226,6 +2226,21 @@ docs/measurements/npl-segment-006-S3FS-2026-12-21/probes-round24) with the macro
   The `*LOGPH=` line passes to MAC, so the word still gets the value; the KILL takes the name away after the SUBR.
 - **Ours:** already the same on all eight probes.
 
+## NPL: an UNDEF name after a full `)KILL` line of 8 names gets an empty line before it (UK01..UK12, 2026-12-25)
+
+- **Probes** (tests/npl/probes UK01..UK12, real NPL-1896D, 0 errors each): one SUBR with 7, 8, 9, 15 or 16 local
+  labels that come before an undefined name (`GO FAR RET`, `GO RET`) in the hash order of `)KILL`; two undefined names
+  in a row; a defined name after the undefined one; the undefined name first; and the SUBR CRARR of L07 025-S3IRPIT.
+- **Real NPL-1896D:** names go 8 to a `)KILL` line, and an undefined name starts a line of its own. When the line
+  before it holds 1 to 7 names it is written and the undefined name follows on the next line (UK01 7 names, UK03 9,
+  UK10 15). When it holds exactly 8, the real compiler writes the 8 names, then an EMPTY line, then the undefined
+  name (UK02, UK04 16 names, UK05, UK06, UK08 with `GO`, UK12 CRARR). A second undefined name right after the first
+  gets no empty line (UK05, UK09). This is the same thing as the empty line before an undefined name that is first
+  (GU01, Y31..Y38): a full line is written when the ninth name comes, and an undefined name then ends the line it
+  finds, even when that line is still empty.
+- **Effect:** only the MAC text: an empty line assembles to nothing (L07 025 and K05 025 texts, same words and BRF).
+- **Ours:** copied (src/npl/compiler/stmt.inc flush_kill, kill_line_end).
+
 ## MAC: an absolute location line starts an area that the object counts from 0 (MO01..MO17, 2026-12-25)
 
 - **Probes** (tests/mac/origin, real MAC FMAC-1408D, 000000 DIAGNOSTICS each).

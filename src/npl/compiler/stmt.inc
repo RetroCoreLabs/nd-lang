@@ -2787,6 +2787,16 @@ static int kill_hash(const char *name)
     return prev * 8 + last;
 }
 
+/* Write the )KILL line being built (an empty line when it holds no name yet) and start the next one. */
+static void kill_line_end(C *c, Buf *b)
+{
+    out_line(c, b->p ? b->p : "");
+    free(b->p);
+    b->p = NULL;
+    b->n = 0;
+    b->cap = 0;
+}
+
 static void kill_lines(C *c, const char *const *names, int count)
 {
     for (int i = 0; i < count; i += 8)
@@ -2798,8 +2808,7 @@ static void kill_lines(C *c, const char *const *names, int count)
             buf_str(&b, " ");
             buf_str(&b, names[j]);
         }
-        out_line(c, b.p);
-        free(b.p);
+        kill_line_end(c, &b);
     }
 }
 
@@ -2831,8 +2840,11 @@ static void flush_kill(C *c, int line)
         }
         order[j + 1] = o;
     }
-    /* all names in hash order, 8 to a line; a name that is never defined (taken from outside) starts a line of
-     * its own; the first line is written even when it is empty (measured: Y31..Y38, C21, C23) */
+    /* all names in hash order, 8 to a line. A line is written when a ninth name comes, and a name that is never
+     * defined (taken from outside) writes the line before it whatever it holds, so it starts a line of its own. That
+     * line can be empty: at the first name (measured: Y31..Y38, C21, C23, GU01) and after a full line of 8 names,
+     * where the real compiler writes the 8 names, an empty line and then the undefined name (measured: UK01..UK12;
+     * UK01 7 names before it give no empty line, UK02 8 names do, UK03 9 names do not). */
     {
         Buf b = {0, 0, 0};
         int cnt = 0;
@@ -2848,13 +2860,14 @@ static void flush_kill(C *c, int line)
                 snprintf(ul, sizeof ul, "%%****UNDEF: %s", names[order[i]]);
                 listing_add(c, line, ul, 1);
             }
-            if (i > 0 && (undef || cnt == 8))
+            if (cnt == 8)
             {
-                out_line(c, b.p ? b.p : "");
-                free(b.p);
-                b.p = NULL;
-                b.n = 0;
-                b.cap = 0;
+                kill_line_end(c, &b);
+                cnt = 0;
+            }
+            if (undef)
+            {
+                kill_line_end(c, &b);
                 cnt = 0;
             }
             if (cnt == 0)
@@ -2864,23 +2877,10 @@ static void flush_kill(C *c, int line)
             buf_str(&b, " ");
             buf_str(&b, names[order[i]]);
             cnt++;
-            if (i == 0 && undef)
-            {
-                /* the empty first line */
-                out_line(c, "");
-                free(b.p);
-                b.p = NULL;
-                b.n = 0;
-                b.cap = 0;
-                buf_str(&b, ")KILL");
-                buf_str(&b, " ");
-                buf_str(&b, names[order[i]]);
-            }
         }
-        if (b.p)
+        if (cnt > 0)
         {
-            out_line(c, b.p);
-            free(b.p);
+            kill_line_end(c, &b);
         }
     }
     if (c->ngen)

@@ -1,0 +1,27 @@
+
+              G=*
+JMP           L0
+              L0=*
+JMP           L1
+              L1=*
+JMP           L2
+              L2=*
+JMP           L3
+              L3=*
+JMP           L4
+              L4=*
+JMP           L5
+              L5=*
+JMP           L6
+              L6=*
+JMP           L7
+              L7=*
+JMP    I     (RET
+)FILL
+)KILL L0 L1 L2 L3 L4 L5 L6 L7
+
+)KILL RET
+%
+)LINE
+%
+

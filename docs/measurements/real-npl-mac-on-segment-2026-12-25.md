@@ -339,3 +339,44 @@ copy are read as LF: L07 004, 006, 016, 017, 025, 026, 030, 065, 066, 070, 071, 
 others are folders not touched today (HEAD equal to the tree): .npl equal, .json differs only by the new count line
 `"names killed after their last use (*)KILL, the real MAC table of 3584 names)": 0`; those .json were copied in.
 Nothing else differs.
+
+## B45: the empty line in the KILL list (2026-12-25)
+
+The one line where the real NPL-1896D's MAC text of L07 025-S3IRPIT differed from ours: an empty line between
+`)KILL D12 D17 D21 CARRA D22 D31 L1 L4` and `)KILL RET` (SUBR CRARR, `GO FAR RET` to a name it does not know).
+
+Probes tests/npl/probes UK01..UK12 on the real NPL (one boot, 0 errors each): a SUBR with N local labels that come
+before an undefined name in the hash order of `)KILL`.
+
+| probe | names before the undefined one | real NPL |
+|---|---|---|
+| UK01 | 7 | `)KILL L0..L6`, `)KILL RET` |
+| UK02, UK08 (`GO RET`) | 8 | `)KILL L0..L7`, empty line, `)KILL RET` |
+| UK03 | 9 | `)KILL J0 L0..L6`, `)KILL L7`, `)KILL RET` |
+| UK10 | 15 | 8, then 7, then `)KILL RET` |
+| UK04 | 16 | 8, 8, empty line, `)KILL RET` |
+| UK05 / UK09 | 8 / 7, then two undefined | empty line only after the full line; `)KILL RET`, `)KILL REU` |
+| UK06 | 8, undefined, then a defined name | empty line, `)KILL RET EG` |
+| UK07, UK11 | undefined first | empty line first (as GU01) |
+| UK12 | CRARR of 025, 8 names | empty line, `)KILL RET` |
+
+The rule: a line is written when a ninth name comes; an undefined name then ends the line it finds, even an empty
+one. Our npl wrote the full line and went straight on. 6 of the 12 probes failed (UK02 UK04 UK05 UK06 UK08 UK12)
+before the change in src/npl/compiler/stmt.inc (flush_kill, one helper kill_line_end); all 12 pass after it.
+
+Checks with a fresh Release build. Each text compiled with the old and the new npl, assembled with our mac at its
+base (with -o and with -B): 0 npl errors, `000000 DIAGNOSTICS` both ways, every word equal to the carved .bin, and
+the image and BRF of the new MAC text byte-equal to the old one:
+
+| version | texts | MAC text against the old npl |
+|---|---|---|
+| L07 | 003-S3CP, 024-S3SSGT, 050-S3I5PIT, 102-S3SXMFI, 025-S3IRPIT | equal; 025: one empty line more |
+| K05 | 004-S3RTL, 025-S3IRPIT, 046-S3S5PIT | equal; 025: one empty line more |
+| M06 | 013-S3SCP, 040-S3FUDRT, 126-S3SMTSE | equal |
+
+The routine proof and the line check of disk-reverse.py were not run again: the .npl texts are not changed, and the
+words, the image and the BRF are equal to the ones those checks passed on.
+
+The real NPL-1896D on L07 025-S3IRPIT again (the text under the name S3IRPIT; a name starting with a digit gives
+`NOT OPEN FOR SEQUENTIAL READ`): 0 ERRORS DETECTED, `%****UNDEF: LOGPH` and `%****UNDEF: RET`, and its MAC text
+(59,255 lines) is now byte-equal to ours.

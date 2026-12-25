@@ -1,0 +1,29 @@
+
+SUBR CRARR
+DISP 31; INTEGER D31; PSID
+DISP 21; INTEGER D21; PSID
+DISP 22; INTEGER D22; PSID
+DISP 17; INTEGER D17; PSID
+DISP 12; INTEGER D12; PSID
+CRARR: K:="0"; GO L1
+INTEGER CARRA:=174220
+L1:    A:=L=:D31
+       IF A:=D21>=T THEN
+          A:=D22
+          X:=D17=:D
+          *LDX I (RTREF                          % R10
+          IF K THEN
+             CALL CHLIM
+             *124007                             % word as number
+             *124003                             % word as number
+          FI
+          CALL CHRLI
+          *124004                                % word as number
+          *125431                                % word as number
+       FI
+       A:=354; GO L4
+       *170553                                   % word as number
+L4:    A=:D12; GO FAR RET
+RBUS
+%****UNDEF: RET
+@EOF
