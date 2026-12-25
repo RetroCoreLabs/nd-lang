@@ -1,53 +1,145 @@
-% M2NW - ND-100 probe: 307B TerminalNoWait with IOFlag 1 (output), flag 1, on the own terminal (device 1), then 2000
-% bytes A written with 2B OutByte, counting the error returns (P+1) and keeping the last A of one; then 307B
-% output off. Prints CR LF, the A after the 307B on, the count of 2B error returns, the last error A, the A after
-% the 307B off, in octal. BUGS M17: what No Wait on output changes was not measured. Subroutines from IBSTA.
+% M2NW - ND-100 probe (2026-12-25, MON lane high): which user a 242B OldUser goes back to after two 241B
+% NewUser (SYSTEM -> RT -> RONNY), seen from LIST-FILES output (the owner is printed in each file line,
+% as "(PACK-ONE:SYSTEM)..."). M2NV could not tell: its 214B was called in the wrong form. Run as SYSTEM.
+% Made from M317D (317B helper) and M2NU (241B: X the name, A the password word 0, T the project
+% password XYZ'). Each case: CR LF "N:", the command's own output, then " N" (P+1) or " S" (skip) and
+% A D T X after the call. Cases (octal):
+%  1 CREATE-FILE QQNW1:DATA,0 (as SYSTEM)       2 LIST-FILES QQNW,TERMINAL (SYSTEM: the method's baseline)
+%  3 241B RT            4 LIST-FILES QQNW,TERMINAL (as RT: how the listing looks for another user)
+%  5 241B RONNY (by RT) 6 LIST-FILES QQNW,TERMINAL (as RONNY)
+%  7 242B               10 LIST-FILES QQNW,TERMINAL  <- the answer: the listing of 2 (SYSTEM) or of 4 (RT)
+%  11 242B again        12 LIST-FILES QQNW,TERMINAL  (where a second 242B leaves the program)
+%  13 DELETE-FILE (SYSTEM)QQNW1:DATA (clean up)
 START,  SAA     1
-        STA     FLG
-        LDA     (LIS1
-        MON     307
-        STA     R1
-        LDA     (-3720
-        STA     CNT
-LOOP,   SAA     101
-        SAT     1
-        MON     2
-        JMP     ERR
-        JMP     NXT
-ERR,    STA     LA
-        MIN     EC
-NXT,    MIN     CNT
-        JMP     LOOP
-        SAA     0
-        STA     FLG
-        LDA     (LIS1
-        MON     307
-        STA     R2
-        JPL     NL
-        LDA     R1
-        JPL     POCT
-        JPL     SPC
-        LDA     EC
-        JPL     POCT
-        JPL     SPC
-        LDA     LA
-        JPL     POCT
-        JPL     SPC
-        LDA     R2
-        JPL     POCT
-        JPL     NL
+        STA     CN
+        LDA     (T1
+        JPL I   (C317
+        LDA     (TL
+        JPL I   (C317
+        LDA     (NE
+        JPL I   (C241
+        LDA     (TL
+        JPL I   (C317
+        LDA     (NH
+        JPL I   (C241
+        LDA     (TL
+        JPL I   (C317
+        JPL I   (C242
+        LDA     (TL
+        JPL I   (C317
+        JPL I   (C242
+        LDA     (TL
+        JPL I   (C317
+        LDA     (TD
+        JPL I   (C317
+        JPL I   (NL
+        SAA     102
+        JPL I   (OUT
+        SAA     101
+        JPL I   (OUT
+        SAA     103
+        JPL I   (OUT
+        SAA     113
+        JPL I   (OUT
+        JPL I   (NL
         MON     0
-LIS1,    DEV
-        IOFL
-        FLG
-DEV,    1
-IOFL,    1
-FLG,    0
-R1,     0
-R2,     0
-EC,     0
-LA,     0
-CNT,    0
+)FILL
+T1,     'CREATE-FILE QQNW1:DATA,0'''
+TL,     'LIST-FILES QQNW,TERMINAL'''
+TD,     'DELETE-FILE (SYSTEM)QQNW1:DATA'''
+NE,     'RT'''
+NH,     'RONNY'''
+JX,     'XYZ'''
+% C317: 317B with A the text, D T X 1 2 3
+C317,   STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        SAA     1
+        COPY    SA DD
+        LDA     KA
+        SAT     2
+        SAX     3
+        MON     317
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+% C241: 241B with X the name in A, T the project password, A the password word 0
+C241,   STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        LDX     KA
+        LDT     (JX
+        SAA     0
+        MON     241
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+% C242: 242B
+C242,   COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        MON     242
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KA,     0
+)FILL
+% HEAD: CR LF, the case number, ":", then the next case number
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        MIN     CN
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
 )FILL
 NL,     COPY    SL DA
         STA     NRET

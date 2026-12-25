@@ -1,0 +1,161 @@
+% M2DUI - ND-100 probe (2026-12-25, MON lane high for MON lane low's base8 boot): 213B GetDirUserIndexes with an entered
+% floppy directory before the colon (ndmonlib BUGS M223; carve NDInsight 0eb093b0: MUIDI in S3FS, no PACK-ONE case).
+% RUN AS SYSTEM, after ENTER-DIRECTORY ,FLOPPY-DISC-1,0 with the archive floppy 210518C03-SW-01D (ND-disk-00178, user
+% FLOPPY-USER) in unit 0, as FLE2. Afterwards type LIST-DIRECTORIES-ENTERED. X the name, other registers 0.
+% Each line: CR LF, the case, ":", " N" (P+1) or " S" (skip), then A D T X as they were at the return.
+%   01 '210518C03-SW-01D:FLOPPY-USER'   02 '210518C03-SW:FLOPPY-USER' (shortened directory name)
+%   03 '210518C03-SW-01D:QQNOUSER'      04 '210518C03-SW-01D:SYSTEM'
+%   05 'PACK-ONE:SYSTEM' (control)      06 'FLOPPY-USER' (no directory)
+%   07 'QQNODIR:SYSTEM' (directory not entered, control)
+%   10 ':SYSTEM' (empty directory part, as IN-FORT-XX-K02's _files_left asks it)
+START,  SAA     1
+        STA I   (CN
+        LDA     (T1
+        JPL I   (G213
+        SAA     2
+        STA I   (CN
+        LDA     (T2
+        JPL I   (G213
+        SAA     3
+        STA I   (CN
+        LDA     (T3
+        JPL I   (G213
+        SAA     4
+        STA I   (CN
+        LDA     (T4
+        JPL I   (G213
+        SAA     5
+        STA I   (CN
+        LDA     (T5
+        JPL I   (G213
+        SAA     6
+        STA I   (CN
+        LDA     (T6
+        JPL I   (G213
+        SAA     7
+        STA I   (CN
+        LDA     (T7
+        JPL I   (G213
+        SAA     10
+        STA I   (CN
+        LDA     (T10
+        JPL I   (G213
+        JPL I   (NL
+        MON     0
+)FILL
+T1,     '210518C03-SW-01D:FLOPPY-USER'''
+T2,     '210518C03-SW:FLOPPY-USER'''
+T3,     '210518C03-SW-01D:QQNOUSER'''
+T4,     '210518C03-SW-01D:SYSTEM'''
+T5,     'PACK-ONE:SYSTEM'''
+T6,     'FLOPPY-USER'''
+T7,     'QQNODIR:SYSTEM'''
+T10,    ':SYSTEM'''
+)FILL
+% G213: 213B with X the text in A; A D T 0
+G213,   STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        SAA     0
+        COPY    SA DD
+        SAT     0
+        LDX     KA
+        SAA     0
+        MON     213
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KA,     0
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

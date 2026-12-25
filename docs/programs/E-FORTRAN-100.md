@@ -101,6 +101,47 @@ STOP 0
 The program writes the file `APPFO:SYMB`. Running it a second time, with the file there, gives the
 same output. Not compared with real SINTRAN III.
 
+## A one-line program with the E library from its own floppy
+
+Both files this compiler needs are on the floppy `10191E00-1D`: the second part
+`FORTRAN-100-E00:PROG` and its own library `FORT48-1BANK-E0:BRF`. The same floppy also holds
+`FORT48-2BANK-E0`, `FORT32-1BANK-E0` and `FORT32-2BANK-E0`. Neither of the two needed files is in
+the test root. With both copied into `(SYSTEM)` (a private copy of the root, not the test root), this
+works on sintranx m12. Not compared with real SINTRAN III.
+
+The source `HF1:SYMB`:
+
+```
+      PROGRAM H1
+      WRITE(1,10)
+10    FORMAT(' HELLO FTN')
+      END
+```
+
+```
+@E-FORTRAN-100
+FTN: COMPILE HF1,0,"HF1"
+- CPU TIME USED: 0.4 SECONDS.  4 LINES COMPILED.
+- NO MESSAGES
+- PROGRAM SIZE=57 COMMON SIZE=0
+FTN: EXIT
+@NRL-1935L
+RELOCATING LOADER LDR-1935J
+*PROG-FILE "PHF1"
+*LOAD HF1
+FREE: 000071-177777
+*LOAD FORT48-1BANK-E0
+FREE: 036726-177777
+*EXIT
+@PHF1
+HELLO FTN
+@
+```
+
+With the older libraries instead (`FTNLIBR-2091F` and `FTNRTLIBR-2092F`), the loader leaves
+`5INIT`, `5EXCEPT`, `5FIO`, `5CLS`, `5XCLO`, `5LEAV`, `5FIO_BL` and `5EXCINF` undefined, and the program
+does not run. Those libraries belong to the older FTN compiler.
+
 ## Things to know
 
 - `NAME?` is followed by a carriage return without a line feed. What you type is written over

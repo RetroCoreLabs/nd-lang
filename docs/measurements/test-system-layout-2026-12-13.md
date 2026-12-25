@@ -5362,6 +5362,13 @@ floppy bytes of the four proven files into the test root, after a backup and whe
 running, and RTC gets the bytes of RTC-12-1902B; the five unproven and the 22 stay as they are, listed; (b)
 the same, and RTC is removed instead of repaired, since no floppy has that name; (c) leave the root as it is.
 Blocks: those four programs.
+Further evidence (application lane, sintranx m12, on a private copy of the root only): with the floppy
+bytes put in, all four load and start. FILE-MAN-EN-C00 then asks for `(ND-OPERATIONS)FM-PICS-EN-C00:NDPF`,
+which is missing from the root but is on the same floppy (211068A00-EN-02D). Two more files are missing
+from the root (not damaged, simply not there): E-FORTRAN-100 needs its second part `FORTRAN-100-E00:PROG` and
+its library `FORT48-1BANK-E0:BRF`. Both are on the floppy 10191E00-1D, and with them a small FORTRAN program
+compiles, links and prints. These three are listed here for the same decision; nothing was changed in the
+test root.
 
 **Q92 (new, 25 Dec): at the end of a line, should a sintranx TDV 2200 window wrap to the next line or stop
 at column 80?** Today it stops: every further byte overwrites column 80, so a long message looks cut short

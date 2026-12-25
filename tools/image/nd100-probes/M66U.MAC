@@ -1,0 +1,112 @@
+% M66U - ND-100 probe (2026-12-25, instruction lane, for Q91: 66B as INSTRUCTION-B's key poll loads it, T 44B and
+% D 44B, read in the app lane's m11 log of INSTRUCTION-B, call #474 at 052314B). Copy of M66T with three changes:
+% T and D are 44B, each 66B prints which return it took, and one 66B is made BEFORE the wait with no key typed.
+% Output:
+%   '>' then 'Z:' and the no-key 66B: S and A in octal on the skip (normal) return, E and A on the P+1 (error) return.
+%   Then it waits 3 s (104B HOLD, as M66T) while the operator types HELP and CR in one write, then 6 rounds of:
+%   CR LF, the round digit, ':', the 66B answer as above, ' ', then 1B on file 1 (the terminal): the byte in
+%   octal, or N and A at P+1.
+% What file or device number 44B names in INSTRUCTION-B's run is NOT VALIDATED (not followed in its code).
+START,  SAA     76
+        JPL I   (OUT
+        SAA     132
+        JPL I   (OUT
+        SAA     72
+        JPL I   (OUT
+        JPL I   (C66
+        LDA     (HPAR
+        MON     104
+        SAA     0
+        STA     K
+LOOP,   JPL I   (NL
+        LDA     K
+        AAA     60
+        JPL I   (OUT
+        SAA     72
+        JPL I   (OUT
+        JPL I   (C66
+        JPL I   (SPC
+        SAT     1
+        MON     1
+        JMP     RN
+        JPL I   (POCT
+        JMP     NEXT
+RN,     STA     RB
+        SAA     116
+        JPL I   (OUT
+        LDA     RB
+        JPL I   (POCT
+NEXT,   MIN     K
+        LDA     K
+        SUB     (6
+        JAN     LOOP
+        JPL I   (NL
+        MON     0
+K,      0
+RB,     0
+HPAR,   HTIM
+        HUNT
+HTIM,   3
+HUNT,   2
+)FILL
+% C66: 66B with T 44B, D 44B; prints S or E for the return taken, then A in octal.
+C66,    COPY    SL DA
+        STA     CRET
+        SAT     44
+        SAD     44
+        MON     66
+        JMP     CE
+        STA     CA
+        SAA     123
+        JMP     CP
+CE,     STA     CA
+        SAA     105
+CP,     JPL I   (OUT
+        LDA     CA
+        JPL I   (POCT
+        JMP I   CRET
+CRET,   0
+CA,     0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
