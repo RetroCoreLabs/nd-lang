@@ -1,0 +1,11 @@
+# MLB45 (MON lane low, 2026-12-25): a fresh copy of base8, user RONNY, ND100X_GUEST_MON_TRACE=1. M50RT: 50B of a name
+# with no user part that only UTILITY has (the RT half of the search order: own user, SYSTEM, nothing else).
+IMAGE	60	FMAC-1408D
+.	30	MLAMACIMG:DATA
+DIAGNOSTICS	180	)9ASSM M50RT:MAC,,"M50RT:BRF"
+IN:@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM50RT"
+Brl: 	120	LOAD M50RT
+IN:@	60	EXIT
+@	60	PM50RT

@@ -1,0 +1,277 @@
+% M50RT - ND-100 probe (2026-12-25, MON lane low): 50B with a name that has no user part, run by a user that is
+% not SYSTEM (RONNY on base8), for a file of a third user (UTILITY), of SYSTEM and of the user itself. The carve
+% (GFILI 057173B) says the own user, then SYSTEM, then nothing. Each case: CR LF, the number, ":", then N or S and A
+% (on S, the file number). Then MON 0 (the files stay open).
+%  1 LINKAGE-LOAD-H02:UTIL (only (UTILITY) has it)   2 FMAC-1408D:PROG (SYSTEM's)   3 TEST:SYMB (RONNY's own)
+START,  SAA     1
+        STA     CN
+        JPL I   (HEAD
+        LDX     (NA
+        SAA     0
+        JPL I   (C50
+        SAA     2
+        STA     CN
+        JPL I   (HEAD
+        LDX     (NB
+        SAA     0
+        JPL I   (C50
+        SAA     3
+        STA     CN
+        JPL I   (HEAD
+        LDX     (NC
+        SAA     0
+        JPL I   (C50
+        JPL I   (NL
+        MON     0
+NA,     'LINKAGE-LOAD-H02:UTIL'''
+NB,     'FMAC-1408D:PROG'''
+NC,     'TEST:SYMB'''
+)FILL
+% C50: 50B with X the name, A the access (to T), A the type: N or S, A; on S A is the file number (FNO)
+C50,    STA     ACS5
+        COPY    SL DA
+        STA     RQ8
+        LDT     ACS5
+        LDA     (TYP
+        MON     50
+        JMP     C5N
+        STA     FNO
+        STA     RA
+        SAA     123
+        JMP     C5S
+C5N,    STA     RA
+        SAA     116
+C5S,    JPL I   (OUT
+        LDA     RA
+        JPL I   (PSP
+        JMP I   RQ8
+RQ8,     0
+ACS5,     0
+% C73: 73B SetMaxBytes, A 0 D 17B (15 bytes), T the file: N or S, A
+C73,    COPY    SL DA
+        STA     RQ9
+        SAA     17
+        COPY    SA DD
+        SAA     0
+        LDT     FNO
+        MON     73
+        JMP     C3N
+        STA     RA
+        SAA     123
+        JMP     C3S
+C3N,    STA     RA
+        SAA     116
+C3S,    JPL I   (OUT
+        LDA     RA
+        JPL I   (PSP
+        JMP I   RQ9
+RQ9,     0
+% C43: 43B CloseFile, T the file: N or S, A
+C43,    COPY    SL DA
+        STA     RQA
+        LDT     FNO
+        LDA     FNO
+        MON     43
+        JMP     C4N
+        STA     RA
+        SAA     123
+        JMP     C4S
+C4N,    STA     RA
+        SAA     116
+C4S,    JPL I   (OUT
+        LDA     RA
+        JPL I   (PSP
+        JMP I   RQA
+RQA,    0
+)FILL
+FNO,    0
+RA,     0
+RD,     0
+FUNC,   0
+P1,     0
+P2,     0
+PAR,    FUNC
+        BUF
+        FNO
+        P1
+        P2
+NAME,   '"ZQ144"'''
+TYP,    'DATA'''
+NOLD,   'ZQ144:DATA'''
+)FILL
+BUF,    'ABCDEFGH'
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+% C144: PARA2 052525, 144B, then N or S, A, PARA2
+C144,   COPY    SL DA
+        STA     R1
+        LDA     (52525
+        STA     P2
+        LDA     (PAR
+        MON     144
+        JMP     C1N
+        STA     RA
+        SAA     123
+        JMP     C1S
+C1N,    STA     RA
+        SAA     116
+C1S,    JPL I   (OUT
+        LDA     RA
+        JPL I   (PSP
+        LDA     P2
+        JPL I   (PSP
+        JMP I   R1
+R1,     0
+% C75: 75B GetStartByte: N or S, A, D
+C75,    COPY    SL DA
+        STA     R2
+        LDT     FNO
+        MON     75
+        JMP     C7N
+        STA     RA
+        COPY    SD DA
+        STA     RD
+        SAA     123
+        JMP     C7S
+C7N,    STA     RA
+        COPY    SD DA
+        STA     RD
+        SAA     116
+C7S,    JPL I   (OUT
+        LDA     RA
+        JPL I   (PSP
+        LDA     RD
+        JPL I   (PSP
+        JMP I   R2
+R2,     0
+% C62: 62B GetBytesInFile: N or S, A, D
+C62,    COPY    SL DA
+        STA     R3
+        LDT     FNO
+        MON     62
+        JMP     C6N
+        STA     RA
+        COPY    SD DA
+        STA     RD
+        SAA     123
+        JMP     C6S
+C6N,    STA     RA
+        COPY    SD DA
+        STA     RD
+        SAA     116
+C6S,    JPL I   (OUT
+        LDA     RA
+        JPL I   (PSP
+        LDA     RD
+        JPL I   (PSP
+        JMP I   R3
+R3,     0
+)FILL
+% C74: 74B SetStartByte 0 (A D the byte number, T the file)
+C74,    COPY    SL DA
+        STA     R4
+        SAA     0
+        COPY    SA DD
+        LDT     FNO
+        MON     74
+        JMP     *+1
+        JMP I   R4
+R4,     0
+% CLR: BUFF words 0-7 to 177777
+CLR,    COPY    SL DA
+        STA     R5
+        SAA     0
+        STA     K
+CLL,    LDA     K
+        ADD     (BUF
+        COPY    SA DX
+        SAA     -1
+        STA     ,X
+        MIN     K
+        LDA     K
+        SUB     (10
+        JAN     CLL
+        JMP I   R5
+R5,     0
+K,      0
+% PBUF: BUFF words 0-7
+PBUF,   COPY    SL DA
+        STA     R6
+        SAA     0
+        STA     K
+PBL,    LDA     K
+        ADD     (BUF
+        COPY    SA DX
+        LDA     ,X
+        JPL I   (PSP
+        MIN     K
+        LDA     K
+        SUB     (10
+        JAN     PBL
+        JMP I   R6
+R6,     0
+% HEAD: CR LF, the step number in octal, ":"; then the step number + 1
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        MIN     CN
+        JMP I   HRET
+HRET,   0
+CN,     1
+% PSP: a space, then A in octal
+PSP,    STA     PSV
+        COPY    SL DA
+        STA     PSR
+        SAA     40
+        JPL I   (OUT
+        LDA     PSV
+        JPL I   (POCT
+        JMP I   PSR
+PSV,    0
+PSR,    0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

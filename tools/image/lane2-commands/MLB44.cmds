@@ -1,0 +1,7 @@
+# MLB44 (MON lane low, 2026-12-25): a copy of the NOTIS lane's wp1w.img (md5 5f3ed632670d6aa5477419dd3b0d8502),
+# user NOTIS, ND100X_GUEST_MON_TRACE=1. NOTIS-BG-SW-B02's two 50B opens of BG-PRINTERS:SYMB (missing on this pack):
+# what SINTRAN answers (sintranx gives 73B). Its own question ends it: ESCAPE.
+KEYS	60	NOTIS-BG-SW-B02\r
+SLEEP	30	
+ESC	15	
+@	10	WHO-IS-ON
