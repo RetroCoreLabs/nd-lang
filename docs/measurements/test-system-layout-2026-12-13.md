@@ -5315,6 +5315,8 @@ so it is Ronny's. Blocks: UE-INSTALL-C (the UE installer). It is the top open st
 **Q100 (new, 25 Dec): may ndmonlib record pages deleted from the middle of a file, in the file's side file (.xat)?**
 SINTRAN can delete single pages out of a file (MON 272B); boot 23 deleted pages 4-7 from the middle and the rest
 stayed readable. A file on the host disc is one flat piece, so ndmonlib cannot say "this page is missing" today.
+The same gap shows in FILE-STATISTICS (ndmonlib 60ea98b): a write that leaves a page out makes the page count
+unknown, so FILE-STATISTICS stops by name for such a file; option (a) fixes that too.
 Options: (a, recommended) keep a list of missing pages in the .xat side file that every read, write and
 FILE-STATISTICS uses, as real SINTRAN behaves; (b) leave 272B stopped by name. It changes how the root folder
 describes files (like Q94), so it is Ronny's. Blocks: programs that delete pages from files (272B).
