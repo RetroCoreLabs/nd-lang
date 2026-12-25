@@ -33,7 +33,7 @@ IN:@	120	EXIT
 @	60	ND HELLO-N
 @	30	LIST-OPEN-FILES,,
 # Part 2: LED-FORTRAN-A01, answered as on m17 (the prompts are not known; KEYS with waits).
-@	60	ND LED-FORTRAN-A01
+KEYS	20	ND LED-FORTRAN-A01\r
 SLEEP	10	
 KEYS	20	HELLO500\r
 SLEEP	10	

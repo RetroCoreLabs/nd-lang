@@ -26,7 +26,9 @@ Sources (NDInsight `tools/sintran-segment-carver/versions/L-VSX-500/`): `re/003-
   after this page was first written, in the comment of ndmonlib src/support/mon_command.c above the program-name
   check): 17, 21 and 25 characters at @ gave "NAME", CR LF, TOO LONG PARAMETER (MON lane low, ~/laneB-keep/qlen,
   2026-12-23), and NOTIS-CALC-SW-D03, a subsystem LIST-REENTRANT listed, gave TOO LONG PARAMETER too (application
-  lane, ~/app-l2/nclseg, 2026-12-23). So at @ the limit is 16 and comes before the reentrant table; which code gives
+  lane, 2026-12-23, as that comment says; its folder ~/app-l2/nclseg is no longer on disk, so this case rests on
+  the comment only. The application lane checked ~/laneB-keep/qlen itself: ABCDEFGHIJKLMNOPQ, 17 characters, gives
+  TOO LONG PARAMETER at @). So at @ the limit is 16 and comes before the reentrant table; which code gives
   it is not read. ndmonlib already answers so. Boot 119 measures the same case again.
 
 ## 2. DUMP-REENTRANT, DUMP-PROGRAM-REENTRANT, DEFINE-REENTRANT-PROGRAM: the stored name (S3CP 046104-046175)
