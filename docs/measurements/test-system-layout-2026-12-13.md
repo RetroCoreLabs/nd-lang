@@ -1030,6 +1030,9 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       sintranx and ndmonlib.
     - (b) keep 244B stopping by name (ndmonlib BUGS M207). UE stays blocked.
   - **Blocks:** the UE installer, and everything installed through UE.
+  - **ndmonlib entries it blocks:** BUGS M207 (244B, the directory entry) and M209 (245B, the device-name
+    entry: its 14 words are SINTRAN's own table, not on the disc, so the same host call would have to give them).
+    Programs seen: UE-INSTALL-C (244B, then 245B), INST-RG-100-C02 (244B).
   - **Evidence:** ndmonlib BUGS M207 and commit 45896fe; new-planc `docs/measurements/nd500-registers-2026-12-23.md`
     section 27.
 
@@ -5410,6 +5413,9 @@ ndmonlib takes the byte count from the host file's size, so it cannot show bytes
 Options: (a, recommended) keep a list of missing pages in the .xat side file that every read, write and
 FILE-STATISTICS uses, as real SINTRAN behaves; (b) leave 272B stopped by name. It changes how the root folder
 describes files (like Q94), so it is Ronny's. Blocks: programs that delete pages from files (272B).
+ndmonlib entries it blocks: BUGS M219 - 272B's delete (last page and middle page) and 216B's write of the byte count
+(words 34B-35B), both because the byte count is taken from the host file's size; and the FILE-STATISTICS stop for a
+file written with a page left out (ndmonlib 0464313). Program seen: the NOTIS ID install (216B, 251B, 252B, 272B).
 
 **Q99 (new, 25 Dec): may the program that hosts ndmonlib (sintranx, nd100x) tell it each user number on an entered floppy or extra disc?**
 When a program asks for the user number of a name on a floppy (MON 213B, "(FLOPPY-1:SYSTEM)"), real SINTRAN answers

@@ -1,0 +1,28 @@
+# MHR3 (MON lane high, 2026-12-25, BUGS M219): the 252B and 216B cases ndmonlib still stops by name on.
+# Needs LANE2_FILES (as SYSTEM): M252E:MAC and M2SOF:MAC (new-planc tools/image/nd100-probes), and any small file
+# as ZQSRC:DATA. ND_WORK_USER=SYSTEM. RUN ON YOUR OWN PACK COPY: M2SOF writes into ZQOF:DATA's object entry.
+# Part 1, M252E: 252B with T a number that is no open file, -2 and -1 (see the probe's header). LIST-OPEN-FILES
+# after it shows what is still open.
+# Part 2, M2SOF: 216B on a file open for read (carve DWOBJ 104632B: 105B, not measured) and 216B with word 17B
+# plus 1 (which field it is). FILE-STATISTICS before and after shows what word 17B changed.
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM M252E:MAC,,"M252E:BRF"
+DIAGNOSTICS	120	)9ASSM M2SOF:MAC,,"M2SOF:BRF"
+@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM252E"
+Brl: 	120	LOAD M252E
+@	60	EXIT
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM2SOF"
+Brl: 	120	LOAD M2SOF
+@	60	EXIT
+@	60	PM252E
+@	30	LIST-OPEN-FILES
+@	30	CREATE-FILE ZQOF:DATA,0
+@	30	COPY-FILE ZQOF:DATA ZQSRC:DATA
+@	30	FILE-STATISTICS ZQOF:DATA
+@	60	PM2SOF
+@	30	FILE-STATISTICS ZQOF:DATA
+@	30	LIST-OPEN-FILES

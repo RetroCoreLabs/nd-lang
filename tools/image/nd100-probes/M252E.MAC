@@ -1,0 +1,186 @@
+% M252E - ND-100 probe (2026-12-25, MON lane high, BUGS M219, row MHR3): MON 252B BackupClose with T a number
+% that is no open file, -2 and -1 (ndmonlib stops by name on all three). Carve (L07 006-S3FS 103350B-103416B, the
+% shared close entry; that 252B lands there is MISATTRIBUTED in NDInsight mon-analysis/252B-BackupClose): three
+% entries set the SSM/SSK bits, then one of three routines is called (pointer words 103413B 072465B, 103414B
+% 067602B with A = ,B 2, 103415B FCLOS 067612B); an error comes back in A at P+1, else the skip. Which routine T -1
+% and -2 reach is not read. Run as SYSTEM on a pack copy; makes (SYSTEM)ZQBEA:DATA and ZQBEB:DATA. The frame and
+% the 50B form (X the name, A the type, T 2) are M252C.MAC's. Each case: CR LF, the case, ":", " N" (P+1) or
+% " S" (skip), then A D T X at the return.
+%   01 50B "ZQBEA":DATA, new, access 2
+%   02 252B T 377B (no open file), A 0
+%   03 252B T -2, A 0
+%   04 43B T the ZQBEA number (132B at P+1 would say case 03 closed it)
+%   05 50B "ZQBEB":DATA, new, access 2 (its number goes to the same word)
+%   06 252B T -1, A 0
+%   07 43B T the ZQBEB number
+START,  SAA     1
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (ANAM
+        LDA     (FTYP
+        SAT     2
+        MON     50
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA I   (RA
+        STA I   (AFN
+        SAA     2
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     0
+        LDT     (377
+        MON     252
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        SAA     3
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     0
+        SAT     -2
+        MON     252
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        SAA     4
+        STA I   (CN
+        JPL I   (HEAD
+        LDT I   (AFN
+        MON     43
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        SAA     5
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (BNAM
+        LDA     (FTYP
+        SAT     2
+        MON     50
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA I   (RA
+        STA I   (AFN
+        SAA     6
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     0
+        SAT     -1
+        MON     252
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        SAA     7
+        STA I   (CN
+        JPL I   (HEAD
+        LDT I   (AFN
+        MON     43
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JPL I   (NL
+        MON     0
+AFN,    0
+ANAM,   '"ZQBEA"'''
+BNAM,   '"ZQBEB"'''
+FTYP,   'DATA'''
+)FILL
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S", then A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BUFW,   *+400/
+BF0,    *+40/

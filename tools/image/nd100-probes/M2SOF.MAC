@@ -1,15 +1,13 @@
-% M2SOF - ND-100 probe (2026-12-25, MON lane high for MON lane low's queue): ndmonlib BUGS M219, 216B SetObjectEntry
-% on a file that is OPEN. M2SOE's case 101 did not reach 216B (its own word writes had damaged the entry and the 50B
-% open gave 076B); this is case 101 alone, on a new file. The carve (DWOBJ 104632B) says 105B when the entry's current
-% opens (word 22B) is not 0 (NOT VALIDATED until this runs).
-% Boot 67 (MON lane low) gave 076B at the 50B: the name was in quotes, and a quoted name of a file that is there
-% gives 076B (50B YAML, probe MFULL). The name is now plain.
-% Needs (SYSTEM)ZQOF:DATA made first with CREATE-FILE ZQOF:DATA,0 as SYSTEM, on your own pack copy.
-% The print frame is CPDLA.MAC's, as in M2SOE. Lines (each CR LF first):
-%   01: the object index of ZQOF:DATA, found by 215B over X 0 to 377B (T 0) ("NOF" and MON 0 if not found)
-%   101: ZQOF:DATA opened with 50B (T 0), the 50B's " N"/" S" and A D T X; then 215B of the entry, then 216B with the
-%        entry as read, unchanged: " N" (P+1) or " S" (skip) and A D T X (expect N 000105); then 43B of the file.
-% Afterwards type FILE-STATISTICS ZQOF:DATA,TERMINAL and LIST-OPEN-FILES,,.
+% M2SOF - ND-100 probe (2026-12-25, MON lane high, BUGS M219, row MHR3): MON 216B SetObjectEntry, the two cases
+% M2SOE left open. Made from M2SOE.MAC, on its own file (SYSTEM)ZQOF:DATA, made first with CREATE-FILE ZQOF:DATA,0
+% as SYSTEM and given some bytes (the row copies a file onto it). RUN IT ON YOUR OWN PACK COPY.
+% Carve (DWOBJ, 006-S3FS 104632B-104635B): word 50B of SINTRAN's own copy of the entry not 0 gives 105B; boot 41's
+% case 101 never got there because its 50B open gave 076B (T 0 is a write open; the name was in quotes).
+%   01: the object index of ZQOF:DATA (as M2SOE)
+%   101: ZQOF:DATA opened with 50B, T 1 (read), the name without quotes; the open's " N"/" S" and A D T X, then
+%        215B and 216B with the entry as read: expect 105B (carved, not measured); then 43B with T the file number
+%   17: 215B, word 17B plus 1, 216B: " N"/" S" and A D T X, then 215B and each word that differs (" j=value")
+% Case 101 runs first, on the file as made, so case 17's write cannot change what 101 sees.
 START,  SAA     1
         STA I   (CN
         JPL I   (HEAD
@@ -54,36 +52,12 @@ FTYP,   'DATA'''
 FD,     JPL I   (SPC
         LDA     OBJ
         JPL I   (POCT
-        JMP     Q101
-        SAA     0
-        STA     II
-LP,     LDA     II
-        SUB     (1
-        JAN     L2
-        LDA     II
-        SUB     (13
-        JAN     NX
-L2,     LDA     II
-        STA I   (CN
-        JPL I   (HEAD
-        LDA     II
-        JPL I   (ONW
-NX,     MIN     II
-        JMP     *+1
-        LDA     II
-        SUB     (40
-        JAF     LP
-        SAA     100
-        STA I   (CN
-        JPL I   (HEAD
-        SAA     1
-        JPL I   (ONW
-Q101,   SAA     101
+        SAA     101
         STA I   (CN
         JPL I   (HEAD
         LDX     (SNAM
         LDA     (FTYP
-        SAT     0
+        SAT     1
         MON     50
         JMP     *+3
         JPL I   (SKPR
@@ -107,6 +81,12 @@ Q101,   SAA     101
         LDT     FNO
         MON     43
         JMP     *+1
+        JPL I   (NL
+        SAA     17
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     17
+        JPL I   (ONW
         JPL I   (NL
         MON     0
 )FILL
