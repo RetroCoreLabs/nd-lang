@@ -1,0 +1,19 @@
+# MLB27 (MON lane low, 2026-12-25): a COPY of FORTRAN500.IMG (md5 58934e3e4313499d52997b869a43e6b2), SYSTEM,
+# ND100X_GUEST_MON_TRACE=1, ND100X_GUEST_MON_DUMP=60@146257 NTH=1 (the first 60B of the FORTRAN-500 start: does it
+# have A=000272?). Then the ND-500 lane's part 6 rows A-D (as they sent them), LAST.
+# ---- 1: FORTRAN-500 started by its file name, FIRST (the dump) ----
+@	180	ND (DOMAIN-USER)FORTRAN-500-K02
+IN:@	60	EXIT
+@	30	LIST-OPEN-FILES,,
+# ---- 2 (ND-500 lane, part 6) ----
+# A: control - what PHELLO prints by itself
+@	120	ND (SYSTEM)PHELLO
+# B: give DOMAIN-USER a :DOM with FORTRAN's name
+@	60	COPY-FILE "(DOMAIN-USER)FORTRAN-500-K02:DOM",(SYSTEM)PHELLO:DOM
+@	30	FILE-STATISTICS (DOMAIN-USER)FORTRAN-500-K02:DOM,TERMINAL
+# C: which one starts - PHELLO's output (the :DOM wins) or "FTN:" (the DESCRIPTION-FILE entry wins)
+@	180	ND (DOMAIN-USER)FORTRAN-500-K02
+IN:@	60	EXIT
+@	30	LIST-OPEN-FILES,,
+# D: tidy the pack copy
+@	30	DELETE-FILE (DOMAIN-USER)FORTRAN-500-K02:DOM

@@ -1,0 +1,56 @@
+# MLB26 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, ND100X_GUEST_MON_TRACE=1 (256 waiting calls, nd100x
+# 9855c56), ND100X_INPUT_TRACE=<file>, ND100X_GUEST_MON_DUMP=272:<file> (the first 272B: CPDLB's case 06, so BUFC as 251B
+# left it in case 05; MON lane high). Terminal 2 (39 = 47B) logged in first.
+# Files (LANE2_FILES, SYSTEM): CPDLB:MAC, MLAMACIMG:DATA, MULTI-1820P:BPUN, SORT-MERGE:PROG, SORTIN:SYMB (PEAR APPLE FIG
+# BANANA, each ended by CR, even parity), SERVER-ADM:PROG.
+@ *$	30	SET-AVAILABLE
+2:KEYS	10	\r
+SLEEP	5	
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+SLEEP	5	
+2:@	30	WHO-IS-ON
+@	40	WHO-IS-ON
+# ---- 1: a new indexed file written by SINTRAN, then FILE-STATISTICS (the coordinator, ZZEXT stop) ----
+@	30	LIST-OPEN-FILES "ZQLOF:SYMB"
+@	30	FILE-STATISTICS ZQLOF:SYMB,TERMINAL
+# ---- 2: CPDLB again (MON lane high): the dump at the first 272B holds BUFC after 251B ----
+IMAGE	60	FMAC-1408D
+.	30	MLAMACIMG:DATA
+DIAGNOSTICS	180	)9ASSM CPDLB:MAC,,"CPDLB:BRF"
+IN:@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PCPDLB"
+Brl: 	120	LOAD CPDLB
+IN:@	60	EXIT
+@	60	PCPDLB
+@	30	LIST-OPEN-FILES,,
+# ---- 3: MULTI-1820P on terminal 2 with HELP in one write (the instruction lane and the coordinator) ----
+2:KEYS	20	LOAD-BINARY MULTI-1820P\r
+SLEEP	10	
+2:KEYS	20	HELP\r
+SLEEP	10	
+2:ESC	20	>
+2:KEYS	10	EXIT\r
+SLEEP	5	
+2:KEYS	15	LOGOUT\r
+SLEEP	5	
+@	30	WHO-IS-ON
+# ---- 4: SORT-MERGE (the documentation lane's m12 rows; sintranx stopped at 144B P=036073), its own prompt ----
+KEYS	20	SORT-MERGE\r
+SLEEP	10	
+KEYS	20	RECORD-DESCRIPTION 80,1,TEXT\r
+SLEEP	5	
+KEYS	20	KEY-DESCRIPTION 1,10,ASCENDING,ASCII\r
+SLEEP	5	
+KEYS	20	SORT SORTIN:SYMB,"SORTOUT:SYMB"\r
+SLEEP	30	
+ESC	20	
+@	30	WHO-IS-ON
+@	30	FILE-STATISTICS SORTOUT:SYMB,TERMINAL
+@	30	LIST-OPEN-FILES,,
+# ---- 5: SERVER-ADM again, LAST (its own prompt): its two 122B answers with the larger trace ----
+KEYS	20	SERVER-ADM\r
+SLEEP	15	
+ESC	20	
+@	30	WHO-IS-ON
