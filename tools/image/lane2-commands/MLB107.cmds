@@ -1,0 +1,22 @@
+# MLB107 (MON lane low, 2026-12-25): a copy of ~/notis-lane/base/wp1w-ds.img (md5 b5eeb338: NOTIS-DS SW D04 installed, user NOTIS-DS), SYSTEM,
+# MON trace; floppy unit 0 210691D04-XX-01D (73abcb7e), later 210691D04-XX-02D (fd949346). For the app lane: INSTALL-DS-D D04. Each row
+# types its answer and waits for the NEXT prompt sintranx asked, so the screen shows the real order.
+@	30	SET-TERMINAL-TYPE ,93
+@	60	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	60	LIST-DIRECTORIES-ENTERED,,TERMINAL
+run on this machine	180	(210691D04-XX-01D:FLOPPY-USER)INSTALL-DS-D
+Backup System	60	
+hold the domains	60	N
+already a version	60	
+Which language	60	
+Which version	60	SW
+deleted	60	D
+DATABASE files	60	N
+KEYS	60	\r
+SLEEP	60	
+KEYS	30	\377mount 0 /home/ronny/mlow-b107f/02D.IMG\n
+SLEEP	10	
+KEYS	60	\r
+SLEEP	120	
+ESC	20	
+@	30	WHO-IS-ON

@@ -1,0 +1,58 @@
+# MLB100 (MON lane low, 2026-12-25): a copy of ~/notis-lane/base/wp1w-ds.img (md5 b5eeb338), SYSTEM, MON trace; floppy unit 0 a copy of
+# ~/notis-lane/fl/ds-a00-1/img, later ~/notis-lane/l2/rowB/FL2.IMG. NOTIS lane row B (Q104): the NOTIS ID install with NOTIS short of pages.
+(\*|:|[?]|@|>|/) *$	30	SET-TERMINAL-TYPE ,93
+(\*|:|[?]|@|>|/) *$	60	USER-STATISTICS NOTIS,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	TAKE-USER-SPACE PACK-ONE:NOTIS 1000
+(\*|:|[?]|@|>|/) *$	60	USER-STATISTICS NOTIS,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+(\*|:|[?]|@|>|/) *$	60	(211093A00-EN-01D:FLOPPY-USER)IN-DS-ID-EN-A00
+SLEEP	15	
+KEYS	30	\r
+SLEEP	20	
+KEYS	30	\r
+SLEEP	20	
+KEYS	30	\r
+SLEEP	20	
+KEYS	30	\r
+SLEEP	20	
+KEYS	30	\r
+SLEEP	20	
+KEYS	30	\r
+SLEEP	20	
+KEYS	30	\r
+SLEEP	20	
+KEYS	30	N\r
+SLEEP	20	
+KEYS	30	N\r
+SLEEP	20	
+KEYS	30	\r
+SLEEP	20	
+KEYS	30	\r
+SLEEP	20	
+KEYS	30	\r
+SLEEP	20	
+KEYS	30	\r
+SLEEP	20	
+KEYS	30	\r
+SLEEP	20	
+KEYS	30	\377mount 0 /home/ronny/notis-lane/l2/rowB/FL2.IMG\n
+SLEEP	10	
+KEYS	30	\r
+SLEEP	20	
+KEYS	30	\r
+SLEEP	20	
+KEYS	30	\r
+SLEEP	20	
+KEYS	30	N\r
+SLEEP	20	
+KEYS	30	\r
+SLEEP	20	
+KEYS	30	\r
+SLEEP	20	
+KEYS	30	\r
+SLEEP	20	
+KEYS	30	\r
+SLEEP	20	
+SLEEP	300	
+ESC	5	
+SLEEP	10	

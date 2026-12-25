@@ -1,0 +1,17 @@
+# MLB110 (MON lane low, 2026-12-25): a copy of FORTRAN500.IMG (58934e3e), SYSTEM, MON trace. For the coordinator and lane 8:
+# the linker's SET-DOMAIN, which in sintranx ends in 70B "SET-PER-OP,101B" with 101B not open (the second open of
+# DESCRIPTION-FILE got 117B there). The trace shows the real file numbers and what SET-PERMANENT-OPEN does.
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	ND-500-MONITOR\r
+SLEEP	20	
+KEYS	60	LINKAGE-LOADER\r
+SLEEP	30	
+KEYS	30	SET-DOMAIN "HELLO-N"\r
+SLEEP	30	
+KEYS	30	LIST-DOMAIN\r
+SLEEP	15	
+KEYS	30	EXIT\r
+SLEEP	10	
+KEYS	30	EXIT\r
+SLEEP	10	
+@	30	WHO-IS-ON

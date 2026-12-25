@@ -9656,34 +9656,3 @@ or explained:
   041245); measure where the local symbol table fills (number of names since the last )KILL); probe an UNDEF label
   that comes later in the hash order of the KILL list. Copy the real MAC into src/mac, or change the reverser's text
   as a general rule.
-- **Measured and copied (2026-12-25, docs/real-compiler-faults.md, tests/mac/range, 58 probes on the real MAC):**
-  RANGE EXCEEDED is a displacement outside -200..177. With I and with I ,X a number is an address made P-relative,
-  so `LDX I 30,X` at 037352 is refused. The table holds 3584 names; a definition and a )MCDEF each take a place, a
-  )KILL gives one back, and the 3585th ends the assembly. src/mac does the same now (mac_rel8_word, mac_local_take).
-- **The texts:** disk-reverse.py writes `I *+n,X` and, when a text fills the table, `*)KILL` lines for the outside
-  names after their last use (the real NPL passes them on, NK01 NK02). **Still open:** with the new src/mac, most
-  committed segment texts of every version print TABLE FULL in our own check until they are made again. The ones
-  copied in and the ones not yet made are listed on docs/measurements/real-npl-mac-on-segment-2026-12-25.md. The
-  empty line before an UNDEF `)KILL` (above) is not looked at yet.
-- **Measured 2026-12-25, fourth run:** the committed L07 102-S3SXMFI text (data only) through the real NPL-1896D (0
-  errors) and the real MAC: `TABLE FULL / LOCAL` at 063456, 1 diagnostic, BRF byte-equal to our mac -B. The table
-  rule is right; the texts must free names. Two tool rules and one mac fix:
-  - disk-reverse.py `fit_name_table` (one helper for `whole_line_addresses` and `whole_segment`): when the RBUS kills
-    are not enough, `kill_after_last_use(top=True)` kills every outside name whose last line is outside every SUBR,
-    eight to a `*)KILL` line, after the line where the eighth had its last use (probe NK03: the real NPL passes the
-    line between two declarations, the real MAC gives 0 diagnostics and the same BRF as ours; NK04, NK05).
-  - src/mac `cmd_kill`: a `)KILL` of a permanent symbol leaves it with its value (tests/mac/range PK01..PK05: after
-    `)KILL DA`, `BSKP ONE 70 DA` is 175275 on the real MAC; ours gave 175270). L07 resident, measured: it declares
-    `INTEGER DA:=124000`; with the table fitting but DA killed, our mac wrote 4 wrong words (RAND SX DA 144470 for
-    144475), every later proof step of disk-reverse.py was refused and the names went (`ER192:=206`); with the mac
-    fix the names stay. Before that, the proof compiles of a text that still filled the table failed the same way.
-    L07 022 (ESCER, `D7575=D7574`) and K05 resident (`D6655:=4007`) keep their names after both changes; which of the
-    two caused each was not measured apart. M06 resident (`S512: A=:D7112`) is not made again yet.
-- **Regeneration part CLOSED (2026-12-25, fifth run, fresh Release build, final tools):** L07 077, 102, 112, 116,
-  117, 120, 122; K05 010, 020, 022 and the M06 resident made again; each passes all five checks (all words equal, 0
-  npl errors, 0 mac diagnostics with -o and -B, every routine proved, line check 0) and differs from HEAD only in
-  `I *+n,X` lines, `*)KILL` lines and reason-code numbers; copied in. The other 123 folders (all three versions,
-  residents, RT-loaders) made again: every one passes the five checks and every .npl is equal to the working tree.
-  The 55 untouched folders' .json differed only by the new count line "names killed ...: 0"; those .json were copied
-  in. Details on the page, section "B45 fifth run".
-- **Still open:** the empty line the real NPL writes before an UNDEF `)KILL` that is not first in the KILL list.

@@ -1,0 +1,12 @@
+# MLB104 (MON lane low, 2026-12-25): a copy of FORTRAN500.IMG (md5 58934e3e), SYSTEM, MON trace, debugger (stops at 146257B, the
+# return after MON 60B). For MON lane high: the 60B functions of ND-500-MONITOR, then LINKAGE-LOADER at its prompt.
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	ND-500-MONITOR\r
+SLEEP	20	
+KEYS	60	LINKAGE-LOADER\r
+SLEEP	30	
+KEYS	30	EXIT\r
+SLEEP	10	
+KEYS	30	EXIT\r
+SLEEP	10	
+@	30	WHO-IS-ON

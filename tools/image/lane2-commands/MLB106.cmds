@@ -1,0 +1,5 @@
+# MLB106 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, MON trace, debugger (stop at 017045B, the return of MON 144B).
+# For the app lane: PAPPKB (the COBOL-100 program linked in sintranx m15, md5 23780768) writes APPKO:SYMB, reopens it, reads block 0.
+@	120	PAPPKB
+@	30	FILE-STATISTICS APPKO:SYMB,TERMINAL
+@	30	WHO-IS-ON

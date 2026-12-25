@@ -1,0 +1,18 @@
+# MLB102 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, MON trace. For the documentation lane (test 98): FILE-PATCHER,
+# R SORTIN:SYMB (PEAR CR APPLE CR FIG CR BANANA CR, even parity), RETURN at the block size, then A, C, E. Does the dump come at RETURN or A?
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	30	FILE-PATCHER\r
+SLEEP	10	
+KEYS	20	R
+SLEEP	5	
+KEYS	20	SORTIN:SYMB\r
+SLEEP	5	
+KEYS	20	\r
+SLEEP	10	
+KEYS	20	A
+SLEEP	10	
+KEYS	20	C
+SLEEP	5	
+KEYS	20	E
+SLEEP	5	
+@	30	WHO-IS-ON

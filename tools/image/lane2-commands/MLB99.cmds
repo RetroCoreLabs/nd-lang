@@ -1,0 +1,9 @@
+# MLB99 (MON lane low, 2026-12-25): a copy of ~/notis-lane/base/wp1w.img, SYSTEM, MON trace, debugger, floppy unit 0 = a copy of
+# ~/notis-lane/fl/rg-c02/img (210193C02-EN-01D). NOTIS lane row A: INST-RG-100-C02 start-up, the words MON 244B writes at 667B.
+(\*|:|[?]|@|>|/) *$	30	SET-TERMINAL-TYPE ,93
+(\*|:|[?]|@|>|/) *$	60	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+(\*|:|[?]|@|>|/) *$	60	LIST-DIRECTORIES-ENTERED,,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	(210193C02-EN-01D:FLOPPY-USER)INST-RG-100-C02
+SLEEP	120	
+ESC	5	
+@	30	WHO-IS-ON
