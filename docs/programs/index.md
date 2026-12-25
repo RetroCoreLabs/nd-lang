@@ -48,6 +48,9 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [BACKGAMMON](BACKGAMMON.md) | backgammon against the machine (Norwegian) | Starts and draws the board; **stray `#6` on each board line**; not compared |
 | [DRAW-PDRIVER-B04](DRAW-PDRIVER-B04.md) | plots graphics metafiles (NOTIS-DRAW) | Starts, asks for the input file; no metafile tried |
 | [CONVERT-DOM-A03](CONVERT-DOM-A03.md) | converts old ND-500 domains to the ND Linker format | Starts as DOMAIN-USER, gives `CONV:`; nothing converted |
+| [MASTERMIND-48-NO](MASTERMIND-48-NO.md) | Mastermind (Norwegian) | Rules and first question show; Norwegian letters show as `}` `\` `]`; not played |
+| [LIMERICKS](LIMERICKS.md) | prints a limerick | Runs and ends |
+| [VALLEY](VALLEY.md) | adventure game | New character and map show; not played |
 | [BACKUP-SYS-I05](BACKUP-SYS-I05.md) | the Backup System, version I05: copy files to and from backup volumes | Start same as SINTRAN; commands not compared |
 | [BACKUP-H06](BACKUP-H06.md) | the Backup System, version H06 | Start same as SINTRAN; commands not compared |
 | [ND-500-MON-J](ND-500-MON-J.md) | the ND-500/5000 Monitor: start and list ND-500 programs | Start same as SINTRAN; commands not compared |
