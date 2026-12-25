@@ -5376,6 +5376,7 @@ Options: (a, recommended) Claude keeps any result files (transcripts, json, tsv)
 first; (c) leave them. Blocks: nothing directly, but every run stops when the disk reaches the floor.
 
 **Q104 (new, 25 Dec): may Claude give users NOTIS, ND-OPERATIONS and RT their page reserves in the test root's user list?**
+Checked 25 Dec evening (application lane, m15, its own root copy only): with NOTIS given 20000 pages reserved (7236 used), IR-SERVICE FORMULAR then S creates IR-FIELD, IR-REPORT, IR-PAGE, IR-NAME and IR-FORM:DATA, prints "Formulardatabas har skapats" and returns to its menu with no stop. With 0 reserved it stops with NO SPACE IN DEFAULT DIRECTORIES.
 In Ronny's test root (USERS.JSON) these users have 0 pages reserved; NOTIS has 7236 pages used out of 0 reserved, which looks like a
 copy that lost its reserve (not checked). With 0 reserved, SINTRAN answers a missing file with "No space in default directories"
 (73B) instead of "no such file" (56B): measured on real SINTRAN, where NOTIS has 9400 pages reserved (on wp1w.img) and NOTIS-BG gets 56B.
