@@ -1,0 +1,57 @@
+# MLB7: MON lane low's boot 7 (2026-12-25), user SYSTEM on terminal 1, ND100X_GUEST_MON_TRACE=1. On a private copy of
+# the lane-2 pack (M2SOE writes into a file's object entry: it runs last). LANE2_FILES (SYSTEM), each as :MAC in SINTRAN
+# text form: M2F8A, M2F8B, MR50D, M2SOE, and CPDLB, MR22U, M222A (assembled here first, so boot 8a has them checked:
+# a MAC diagnostic stops the run, and the line goes to MON lane high); M2F8:MODE, the three lines "@PM2F8A",
+# "@PM2F8B", "@LIST-OPEN-FILES,," with CR LF. Parts:
+#   0 MAC and BRF-LINKER for all seven
+#   1 M42: 321B function 8 with D 0 (M2F8A) and D 2 (M2F8B), at @ and from a MODE file (where the output goes)
+#   2 M156: MR50D, MR50C's names through 220B DirectOpen
+#   3 M219: M2SOE, 216B SetObjectEntry, on ZQOE:DATA made first; LAST
+# Left out (no probe file or inputs yet, open): M209, the 323B DFLAG watch, the 122B two-terminal probe, M44-D, M43-A,
+# MONSY2, M192, the MONTO watches, the WP install.
+#
+# ---- 0: assemble and link ------------------------------------------------------------------------------------------
+IMAGE	60	FMAC-1408D
+.	30	"M7MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM M2F8A:MAC,,"M2F8A:BRF"
+DIAGNOSTICS	120	)9ASSM M2F8B:MAC,,"M2F8B:BRF"
+DIAGNOSTICS	120	)9ASSM MR50D:MAC,,"MR50D:BRF"
+DIAGNOSTICS	120	)9ASSM M2SOE:MAC,,"M2SOE:BRF"
+DIAGNOSTICS	120	)9ASSM CPDLB:MAC,,"CPDLB:BRF"
+DIAGNOSTICS	120	)9ASSM MR22U:MAC,,"MR22U:BRF"
+DIAGNOSTICS	120	)9ASSM M222A:MAC,,"M222A:BRF"
+@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM2F8A"
+Brl: 	120	LOAD M2F8A
+@	60	EXIT
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM2F8B"
+Brl: 	120	LOAD M2F8B
+@	60	EXIT
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PMR50D"
+Brl: 	120	LOAD MR50D
+@	60	EXIT
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM2SOE"
+Brl: 	120	LOAD M2SOE
+@	60	EXIT
+#
+# ---- 1: M42, 321B function 8 ---------------------------------------------------------------------------------------
+@	60	PM2F8A
+@	60	PM2F8B
+@	30	LIST-OPEN-FILES,,
+@	120	MODE M2F8:MODE,,,
+@	30	LIST-OPEN-FILES,,
+#
+# ---- 2: M156, MR50D --------------------------------------------------------------------------------------------------
+@	60	PMR50D
+@	30	LIST-OPEN-FILES,,
+#
+# ---- 3: M219, M2SOE, last --------------------------------------------------------------------------------------------
+@|[:?] *$	30	CREATE-FILE ZQOE:DATA,0
+@	30	FILE-STATISTICS ZQOE:DATA,TERMINAL
+@	120	PM2SOE
+@	30	FILE-STATISTICS ZQOE:DATA,TERMINAL
+@	30	LIST-OPEN-FILES,,

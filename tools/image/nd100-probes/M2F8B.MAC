@@ -1,0 +1,157 @@
+% M2F8B - ND-100 probe (2026-12-25, MON lane high for MON lane low's boot 7): 321B function 8 with D 2
+% (ndmonlib BUGS M42, the S3CP carve at 066552B: D not 0 or 1 gives 025B, B-103 not 2 gives 174B, B-103 2 closes
+% two files and skips). The print frame is CPDLA.MAC's. One case:
+%   01 321B: A 10B (function 8), D 2, T 0, X the address of an 8-word buffer of zeros; prints CR LF "01:", " N"
+%      (P+1) or " S" (skip), then A D T X as they were at the return
+% Then CR LF "M2F8B END" so a MODE file shows where the output goes after the call, and MON 0.
+START,  SAA     1
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     10
+        SAT     0
+        LDX     (BUF
+        STA     FN
+        SAA     2
+        COPY    SA DD
+        LDA     FN
+        MON     321
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JPL I   (NL
+        LDX     (ENDT
+E1,     LDA     ,X
+        JAZ     E2
+        STX     EX
+        JPL I   (OUT
+        LDX     EX
+        AAX     1
+        JMP     E1
+E2,     JPL I   (NL
+        MON     0
+FN,     0
+EX,     0
+BUF,    0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+ENDT,   115
+        62
+        106
+        70
+        102
+        40
+        105
+        116
+        104
+        0
+)FILL
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S"; RT1 / RT2 / RT3: " 1", " 2" or " 3"; then A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+        JMP     SHW
+RT1,    STD     RA
+        STT     RT
+        STX     RX
+        SAA     61
+        JMP     SHW
+RT2,    STD     RA
+        STT     RT
+        STX     RX
+        SAA     62
+        JMP     SHW
+RT3,    STD     RA
+        STT     RT
+        STX     RX
+        SAA     63
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
