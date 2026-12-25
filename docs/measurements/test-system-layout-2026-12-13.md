@@ -5325,6 +5325,10 @@ SINTRAN can delete single pages out of a file (MON 272B); boot 23 deleted pages 
 stayed readable. A file on the host disc is one flat piece, so ndmonlib cannot say "this page is missing" today.
 The same gap shows in FILE-STATISTICS (ndmonlib 60ea98b): a write that leaves a page out makes the page count
 unknown, so FILE-STATISTICS stops by name for such a file; option (a) fixes that too.
+Deleting the LAST page needs the same kind of record (MON lane high, ndmonlib a36d7ee, 25 Dec): after it, real
+SINTRAN shows 2 pages but still 6144 bytes, and reading a deleted block gives 022B "no such page" (lane 2 boot 40).
+ndmonlib takes the byte count from the host file's size, so it cannot show bytes past the last page. a36d7ee builds
+272B's two error exits; the delete itself stops by name (BUGS M219) until this question is answered.
 Options: (a, recommended) keep a list of missing pages in the .xat side file that every read, write and
 FILE-STATISTICS uses, as real SINTRAN behaves; (b) leave 272B stopped by name. It changes how the root folder
 describes files (like Q94), so it is Ronny's. Blocks: programs that delete pages from files (272B).
