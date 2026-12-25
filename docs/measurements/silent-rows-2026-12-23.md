@@ -702,3 +702,21 @@ NOT VALIDATED.
   sintranx answers `NO SUCH FILE NAME` to it.
 - No MODE file in the root names INST-BG-500-C02 or INSTALL-TLX-B01.
 - Lane 2 runs the same loop for INSTALL-TLX-B01 (ue-installer page, line 1526).
+
+## Q76 option (a): four install MODE files on sintranx m8 (2026-12-25)
+
+Each run used a fresh private copy of the test root, with the floppy mounted as FLOPPY-DISC-1 and
+entered with `ENTER-DIRECTORY ,FLOPPY-DISC-1,0`.
+
+| MODE file (floppy) | Runs to the end? | Started by name |
+|---|---|---|
+| FILE-MAN-INSTALL / FILE-MAN-LOAD-B (211089B01-EN-01D) | yes | FILE-MAN-EN-B starts, then `The error message file: UE-ERMSG-EN-B is not available`: 50B gives 57B (ambiguous), because the root's UE-ERMSG-EN-B00:ERR could not be deleted (`NOT DIRECTORY ACCESS`) |
+| DUMP-RP-TLX-B00 (10732B01-EN-01D) | yes; its file lines fail because user TLX-STORAGE is not in the root | TLX-RP starts and asks `Report library :` |
+| DUMP-FIRE-EN-A00 (211227A00-EN-01D) | yes | FILE-RESTORE-A starts, then 15B:35B: 50B on (UTILITY)OEB-FIRE2-EN-A00:NDPF gives 56B; the file is only on the floppy |
+| UE-LOAD-NO (S12) | no: `read-progfile (user-environment)ue-pserver-b` (a file on none of these floppies), then `end-load` ILLEGAL COMMAND, batch job aborted | UE-ME-NO-B and FILE-MAN-NO-B are never made reentrant |
+
+- Copying the floppy files in as SYSTEM, `COPY-FILE "(UTILITY)..."`, gave `NOT DIRECTORY ACCESS` each time.
+  NOT VALIDATED on lane 2: whether SYSTEM may create or delete files in another user's directory.
+- Lines not in sintranx: DELETE-USERS-FILES, LIST-DIRECTORIES-ENTERED.
+- The RT LOADER's answer to a missing file is printed as "(not measured)". That needs a lane-2 measurement
+  (MON lane low).
