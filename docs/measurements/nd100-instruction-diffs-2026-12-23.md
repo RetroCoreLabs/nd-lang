@@ -1180,3 +1180,51 @@ Owner: ndmonlib, the segment table (MON lane high). Proposed test: a `SEGMENTS.J
 hold is not read here.
 
 Source: the instruction lane's run folder `sx10` (`sx-p0N.noue.out` and `sx-p0N.noue-monlog/`; the rerun's log `run-seg.log`); lane 2 in `st3/p0N/`.
+
+## 28. Section 25's 13 rows on sintranx m10, segments and reentrant table from the pack (2026-12-25)
+
+**Root.** The round-58 test root (`~/ts58-work/root-src`) with `SEGMENTS.JSON` and `SEGMENTS/` replaced by
+`insn-pack-segments.py` from a copy of the lane-2 base pack (`ND5000.IMG` of the nd100x repository): 85 named
+segments, 76 with pages. Each row logged in as the user lane 2 used (BPUN-FILES, UTILITY, SYSTEM, NO-GA,
+ND-OPERATIONS). The reentrant list was still empty in this run (see below). Build m10, so the build changed
+as well as the segments since section 25 (round 58).
+
+| Row | Section 25 (sintranx round 58) | sintranx m10, pack segments | Lane 2 | Now |
+|---|---|---|---|---|
+| DUMPFL-2327A | load address `002000` | the same | `066000` | DIFFERS, unchanged |
+| PED-ENG-J | SAME | PED screen and `PED:` | the same | SAME |
+| GRAFS | `L=057327B` | the same | `L=055702B` | DIFFERS, unchanged |
+| ZSB0001 | `Error in read` on terminal 1 | ` ZSB0001> Error in read`, `END OF FILE` on the row's terminal | the same | SAME |
+| BACKUP-H06 | SAME | banner, `Ba-sy:` | the same | SAME |
+| UE-INSTALL-C | `DIRECTORY NOT ENTERED` twice | four times | twice | DIFFERS, changed |
+| FONTLOAD | nothing | `USER BREAK AT 2176B` | the same | SAME, changed |
+| OR-MAIN-EN-C00 | stop on `NTX-EN-J:INIT` | nothing, @ | nothing in 60 s | SAME, changed |
+| BACKGAMMON | dice differ | the board | the board | not comparable (dice) |
+| SSY-SERVER-A05 | `000073B: No space in default directories` | the same | `000056B: No such file name` | not comparable, unchanged |
+| FILE-MAN-NO-C00 | `Errorcode: 46` / `59` | `Errorcode: 59` | `46` | DIFFERS, unchanged |
+| OEB-BCKUP-A00 | a backup-stopped screen | a screen ending in `Feil` | `UE-ERMSG-NO-C` not found | DIFFERS, changed text |
+| OEP-PERFO-A00 | not comparable | `Loading Control Store`, `Loading Swapper` | `Missing file(s) used by OEP.` | DIFFERS, changed |
+
+Neither FONTLOAD nor OR-MAIN-EN-C00 asked 322B for a missing name on m10 (one 322B call in OR-MAIN's 20 logs).
+So which of the two changes (pack segments or build m10) made them SAME is NOT VALIDATED.
+The UE-INSTALL-C count of four includes CR LF repeats on the screen, and is not split per call here.
+
+**The reentrant table.** `insn-pack-segments.py` now fills the `"reentrant"` list from segment 3 (S3CP), word
+014002, as carved in NDInsight `tools/sintran-segment-carver/versions/L-VSX-500/re/command-processor/REENTRANT-TABLE.md`.
+An entry whose segment word is 177777 is an ND-500 standard domain. It is printed and not written, because
+ndmonlib's reader has no form for it.
+- Base pack `ND5000.IMG`: CAT-CAT5-B and NC-A (standard domains), then BACKUP-SYSTEM-I 130B 0 1.
+  This is not the table carved in NDInsight (QED, REMOTE, ... FS-ADMINISTRATOR): the carved segment is from
+  another pack.
+- NOTIS pack `wp1w-dsid-rg.img`: the same three, then UE-MENU-C 133B, UE-RUN-C 135B, UE-LOGIN-C 136B, UE-FUNC-C
+  137B, UE-PMAN-C 140B, UE-ME-C 142B, WP-PRINT 143B, NOTIS-WP 152B, NOTIS-TF 153B, NOTIS-DS 160B,
+  DS-BACKUP-EN-C02 163B, NOTIS-RG-EN-C 164B, NOTIS-RP-EN-C 166B. All class words 0.
+- Lane 2's LIST-REENTRANT (the NOTIS lane's run `nwp10`) prints the same lines in the same order, except
+  UE-LOGIN-C 136B, which it does not list. Whether `nwp10` ran on the same pack state is NOT VALIDATED; a
+  LIST-REENTRANT on the `wp1w-dsid-rg` pack itself settles it.
+
+Open: the standard-domain entries are not carried into `SINTRANX/STANDARD-DOMAINS.json`, and the rows above ran
+before the reentrant list was filled.
+
+Source: the instruction lane's run folder `sx11` (`sx-dNN.out`, `sx-dNN-monlog/`, `run.log`, `run2.log`);
+lane 2 in `st3/dNN/`.
