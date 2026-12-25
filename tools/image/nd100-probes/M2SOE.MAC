@@ -1,4 +1,5 @@
-% M2SOE - ND-100 probe (2026-12-25, MON lane high for MON lane low's boot 7): 216B SetObjectEntry, which words of an
+% M2SOE - ND-100 probe (2026-12-25, MON lane high for MON lane low's boot 7; fixed after boot 37: the label ONE is
+% a MAC word, now ONW, and the data and constant pools moved in reach): 216B SetObjectEntry, which words of an
 % object entry it writes (ndmonlib BUGS M219, the DWOBJ carve: name must match or 056B, an open file 105B, a few word
 % groups copied). Needs (SYSTEM)ZQOE:DATA made first with CREATE-FILE ZQOE:DATA,0 as SYSTEM. RUN IT ON YOUR OWN PACK
 % COPY AND LAST IN THE BOOT: it writes changed words into that file's entry, and some of them may be page pointers.
@@ -22,13 +23,13 @@ F1,     LDA     (BF0
         LDX     OBJ
         MON     215
         JMP     FN
-        LDA     BF0+1
+        LDA I   (BF0+1
         SUB     (55121
         JAF     FN
-        LDA     BF0+2
+        LDA I   (BF0+2
         SUB     (47505
         JAF     FN
-        LDA     BF0+3
+        LDA I   (BF0+3
         AND     (177400
         SUB     (23400
         JAF     FN
@@ -47,6 +48,12 @@ FN,     MIN     OBJ
         JPL I   (OUT
         JPL I   (NL
         MON     0
+OBJ,    0
+II,     0
+FNO,    0
+SNAM,   '"ZQOE"'''
+FTYP,   'DATA'''
+)FILL
 FD,     JPL I   (SPC
         LDA     OBJ
         JPL I   (POCT
@@ -62,7 +69,7 @@ L2,     LDA     II
         STA I   (CN
         JPL I   (HEAD
         LDA     II
-        JPL     ONE
+        JPL I   (ONW
 NX,     MIN     II
         JMP     *+1
         LDA     II
@@ -72,7 +79,7 @@ NX,     MIN     II
         STA I   (CN
         JPL I   (HEAD
         SAA     1
-        JPL     ONE
+        JPL I   (ONW
         SAA     101
         STA I   (CN
         JPL I   (HEAD
@@ -104,13 +111,14 @@ NX,     MIN     II
         JMP     *+1
         JPL I   (NL
         MON     0
-% ONE: A the word to change; 215B, copy, word plus 1, 216B and its return, 215B, the words that differ
-ONE,    STA     WI
+)FILL
+% ONW: A the word to change; 215B, copy, word plus 1, 216B and its return, 215B, the words that differ
+ONW,    STA     WI
         COPY    SL DA
         STA     ORET
         LDA     (BF0
         SAT     0
-        LDX     OBJ
+        LDX I   (OBJ
         MON     215
         JMP     *+1
         SAA     0
@@ -140,7 +148,7 @@ C1,     LDX     (BF0
         STA     ,X
         LDA     (BF1
         SAT     0
-        LDX     OBJ
+        LDX I   (OBJ
         MON     216
         JMP     *+3
         JPL I   (SKPR
@@ -148,7 +156,7 @@ C1,     LDX     (BF0
         JPL I   (NRMR
         LDA     (BF2
         SAT     0
-        LDX     OBJ
+        LDX I   (OBJ
         MON     215
         JMP     *+1
         SAA     0
@@ -179,16 +187,11 @@ C3,     MIN     J
         SUB     (40
         JAF     C2
         JMP I   ORET
-OBJ,    0
-II,     0
 WI,     0
 J,      0
 TMP,    0
 TMP2,   0
 ORET,   0
-FNO,    0
-SNAM,   '"ZQOE"'''
-FTYP,   'DATA'''
 )FILL
 % HEAD: CR LF, the case number, ":"
 HEAD,   COPY    SL DA

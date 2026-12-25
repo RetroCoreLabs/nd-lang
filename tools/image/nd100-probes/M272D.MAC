@@ -1,4 +1,5 @@
-% M272D - ND-100 probe (2026-12-25, MON lane high for MON lane low's queue): ndmonlib BUGS M219, 272B DeletePage.
+% M272D - ND-100 probe (2026-12-25, MON lane high for MON lane low's queue; after boot 36 the label DX, a register
+% name, is DXV): ndmonlib BUGS M219, 272B DeletePage.
 % Measured so far (CPDLA, CPDLB, CPDLX): 272B of page 1 out of a 3-page file (pages 0-2) skips with A 0 and D the
 % count of pages deleted, and the blocks of that page then read 022B. A page deleted in the middle of a file is Q100.
 % This probe measures the case ndmonlib can build without Q100: the LAST page of a file (page 2 of pages 0-2),
@@ -118,13 +119,13 @@ FTYP,   'DATA'''
 % DEL: 272B with T DFN, A the double word PGF (first), X as loaded (the last); "P" D X first, then the return
 DEL,    COPY    SL DA
         STA     DRET
-        STX     DX
+        STX     DXV
         LDA     (PGF
         COPY    SA DD
         JPL I   (PRE
         LDT I   (DFN
         LDA     (PGF
-        LDX     DX
+        LDX     DXV
         MON     272
         JMP     *+3
         JPL I   (SKPR
@@ -132,7 +133,7 @@ DEL,    COPY    SL DA
         JPL I   (NRMR
         JMP I   DRET
 DRET,   0
-DX,     0
+DXV,    0
 PGF,    0
         0
 PGL,    0
