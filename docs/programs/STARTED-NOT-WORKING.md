@@ -60,7 +60,9 @@ real task done gets its own page instead.
 | `(BPUN-FILES)DMAC-1915G`, `INSTRUCTION-B`, `MEMTOF-2326A`; `(SYSTEM)RONNY` (all with `LOAD-BINARY`) | `END OF FILE` |
 | `(GAMES)SPILL-48`, `(GAMES)SPILL-32` | `Du m} vente mens jeg }pner filene.` ("wait while I open the files"), then `FORTRAN RUN-TIME ERROR 000056 AT ADDRESS 063301`, `NO SUCH FILE NAME`, `***JOB ABORTED***` |
 | `(BPUN-FILES)TNCT-2039B` (with `LOAD-BINARY`) | `*** NORD COLOUR-TERMINAL TEST-PROGRAM ***` and the question `SPECIFY FILE-NAME FOR NCT:` |
-| `(BPUN-FILES)TPE-MON-100-B01` (with `LOAD-BINARY`) | `TPE Monitor, ND-100 series - Version: B01 - 1988-10-07` and the prompt `TPE>`. `HELP` lists only `EXIT`, and typing `EXIT` gives `TPE>` again. |
+| `(USER-ENVIRONMENT)UE-MENU-C00` | `"UE-RUN" AMBIGUOUS FILE NAME` |
+| `(ND-OPERATIONS)SSY-SERVER-A05` | a dated line `SPRINT Spooling System`, `000073B: No space in default directories` and `SPRINT server error in routine Fetch_backup.` Whether sintranx causes this was not checked (it is the same message as `SSY-MAIN-A05`). |
+| `(UTILITY)ZSB0001` | `END OF FILE`, then waits; `USER BREAK AT    3616B` |
 
 **Full-screen programs.** They draw a form for a screen terminal; they were not driven further.
 
@@ -70,6 +72,7 @@ real task done gets its own page instead.
 | `(ND-OPERATIONS)OEF-FUNCT-A00` | a menu: `Velg den funksjonen du |nsker. Trykk SLUTT for } g} ut av programmet.` ("Choose the function you want. Press SLUTT to leave.") |
 | `(USER-ENVIRONMENT)UE-FUNC-C03`, `UE-PMAN-MAIN-C03` | start drawing a screen form, then go back to `@` |
 | `(ND-OPERATIONS)OEB-BCKUP-A00` | a screen form with `Trykk en tast for } fortsette` ("press a key to go on") |
+| `(GAMES)TRON-48-NO` | a Norwegian title screen and `Hva |nsker du ? ( Svar H for hjelp eller S for spill )`. `H` prints the rules (a light-cycle game steered with the arrow keys); `S` asks `Hvor mange skal spille ? (2-4)` ("how many players?"). Not played further. |
 
 **Stops with an error.**
 
@@ -90,6 +93,8 @@ real task done gets its own page instead.
 | `(BPUN-FILES)GRAFS` (with `LOAD-BINARY`) | `- STACK OVERFLOW - L=057327B` |
 | `(NOTIS)ID-TSSERVER-B03`, `(NOTIS)ID-USSERVER-B03` | `NO ROUTINEERROR HANDLER, ERRETURN=000123B` |
 | `(NO-GA)CASTLE` | `NO TERMINATION DEFINED!`, then an endless stream of screen-control text |
+| `(UTILITY)BACKUP-SERV-I05` | `*E* ... DMA-SERVER (050011) Illegal execution mode`, then `*I* ... DMA-SERVER (050102) Stopping, Version : C01` |
+| `(BPUN-FILES)TPE-MON-100-B01` (with `LOAD-BINARY`) | starts with `TPE Monitor, ND-100 series - Version: B01 - 1988-10-07` and `TPE>`. `EXIT` stops it: `[STOP] ReleaseResource (123B) from an ND-100 program: a bad device number or IOFlag was not measured`, `at P=054563`. This is the same stop as [TPE-MON-100-B00](TPE-MON-100-B00.md). |
 
 **Prints nothing, or ends at once.** These print nothing for 8 seconds, or go straight back to `@`.
 ESCAPE gives `USER BREAK AT` with the address shown, where there is one.
