@@ -1,0 +1,30 @@
+# DOCQ1B (documentation lane, 2026-12-25): the parts of DOCQ1 (boot 123) that did not measure. In DOCQ1 the
+# LIST-FILES row asked OUTPUT FILE: and the next program name was taken as the answer, so UE-RENAME-A01,
+# UEER-RENAME-D00 and XBU0001R never ran; and after TF-UTIL-N09 and ESCAPE no @ came back, so WP-RES-N09 and
+# WP-SPOL-N09 were void. Here LIST-FILES waits for OUTPUT FILE: and gets RETURN, and TF-UTIL-N09 runs last.
+# VISI-SERVER-A05 and WERRA-TEXT-PROC were measured in boot 123 and are left out. Run as SYSTEM with
+# ND100X_GUEST_MON_TRACE=1 and LANE2_CPU=ND100 on base8, with the same files on SYSTEM as DOCQ1 (md5s in DOCQ1).
+OUTPUT FILE:	20	LIST-FILES DDBTABLES-E:VTM
+IN:@	20	
+KEYS	40	UE-RENAME-A01\r
+SLEEP	25	
+ESC	15	
+OUTPUT FILE:	20	LIST-FILES DDBTABLES-E:VTM
+IN:@	20	
+KEYS	40	UEER-RENAME-D00\r
+SLEEP	25	
+ESC	15	
+OUTPUT FILE:	20	LIST-FILES DDBTABLES-E:VTM
+IN:@	20	
+KEYS	40	XBU0001R\r
+SLEEP	25	
+ESC	15	
+KEYS	40	WP-RES-N09\r
+SLEEP	25	
+ESC	15	
+KEYS	40	WP-SPOL-N09\r
+SLEEP	25	
+ESC	15	
+KEYS	40	TF-UTIL-N09\r
+SLEEP	25	
+ESC	15	
