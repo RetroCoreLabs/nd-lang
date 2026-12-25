@@ -360,10 +360,16 @@ you should see `@`.
 `Hvem skal sette en kode, maskinen eller du selv ? Skriv M eller S`. Press ESCAPE: `USER BREAK AT`
 and `@`.
 
-**Test 49. LIMERICKS.** Type `(GAMES)LIMERICKS`. You should see a title, five lines of verse
+**Test 49. MASTERMIND-32-NO.** As SYSTEM, type `SET-TERMINAL-TYPE ,93`, `(GAMES)MASTERMIND-32-NO`,
+RETURN after the rules, then `M`. Press `L`, `O`, `R`, `G` and RETURN: the board shows line `1.` with
+the four colours and two numbers. Press `?`: the code shows on the `Kode:` line and
+`Vil du spille mer ?` comes; the numbers should be the right black and white pegs for that code.
+Press ESCAPE: `USER BREAK AT` and `@`.
+
+**Test 50. LIMERICKS.** Type `(GAMES)LIMERICKS`. You should see a title, five lines of verse
 and `@`.
 
-**Test 50. VALLEY.** Log in as `GAMES`, type `SET-TERMINAL-TYPE ,93` and `(GAMES)VALLEY`. Answer
+**Test 51. VALLEY.** Log in as `GAMES`, type `SET-TERMINAL-TYPE ,93` and `(GAMES)VALLEY`. Answer
 one question at a time: `N`, a name, `1`, `N`. You should see the map and
 `Safe on path ..... Which way?`. Press ESCAPE: `USER BREAK AT` and `@`.
 
@@ -372,52 +378,52 @@ one question at a time: `N`, a name, `1`, `N`. You should see the map and
 As SYSTEM, type `SET-TERMINAL-TYPE ,93` first. After each game, press ESCAPE: you should see
 `USER BREAK AT` and `@`.
 
-**Test 51. DIGGER.** Type `(GAMES)DIGGER-48-NO`: you should see `Skriv navnet ditt , avslutt ved`.
+**Test 52. DIGGER.** Type `(GAMES)DIGGER-48-NO`: you should see `Skriv navnet ditt , avslutt ved`.
 Do the same with `(GAMES)DIGGER-32-NO`.
 
-**Test 52. FIDO.** Type `(GAMES)FIDO-48-NO`, then `(GAMES)FIDO-32-NO`: you should see `FIDO` in
+**Test 53. FIDO.** Type `(GAMES)FIDO-48-NO`, then `(GAMES)FIDO-32-NO`: you should see `FIDO` in
 large letters, `(C) Jan Bech 83` and `instruksjoner (J/N)`.
 
-**Test 53. MACMAN.** Type `(GAMES)MACMAN-48-NO`, then `(GAMES)MACMAN-32-NO`: you should see
+**Test 54. MACMAN.** Type `(GAMES)MACMAN-48-NO`, then `(GAMES)MACMAN-32-NO`: you should see
 `MAC:MAN` in large letters and `Skriv navnet ditt`.
 
-**Test 54. TERRANOVA.** Type `(GAMES)TERRANOVA-48-NO`, then `(GAMES)TERRANOVA-32-NO`: you should
+**Test 55. TERRANOVA.** Type `(GAMES)TERRANOVA-48-NO`, then `(GAMES)TERRANOVA-32-NO`: you should
 see `ADVARSEL`, the big title and `Kan du reglene...?  (J/N)`.
 
-**Test 55. TRON.** Type `(GAMES)TRON-32-NO`: you should see `S T U D I O - 5 4`, `TRON` in large
+**Test 56. TRON.** Type `(GAMES)TRON-32-NO`: you should see `S T U D I O - 5 4`, `TRON` in large
 letters and `Svar H for hjelp eller S for spill`.
 
-**Test 56. SKATTEJAKT.** Type `(GAMES)SKATTEJAKT`: you should see `* * N Y H E T * *` and
+**Test 57. SKATTEJAKT.** Type `(GAMES)SKATTEJAKT`: you should see `* * N Y H E T * *` and
 `Velkommen til Skattejakt!!`.
 
-**Test 57. INVADERS.** Type `(GAMES)INVADERS`. Today you see only ` @ @ @ @ @ @` on the top line.
+**Test 58. INVADERS.** Type `(GAMES)INVADERS`. Today you see only ` @ @ @ @ @ @` on the top line.
 
-**Test 58. BONDESJAKK.** Type `(NO-GA)BONDESJAKK`: you should see
+**Test 59. BONDESJAKK.** Type `(NO-GA)BONDESJAKK`: you should see
 `Velkommen til bondesjakk! Kan du reglene?`.
 
-**Test 59. LIST-RANKING.** Type `(NO-GA)LIST-RANKING`: you should see `File name:`. Press RETURN:
+**Test 60. LIST-RANKING.** Type `(NO-GA)LIST-RANKING`: you should see `File name:`. Press RETURN:
 you should see `(NO-GA)LABYRINT (J/N)?`.
 
-**Test 60. NOTIS-DRAW.** Type `(NOTIS)DRAW0-B04` and wait some seconds: you should see the menu
+**Test 61. NOTIS-DRAW.** Type `(NOTIS)DRAW0-B04` and wait some seconds: you should see the menu
 line starting `DRAW: Draw  Library` and `ND-211016 B04   NOTIS-DRAW`. Today ESCAPE does not leave
 it.
 
 ## QED, RSH, CLEAR-DEVICE, DMAC and BACKUP-SYSTEM - [QED-1644L](QED-1644L.md), [RSH-CLIEN-D01](RSH-CLIEN-D01.md), [CLEAR-DEVICE](CLEAR-DEVICE.md), [DMAC-1915E](DMAC-1915E.md), [BACKUP-SYSTEM-B](BACKUP-SYSTEM-B.md)
 
-**Test 61. QED.** Put `APPQ:SYMB` with two lines ending CR LF (see the page). Type `QED-1644L`,
+**Test 62. QED.** Put `APPQ:SYMB` with two lines ending CR LF (see the page). Type `QED-1644L`,
 `R APPQ:SYMB` (`10 WORDS READ`), `L 1,$` (the two lines), `A$`, `LINE THREE`, CTRL+L, `L 1,$`
 (three lines), `W APPQ:SYMB` (`16 WORDS WRITTEN`), `EX`. You should be back at `@`.
 
-**Test 62. RSH client.** Type `(TCP-IP)RSH-CLIEN-D01`: you should see `RSH CLIENT  ND-211154D01`
+**Test 63. RSH client.** Type `(TCP-IP)RSH-CLIEN-D01`: you should see `RSH CLIENT  ND-211154D01`
 and `Rsh>`. Type `help`: you should see `Usage 1:` and `Usage 2:`, then `@`.
 
-**Test 63. CLEAR-DEVICE.** As SYSTEM, type `CLEAR-DEVICE`: you should see
+**Test 64. CLEAR-DEVICE.** As SYSTEM, type `CLEAR-DEVICE`: you should see
 `LOGICAL UNIT NUMBER (OCT):`. Press ESCAPE (do not type a unit): you should see `@`.
 
-**Test 64. DMAC.** Type `DMAC-1915E`: you should see `* DMAC-1915E *`. Press ESCAPE: you should see
+**Test 65. DMAC.** Type `DMAC-1915E`: you should see `* DMAC-1915E *`. Press ESCAPE: you should see
 `USER BREAK AT` and `@`.
 
-**Test 65. BACKUP-SYSTEM.** Type `LOAD-BINARY BACKUP-SYSTEM-B` and wait for `BA-SY:`. Type `HELP`,
+**Test 66. BACKUP-SYSTEM.** Type `LOAD-BINARY BACKUP-SYSTEM-B` and wait for `BA-SY:`. Type `HELP`,
 then RETURN at `COMMAND:`: you should see the list from `DESCRIBE-ALL-COMMANDS` to `EXIT`. Type
 `EXIT`: you should see `@`.
 
@@ -426,22 +432,22 @@ then RETURN at `COMMAND:`: you should see the list from `DESCRIBE-ALL-COMMANDS` 
 As SYSTEM, type `SET-TERMINAL-TYPE ,93` first. Start each in a new terminal window, and wait for the
 screen before pressing a key. Today ESCAPE does not leave them; close the window instead.
 
-**Test 66. OEA.** Type `(ND-OPERATIONS)OEA-AREAS-A00`: you should see
+**Test 67. OEA.** Type `(ND-OPERATIONS)OEA-AREAS-A00`: you should see
 `OEA:    Rediger     Statistikk     Slutt`, the column names and `Bruksomr}de : SYSTEM`. Today the
 list is empty.
 
-**Test 67. OEV.** Type `(ND-OPERATIONS)OEV-VERIF-A00`: you should see `OEV:  Velg   Slutt` and
+**Test 68. OEV.** Type `(ND-OPERATIONS)OEV-VERIF-A00`: you should see `OEV:  Velg   Slutt` and
 `VERIFIKASJON AV FILSYSTEMET`.
 
-**Test 68. OES.** Type `(ND-OPERATIONS)OES-MAIN-A00`: you should see
+**Test 69. OES.** Type `(ND-OPERATIONS)OES-MAIN-A00`: you should see
 `OES :  Oversikt   Terminaler` and `SYSTEMSTATUS`.
 
-**Test 69. OEC.** Type `(ND-OPERATIONS)OEC-MAIN-A00`: you should see `OEC:  Maskinvare    Kjerne`
+**Test 70. OEC.** Type `(ND-OPERATIONS)OEC-MAIN-A00`: you should see `OEC:  Maskinvare    Kjerne`
 with the date and time, `KONFIGURASJONSOVERSIKT` and `Bruker:`.
 
 ## Using a floppy - [FLOPPY page](FLOPPY.md)
 
-**Test 70. Floppy in and out.** Make a floppy image file (for example the `REE-1` floppy from the
+**Test 71. Floppy in and out.** Make a floppy image file (for example the `REE-1` floppy from the
 floppy catalogue, unpacked). Open **Disc drives**, choose `FLOPPY-DISC-1 UNIT 0`, type the image
 path in Image and press **Put in**: the list should show `FLOPPY-DISC-1 UNIT 0 : <path> : REE-1`. In a terminal type
 `ENTER-DIRECTORY ,FLOPPY-DISC-1,0`: you should get `@` and no message. Choose unit 0 and press **Take out**: the bottom line
@@ -450,185 +456,189 @@ the bottom line should say `the image is taken out` and the unit `empty`.
 
 ## LINKAGE-LOADER and FMAC-1408D - [LINKAGE-LOADER page](LINKAGE-LOADER.md), [FMAC-1408D page](FMAC-1408D.md)
 
-**Test 71. Linkage-Loader.** Before starting sintranx, put the `LINKAGE-LOADER` entry from the page
+**Test 72. Linkage-Loader.** Before starting sintranx, put the `LINKAGE-LOADER` entry from the page
 into `SINTRANX/STANDARD-DOMAINS.json` of your root copy. Type `ND LINKAGE-LOADER`: you should see
 `ND-Linkage-Loader -  H.02` and `Nll:`. Type `EXIT`: you should see `@`.
 
-**Test 72. MAC assembler.** Put `MSCL:MAC` as the FMAC-1408D page says. Type `FMAC-1408D`: you
+**Test 73. MAC assembler.** Put `MSCL:MAC` as the FMAC-1408D page says. Type `FMAC-1408D`: you
 should see `- MACF -` and `IMAGE-FILE :`. Type `"M10MACIMG:DATA"`, then `)9ASSM MSCL:MAC,,"MSCL:BRF"`:
 you should see ` **** 000000 DIAGNOSTICS ****`. Type `)9TSS`: you should see `@`, and `MSCL:BRF`
 should exist.
 
 ## BASIC and NPL-1896D - [BASIC page](BASIC.md), [NPL-1896D page](NPL-1896D.md)
 
-**Test 73. BASIC.** Type `BASIC`: you should see `- BASIC COMPILER, JANUARY 85.` and `READY`. Type
+**Test 74. BASIC.** Type `BASIC`: you should see `- BASIC COMPILER, JANUARY 85.` and `READY`. Type
 the 11 lines from the page, then `RUN`: you should see ` 1  1` to ` 10  100`, `SUM= 385` and
 `STOP IN LINE 70`. Type `EXIT`: you should see `@`.
 
-**Test 74. NORD PL.** Put `APPN1:NPL` as the NPL-1896D page says. Type `NPL-1896D`: you should see
+**Test 75. NORD PL.** Put `APPN1:NPL` as the NPL-1896D page says. Type `NPL-1896D`: you should see
 `NORD PL NOVEMBER 1979`. Type `@DEV APPN1:NPL,"APPN1:LIST","APPN1:MAC"`: you should see
 `- END OF COMPILATION`, `0 ERRORS DETECTED` and `@`. Then assemble `APPN1:MAC` with `FMAC-1408D`
 as the page shows: you should see ` **** 000000 DIAGNOSTICS ****`.
 
 ## NODAL-ND - [page](NODAL-ND.md)
 
-**Test 75. NODAL starts.** Put in and enter the MIKAEL-5 floppy as the FLOPPY page says. Type
+**Test 76. NODAL starts.** Put in and enter the MIKAEL-5 floppy as the FLOPPY page says. Type
 `(MIKAEL-5:DNF)NODAL-ND`: you should see `WARNING; NO SUCH PAGE IN DATA BANK, PROGRAM STARTS AS
 1-BANK`, `NODAL-TSS 3.4` and `>`.
 
-**Test 76. NODAL sums.** Type `SET A=5`, then `TYPE A`: you should see `5`. Type `TYPE 2+3*A`: you
+**Test 77. NODAL sums.** Type `SET A=5`, then `TYPE A`: you should see `5`. Type `TYPE 2+3*A`: you
 should see `17`. Press ESCAPE: you should see `USER BREAK AT   60322B` and `@`. Then
 `RELEASE-DIRECTORY MIKAEL-5`.
 
 ## XKATTEJAKT - [page](XKATTEJAKT.md)
 
-**Test 77. XKATTEJAKT as a guest.** Type `(GAMES)XKATTEJAKT`: you should see `Er du en trollmann?`.
+**Test 78. XKATTEJAKT as a guest.** Type `(GAMES)XKATTEJAKT`: you should see `Er du en trollmann?`.
 Type `JA`, then `11111`: you should see `Bl{h, du er bare en l|gner og bedrager.` and
 `Har du lyst til } gj|re det.`. Type `JA`: you should see `Velkommen til Skattejakt!!`.
 
-**Test 78. XKATTEJAKT moves.** Type `NEI`: you should see `Du st}r ved enden av en vei foran et
+**Test 79. XKATTEJAKT moves.** Type `NEI`: you should see `Du st}r ved enden av en vei foran et
 lite hus bygget i r|d mursten.`. Type `NORD`: you should see `Du er i en }pen skog med en dyp dal
 p} ene siden.`. Press ESCAPE: you should see `USER BREAK AT` and `@`.
 
 ## F32-EXTR-2232B and ACCOUNTS-2183A - [F32-EXTR page](F32-EXTR-2232B.md), [ACCOUNTS page](ACCOUNTS-2183A.md)
 
-**Test 79. File extract.** Type `LOAD-BINARY (BPUN-FILES)F32-EXTR-2232B`: you should see
+**Test 80. File extract.** Type `LOAD-BINARY (BPUN-FILES)F32-EXTR-2232B`: you should see
 `- NORD FILE EXTRACT UTILITY COMMAND,   VER. 25 OCT 78 -` and `INPUT FILE:`. Type
 `(SYSTEM)AIP-HOSTS:SYMB`, then `"ZZEXT:SYMB"`, then RETURN twice: you should see
 `INPUT RECORDS:    19,  OUTPUT RECORDS:    19`, `*** JOB COMPLETED ***` and `@`. Type
 `FILE-STATISTICS ZZEXT:SYMB`: you should see `1 PAGE , 1 BYTE IN FILE`. Then `DELETE-FILE ZZEXT:SYMB`.
 
-**Test 80. Accounting program.** Type `LOAD-BINARY (BPUN-FILES)ACCOUNTS-2183A`: you should see
+**Test 81. Accounting program.** Type `LOAD-BINARY (BPUN-FILES)ACCOUNTS-2183A`: you should see
 `SINTRAN III ACCOUNTING PROGRAM` and `DO YOU WANT TO RESET THE ACCOUNTS FILE ? :`. Type `NO`: you
 should see `ACCOUNTING FILE NAME (DEFAULT IS ACCOUNTS:DATA)`. Press RETURN: the same question comes
 again. Press ESCAPE: you should see `USER BREAK AT   23752B` and `@`.
 
 ## MOVER-1863C - [page](MOVER-1863C.md)
 
-**Test 81. Memory test.** Type `LOAD-BINARY (BPUN-FILES)MOVER-1863C`: you should see
+**Test 82. Memory test.** Type `LOAD-BINARY (BPUN-FILES)MOVER-1863C`: you should see
 `MOVING MEMORY TEST PROGRAM` and `DO YOU KNOW THIS PROGRAM (Y OR N) ?`. Press `Y` (no RETURN). Answer
 `0`, `100000`, `177777`, `100000` and `TERMINAL`: you should see `ERROR MESSAGES WILL APPEAR AS 4
 NUMBERS:` and nothing more for 30 seconds. Press ESCAPE: you should see `USER BREAK AT` and `@`.
 
 ## F32-FMAC-1920C, MAC-1415C and MAC-1628C - [F32-FMAC page](F32-FMAC-1920C.md), [MAC-1415C page](MAC-1415C.md), [MAC-1628C page](MAC-1628C.md)
 
-**Test 82. F32-FMAC.** Put `MSCL:MAC` as the FMAC-1408D page says. Type `F32-FMAC-1920C`: you should
+**Test 83. F32-FMAC.** Put `MSCL:MAC` as the FMAC-1408D page says. Type `F32-FMAC-1920C`: you should
 see `- MACF -` and `IMAGE-FILE :`. Type `"F32IMG:DATA"`, then `)9ASSM MSCL:MAC,,"MSCLF:BRF"`: you
 should see ` **** 000000 DIAGNOSTICS ****`. Type `)9TSS`: you should see `@`.
 
-**Test 83. MAC.** Type `MAC-1415C`: you should see `- MAC -`. Type `)9ASSM MSCL:MAC,,"MSCLM:BRF"`:
+**Test 84. MAC.** Type `MAC-1415C`: you should see `- MAC -`. Type `)9ASSM MSCL:MAC,,"MSCLM:BRF"`:
 you should see ` **** 000000 DIAGNOSTICS ****`. Type `)9TSS`: you should see `@`. Do the same with
 `MAC-1628C` and `"MSCLN:BRF"`. All three BRF files, and the one from test 72, should be 1643 bytes.
+**This test fails today** when `MAC-1628C` follows `MAC-1415C` in the same window: MAC-1628C prints
+only `- ` and nothing more, and `MSCLN:BRF` is left with 0 bytes. In a new window MAC-1628C alone
+prints `- MAC -` and makes the 1643-byte file.
 
 ## F48-FMAC-1408D - [page](F48-FMAC-1408D.md)
 
-**Test 84. F48-FMAC.** Put `MSCL:MAC` as the FMAC-1408D page says. Type `F48-FMAC-1408D`: you should
+**Test 85. F48-FMAC.** Put `MSCL:MAC` as the FMAC-1408D page says. Type `F48-FMAC-1408D`: you should
 see `- MACF -` and `IMAGE-FILE :`. Type `"F48IMG:DATA"`, then `)9ASSM MSCL:MAC,,"MSCLG:BRF"`: you
 should see ` **** 000000 DIAGNOSTICS ****`. Type `)9TSS`: you should see `@`. `MSCLG:BRF` should be
 1643 bytes.
 
-**Test 85. FTN-2090I.** Write the 4-line program from the FTN-2090I page as `SUMF:SYMB`. Type
+**Test 86. FTN-2090I.** Write the 4-line program from the FTN-2090I page as `SUMF:SYMB`. Type
 `FTN-2090I`: you should see `NORD-10/ND-100 FORTRAN COMPILER FTN-2090I` and `$`. Type
 `COMPILE SUMF:SYMB,0,"SUMF:BRF"`: you should see `4 LINES COMPILED . OCTAL SIZE=     75`. Type `EXIT`.
 Link it with `BRF-LINKER-C01` as the page shows, loading `SUMF` and `(CVS)FTNLIBR-2091F`. Type
 `PSUMF`: you should see `S=  46` and `000026 STOP    0`.
 
-**Test 86. FORTRAN-100-F02.** Put the program from the FORTRAN-100-F02 page in `APPF1:SYMB`. Type
+**Test 87. FORTRAN-100-F02.** Put the program from the FORTRAN-100-F02 page in `APPF1:SYMB`. Type
 `FORTRAN-100-F02`, then `COMPILE APPF1,0,"APPF1"`: you should see `34 LINES COMPILED.` and
 `- NO MESSAGES`. Type `EXIT`. Type `NRL-1935L`, then `PROG-FILE "PAPPF1"`, `LOAD APPF1`,
 `LOAD FORT48-2BANK-F02`, `EXIT`. Type `PAPPF1`: you should see `N=` lines with SQ 1, 4, 9, 16, 25,
 then `SUM=   385` and `STOP 0`. Type `DELETE-FILE APPFO:SYMB` afterwards.
 
-**Test 87. PLANC-100-A-I01.** Put the program from the PLANC-100-A-I01 page in `APPP5:SYMB`. Type
+**Test 88. PLANC-100-A-I01.** Put the program from the PLANC-100-A-I01 page in `APPP5:SYMB`. Type
 `PLANC-100-A-I01`, then `COMPILE APPP5:SYMB,1,"APPP5:BRF"`: you should see the 28 lines listed and
 `28 Lines compiled.  No diagnostics.`. Type `EXIT`. Type `BRF-LINKER-C01`, then
 `PROGRAM-FILE "PAPPP5"`, `LOAD APPP5:BRF`, `LOAD PLANC-1BANK-I01`, `EXIT`. Type `PAPPP5`: you should
 see `N=1 SQ=1` to `N=5 SQ=25`, then `SUM=385`.
 
-**Test 88. SVHA-ADVENTURE.** Type `(GAMES)SVHA-ADVENTURE`: you should see the introduction and
+**Test 89. SVHA-ADVENTURE.** Type `(GAMES)SVHA-ADVENTURE`: you should see the introduction and
 `Would you like instructions?`. Type `NO`: you should see `You are standing at the end of a road before
 a small brick building.` Type `EAST`: you should see `You are inside a building` and `There is a shiny
 brass lamp nearby.` Press ESCAPE to leave.
 
-**Test 89. DUNGEON.** Type `(GAMES)DUNGEON`: you should see the introduction and `>`. Type
+**Test 90. DUNGEON.** Type `(GAMES)DUNGEON`: you should see the introduction and `>`. Type
 `OPEN MAILBOX`, `READ LEAFLET`, then `INVENTORY`: you should see `You are carrying:` and `A leaflet.`
 Press ESCAPE to leave.
-**This test fails today**, as SYSTEM and as GAMES: after the introduction the game prints
+**This test fails in most runs today**, as SYSTEM and as GAMES: after the introduction the game prints
 `"You shall not pass."` and `As he grabs you by the neck all grows dim about you.` and ends at
 `@` (as SYSTEM it also prints `Some error with (GAMES)DUNGEON:LOG...` and `NOT WRITE AND APPEND ACCESS`).
-The cause is not known.
+In two runs the game instead went on to wait for input; what it showed then was not kept. The
+cause is not known.
 
-**Test 90. IN-HUFFMAN-D00.** Put a short text file in `HTEST:SYMB`. Type
+**Test 91. IN-HUFFMAN-D00.** Put a short text file in `HTEST:SYMB`. Type
 `(SYSTEM)IN-HUFFMAN-D00 PACK HTEST:SYMB "HPACK:DATA"`: you should see `patterns` and `Reduction=`.
 Type `(SYSTEM)IN-HUFFMAN-D00 UNPACK HPACK:DATA "HBACK:SYMB"`. `HBACK:SYMB` should hold the same text
 as `HTEST:SYMB`.
 
-**Test 91. FYR-LAUS.** Type `(NO-GA)FYR-LAUS` and answer `J`: you should see the list of game
+**Test 92. FYR-LAUS.** Type `(NO-GA)FYR-LAUS` and answer `J`: you should see the list of game
 commands. Press RETURN, then answer `50` to `Antall punkter (1-100):`: you should see `K`s over the
 screen and `Vinkel:45.0, Fart:28.0`. Press RETURN to fire: a shot should go off. Press ESCAPE to leave.
 
-**Test 92. NEW-USER-F05.** Type `(SYSTEM)NEW-USER-F05`: you should see `New-User :`. Type `HELP`,
+**Test 93. NEW-USER-F05.** Type `(SYSTEM)NEW-USER-F05`: you should see `New-User :`. Type `HELP`,
 RETURN at `COMMAND :` and `TERMINAL` at `OUTPUT FILE :`: you should see the list from EXIT to
 LIST-USERS-FILES. Type `LIST-TEMPORARY-FILES`, RETURN, `TERMINAL`: you should see the
 `Temporary files on user  SYSTEM` table. Type `EXIT`: you should see `--- EXIT---` and `@`.
 
-**Test 93. MULTI-FUNCTION.** Type `(SYSTEM)MULTI-FUNCTION`: you should see `Computer         : ND-100`
+**Test 94. MULTI-FUNCTION.** Type `(SYSTEM)MULTI-FUNCTION`: you should see `Computer         : ND-100`
 and `--- Not Sintran III J-version ---`, then `@`.
 
-**Test 94. P-BACKUP-25I.** Type `(SYSTEM)P-BACKUP-25I`: you should see `BACKUP-SYSTEM / 25I` and
+**Test 95. P-BACKUP-25I.** Type `(SYSTEM)P-BACKUP-25I`: you should see `BACKUP-SYSTEM / 25I` and
 `Ba-sy:`. Type `HELP` and RETURN, and RETURN again at `Command name:`: you should see the list
 from DESCRIBE-ALL-COMMANDS to EXIT, then `Ba-sy:`. Type `EXIT`: you should see `@`.
 
-**Test 95. LABYRINT.** Type `(NO-GA)LABYRINT` and answer `N`: you should see the maze frame with `*`
+**Test 96. LABYRINT.** Type `(NO-GA)LABYRINT` and answer `N`: you should see the maze frame with `*`
 and `+`. Press CTRL-X three times: the `*` should move right. Press `S` to give
 up: the whole maze is drawn. Press ESCAPE to leave.
 
 ## BRF-EDITOR and FILE-PATCHER - [BRF-EDITOR page](BRF-EDITOR.md), [FILE-PATCHER page](FILE-PATCHER.md)
 
-**Test 96. BRF-EDITOR.** Type `BRF-EDITOR`: you should see `BRF-EDITOR 83.12.01` and `*`. Type
+**Test 97. BRF-EDITOR.** Type `BRF-EDITOR`: you should see `BRF-EDITOR 83.12.01` and `*`. Type
 `LIST-ENTRIES PLANC-1BANK-I01:BRF` and RETURN at `OUTPUT FILE:`: you should see lines from
 `2  5BLACK  LIB` to `120  FREE_P  ENTR`, then `*`. Type `EXIT`: back at `@`.
 
-**Test 97. FILE-PATCHER.** Make `SORTIN:SYMB` holding the lines `PEAR`, `APPLE`, `FIG`, `BANANA`.
+**Test 98. FILE-PATCHER.** Make `SORTIN:SYMB` holding the lines `PEAR`, `APPLE`, `FIG`, `BANANA`.
 Type `FILE-PATCHER`: you should see `F I L E - P A T C H E R` and `FP:`. Type `R` (no RETURN),
 `SORTIN:SYMB` and RETURN, and RETURN at `Block size (in words, octal) :`. Type `A`: the first line
 should read `0000:  PEAR.APPLE.FIG.BANANA`. Type `C` (`File closed.`) and `E`: back at `@`.
 
 ## BACKUP-SYS-I05 and BACKUP-H06 - [I05 page](BACKUP-SYS-I05.md), [H06 page](BACKUP-H06.md)
 
-**Test 98. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
+**Test 99. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
 `BACKUP-SYSTEM ver I05 881107` and `Ba-sy:`. Type `HELP`, RETURN, and RETURN again at
 `Command name:`. You should see the commands from `DESCRIBE-ALL-COMMANDS <Output file>` to
 `EXIT`, then `Ba-sy:`. Type `EXIT`: back at `@`.
 
-**Test 99. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
+**Test 100. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
 `BACKUP-SYSTEM / H06  87.01.17`, and the same list of commands should come.
 
 ## ND-500-MON-J - [page](ND-500-MON-J.md)
 
-**Test 100. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
+**Test 101. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
 `ND-500/5000 MONITOR  Version J04 88. 6.16 / 88. 8.17` and `ND-5000:`.
 
-**Test 101. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
+**Test 102. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
 `Command:`. You should see `LIST-DOMAIN  <Domain name: >` and `ND-5000:`. Type `EXIT`: back at
 `@`.
 
 ## TPE-MON-100-B00 - [page](TPE-MON-100-B00.md)
 
-**Test 102. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
+**Test 103. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
 `TPE Monitor, ND-100 series - Version: B00 - 1988-02-18`, the line about HELP, and `TPE>`.
 Type `PROGRAM-STATUS` and RETURN: you should see `TPE PROGRAM STATUS:` and
 `Test Program file name.......: No test program`.
 
-**Test 103. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
+**Test 104. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
 **This test fails today:** sintranx prints `[STOP] at P=054527: ...` before the `@`.
 
 ## KERMIT - [page](KERMIT.md)
 
-**Test 104. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
+**Test 105. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
 `NTH Kermit for ND-10/100 Version 3.1e` and `Kermit-ND>`. Type `?`: you should see
 `Use one of the following:` and the seven commands EXIT, HELP, QUIT, RECEIVE, SEND, SET,
 STATISTICS.
 
-**Test 105. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
+**Test 106. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
 `No transaction has been made yet.` and six lines of zeros. Type `EXIT` and RETURN: back at `@`.

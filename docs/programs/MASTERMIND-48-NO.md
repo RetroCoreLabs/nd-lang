@@ -9,8 +9,9 @@ from six (LILLA, ORANSJE, RØD, GRØNN, BLÅ, FIOLETT), the other guesses. A bla
 a right colour in the right place, a white peg (key H) a right colour in the wrong place. The texts
 are in Norwegian.
 
-**Status in sintranx:** the rules page and the first question show. Not played further. Not
-compared with real SINTRAN III.
+**Status in sintranx:** with MASTERMIND-48-NO the rules page and the first question show. With
+MASTERMIND-32-NO one guess against the machine's code was played, scored and the code shown (see
+below). Not compared with real SINTRAN III.
 
 ## Where it is
 
@@ -39,3 +40,23 @@ ESCAPE leaves the game (`USER BREAK AT ...`).
   window). The sintranx terminal window draws the US characters instead, so a Norwegian program
   shows `R\D` where a Norwegian TDV 2200 shows RØD.
 - A game has not been played.
+
+## Play one guess (MASTERMIND-32-NO)
+
+As SYSTEM, type `SET-TERMINAL-TYPE ,93`, then `(GAMES)MASTERMIND-32-NO`, and RETURN after the
+rules page. At `Skriv M eller S` press `M` (no RETURN): the machine sets the code. It says
+`Jeg har satt en kode som du skal l|se.` ("I have set a code for you to solve") and
+`Skriv forbokstaven : LILLA, ORANSJE, R\D, GR\NN, BL], FIOLETT` ("type the first letter").
+
+Press `L`, `O`, `R`, `G` and RETURN. The board shows the guess and its pegs under `SVARTE`
+(black) and `HVITE` (white):
+
+```
+            1.  LILLA    ORANSJE  R\D      GR\NN            1     0
+```
+
+Press `?` (the screen says `? r|per koden`, "? shows the code"). The code shows on the `Kode:`
+line, here `LILLA    LILLA    LILLA    LILLA`, and the game asks
+`Vil du spille mer ? (J betyr Ja, N betyr Nei)` ("Play again?"). One black peg for the one LILLA
+in the right place is the right score for that code. ESCAPE leaves the game (`USER BREAK AT ...`).
+

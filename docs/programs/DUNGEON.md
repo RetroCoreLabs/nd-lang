@@ -9,10 +9,13 @@
 Laboratory for Computer Science by Tim Anderson, Marc Blank, Bruce Daniels and Dave Lebling,
 translated from MDL into FORTRAN IV, and put on ND computers by a student at NTH.
 
-**Status in sintranx:** today the game does not start a play. As SYSTEM and as GAMES, after the
+**Status in sintranx:** in most runs today the game does not start a play. As SYSTEM and as GAMES, after the
 introduction it prints `"You shall not pass."` and `As he grabs you by the neck all grows dim about
 you.`, then ends at `@`. As SYSTEM it also prints `Some error with (GAMES)DUNGEON:LOG...` and
-`NOT WRITE AND APPEND ACCESS`. The cause is not known. The play below was seen in an earlier run
+`NOT WRITE AND APPEND ACCESS`. In two runs it went on to wait for input instead; what it showed
+then was not kept. The cause is not known. The `DUNGEON:LOG` rights in the test root are the same
+as on the disc image it was copied from (public read and write but not append, friend read,
+owner all). Whether SYSTEM gets more than the public rights on real SINTRAN III was not checked. The play below was seen in an earlier run
 and has not been seen since. Not compared with real SINTRAN III.
 
 ## Where it is
