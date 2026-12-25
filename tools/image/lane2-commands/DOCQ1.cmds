@@ -1,0 +1,48 @@
+# DOCQ1 (documentation lane, 2026-12-25): eight programs that in sintranx print nothing and either sit or go
+# back to @. Each is started, left 25 s, then ESCAPE, to see what real SINTRAN III does. Run as SYSTEM with
+# ND100X_GUEST_MON_TRACE=1 and LANE2_CPU=ND100. Files, all put on SYSTEM from the sintranx test root (their
+# own users are not on the pack; that the user does not change what they do is NOT VALIDATED):
+#   UE-RENAME-A01:PROG, UEER-RENAME-D00:PROG (from SYSTEM), XBU0001R:PROG (UTILITY),
+#   VISI-SERVER-A05:PROG (ND-OPERATIONS), WERRA-TEXT-PROC:PROG (OTS-CRS-SOURC-1),
+#   TF-UTIL-N09:PROG, WP-RES-N09:PROG, WP-SPOL-N09:PROG (NOTIS).
+#   Also DDBTABLES-E:VTM (SYSTEM), so the RENAME programs find what they found in sintranx. md5:
+#   UE-RENAME-A01 551c6a0b2b5ab7f88cec00ef0e969435, UEER-RENAME-D00 45293a5c87f44be1385a450d62341256,
+#   XBU0001R f11e78a3d95627cb9a0e3547e2f961a8, VISI-SERVER-A05 b2b9025870aee65d3e91295e362e53a1,
+#   WERRA-TEXT-PROC fea745ab20012bddb3b248ad8786f437, TF-UTIL-N09 35f41f4c6b8d6521a2ef2823d1f45dfa,
+#   WP-RES-N09 d1b2dc154efbd02814d67c09d6410970, WP-SPOL-N09 0edde4e8c47768d1b51a614dff59319e,
+#   DDBTABLES-E:VTM 67bd2e8c6401ab1b538803e752b3b324.
+# What sintranx did (m17, MON log):
+#   UE-RENAME-A01 / UEER-RENAME-D00: MON 215B over every object of SYSTEM, MON 54B deletes
+#     (SYSTEM)DDBTABLES-E:VTM, MON 0B. The LIST-FILES rows show whether real SINTRAN deletes it too.
+#   XBU0001R: stops at its second call, MON 315B function 12B (0B 1B 100B), not built.
+#   VISI-SERVER-A05: 18 calls of MON 200B XMSG, then MON 267B waits (an XMSG server).
+#   WERRA-TEXT-PROC: one MON 34B, then no MON call at all until ESCAPE (USER BREAK AT 120152B).
+#   TF-UTIL-N09, WP-RES-N09, WP-SPOL-N09: MON 34B, 33B, 27B, 323B (SegmentNo 0) over and over from the
+#     first call, about 600 rounds a second; after 323B returns to 304B the next call is again at 13B.
+@	20	LIST-FILES DDBTABLES-E:VTM
+KEYS	40	UE-RENAME-A01\r
+SLEEP	25	
+ESC	15	
+@	20	LIST-FILES DDBTABLES-E:VTM
+KEYS	40	UEER-RENAME-D00\r
+SLEEP	25	
+ESC	15	
+@	20	LIST-FILES DDBTABLES-E:VTM
+KEYS	40	XBU0001R\r
+SLEEP	25	
+ESC	15	
+KEYS	40	VISI-SERVER-A05\r
+SLEEP	25	
+ESC	15	
+KEYS	40	WERRA-TEXT-PROC\r
+SLEEP	25	
+ESC	15	
+KEYS	40	TF-UTIL-N09\r
+SLEEP	25	
+ESC	15	
+KEYS	40	WP-RES-N09\r
+SLEEP	25	
+ESC	15	
+KEYS	40	WP-SPOL-N09\r
+SLEEP	25	
+ESC	15	
