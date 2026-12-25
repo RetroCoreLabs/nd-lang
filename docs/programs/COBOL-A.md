@@ -3,7 +3,7 @@
 [Program index](index.md) - [Manual test plan](manual-test-plan.md)
 
 **Manual:** not known. NDInsight has ND-60.089.03, the NORD-10 COBOL Reference Manual (May 1979);
-whether it describes this version is NOT VALIDATED.
+whether it describes this version is not known.
 
 **What it is for:** it compiles COBOL source into a BRF object file. The program calls itself
 `NORD-10/100 COBOL COMPILER - 203075A`. Its prompt is `*`.

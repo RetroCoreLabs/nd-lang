@@ -3,7 +3,7 @@
 [Program index](index.md) - [Manual test plan](manual-test-plan.md)
 
 **Manual:** ND-63.005.3, the NOTIS-IR user guide (Norwegian, January 1987), has a chapter on
-`IR-SERVICE - <versjon> <versjonsdato>` and its functions. Whether it matches G03 is NOT VALIDATED.
+`IR-SERVICE - <versjon> <versjonsdato>` and its functions. Whether it matches G03 is not known.
 
 **What it is for:** the service program for NOTIS-IR text databases: make a database, update,
 reorganise, check, take a checkpoint after backup and recover. This list comes from the program's

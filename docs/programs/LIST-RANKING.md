@@ -5,7 +5,7 @@
 **Manual:** none found.
 
 **What it is for:** by its name and questions, it lists the ranking (high-score) file of a game.
-NOT VALIDATED.
+That is a guess; no list has been printed.
 
 **Status in sintranx:** it starts and asks its questions. No list has been printed. Not compared
 with real SINTRAN III.

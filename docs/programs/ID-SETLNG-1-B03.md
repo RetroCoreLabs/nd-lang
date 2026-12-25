@@ -3,7 +3,7 @@
 [Program index](index.md) - [Manual test plan](manual-test-plan.md)
 
 **Manual:** not found. ND-63.011.2 (NOTIS-ID User Guide) does not name this program. What it is for
-is NOT VALIDATED. It asks for a binary file and a program file.
+is not known. It asks for a binary file and a program file.
 
 **Status in sintranx:** the start and the first two questions are the same as on real SINTRAN III
 logged in as NOTIS. Nothing more has been done with it.

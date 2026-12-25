@@ -2,7 +2,7 @@
 
 [Program index](index.md) - [Manual test plan](manual-test-plan.md)
 
-**Manual:** none found. By its name it is a version of the DMAC macro assembler (NOT VALIDATED).
+**Manual:** none found. By its name it is a version of the DMAC macro assembler; nothing on the screen says so.
 
 **What it is for:** not known from this run.
 

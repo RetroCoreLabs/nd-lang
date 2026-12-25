@@ -44,7 +44,7 @@ The cursor is on the `PED:` line, after the colon.
 3. Press the Home key. The cursor goes back to the `PED:` line. PED needs the TDV 2200 HOME
    code (octal 035). The terminal's key table gives that code to the PC Home key; in the runs
    behind this page the code was sent straight to the terminal, so the PC key itself is
-   **NOT VALIDATED**.
+   not known.
 4. Type `W "DOC-PED-2"` and RETURN. The quotes make a new file. PED answers
    `2 lines written (25 bytes)`.
 5. Type `E`. PED answers `EXIT ND Program Editor` at once, without RETURN, and you are back at `@`.
@@ -60,6 +60,6 @@ The cursor is on the `PED:` line, after the colon.
 
 - `E` acts at once. If you type `EXIT` and RETURN, PED leaves after the `E`, and the rest
   (`XIT` and RETURN) goes to the `@` prompt, which answers `"XIT"` and `NO SUCH FILE NAME`.
-  Whether real SINTRAN does the same is **NOT VALIDATED**.
+  Whether real SINTRAN does the same is not known.
 - `W "name"` on a name that already exists answers `- File already exists`. Use `W name` to
   write over an old file.

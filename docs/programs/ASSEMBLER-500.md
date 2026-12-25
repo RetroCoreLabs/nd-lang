@@ -4,7 +4,7 @@
 
 **Manual:** ND-60.113.02, the NORD-500 Assembler Reference Manual. Section 3.4 describes
 `ASSEMBLE <source file> <list file> <object file>`. The floppy is ND-10311A ("Assembler for
-ND-500"). Which assembler version the manual describes is NOT VALIDATED.
+ND-500"). Which assembler version the manual describes is not known.
 
 **What it is for:** it turns ND-500 assembly source into an NRF object file and a listing. The
 program calls itself `ND-500 ASSEMBLER 2.15, 13 JANUARY 1982.` Its prompt is `$`. The object is

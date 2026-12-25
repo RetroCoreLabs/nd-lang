@@ -3,7 +3,7 @@
 [Program index](index.md) - [Manual test plan](manual-test-plan.md)
 
 **Manual:** ND-60.117.5, the PLANC Reference Manual (the same manual as for
-[PLANC-100-C](PLANC-100-C.md)). Which version of the compiler that manual describes is NOT VALIDATED.
+[PLANC-100-C](PLANC-100-C.md)). Which version of the compiler that manual describes is not known.
 
 **What it is for:** it compiles PLANC source into a BRF object file for the ND-100. The program
 calls itself `- ND-100 PLANC COMPILER - APRIL 18, 1985   VERSION F`. PLANC-100-C in the test root

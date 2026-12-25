@@ -58,7 +58,7 @@ printf '{"ndfs.parity": true}\n' > ~/sx-check-root/SYSTEM/NAME.TYPE.xat
 `<build>/sintranx --root ~/sx-check-root --user SYSTEM`
 
 0.3. A console window at the `@` prompt should be open. All tests run in a console window, one
-after the other. (The runs behind this plan had no window, so how the desktop looks is not covered.) Afterwards delete `~/sx-check-root`.
+after the other. (This plan does not cover how the desktop looks.) Afterwards delete `~/sx-check-root`.
 
 ## PED-ENG-J (editor) - [page](PED-ENG-J.md)
 

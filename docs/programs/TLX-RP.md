@@ -4,7 +4,7 @@
 
 **Manual:** ND-63.013.5 SW, the NOTIS-RG reference handbook (in Swedish). Chapter 2 tells you how
 to produce reports with NOTIS-RP. The handbook describes the C version; this program is version
-B02. How far the handbook fits B02 is NOT VALIDATED.
+B02. How far the handbook fits B02 is not known.
 
 **What it is for:** NOTIS-RP produces a report from a report definition that was made in NOTIS-RG
 and kept in a report library. This copy is the one installed for the telex system. It calls itself
@@ -63,7 +63,7 @@ The handbook says the answers can also be given on the command line, separated b
   install runs.
 - **No report has been produced.** The report names in the library are not known, and there is no
   telex data for a report to read.
-- One earlier run gave the library on the command line
+- A run that gave the library on the command line
   (`@TLX-RP (10732B01-EN-01D:FLOPPY-USER)TELEX--B00:RPRT`) and got
   `Library file not found ... Not read and common access`. Whether real SINTRAN gives the same is
-  NOT VALIDATED. That run was not repeated for this page.
+  not known.

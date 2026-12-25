@@ -6,7 +6,7 @@
 is known.
 
 **What it is for:** its banner says "PICASSO picture compiler". What it compiles and what the
-result is used for is **NOT VALIDATED**.
+result is used for is not known.
 
 **Status in sintranx:** it starts and lists its commands. No source has been compiled.
 **Not compared with real SINTRAN yet.**

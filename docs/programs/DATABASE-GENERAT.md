@@ -47,5 +47,5 @@ No matching commands for ?
 
 - **The three counts print blank** (records, process variables, symbol table use). Why is not
   known: it may be what the program prints for a new, empty database, or a value sintranx does not
-  give it. NOT VALIDATED against real SINTRAN III.
+  give it. Not compared with real SINTRAN III.
 - No command apart from `HELP` and `EXIT` is known, so nothing has been put in the database.

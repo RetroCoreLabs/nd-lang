@@ -130,4 +130,4 @@ Not compared with real SINTRAN III.
 - **Fault (seen in an earlier run, not repeated for this page):** linking with `F32FORT-2BANK-A`
   prints `Brl message: Mixed one/two bank routines`, and the program then stops with
   `[STOP] ErrorMessage (65B) for error number 135333B: not measured on SINTRAN III`. What real
-  SINTRAN does with that link is NOT VALIDATED.
+  SINTRAN does with that link is not known.

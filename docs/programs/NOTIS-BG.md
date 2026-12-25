@@ -3,7 +3,7 @@
 [Program index](index.md) - [Manual test plan](manual-test-plan.md)
 
 **Manual:** NDInsight has only the floppy program descriptions for version B04 (ND-10724B, 48-bit
-floating point, and ND-10758B, 32-bit). No user guide for version C04 was found. NOT VALIDATED.
+floating point, and ND-10758B, 32-bit). No user guide for version C04 was found.
 
 **What it is for:** it makes business charts (line, column, bar, pie, text) and keeps them in the
 NOTIS archive. Its top menu is `Create  Work-area  Archive  Services`. The program calls itself

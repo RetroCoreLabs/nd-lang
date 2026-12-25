@@ -3,7 +3,7 @@
 [Program index](index.md) - [Manual test plan](manual-test-plan.md)
 
 **Manual:** BACKUP User Guide, ND-60.250.1 EN. (Which version of the program that edition
-describes is **NOT VALIDATED**.)
+describes is not known.)
 
 **What it is for (from the manual):** the same as [BACKUP-SYS-I05](BACKUP-SYS-I05.md): copying
 users' files to a backup volume and back.

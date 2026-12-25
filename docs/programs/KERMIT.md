@@ -7,7 +7,7 @@ no manual. The floppy catalogue lists a `KERMIT:DOC` file (see below); it was no
 
 **What it is for:** sending and receiving files over a terminal line with the Kermit protocol.
 This comes from the program's own command list (SEND, RECEIVE, STATISTICS), **not from a
-manual: NOT VALIDATED**.
+manual**.
 
 **Status in sintranx:** the start screen is the same as on real SINTRAN III (section 21 of
 [the comparison page](../measurements/nd100-instruction-diffs-2026-12-23.md)). The commands below
@@ -34,7 +34,7 @@ under FLOPPY-USER:
 |---|---|
 | `KERMIT:HELP` and `KERMIT:HLIB` | KOM (0f9be52d61f157cc32bf2c96fa55a39e); FLOPPY, the NTH-Kermit image (101f51540b0ab5eb162bf54f28e4ebfc); NORA-UIO (86791f282d6b8920f541cd0b9a4c762e) |
 | `KERMIT:DOC` | FLOPPY (101f5154...) and NORA-UIO (86791f28...) |
-| `PASCAL-ERR-...:SYMB` | ND-10076 I and J, ND-10133 J and DNF. Whether one of these is the file Kermit wants is **NOT VALIDATED**: the catalogue names have a version after `PASCAL-ERR` |
+| `PASCAL-ERR-...:SYMB` | ND-10076 I and J, ND-10133 J and DNF. Whether one of these is the file Kermit wants is not known: the catalogue names have a version after `PASCAL-ERR` |
 
 Whether HELP works once `KERMIT:HELP` and `KERMIT:HLIB` are put under SYSTEM was not tried.
 
@@ -59,4 +59,4 @@ Kermit-ND>
 - `HELP` stops the program, because its help file is not in the test root:
   `ERROR : Can't open help file.`, `CONTFILE: Failed to open PASCAL-ERR`, `NO SUCH FILE NAME`, and
   `@`. The help files are not in the test root. Whether real SINTRAN stops the same way without
-  them is **NOT VALIDATED**. Use `?` instead.
+  them is not known. Use `?` instead.

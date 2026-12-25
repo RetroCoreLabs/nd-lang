@@ -4,7 +4,7 @@
 
 **Manual:** none found.
 
-**What it is for:** by its name, a Space Invaders game. NOT VALIDATED: nothing on the screen says so.
+**What it is for:** by its name, a Space Invaders game. Nothing on the screen says so.
 
 **Status in sintranx:** it starts and shows only one line. Not compared with real SINTRAN III.
 

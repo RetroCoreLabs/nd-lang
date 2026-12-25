@@ -23,5 +23,5 @@ ESCAPE leaves the game (`USER BREAK AT ...`).
 
 - Norwegian letters show as `}`, `\`, `]`, `{` and `|` (for example `{rmer` for nærmer). See the
   [MASTERMIND-48-NO page](MASTERMIND-48-NO.md): the window does not use the Norwegian set.
-- The copy in NO-GA is reported not to start (NOT VALIDATED); use the one in GAMES.
+- The copy in NO-GA did not start in an earlier run; use the one in GAMES.
 - A game has not been played.

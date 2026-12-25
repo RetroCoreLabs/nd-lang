@@ -3,7 +3,7 @@
 [Program index](index.md) - [Manual test plan](manual-test-plan.md)
 
 **Manual:** not found for this version. NDInsight has ND-63.041.1 (NOTIS-TF-M new functions,
-Norwegian, October 1985); whether it describes N09 is NOT VALIDATED.
+Norwegian, October 1985); whether it describes N09 is not known.
 
 **What it is for:** NOTIS-TF is the NOTIS text filing program. It asks for a "drawer" and a
 "folder" (where texts are kept). The program calls itself `NOTIS-TF version N09 ND-210079  1988-12-06`.

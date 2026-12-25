@@ -2,7 +2,7 @@
 
 [Program index](index.md) - [Manual test plan](manual-test-plan.md)
 
-**Manual:** none found in NDInsight for the File Manager itself. NOT VALIDATED.
+**Manual:** none found in NDInsight for the File Manager itself.
 
 **What it is for:** the install mode file calls it "File Manager B-Version". It belongs to User
 Environment. What it does is not covered here.
@@ -50,8 +50,8 @@ when the output is saved as plain text.)
 - **It stops at the start** with `The error message file: UE-ERMSG-EN-B is not available.` The
   install copied `UE-ERMSG-EN-B06:ERR` to SYSTEM, and SYSTEM also has `UE-ERMSG-EN-B00:ERR`.
   Which file and which user the program really looks for, and whether real SINTRAN III finds it,
-  is NOT VALIDATED.
+  is not known.
 - Two install lines are not in sintranx: `Delete-users-files FILE-MAN N` answers
   `DELETE-USERS-FILES: not in sintranx yet` (twice). The install goes on without them.
 - `delete-file ue-ermsg-en-b00:err` answers `NOT DIRECTORY ACCESS`. Whether real SINTRAN gives the
-  same is NOT VALIDATED.
+  same is not known.

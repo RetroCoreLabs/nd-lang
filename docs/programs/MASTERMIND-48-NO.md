@@ -15,7 +15,7 @@ compared with real SINTRAN III.
 ## Where it is
 
 `(GAMES)MASTERMIND-48-NO:PROG` in the test root. `(GAMES)MASTERMIND-32-NO:PROG` shows the same rules
-page. The copy in NO-GA is reported not to start (NOT VALIDATED); use the one in GAMES.
+page. The copy in NO-GA did not start in an earlier run; use the one in GAMES.
 
 ## Start it
 

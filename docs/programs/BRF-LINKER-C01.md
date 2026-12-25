@@ -7,7 +7,7 @@
 **What it is for:** it joins BRF object files (from [E-FORTRAN-100](E-FORTRAN-100.md),
 [PLANC-100-C](PLANC-100-C.md) and other ND-100 compilers) and their run-time libraries into a
 program file you can start by name. This is taken from how the compilers' runs use it, **not from
-a manual: NOT VALIDATED**.
+a manual**.
 
 **Status in sintranx:** the lines it printed for the FORTRAN program APPF2 and for the PLANC
 program APPP3 are the same as on real SINTRAN III. See the FORTRAN and PLANC pages.

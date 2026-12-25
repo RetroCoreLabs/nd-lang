@@ -49,5 +49,5 @@ Parameters are separated by commas. An empty place (`,,`) takes the default.
 ## Things to know
 
 - The manual says each output line holds 5 words. In sintranx a line holds 7 words and 14
-  characters. Which one real SINTRAN prints is **NOT VALIDATED**.
+  characters. Which one real SINTRAN prints is not known.
 - Open a file with `,,R` (read only) when you only want to look. The default access is W (write).

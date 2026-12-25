@@ -37,5 +37,5 @@ ND-5000:
 - `LIST-DOMAIN` with RETURN at the name lists the :DOM files of the test root as
   `FILE nn : (PACK-ONE:SYSTEM)NAME:DOM;1`, then prints `DESCRIPTION FILE ERROR: DESCRIPTION-FILE`
   and `NO SUCH FILE NAME`. The manual says the Monitor reads domains from the user's
-  `DESCRIPTION-FILE:DESC`. What real SINTRAN prints here is **NOT VALIDATED**, so this command is
+  `DESCRIPTION-FILE:DESC`. What real SINTRAN prints here is not known, so this command is
   not in the test plan.

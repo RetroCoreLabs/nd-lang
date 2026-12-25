@@ -4,7 +4,7 @@
 
 **Manual:** ND-60.071.01D, the NORD-10 BASIC Compiler Reference Manual. That manual describes the
 January 1981 version; this program calls itself `- BASIC COMPILER, JANUARY 85.` So the manual is
-for an older version, and how far it fits this one is NOT VALIDATED.
+for an older version, and how far it fits this one is not known.
 
 **What it is for:** you type a BASIC program with line numbers, then `RUN` it straight away.
 
