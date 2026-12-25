@@ -63,7 +63,7 @@ The handbook says the answers can also be given on the command line, separated b
   install runs.
 - **No report has been produced.** The report names in the library are not known, and there is no
   telex data for a report to read.
-- The silent lane once gave the library on the command line
+- One earlier run gave the library on the command line
   (`@TLX-RP (10732B01-EN-01D:FLOPPY-USER)TELEX--B00:RPRT`) and got
   `Library file not found ... Not read and common access`. Whether real SINTRAN gives the same is
   NOT VALIDATED. That run was not repeated for this page.

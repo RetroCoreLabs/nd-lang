@@ -9,7 +9,7 @@ data files. You type commands on the `PED:` line at the top of the screen (the H
 edit the text below it.
 
 **Status in sintranx:** the start screen of `LOAD-BINARY PED-ENG-J` is the same as on real
-SINTRAN III (lane 2, section 25 of
+SINTRAN III (section 25 of
 [the comparison page](../measurements/nd100-instruction-diffs-2026-12-23.md)). Typing text,
 writing and reading a file ran on sintranx but have **not been compared with real SINTRAN yet**.
 
@@ -42,7 +42,7 @@ The cursor is on the `PED:` line, after the colon.
 1. Press RETURN. The cursor goes down into the text area.
 2. Type `FIRST LINE`, RETURN, `SECOND LINE`.
 3. Press the Home key. The cursor goes back to the `PED:` line. PED needs the TDV 2200 HOME
-   code (octal 035). The terminal's key table gives that code to the PC Home key; in the checks
+   code (octal 035). The terminal's key table gives that code to the PC Home key; in the runs
    behind this page the code was sent straight to the terminal, so the PC key itself is
    **NOT VALIDATED**.
 4. Type `W "DOC-PED-2"` and RETURN. The quotes make a new file. PED answers

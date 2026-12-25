@@ -9,7 +9,7 @@ Norwegian, October 1985); whether it describes N09 is NOT VALIDATED.
 "folder" (where texts are kept). The program calls itself `NOTIS-TF version N09 ND-210079  1988-12-06`.
 
 **Status in sintranx:** the start and the first two questions are the same as on real SINTRAN III
-(lane 2), logged in as NOTIS. Nothing more has been done with it.
+logged in as NOTIS. Nothing more has been done with it.
 
 ## Where it is
 
@@ -27,11 +27,11 @@ Drawer name:  HELP
 Folder name:
 ```
 
-Lane 2 shows the same four lines. ESCAPE ends it with `USER BREAK AT    2176B`.
+Real SINTRAN III shows the same four lines. ESCAPE ends it with `USER BREAK AT    2176B`.
 
 ## What does not work yet
 
 - `Failed to read Conversation Language from User Environment` is printed on real SINTRAN III too.
-  Why it is printed is not checked.
+  Why it is printed is not known.
 - `HELP` at `Drawer name:` is taken as a drawer name; nothing after `Folder name:` was tried, on
   either system. Opening, writing or filing a text has not been tried.

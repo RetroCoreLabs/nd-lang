@@ -16,13 +16,11 @@ line with real SINTRAN III. **Fault:** the two-bank library, see "Things to know
 ## Where it is
 
 It is not in the test root. It comes from the ND-10191A floppies: `FORTRAN-100-A:PROG`, and
-`F32FORT-1BANK-A:BRF` from `ND-10191A-PART3`. Copies are in `~/app-keep/old-m8/fl/` and
-`~/app-keep/oldl-m8/fl/`.
+`F32FORT-1BANK-A:BRF` from `ND-10191A-PART3`. (`FORTRAN-100-A:PROG` is on `ND-10191A-PART1`.)
 
 ## The program
 
-The test program `APPF2:SYMB` (26 lines; it asks for a name and prints some sums). A copy is in
-`~/app-keep/l2cg-in/`.
+The test program `APPF2:SYMB` (26 lines; it asks for a name and prints some sums). It is `tools/image/nd100-probes/APPF2.FTN` in this repository.
 
 ## Compile
 
@@ -60,7 +58,7 @@ STOP 0
 ## Things to know
 
 - Compile with list `0` (one-bank mode) and link the **1-bank** library.
-- **Fault (from the application lane, not run again here):** linking with `F32FORT-2BANK-A`
+- **Fault (seen in an earlier run, not repeated for this page):** linking with `F32FORT-2BANK-A`
   prints `Brl message: Mixed one/two bank routines`, and the program then stops with
   `[STOP] ErrorMessage (65B) for error number 135333B: not measured on SINTRAN III`. What real
   SINTRAN does with that link is NOT VALIDATED.

@@ -2,7 +2,7 @@
 
 [Program index](index.md) - [Manual test plan](manual-test-plan.md)
 
-**Manual:** not checked. NDInsight has ND-60.089.03, the NORD-10 COBOL Reference Manual (May 1979);
+**Manual:** not known. NDInsight has ND-60.089.03, the NORD-10 COBOL Reference Manual (May 1979);
 whether it describes this version is NOT VALIDATED.
 
 **What it is for:** it compiles COBOL source into a BRF object file. The program calls itself
@@ -13,13 +13,12 @@ whether it describes this version is NOT VALIDATED.
 ## Where it is
 
 It is not in the test root. It comes from the ND-10176A floppies. The compiler must be in SYSTEM as
-`COBOL:PROG`; the library is `COBLIB:BRF` from `ND-10176A-PART3`. Copies are in
-`~/app-keep/old-m8/fl/COBOL.PROG` and `~/app-keep/oldl-m8/fl/COBLIB.BRF`. The root already has
+`COBOL:PROG`; the library is `COBLIB:BRF` from `ND-10176A-PART3`. (`COBOL:PROG` is on `ND-10176A-PART1`.) The root already has
 `COBOL-ERRORS-H00:DATA`.
 
 ## The program
 
-`HELLOCB:SYMB`, 13 lines. A copy is in `~/app-keep/l2cg-in/`. To type it yourself in
+`HELLOCB:SYMB`, 13 lines. To type it yourself in
 [PED](PED-ENG-J.md), each line starts in column 8:
 
 ```

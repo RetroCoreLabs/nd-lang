@@ -12,13 +12,11 @@ for an older version, and how far it fits this one is NOT VALIDATED.
 
 ## Where it is
 
-It is not in the test root. It comes from the floppy `REENT-2` as `BASIC-H00:BPUN`. A copy is in
-`~/app-keep/old-m8/fl/`. (The root has another one, `BASIC:PROG`, which was not tried.)
+It is not in the test root. It comes from the floppy `REENT-2` as `BASIC-H00:BPUN`. (The root has another one, `BASIC:PROG`, which was not tried.)
 
 ## Use
 
-A BPUN file is started with `LOAD-BINARY`. Typing the name alone also worked for the application
-lane.
+A BPUN file is started with `LOAD-BINARY`. Typing the name alone also works.
 
 ```
 @LOAD-BINARY BASIC-H00

@@ -10,7 +10,7 @@ files. The ND Linker ([LINKER-B01](LINKER-B01.md)) makes them into a domain, the
 a program, which you start with `ND <domain>`.
 
 **Status in sintranx:** every line of the compile, link and run below is the same as on real
-SINTRAN III (lane 2), from the application lane's transcript in `~/app-keep/l2cg` (WSL). One
+SINTRAN III. One
 step differs only because the test root already has it done (see "Set up the compiler").
 
 ## Where it is
@@ -32,7 +32,7 @@ ND-5000: EXIT
 ```
 
 The first line makes `ND-500-MONITOR` a command. The test root already has it, so sintranx
-answers `NAME ALREADY USED ON REENTRANT SUBSYSTEM`; on lane 2's fresh machine the line printed
+answers `NAME ALREADY USED ON REENTRANT SUBSYSTEM`; on a fresh real SINTRAN III machine the line printed
 nothing. You can skip it.
 
 ## Compile, link and run

@@ -8,7 +8,7 @@ describes is **NOT VALIDATED**.)
 **What it is for (from the manual):** the same as [BACKUP-SYS-I05](BACKUP-SYS-I05.md): copying
 users' files to a backup volume and back.
 
-**Status in sintranx:** the start screen is the same as on real SINTRAN III (lane 2, section 25 of
+**Status in sintranx:** the start screen is the same as on real SINTRAN III (section 25 of
 [the comparison page](../measurements/nd100-instruction-diffs-2026-12-23.md)). The HELP list below
 ran on sintranx but has **not been compared with real SINTRAN yet**.
 

@@ -5,7 +5,7 @@
 **Manual:** none found in NDInsight for the File Manager itself. NOT VALIDATED.
 
 **What it is for:** the install mode file calls it "File Manager B-Version". It belongs to User
-Environment. What it does is not checked here.
+Environment. What it does is not covered here.
 
 **Status in sintranx:** the install runs and the program starts, but it stops at once because it
 cannot find its error message file. Nothing else can be done with it yet. Not compared with real
@@ -43,7 +43,7 @@ The mode file:
 ```
 
 (Before that text the program sends a few screen-control codes, which show as `QPL10\PL20\...`
-in a plain transcript.)
+when the output is saved as plain text.)
 
 ## What does not work yet
 

@@ -10,7 +10,7 @@ reorganise, check, take a checkpoint after backup and recover. This list comes f
 own menu.
 
 **Status in sintranx:** the start, the menu, a wrong answer and SLUT behave as on real SINTRAN III
-(lane 2), logged in as NOTIS. No database work has been done.
+logged in as NOTIS. No database work has been done.
 
 ## Where it is
 
@@ -44,7 +44,7 @@ IR-SERVICE avslutas
 ```
 
 The signs `| [ {` and `}` stand where the Swedish letters would be. Which letter each one is was
-not checked.
+not known.
 
 - An unknown word gives `Otill}ten funktion.` (function not allowed) and the menu again.
 - `SLUT` ends the program.
@@ -53,5 +53,5 @@ not checked.
 
 - None of the database functions has been tried. They change NOTIS databases, so try them only in
   a copy of the root.
-- `SLUT` was only run on sintranx; the lane-2 run ended with ESCAPE. Lane 2 shows the same menu and
+- `SLUT` was only run on sintranx; the run on real SINTRAN III ended with ESCAPE. Real SINTRAN III shows the same menu and
   the same `Otill}ten funktion.`

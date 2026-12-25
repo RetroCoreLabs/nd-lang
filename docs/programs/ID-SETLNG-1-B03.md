@@ -6,7 +6,7 @@
 is NOT VALIDATED. It asks for a binary file and a program file.
 
 **Status in sintranx:** the start and the first two questions are the same as on real SINTRAN III
-(lane 2), logged in as NOTIS. Nothing more has been done with it.
+logged in as NOTIS. Nothing more has been done with it.
 
 ## Where it is
 
@@ -22,7 +22,7 @@ Binary file (:D100): HELP
 :PROG file name (:PROG):
 ```
 
-The default file type is shown in brackets. Lane 2 shows the same lines. ESCAPE ends it with
+The default file type is shown in brackets. Real SINTRAN III shows the same lines. ESCAPE ends it with
 `USER BREAK AT    2176B`.
 
 ## What does not work yet

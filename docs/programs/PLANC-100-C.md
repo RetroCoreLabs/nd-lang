@@ -8,12 +8,12 @@
 programs. The compiler turns a PLANC source file into a BRF object file, which a linker then
 makes into a program.
 
-**Status in sintranx:** the start screen is the same as on real SINTRAN III (lane 2, section 23 of
+**Status in sintranx:** the start screen is the same as on real SINTRAN III (section 23 of
 [the comparison page](../measurements/nd100-instruction-diffs-2026-12-23.md)). Compiling, linking
-and running the test program APPP3 print the same lines as lane 2. The lane-2 reference is the
+and running the test program APPP3 print the same lines as real SINTRAN III. The reference is the
 section "Lane-2 references for PLANC-100-C and PLANC-100-I01 with APPP3" of
 [the test-system page](../measurements/test-system-layout-2026-12-13.md). One line differs only
-because the source here leaves out lane 2's comment line (see below).
+because the source here leaves out one comment line of the reference source (see below).
 
 ## Where it is
 
@@ -46,7 +46,7 @@ ENDMODULE
 ```
 
 Type the `$` at the end of the text as it stands; the program then prints `HELLO, WORLD` on a
-line of its own. What `$` means to PLANC was not looked up for this page.
+line of its own. What `$` means to PLANC is not covered here.
 
 ## Compile
 
@@ -60,7 +60,7 @@ line of its own. What `$` means to PLANC was not looked up for this page.
 ```
 
 The quotes make the new files `APPP3:LIST` (the listing) and `APPP3:BRF` (the object code).
-Lane 2 compiled the same program with one comment line more and printed `9 LINES COMPILED.`
+Real SINTRAN III compiled the same program with one comment line more and printed `9 LINES COMPILED.`
 
 ## Link and run
 
@@ -81,12 +81,12 @@ HELLO, WORLD
 @
 ```
 
-Both `FREE:` lines are the same as on lane 2.
+Both `FREE:` lines are the same as on real SINTRAN III.
 
 ## Things to know
 
 - `PLANC-LIB:NRF` in the test root is the ND-500 library (for [PLANC-500-G00](PLANC-500-G00.md)).
   An ND-100 linker refuses it: [NRL-1935L](NRL-1935L.md) answers `ILLEGAL BRF-CONTROL NO.`.
-- The application lane reports that NRL-1935L also links APPP3, with `LOAD APPP3,PLANC-1BANK-I01`.
+- NRL-1935L also links APPP3, with `LOAD APPP3,PLANC-1BANK-I01`.
 - The newer compiler version F is on the [PLANC-100-F00](PLANC-100-F00.md) page.
-  That way was not run for this page.
+  That way has not been compared with real SINTRAN III.

@@ -8,7 +8,7 @@ ends at `@` before the test says it should. Dates, clock times and device number
 the text here; that is not a fail.
 
 Each step here was run through sintranx's MCP terminal tools on a copy of the test root, with no
-window. The steps typed in a real window, on the PC keyboard, are not yet checked; a difference
+window. Typing the steps in a real window, on the PC keyboard, has not been tried; a difference
 there is worth reporting too.
 
 **Type one line at a time, and wait for the prompt before the next line.** SINTRAN keeps at most
@@ -20,32 +20,45 @@ SINTRAN III works too.
 0.1. Make a copy of the test root, so the tests do not change the original:
 `cp -a ~/sintranx-test/root ~/sx-check-root`
 
-0.1b. Put in the files the compiler tests need (the test root does not have them):
+0.1b. Put in the files the compiler tests need (the test root does not have them). All go into
+`~/sx-check-root/SYSTEM/`, named `NAME.TYPE` (for example `COBOL.PROG`).
+
+From floppies in the floppy catalogue (copy each file out of the floppy image with ndtool):
+
+| File | Floppy (volume name) | For tests |
+|---|---|---|
+| `FORTRAN-100-E00:PROG` | `10191E00-1S` | 12, 13 |
+| `PLANC-100-F00:PROG`, `PLANC-1BANK-F00:BRF` | `10309F00-1S` | 17 |
+| `BASIC-H00:BPUN` | `REENT-2` | 18 |
+| `FTN-2090H:BPUN`, `FTNLIBR-2091F:BRF` | `REE-1` | 19 |
+| `COBOL:PROG` | `ND-10176A-PART1` | 20, 21 |
+| `COBLIB:BRF` | `ND-10176A-PART3` | 21 |
+| `FORTRAN-100-A:PROG` | `ND-10191A-PART1` | 22 |
+| `F32FORT-1BANK-A:BRF` | `ND-10191A-PART3` | 22 |
+
+Source files, which must be SINTRAN text files (every line ends with CR, with the parity side
+file). From this repository:
+
+| Source in this repository | Name in SYSTEM | For tests |
+|---|---|---|
+| `tools/image/nd100-probes/APPF2.FTN` | `APPF2.SYMB` | 12, 22 |
+| `tools/image/files/HELLO500.PLNC` | `HELLO500.PLNC` | 14 |
+| `tools/image/nd100-probes/APPP3.PLNC` | `APPP3.PLNC` | 17 |
+| the 13 lines on the [COBOL-A page](COBOL-A.md) | `HELLOCB.SYMB` | 20, 23 |
+
+and from the NDInsight repository, `Developer/ND500/examples/assembler-500/HELLO.SYMB` as
+`HELLOA.SYMB` (test 24). To turn one host text file into a SINTRAN text file:
 
 ```
-cp ~/sintranx-test/ARCHIVE/SYSTEM-2026-12-09/FORTRAN-100-E00.PROG ~/sx-check-root/SYSTEM/
-cp ~/app-keep/l2cg-in/APPF2.SYMB ~/sx-check-root/SYSTEM/
-cp ~/app-keep/plhi/HELLO500.PLNC ~/sx-check-root/SYSTEM/
-cp ~/app-keep/pf00-m8/fl/* ~/app-keep/old-m8/fl/* ~/app-keep/oldl-m8/fl/* ~/sx-check-root/SYSTEM/
-cp ~/app-keep/l2cg-in/HELLOCB.SYMB ~/app-ue/p3sx/APPP3.PLNC ~/app-ue/p3sx/APPP3.PLNC.xat ~/sx-check-root/SYSTEM/
-```
-
-The last two lines are for the floppy compilers (tests 17 to 23): PLANC-100-F00, BASIC-H00,
-FTN-2090H, COBOL version A, FORTRAN-100-A and their libraries, and two source files.
-
-For test 24, make the assembler source a SINTRAN text file (run from the NDInsight repository):
-
-```
-tr -d '\r' < Developer/ND500/examples/assembler-500/HELLO.SYMB | sed 's/$/\r/' > ~/sx-check-root/SYSTEM/HELLOA.SYMB
-printf '{"ndfs.parity": true}\n' > ~/sx-check-root/SYSTEM/HELLOA.SYMB.xat
+tr -d '\r' < SOURCE | sed 's/$/\r/' > ~/sx-check-root/SYSTEM/NAME.TYPE
+printf '{"ndfs.parity": true}\n' > ~/sx-check-root/SYSTEM/NAME.TYPE.xat
 ```
 
 0.2. Start sintranx on the copy, logged in as SYSTEM:
 `<build>/sintranx --root ~/sx-check-root --user SYSTEM`
 
 0.3. A console window at the `@` prompt should be open. All tests run in a console window, one
-after the other. (The checks behind this plan ran with no window, so how the desktop looks was not
-checked.) Afterwards delete `~/sx-check-root`.
+after the other. (The runs behind this plan had no window, so how the desktop looks is not covered.) Afterwards delete `~/sx-check-root`.
 
 ## PED-ENG-J (editor) - [page](PED-ENG-J.md)
 
@@ -236,7 +249,7 @@ Type `SLUT`: you should see `IR-SERVICE avslutas` and `@`.
 
 **Test 30. NOTIS-BG stores a chart.** First set NOTIS's `ndfs.pages_reserved` to 20000 in
 `~/sx-check-root/USERS.JSON` (before starting sintranx) and copy
-`~/app-keep/nti-m8/fl/BG-PRINTERS-C01.SYMB` to `~/sx-check-root/SYSTEM/BG-PRINTERS.SYMB`. As NOTIS,
+`BG-PRINTERS-C01:SYMB` from the floppy `210793C01-EN-02D` to `~/sx-check-root/SYSTEM/BG-PRINTERS.SYMB`. As NOTIS,
 type `SET-TERMINAL-TYPE ,93`, then `NOTIS-BG`: you should see `NOTIS-BG version C04` and the menu
 `Create  Work-area  Archive  Services`. Press `C`, `C`, `L` (no RETURN): the form with
 `Chart type: Line` comes. Press `A`, `S`. Type `SINTRAN` RETURN, RETURN, `"APPCH"` RETURN, RETURN.

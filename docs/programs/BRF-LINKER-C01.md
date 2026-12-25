@@ -10,7 +10,7 @@ program file you can start by name. This is taken from how the compilers' runs u
 a manual: NOT VALIDATED**.
 
 **Status in sintranx:** the lines it printed for the FORTRAN program APPF2 and for the PLANC
-program APPP3 are the same as on real SINTRAN III (lane 2). See the FORTRAN and PLANC pages.
+program APPP3 are the same as on real SINTRAN III. See the FORTRAN and PLANC pages.
 
 ## Where it is
 

@@ -7,8 +7,7 @@
 **What it is for (from the manual):** the ND Linker loads ND-500 object files (NRF) and their
 libraries into a domain, the program form the ND-500 runs. Its prompt is `NDL:`.
 
-**Status in sintranx:** every line below is the same as on real SINTRAN III (lane 2), from the
-application lane's transcript in `~/app-keep/l2cg` (WSL).
+**Status in sintranx:** every line below is the same as on real SINTRAN III.
 
 ## Where it is
 

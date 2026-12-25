@@ -9,7 +9,7 @@
 `ND-100 COBOL Compiler  -  ND-10176H`. Its prompt is `*`.
 
 **Status in sintranx:** starts, and stops part way through a compile in the same place as on real
-SINTRAN III (lane 2). Nothing has been compiled with it.
+SINTRAN III. Nothing has been compiled with it.
 
 ## Where it is
 

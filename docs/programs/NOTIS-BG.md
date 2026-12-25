@@ -18,7 +18,7 @@ On your own copy of the root, two things must be set:
 - **NOTIS needs disc pages.** In `USERS.JSON`, NOTIS has `ndfs.pages_reserved` 0 (and 7236 pages
   used). Set it to 20000. With 0, every file NOTIS-BG makes fails with error 73B.
 - **The printer list.** Copy `BG-PRINTERS-C01:SYMB` from the NOTIS-BG floppy to SYSTEM as
-  `BG-PRINTERS:SYMB`. A copy is in `~/app-keep/nti-m8/fl/BG-PRINTERS-C01.SYMB`.
+  `BG-PRINTERS:SYMB`. It is on the floppy `210793C01-EN-02D`.
 
 ## Start it
 
@@ -50,10 +50,10 @@ Menu choices are single keys, with **no RETURN**: the first letter of the word.
 
 ## What does not work yet
 
-- **Archive, Fetch does not bring the chart back.** The application lane got `RR: Unknown system`.
-  In one try for this page, with drawer `SINTRAN` and document `"APPCH"`, the answer was
+- **Archive, Fetch does not bring the chart back.** One run got `RR: Unknown system`.
+  Another run, with drawer `SINTRAN` and document `"APPCH"`, the answer was
   `Cannot create and fetch a document. Create chart data or page`. Neither answer has been
   compared with real SINTRAN III.
 - **Leaving the program was not found.** ESCAPE does not leave it. The right key or command is not
-  checked.
+  known.
 - Data tables, pages, drawing on the screen and printing were not tried.

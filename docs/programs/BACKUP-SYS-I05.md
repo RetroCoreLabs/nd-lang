@@ -8,7 +8,7 @@
 (a disc, a floppy or a tape) and back, lists what is on a volume and deletes old copies from it.
 Its prompt is `Ba-sy:`.
 
-**Status in sintranx:** the start screen is the same as on real SINTRAN III (lane 2, section 23 of
+**Status in sintranx:** the start screen is the same as on real SINTRAN III (section 23 of
 [the comparison page](../measurements/nd100-instruction-diffs-2026-12-23.md)). The HELP list below
 ran on sintranx but has **not been compared with real SINTRAN yet**. No copy was made with it.
 
@@ -32,7 +32,7 @@ Ba-sy:
 | `HELP`, then RETURN at `Command name:` | the 10 commands with their parameters: DESCRIBE-ALL-COMMANDS, COPY-USERS-FILES, MULTIUSER-COPY, DEVICE-COPY, RECREATE-FILES-AND-USERS, CREATE-VOLUME, DELETE-VOLUME-FILES, LIST-VOLUME, SERVICE-PROGRAM-CUF, EXIT |
 | `EXIT` | the `@` prompt |
 
-## Not checked
+## Not tried
 
 Copying files (COPY-USERS-FILES), making a volume (CREATE-VOLUME) and listing one (LIST-VOLUME)
 were not run. The manual's chapters 2 and 3 show them step by step.

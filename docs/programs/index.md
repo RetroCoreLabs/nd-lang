@@ -5,11 +5,11 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 
 **Status words:**
 - **Start same as SINTRAN** - the program's first screen in sintranx is the same as on a real
-  SINTRAN III machine (lane 2). The comparison is on
+  SINTRAN III machine running on the nd100x emulator. The comparison is on
   [the comparison page](../measurements/nd100-instruction-diffs-2026-12-23.md), sections 21, 23
   and 25. It covers the start only: the program name, up to 60 seconds of output, then ESCAPE.
 - **Compile, link and run same as SINTRAN** - every line of a whole compile, link and run is the
-  same as on lane 2, apart from clock times and dates. The lane-2 run is named on the program's
+  same as on real SINTRAN III, apart from clock times and dates. The reference run is named on the program's
   page.
 - **Commands not compared** - the commands on the page ran on sintranx, but nobody has run them on
   real SINTRAN yet.

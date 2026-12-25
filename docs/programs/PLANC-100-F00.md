@@ -15,12 +15,12 @@ is version E (`JANUARY 20, 1984`).
 
 It is not in the test root. It comes from the floppy `10309F00-1S`, as two files:
 `PLANC-100-F00:PROG` (the compiler) and `PLANC-1BANK-F00:BRF` (its run-time library for one-bank
-programs). Copies are in `~/app-keep/pf00-m8/fl/`.
+programs). 
 
 ## Compile
 
 The source is the 9-line test program `APPP3:PLNC` (the same program as on the PLANC-100-C page,
-with one comment line more). A copy is in `~/app-ue/p3sx/`.
+with one comment line more). It is `tools/image/nd100-probes/APPP3.PLNC` in this repository.
 
 ```
 @PLANC-100-F00
@@ -51,7 +51,7 @@ HELLO, WORLD
 @
 ```
 
-The application lane also linked it with [BRF-LINKER-C01](BRF-LINKER-C01.md)
+It was also linked with [BRF-LINKER-C01](BRF-LINKER-C01.md)
 (`LOAD APPP3:BRF`, `LOAD PLANC-1BANK-F00`, `FREE: P 001572-177777`) and with NRL and the
 root's `PLANC-1BANK-I01` (`FREE: 001562-177777`). Both printed `HELLO, WORLD`. Those two were not
 run again for this page.

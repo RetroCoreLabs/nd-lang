@@ -9,7 +9,7 @@ no manual. The floppy catalogue lists a `KERMIT:DOC` file (see below); it was no
 This comes from the program's own command list (SEND, RECEIVE, STATISTICS), **not from a
 manual: NOT VALIDATED**.
 
-**Status in sintranx:** the start screen is the same as on real SINTRAN III (lane 2, section 21 of
+**Status in sintranx:** the start screen is the same as on real SINTRAN III (section 21 of
 [the comparison page](../measurements/nd100-instruction-diffs-2026-12-23.md)). The commands below
 ran on sintranx but have **not been compared with real SINTRAN yet**. No file was sent or received.
 

@@ -8,7 +8,7 @@
 programs (CPU, cache, disc, floppy and terminal tests). It is meant for field-service engineers.
 Under SINTRAN it starts as `@TPE-MON <file name>`, or alone and then `LOAD-PROGRAM`.
 
-**Status in sintranx:** the start screen is the same as on real SINTRAN III (lane 2, section 21 of
+**Status in sintranx:** the start screen is the same as on real SINTRAN III (section 21 of
 [the comparison page](../measurements/nd100-instruction-diffs-2026-12-23.md)). The commands below
 ran on sintranx but have **not been compared with real SINTRAN yet**. **EXIT does not work today**
 (see below).
