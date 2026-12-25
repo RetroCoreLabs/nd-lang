@@ -83,6 +83,7 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [F32-FMAC-1920C](F32-FMAC-1920C.md) | MAC assembler for files, version 1920C | Assembles a file; object same as FMAC-1408D |
 | [MAC-1415C](MAC-1415C.md) | MAC assembler | Assembles a file; object same as FMAC-1408D |
 | [MAC-1628C](MAC-1628C.md) | MAC assembler | Assembles a file; object same as FMAC-1408D |
+| [F48-FMAC-1408D](F48-FMAC-1408D.md) | MAC assembler for files | Assembles a file; object same as FMAC-1408D |
 | [BACKUP-SYS-I05](BACKUP-SYS-I05.md) | the Backup System, version I05: copy files to and from backup volumes | Start same as SINTRAN; commands not compared |
 | [BACKUP-H06](BACKUP-H06.md) | the Backup System, version H06 | Start same as SINTRAN; commands not compared |
 | [ND-500-MON-J](ND-500-MON-J.md) | the ND-500/5000 Monitor: start and list ND-500 programs | Start same as SINTRAN; commands not compared |
