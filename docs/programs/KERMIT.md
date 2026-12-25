@@ -57,6 +57,7 @@ Kermit-ND>
 ## Things to know
 
 - `HELP` stops the program, because its help file is not in the test root:
-  `ERROR : Can't open help file.`, `CONTFILE: Failed to open PASCAL-ERR`, `NO SUCH FILE NAME`, and
-  `@`. The help files are not in the test root. Whether real SINTRAN stops the same way without
+  `ERROR : Can't open help file.`, `ERROR : Can't open library file.`,
+  `CONTFILE: Failed to open PASCAL-ERR`, `NO SUCH FILE NAME`, ` IN LINE 230`, ` AT ADDRESS 153641`
+  and `@`. The help files are not in the test root. Whether real SINTRAN stops the same way without
   them is not known. Use `?` instead.
