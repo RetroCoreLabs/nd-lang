@@ -2,7 +2,7 @@
 
 The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2026-12-13: every program copied off the ND disc images on 2026-12-09, many in several versions. This page is the plan to rebuild it as a real SINTRAN disc is laid out, with ONE version of each program, installed and tested phase by phase. The Norsk Data files stay outside every repository; this page only names them.
 
-**Next (25 Dec, night):** round 62 on m12 done (starts 101, silent 87, stops on a file 25, SINTRAN error 22, END OF FILE 17, part not built 1; round 44: 121/86/23/22/0/1). Round 63 on m13 (sintranx 1c9e1ac, ndmonlib e278349) running; m14 (ndmonlib f86c7b4 or newer, nd100x 9855c56) next. Built tonight in ndmonlib: 4c41c9a, 9a0b9152, 60ea98b, f86c7b4, 0eb5872 (251B buffer), 9d83340 (OPERATOR from another terminal); HOLD 0,2 and 242B A fix in their checks. Real SINTRAN boots 31-39: FS and XDA0002 END OF FILE same; HOLD 0,2 measured; 144B read past end measured; AD ORDER installers same as real on an ND-100. UE installer stops at Q101; NOTIS ID at LIST-USERS through 317B (measured in boot 34, build next). Questions Q61-Q104 open (Q91 closed).
+**Next (25 Dec, night):** round 62 on m12 done (starts 101, silent 87, stops on a file 25, SINTRAN error 22, END OF FILE 17, part not built 1; round 44: 121/86/23/22/0/1). Round 63 on m13 (sintranx 1c9e1ac, ndmonlib e278349) running; m14 (ndmonlib f86c7b4 or newer, nd100x 9855c56) next. Built tonight in ndmonlib: 4c41c9a, 9a0b9152, 60ea98b, f86c7b4, 0eb5872 (251B buffer), 9d83340 (OPERATOR from another terminal); HOLD 0,2 and 242B A fix in their checks. Real SINTRAN boots 31-39: FS and XDA0002 END OF FILE same; HOLD 0,2 measured; 144B read past end measured; AD ORDER installers same as real on an ND-100. UE installer stops at Q101; NOTIS ID at LIST-USERS through 317B (measured in boot 34, build next). Questions Q61-Q105 open (Q91 closed).
 
 **Earlier Next (25 Dec, 05:10):** every round-60 row is now sorted against lane 2: 0 new differences; known ones are
 P2-2 (ESCAPE in 5 loop rows), F32-MAC/DMAC (start registers, M99 open: values are S3CP's leftovers, carve
@@ -5342,6 +5342,13 @@ FIND-FILE stops in sintranx because user CVS has no creation date in the root's 
 user-entry call (MON 44B) returns it; ndmonlib will not make one up. Options: (a, recommended) Claude copies the
 creation date of every user from the disc image the root was made from into USERS.JSON (backup first, only
 while Ronny's sintranx is not running); (b) leave it: FIND-FILE stays stopped by name. Blocks: FIND-FILE.
+
+**Q105 (new, 25 Dec): may Claude delete four old work folders in WSL to free 16 GB of disk?**
+The WSL disk is at 12 GB free; a machine start needs 10 GB, so runs stop at the floor (IR-SERVICE could not run tonight).
+Four folders are not from tonight's lanes and their owner is not known: ~/lb5-work (7.1 GB), ~/lb7-work (2.8 GB) and ~/lc4-work
+(2.8 GB), last changed 14 Dec (build and test logs, run folders), and ~/laneB-keep (3.5 GB), last changed 23 Dec. Nothing has a file
+open in them. Options: (a, recommended) Claude keeps any result files (transcripts, json, tsv) and deletes the rest; (b) Ronny looks
+first; (c) leave them. Blocks: nothing directly, but every run stops when the disk reaches the floor.
 
 **Q104 (new, 25 Dec): may Claude give users NOTIS, ND-OPERATIONS and RT their page reserves in the test root's user list?**
 In Ronny's test root (USERS.JSON) these users have 0 pages reserved; NOTIS has 7236 pages used out of 0 reserved, which looks like a
