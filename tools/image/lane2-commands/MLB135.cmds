@@ -1,0 +1,19 @@
+# MLB135 (= MLB96b, MON lane high's fix 2026-12-25): MLB96 with each END waiting up to 600 s for @ (boot 96 broke MERO before its DELETE-FILE).
+# MLB96 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, MON trace. For the app lane: NOVA CONO, MERO, INDX on APPDB
+# (MERO gives a 70B DELETE-FILE with text after the name; does SDB-APPDB-ORDB1:DATA go, and what follows).
+KEYS	30	CONO\r
+SLEEP	10	
+KEYS	30	NEW,APPDB\r
+KEYS	30	INPUT,APPS:SYMB\r
+IN:@	600	END
+@	60	LIST-FILES SDB-APPDB,,
+KEYS	30	MERO\r
+SLEEP	10	
+KEYS	30	NEW,APPDB\r
+IN:@	600	END
+@	60	LIST-FILES SDB-APPDB,,
+KEYS	30	INDX\r
+SLEEP	10	
+KEYS	30	NEW,APPDB\r
+IN:@	600	END
+@	60	LIST-FILES SDB-APPDB,,
