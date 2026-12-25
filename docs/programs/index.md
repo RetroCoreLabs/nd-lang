@@ -106,3 +106,5 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [ND-500-MON-J](ND-500-MON-J.md) | the ND-500/5000 Monitor: start and list ND-500 programs | Start same as SINTRAN; commands not compared |
 | [TPE-MON-100-B00](TPE-MON-100-B00.md) | the TPE monitor that runs hardware test programs | Start same as SINTRAN; commands not compared; **Fault: EXIT stops with [STOP]** |
 | [KERMIT](KERMIT.md) | Kermit file transfer (no manual found) | Start same as SINTRAN; commands not compared |
+| [210733C00-IN](210733C00-IN.md) | installs AD ORDER version C00 | Start same as SINTRAN on an ND-100; **stops on an ND-120** |
+| [210636C00-IN-EN](210636C00-IN-EN.md) | installs AD ORDER version C00 (English) | Start same as SINTRAN on an ND-100 |
