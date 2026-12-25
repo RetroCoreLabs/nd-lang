@@ -2,7 +2,16 @@
 
 The owner's test sintranx (`~/sintranx-test/root`) held 829 files in SYSTEM on 2026-12-13: every program copied off the ND disc images on 2026-12-09, many in several versions. This page is the plan to rebuild it as a real SINTRAN disc is laid out, with ONE version of each program, installed and tested phase by phase. The Norsk Data files stay outside every repository; this page only names them.
 
-**Next:** Phase 2 from the "Phase 2 work list" (round 25) in [mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md): MON lane 1 (below 200B) starts with 60B N500M (5 rows), 65B (4 rows), 142B (3), 44B (2). PICDISP-07/08/09 now get past 122B and 201B and stop on their own HDLC messages: run them on lane 2 to compare, and measure 201B with their sizes (USize 6). INSTALL-UNIQ stops on the disc's device name (BUGS M153, questions 21/22). Rounds 23 and 24 changed no row; round 25 moved NFS-PLACE-FS/PC/PM-A00 to "starts" (they now end at NO SUCH USER NAME IN MAIN DIRECTORY), and the SYSTEM log-in now stops at N500M function 23B. Question 27 is done: with ndmonlib f923689 (r24) DSDS and DSBS from DS-LOAD-SW-D04 are there after a sintranx restart (round 24 section). NOTIS rows now reach the UE server and SPRINT (WP-MAIN-N09, NOTIS-DS-SW-D04, WP-PRINT-N09, SSY-SERVER-A05): the next NOTIS step is the User Environment install (question on UE-RUN below). The 50 rows in the 27B/323B loop: open point is ESCAPE timing (question 24). Counts: round 25 below.
+**Next (25 Dec, 05:10):** every round-60 row is now sorted against lane 2: 0 new differences; known ones are
+P2-2 (ESCAPE in 5 loop rows), F32-MAC/DMAC (start registers, M99 open: values are S3CP's leftovers, carve
+running), the rest setup, missing installs (Q76) or parked with XMSG. Phase 3 stops being probed in boot 8a/8b:
+317B DEFINE-ESCAPE-CHARACTER (blocks 7 installers), 317B LIST-FILE (UE C03), 221B pages (NOTIS-IR), short
+user names at @. Batch 5 (ndmonlib 87544ef): nd500x and nd100x green, sintranx checking. Lane-2 queue:
+instruction lane (running, boot 7 of 11), ND-500 lane, then MON lane low (assemble 10 probes, boots 5b-8b).
+
+**Earlier Next (25 Dec, 04:00):** round 60 kinds: 102 start, 57 print nothing, 29 subsystem parts (real SINTRAN loops on them too; their 11 main programs all start or give real SINTRAN's answer by name), 24 stop on a file, 22 SINTRAN error, 17 END OF FILE at load (at least 3 are damaged copies in the root, Q78), 2 parts not built. Compilers that compile, link and run on m8: PLANC-100 C/F00/I01, BASIC-H00, FTN-2090H, COBOL A, FORTRAN-100-A, E-FORTRAN-100, PLANC-500, ASSEMBLER-500, CC-100-A (how-to pages in docs/programs). Open: SIMULA (222B, probe M222A in boot 8a); NOTIS blocked on disc pages (Q79) and the UE session; missing installs (Q76). Pin batch 4 done (sintranx 9ea0ad4); m9 being checked; batch 5 next on ndmonlib a84a84f. Lane-2 queue: ND-500 lane, instruction lane (18 NOTIS rows, 4 no-MON rows, WERRA dump), then MON lane low boots 5b, 6, 7, 8a, 8b.
+
+**Earlier Next (round 25):** Phase 2 from the "Phase 2 work list" (round 25) in [mon-usage-ranking-2026-12-17.md](mon-usage-ranking-2026-12-17.md): MON lane 1 (below 200B) starts with 60B N500M (5 rows), 65B (4 rows), 142B (3), 44B (2). PICDISP-07/08/09 now get past 122B and 201B and stop on their own HDLC messages: run them on lane 2 to compare, and measure 201B with their sizes (USize 6). INSTALL-UNIQ stops on the disc's device name (BUGS M153, questions 21/22). Rounds 23 and 24 changed no row; round 25 moved NFS-PLACE-FS/PC/PM-A00 to "starts" (they now end at NO SUCH USER NAME IN MAIN DIRECTORY), and the SYSTEM log-in now stops at N500M function 23B. Question 27 is done: with ndmonlib f923689 (r24) DSDS and DSBS from DS-LOAD-SW-D04 are there after a sintranx restart (round 24 section). NOTIS rows now reach the UE server and SPRINT (WP-MAIN-N09, NOTIS-DS-SW-D04, WP-PRINT-N09, SSY-SERVER-A05): the next NOTIS step is the User Environment install (question on UE-RUN below). The 50 rows in the 27B/323B loop: open point is ESCAPE timing (question 24). Counts: round 25 below.
 
 **Status, night of 2026-12-24** (what each lane reported; only the items marked "checked" were checked by the core lane):
 - MON lane low's lane-2 boot 3: a reopen gives 101B; 133B from an ND-100 program of SYSTEM gives ILLEGAL MONITOR CALL
@@ -5129,6 +5138,27 @@ name FA-SERVER-TAD is missing because UTILITY/COS-HENT-E04.MODE was never run. T
 also missing (UE-LOAD-NO:MODE on floppy S12, bug M158). Options: (a, recommended) Claude runs each product's
 own install MODE file in a backed-up copy of the root, from Ronny's floppies, then reruns those rows; (b) leave
 the root as it is and count these rows as "not installed". Blocks: about 25 rows and the UE Norwegian parts.
+The silent lane's install list (25 Dec, from catalog/floppies.json): 10 of the 23 parts have a ready install
+file on a floppy (FILE-MAN-PRI-B00, UE-MEUTIL-NO-B01, TLX-RP1-B00, OEB-FIRE2-EN-A00, the six PG-*-K66 via
+DUMP-PG-K01:XCOM, though the floppy is K02); 5 have an installer program that writes its own MODE file
+(OEC-EDIT, OES-NEXT, UE-MEUTIL-C03, UE-PMAN-EXT-C03, and INSTALL-TLX-B01, which is the TLX installer itself);
+INST-BG-500-C02 is NOTIS-BG's installer, not a part; 7 are on no floppy (FM-SIN-NO-C00, OR-INVEDIT-C00, OWS-MAIN
+and OWS-UTIL-B00, PLANC-100-B-I01, SSY-PSHA and SSY-SECO-A05).
+Tried on m8 in private root copies (25 Dec): FILE-MAN-INSTALL, DUMP-RP-TLX-B00 and DUMP-FIRE-EN-A00 run to the
+end and their main programs (FILE-MAN-EN-B, TLX-RP, FILE-RESTORE-A) start by name; they then stop on files the
+installs could not put in place, because SYSTEM got NOT DIRECTORY ACCESS creating or deleting files in other
+users' directories (whether real SINTRAN allows it is NOT VALIDATED, queued for lane 2). UE-LOAD-NO stops at
+READ-PROGFILE of UE-PSERVER-B, which is on no floppy of that set. So option (a) works for the subsystem
+dumping itself.
+Also missing from the test root: BACKUP-SYSTEM as a reentrant subsystem (lane 2 lists BACKUP-SYSTEM-I; the test
+root's SEGMENTS.JSON has 25 subsystems and not this one), so NOTIS-ID's install says "The subsystem
+BACKUP-SYSTEM is not found". Being tried in a private copy first; adding it to the shared root is part of this
+question.
+Parked with XMSG (Ronny's XMSG freeze): NOTIS-BG Archive > Fetch sends a letter to *DSSERVER on *DSSYSTEM and
+prints "RR: Unknown system" from the reply (calls #853-#876, ~/app-keep/bgc-m8); NOTIS-ID's *UEXPM lookup.
+The 317B DEFINE-ESCAPE-CHARACTER stop is in at least 8 installer programs on the floppies (IN-OE, IN-OEA,
+IN-OEC, IN-OEV, IN-OEP, IN-FM, IN-OEM, IN-BCKMAN); run on m8: 7 of them (all but IN-BCKMAN, still running)
+stop at the same place, P=116453, after the third "Press CR to continue". One fix opens all 7.
 
 **Q78 (new, 25 Dec): replace damaged test-root files with Ronny's floppy copies?** Some "END OF FILE at load"
 files in the test root differ from the floppy copies of the same name: MEMTOF-2326A:BPUN (2169 of 2612 bytes
@@ -5139,6 +5169,24 @@ bytes and runs into zeros. DB-GRAFS:BPUN is byte-for-byte the floppy file, so it
 copies came from is not known. Options: (a, recommended) Claude puts the floppy copy
 in place for each such file, after a root backup, records old and new md5 per file, and reruns those rows;
 (b) leave them, the rows stay "END OF FILE at load". Blocks: 7 of the 17 rows that have floppy copies.
+
+**Q80 (new, 25 Dec): should the sintranx terminal answer the graphics cross-hair request?** NOTIS-DRAW-B asks
+the terminal for the cross-hair position (ESC SUB, the TD720 graphics board's request, per RetroTerm's TDV2200
+code). The sintranx terminal never answers, so DRAW says "Sorry! The cursor position was not found" and nothing
+can be drawn. Options: (a) Claude adds a cross-hair answer to the sintranx terminal, measured first against
+RetroTerm and the TD720 manual (a new terminal feature, so Ronny's answer is needed); (b) leave DRAW at its
+menu for now. Recommendation: (a). Blocks: drawing in NOTIS-DRAW-B.
+ANSWERED by Ronny (25 Dec): the terminal comes from ndterm/ndtermx (RetroTermWeb), which already answers the
+cross-hair; update the externals. Checked: the sintranx pin (1b53d5a) already holds the cross-hair code (a0e8fb5)
+but sintranx never calls it; the pin is 126 commits behind. Given to the core lane: move the pin, wire the
+existing call, rerun DRAW.
+
+**Q79 (new, 25 Dec): give user NOTIS disc pages in the test root?** The root's USERS.JSON gives NOTIS 0 pages
+reserved and 7236 used, so every NOTIS program that opens or creates a file gets error 73B "NO SPACE IN DEFAULT
+DIRECTORIES" (TF-LIB-COMPRESS, IR-SPADOK, NOTIS-BG, ORDER, and OEB-BCKUP / SSY-SERVER in round 3). Lane 2's
+NOTIS user has 6000 pages. Options: (a, recommended) Claude sets NOTIS's reserved pages above its use (for
+example 20000), after a root backup, and reruns the NOTIS rows; (b) leave it, and NOTIS stays blocked on space.
+Whether real SINTRAN checks the name or the space first is being measured separately.
 
 **Q77 (new, 25 Dec): a CPU trace switch in sintranx?** sintranx cannot trace the ND-100 CPU; nd100x has the
 code but sintranx never turns it on. Options: (a, recommended) add a setting that turns on nd100x's existing

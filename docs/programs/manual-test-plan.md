@@ -262,41 +262,58 @@ You should see `Chart description stored in archive`, and `(NOTIS)APPCH:CDBG` sh
 `** PICASSO picture compiler V.2 **` and `=>`. Type `HELP`, RETURN, and RETURN at `COMMAND:`:
 13 commands from `CC` to `SET-BASE <x,y>`. Type `EXIT`: back at `@`.
 
+## DATABASE-GENERAT and STAR-TREK - [DATABASE-GENERAT page](DATABASE-GENERAT.md), [STAR-TREK page](STAR-TREK.md)
+
+**Test 32. DATABASE-GENERAT.** As SYSTEM, type `CREATE-FILE PICASSO-DABAS:DATA,0`, then
+`DATABASE-GENERAT`. You should see `PICASSO standard database service program`,
+`Database file not previously initialized`, `--Initializing--`,
+`Database file successfully opened`, three count lines with no number after the dots, and `=>`.
+Type `EXIT`: back to `@`.
+
+**Test 33. STAR-TREK.** First copy `DDB006:VTM` from the floppy `GRAFS-2` to
+`~/sx-check-root/GAMES/DDB006.VTM`. Log in as GAMES (empty password) and type `STAR-TREK`. You
+should see `NO SUCH FILE NAME` (expected, see the page), a list of terminal types and
+`What is your terminal type?`. Type `6` and RETURN: `Page-STAR-TREK Version No 2.0 -- 17 MAY 81.`
+and `Do you want to load your battle record?`. Press `N` (no RETURN): `Your rank is Ensign` and the
+galaxy question. Press `1`, then RETURN: the orders, the map and `COMMAND :`. Press `P`: you should
+see `Phasers locked on target(s).` and `Number of units to fire?`. Type `500` and RETURN: you
+should see `Hits on Klingon:`. Repeat `P`, `500` until you see `*** NO KLINGONS LEFT! ***`.
+
 ## BACKUP-SYS-I05 and BACKUP-H06 - [I05 page](BACKUP-SYS-I05.md), [H06 page](BACKUP-H06.md)
 
-**Test 32. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
+**Test 34. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
 `BACKUP-SYSTEM ver I05 881107` and `Ba-sy:`. Type `HELP`, RETURN, and RETURN again at
 `Command name:`. You should see the commands from `DESCRIBE-ALL-COMMANDS <Output file>` to
 `EXIT`, then `Ba-sy:`. Type `EXIT`: back at `@`.
 
-**Test 33. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
+**Test 35. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
 `BACKUP-SYSTEM / H06  87.01.17`, and the same list of commands should come.
 
 ## ND-500-MON-J - [page](ND-500-MON-J.md)
 
-**Test 34. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
+**Test 36. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
 `ND-500/5000 MONITOR  Version J04 88. 6.16 / 88. 8.17` and `ND-5000:`.
 
-**Test 35. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
+**Test 37. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
 `Command:`. You should see `LIST-DOMAIN  <Domain name: >` and `ND-5000:`. Type `EXIT`: back at
 `@`.
 
 ## TPE-MON-100-B00 - [page](TPE-MON-100-B00.md)
 
-**Test 36. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
+**Test 38. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
 `TPE Monitor, ND-100 series - Version: B00 - 1988-02-18`, the line about HELP, and `TPE>`.
 Type `PROGRAM-STATUS` and RETURN: you should see `TPE PROGRAM STATUS:` and
 `Test Program file name.......: No test program`.
 
-**Test 37. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
+**Test 39. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
 **This test fails today:** sintranx prints `[STOP] at P=054527: ...` before the `@`.
 
 ## KERMIT - [page](KERMIT.md)
 
-**Test 38. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
+**Test 40. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
 `NTH Kermit for ND-10/100 Version 3.1e` and `Kermit-ND>`. Type `?`: you should see
 `Use one of the following:` and the seven commands EXIT, HELP, QUIT, RECEIVE, SEND, SET,
 STATISTICS.
 
-**Test 39. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
+**Test 41. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
 `No transaction has been made yet.` and six lines of zeros. Type `EXIT` and RETURN: back at `@`.
