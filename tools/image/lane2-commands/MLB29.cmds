@@ -1,0 +1,16 @@
+# MLB29 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, ND100X_GUEST_MON_TRACE=1, ND100X_INPUT_TRACE=<file>,
+# ND100X_GUEST_MON_DUMP=122@424:<file> (SERVER-ADM's first 122B: its list at 327B-331B, for the silent lane).
+# Files (LANE2_FILES, SYSTEM, from the sintranx test root): CC-BRF-100:PROG, CC-1TRAILER-A:BRF, SERVER-ADM:PROG.
+# ---- 1: CC-BRF-100 -C and -H on a copy of CC-1TRAILER-A:BRF (the instruction lane) ----
+@	60	COPY-FILE "ZZT:BRF",CC-1TRAILER-A:BRF
+@	30	FILE-STATISTICS ZZT:BRF,TERMINAL
+@	120	CC-BRF-100 -C ZZT:BRF
+@	30	FILE-STATISTICS ZZT:BRF,TERMINAL
+@	120	CC-BRF-100 -H ZZT:BRF
+@	30	FILE-STATISTICS ZZT:BRF,TERMINAL
+@	30	LIST-OPEN-FILES,,
+# ---- 2: SERVER-ADM, LAST (its own prompt); the dump at its first 122B ----
+KEYS	20	SERVER-ADM\r
+SLEEP	15	
+ESC	20	
+@	30	WHO-IS-ON
