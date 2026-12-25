@@ -76,6 +76,7 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [BASIC](BASIC.md) | BASIC compiler in the test root | A program with a function, loop and subroutine runs |
 | [NPL-1896D](NPL-1896D.md) | NORD PL compiler | Compiles to MAC with 0 errors; MAC text same as real SINTRAN |
 | [NODAL-ND](NODAL-ND.md) | the NODAL language, from the MIKAEL-5 floppy | Starts, SET and TYPE work; leave command not known |
+| [XKATTEJAKT](XKATTEJAKT.md) | treasure hunt adventure with opening hours (Norwegian) | Get in as a guest, walk and look work |
 | [BACKUP-SYS-I05](BACKUP-SYS-I05.md) | the Backup System, version I05: copy files to and from backup volumes | Start same as SINTRAN; commands not compared |
 | [BACKUP-H06](BACKUP-H06.md) | the Backup System, version H06 | Start same as SINTRAN; commands not compared |
 | [ND-500-MON-J](ND-500-MON-J.md) | the ND-500/5000 Monitor: start and list ND-500 programs | Start same as SINTRAN; commands not compared |
