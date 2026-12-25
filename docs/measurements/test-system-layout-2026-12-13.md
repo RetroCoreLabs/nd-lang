@@ -5251,6 +5251,10 @@ loaded and the swapper started, so in sintranx those lines should never show (OE
 lane 2 printed neither in that run). Options: (a, recommended) one start-up setting that sintranx turns on, so
 ndmonlib starts with the ND-500 marked as started; nd100x leaves it off and keeps the real text; (b) keep the
 lines in sintranx. It is a new host setting, so it is Ronny's call. Blocks: OEP-PERFO-A00 matching lane 2.
+Lane 2's trace of OEP-PERFO-A00 (instruction lane, section 31): the same 60B "read register 5" there answers skip
+with A 0, where m10 answers P+1 with A 002007B and the two lines. So with the ND-500 already running the answer
+itself differs too, not only the text; what a started ND-500 answers for each register is to be measured before
+building.
 
 **Answered by Ronny on 2026-12-18** (his words, as passed on by the coordinator):
 
