@@ -5304,6 +5304,13 @@ to (b). A test that fails today is written and
 waits; the lane-2 run on a copy of the SMD0-L pack, which shows what real SINTRAN prints, is queued. Blocks:
 KALENDER and any other program with a hole.
 
+**Q100 (new, 25 Dec): may ndmonlib record pages deleted from the middle of a file, in the file's side file (.xat)?**
+SINTRAN can delete single pages out of a file (MON 272B); boot 23 deleted pages 4-7 from the middle and the rest
+stayed readable. A file on the host disc is one flat piece, so ndmonlib cannot say "this page is missing" today.
+Options: (a, recommended) keep a list of missing pages in the .xat side file that every read, write and
+FILE-STATISTICS uses, as real SINTRAN behaves; (b) leave 272B stopped by name. It changes how the root folder
+describes files (like Q94), so it is Ronny's. Blocks: programs that delete pages from files (272B).
+
 **Q99 (new, 25 Dec): may the program that hosts ndmonlib (sintranx, nd100x) tell it each user number on an entered floppy or extra disc?**
 When a program asks for the user number of a name on a floppy (MON 213B, "(FLOPPY-1:SYSTEM)"), real SINTRAN answers
 with that floppy's own user number (boot 23: 024000B). ndmonlib knows the floppy's folder but not its users' numbers,
