@@ -5224,7 +5224,10 @@ SINTRAN does not compute an ND-500 program's CPU time from a speed. Each 20 ms t
 the counter of the process running on the ND-500 (NPL `MP-P2-N500.NPL`, routines 500HIST and MCHANDEL; lane 2's
 GTPC probe agrees: 3750 ticks = 1 min 15 s). ndmonlib divides instructions run by a rate instead, which is wrong.
 Ronny's answer to question 24 ("count emulated time") fits: count ticks of sintranx's emulated clock while the
-domain runs. Options: (a, recommended) build it that way, on the emulated clock of question 43; (b) something else.
+domain runs. The 20 ms clock exists (ndmonlib's slicer) and already does this for ND-100 programs: each tick it
+asks sintranx "is this terminal's ND-100 program running now?". The ND-500 needs one more answer in that same
+question, "is this terminal's ND-500 domain running now?". Options: (a, recommended) add that answer, counting
+only while the domain runs instructions, not while it waits in a monitor call; (b) keep 114B stopping by name.
 Blocks: NC-A06, CAT-CAT5-B and any ND-500 program that asks for its CPU time.
 
 **Q84 (new, 25 Dec): fill the disc entry's head words in MON 244B with lane 2's values?** On 2026-12-09 Ronny
