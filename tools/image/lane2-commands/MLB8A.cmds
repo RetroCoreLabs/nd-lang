@@ -1,0 +1,167 @@
+# MLB8A: MON lane low's boot 8a (2026-12-25), on the pack the assemble boot MLBA left (probes as P<name>:PROG on SYSTEM),
+# user SYSTEM on terminal 1, ND100X_GUEST_MON_TRACE=1 (registers of every MON call). Rows for several lanes; each row
+# leaves at @. Waits that time out are noted in the transcript and the run goes on.
+# --- 215B on a file open for write (HIGH; probe M215W by MON lane high, assembled here first)
+IMAGE	60	FMAC-1408D
+.	30	"MLAMACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM M215W:MAC,,"M215W:BRF"
+@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM215W"
+Brl: 	120	LOAD M215W
+@	60	EXIT
+@	120	PM215W
+@	30	LIST-FILES UE-INSTALL,,TERMINAL
+SLEEP	1	
+# --- MLF1 (MON lane high): output that shows only after RETURN
+@	30	PMLF1
+SLEEP	30	
+KEYS	10	\r
+KEYS	10	\r
+KEYS	10	\r
+KEYS	10	\r
+KEYS	10	\r
+ESC	20	
+# --- M44C: 44B user names with ':' (mine)
+\?	30	PM44C
+KEYS	10	0\r
+KEYS	10	1\r
+KEYS	10	2\r
+KEYS	10	3\r
+KEYS	10	4\r
+KEYS	10	5\r
+KEYS	10	6\r
+KEYS	10	7\r
+KEYS	10	N\r
+ESC	20	
+# --- CPDLB, MR22U (MON lane high)
+@	60	PCPDLB
+@	30	CREATE-FILE ZQP1:SYMB,0
+@	30	SET-FILE-ACCESS ZQP1:SYMB,RWA,RWA,RWACD
+@	60	PMR22U
+@	30	LIST-OPEN-FILES,,
+# --- M222A (MON lane high)
+@	60	PM222A
+@	30	CHANGE-BACKGROUND-SEGMENT-SIZE
+ESC	20	
+# --- MONUS 330B (silent lane, MON lane high): key P each, then N
+\?	30	PMONUS
+KEYS	10	P\r
+KEYS	10	N\r
+ESC	20	
+\?	30	PMON
+KEYS	10	P\r
+KEYS	10	N\r
+ESC	20	
+\?	30	(PACK-ONE:SYSTEM)PMONUS
+KEYS	10	P\r
+KEYS	10	N\r
+ESC	20	
+\?	30	(SYSTEM)PMONUS
+KEYS	10	P\r
+KEYS	10	N\r
+ESC	20	
+\?	30	pmonus
+KEYS	10	P\r
+KEYS	10	N\r
+ESC	20	
+\?	30	PMONUS A,B
+KEYS	10	P\r
+KEYS	10	N\r
+ESC	20	
+# --- RT LOADER R1-R5 (M158, M220; mine)
+.	30	RT-LOADER
+.	30	new-segment zqsg,,,
+.	30	list-segment zqsg
+.	30	delete-segment zqsg
+@	30	EXIT
+@	30	delete-program zqx
+@	30	DELETE-PROGRAM ZQX
+@	30	LOOK-FILE (SYSTEM)UE-LOAD-NO:MODE
+ESC	20	
+.	30	RT-LOADER
+.	60	read-progfile (user-environment)zqnone,ueseg,,
+.	30	end-load
+.	30	DUMP-SEGFILE-BITMAP ,TERMINAL
+.	30	DUMP-SEGFILE-BITMAP 0,TERMINAL
+.	30	DUMP-SEGFILE-BITMAP 1,TERMINAL
+.	30	DUMP-SEGFILE-BITMAP 2,TERMINAL
+@	30	EXIT
+ESC	20	
+# --- silent lane file row
+@	30	CREATE-FILE (UTILITY)SILENT-PROBE:DATA 1
+@	30	LIST-FILES ,,TERMINAL
+@	30	COPY-FILE "(UTILITY)SILENT-PROBE2:DATA" (SYSTEM)ZQP1:SYMB
+@	30	DELETE-FILE (UTILITY)SILENT-PROBE:DATA
+@	30	DELETE-FILE (UTILITY)SILENT-PROBE2:DATA
+# --- silent lane termination row (ZQTH1/ZQTH2 put by LANE2_FILES)
+@	60	MODE ZQTH1:MODE,,,
+@	30	LIST-TERMINATION-HANDLING
+@	60	MODE ZQTH2:MODE,,,
+@	30	LIST-TERMINATION-HANDLING
+@	30	DELETE-FILE ZQTH1:MODE
+@	30	DELETE-FILE ZQTH2:MODE
+# --- silent lane short-user row
+@	30	LIST-FILES (UTILITY),,TERMINAL
+@	30	LIST-FILES (DOMAIN-USER),,TERMINAL
+@	30	(UTILITY)ZQNOPROG
+@	30	(UT)ZQNOPROG
+@	30	(UTIL)ZQNOPROG
+@	30	(D-U)ZQNOPROG
+@	30	(ut)ZQNOPROG
+# --- loader rows (application lane first)
+@	30	LIST-FILES DMAC-1915G,,TERMINAL
+@	60	LOAD-BINARY DMAC-1915G
+ESC	20	
+@	30	LIST-FILES ENCOSE0-DUMP,,TERMINAL
+@	30	LIST-FILES XDA0002,,TERMINAL
+@	30	LIST-FILES TPE-MON-100-B01,,TERMINAL
+.	60	ND-500-MONITOR
+@	30	EXIT
+@	60	LOAD-BINARY (BPUN-FILES)TPE-MON-100-B01
+SLEEP	20	
+ESC	20	
+# --- XCOM-L02 "()" 54B row left out: XCOM-L02:PROG was not found on this machine (only its m8 logs)
+# --- low rows: FM-SIN-EN-C01, OEA-AREAS-A00
+@	30	LIST-FILES FM-SIN-EN,,TERMINAL
+.	60	FM-SIN-EN-C01
+SLEEP	30	
+.	30	HELP
+ESC	20	
+.	60	(ND-OPERATIONS)OEA-AREAS-A00
+SLEEP	30	
+ESC	20	
+# --- an empty :PROG typed at @ (core and application lanes)
+@	30	CREATE-FILE "ZQEMPTY:PROG",0
+@	30	ZQEMPTY
+@	30	DELETE-FILE ZQEMPTY:PROG
+# --- MDEC (MON lane high) LAST of the SYSTEM rows: it changes the escape character; every part ends with ,33B
+@	120	PMDEC
+@	30	DEF-ESC-CHAR ,33B
+\?	30	DEFINE-ESCAPE-CHARACTER
+KEYS	10	\r
+KEYS	10	\r
+@	30	DEF-ESC-CHAR ,33B
+# --- 50B with no free pages (MR50Z; mine): ZQNOSP made, then logged in as it
+@	30	CREATE-USER ZQNOSP
+@	30	LIST-USERS ZQNOSP
+@	30	LOGOUT
+SLEEP	10	
+KEYS	20	\033
+KEYS	30	ZQNOSP\r\r
+@	60	(SYSTEM)PMR50Z
+@	30	LOGOUT
+SLEEP	10	
+KEYS	20	\033
+KEYS	30	SYSTEM\r\r
+@	30	GIVE-USER-SPACE ZQNOSP,20
+@	30	LOGOUT
+SLEEP	10	
+KEYS	20	\033
+KEYS	30	ZQNOSP\r\r
+@	60	(SYSTEM)PMR50Z
+@	30	LOGOUT
+SLEEP	10	
+KEYS	20	\033
+KEYS	30	SYSTEM\r\r
+@	30	WHO-IS-ON
