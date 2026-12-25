@@ -1,11 +1,16 @@
 # MLA-LINK (application lane, 2026-12-25): base8 or any pack with (SYSTEM)LINKER-B01:DOM, SYSTEM, MON trace. What real
-# SINTRAN's ND LINKER-B01 does with HELP, and with an empty answer to LIST-DOMAINS. sintranx m17: HELP prints nothing
-# (the linker opens HELP:JOB, 56B); an empty RETURN at "Domain name:" is skipped and the linker goes on reading.
+# SINTRAN's ND LINKER-B01 does with an empty answer to LIST-DOMAINS, and with HELP. sintranx m17: an empty RETURN at
+# "Domain name:" is skipped and the linker goes on reading; HELP prints nothing (the linker opens HELP:JOB, 56B).
+# Fixed after boot 134: the prompt is matched as NDL\(ADV\): (grep -E); LIST-DOMAINS now comes first, because on boot 134
+# HELP left every later key echoed with "HELP" stuck to it; HELP is last, followed by a few plain keys to show that again.
 @	30	SET-TERMINAL-TYPE ,93
-NDL(ADV):	60	ND LINKER-B01
-NDL(ADV):	30	HELP
+NDL\(ADV\):	90	ND LINKER-B01
 Domain name:	30	LIST-DOMAINS
 KEYS	10	\r
+SLEEP	20	
+KEYS	10	HELP\r
+SLEEP	60	
+KEYS	10	X\r
 SLEEP	20	
 KEYS	10	EXIT\r
 SLEEP	20	
