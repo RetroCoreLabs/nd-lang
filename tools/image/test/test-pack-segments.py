@@ -27,5 +27,24 @@ class ExportName(unittest.TestCase):
     def test_unnamed(self):
         self.assertEqual(ps.export_file_name(0o130, ""), "SEG130.seg")
 
+class ReentrantTwice(unittest.TestCase):
+    # main() reads the reentrant table twice (once for the segments it needs, once for SEGMENTS.JSON); the
+    # standard-domain names must not be listed twice (ND-500 lane, 2026-12-25: 8 entries for 4 domains)
+    def test_domains_once(self):
+        import struct, tempfile
+        d = tempfile.mkdtemp()
+        try:
+            words = [0] * (ps.TABLE + 8)
+            words[ps.TABLE:ps.TABLE + 5] = [ps.S3CP_BASE + 0o100, 0o177777, 0, 0, 0o177777]
+            words[0o100] = (ord("A") << 8) | ord("B")
+            words[0o101] = ord("'") << 8
+            open(os.path.join(d, "3.SEG"), "wb").write(struct.pack(">%dH" % len(words), *words))
+            ps.reentrant(d)
+            ps.reentrant(d)
+            self.assertEqual(ps.DOMAINS, ["AB"])
+        finally:
+            import shutil
+            shutil.rmtree(d)
+
 if __name__ == "__main__":
     unittest.main()

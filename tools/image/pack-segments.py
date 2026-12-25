@@ -138,6 +138,8 @@ def standard_domains(seg_dir):
 def reentrant(seg_dir):
     data = open(os.path.join(seg_dir, "3.SEG"), "rb").read()
     word = lambda i: (data[2 * i] << 8) | data[2 * i + 1]
+    # main() reads the table twice; DOMAINS is filled again each time, never added to
+    del DOMAINS[:]
     out, i = [], TABLE
     while word(i) != 0o177777:
         addr, seg, start, restart = word(i), word(i + 1), word(i + 2), word(i + 3)
