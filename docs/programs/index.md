@@ -1,0 +1,40 @@
+# Programs that run in sintranx
+
+One page per program: what it is for (from its Norsk Data manual), how to start it, and the
+commands that were run on sintranx. The [manual test plan](manual-test-plan.md) checks them by hand.
+
+**Status words:**
+- **Start same as SINTRAN** - the program's first screen in sintranx is the same as on a real
+  SINTRAN III machine (lane 2). The comparison is on
+  [the comparison page](../measurements/nd100-instruction-diffs-2026-12-23.md), sections 21, 23
+  and 25. It covers the start only: the program name, up to 60 seconds of output, then ESCAPE.
+- **Compile, link and run same as SINTRAN** - every line of a whole compile, link and run is the
+  same as on lane 2, apart from clock times and dates. The lane-2 run is named on the program's
+  page.
+- **Commands not compared** - the commands on the page ran on sintranx, but nobody has run them on
+  real SINTRAN yet.
+- **Fault** - something on the page does not work in sintranx today.
+
+| Program | What it is for | Status |
+|---|---|---|
+| [PED-ENG-J](PED-ENG-J.md) | the full-screen text editor PED | Start same as SINTRAN; commands not compared |
+| [LOOK-FILE-2244E](LOOK-FILE-2244E.md) | look at and change the words of any file | Start same as SINTRAN; commands not compared |
+| [PLANC-100-C](PLANC-100-C.md) | the PLANC compiler for the ND-100 | Compile, link and run same as SINTRAN |
+| [PLANC-100-F00](PLANC-100-F00.md) | the PLANC compiler for the ND-100, version F (from floppy) | Compile, link and run work; not compared |
+| [BASIC-H00](BASIC-H00.md) | the BASIC compiler: type a program and RUN it (from floppy) | Works; not compared |
+| [FTN-2090H](FTN-2090H.md) | the older NORD-10/ND-100 FORTRAN compiler (from floppy) | Compile, link and run work; not compared; **one unexplained screen fault** |
+| [FORTRAN-100-A](FORTRAN-100-A.md) | the ND-100 FORTRAN 77 compiler, version A (from floppy) | Compile, link and run work with the 1-bank library; **Fault with the 2-bank library** |
+| [COBOL-A](COBOL-A.md) | the NORD-10/ND-100 COBOL compiler, version A (from floppy) | Compile, link and run work; not compared |
+| [COBOL-100-H00](COBOL-100-H00.md) | the ND-100 COBOL compiler, version H | Stops after source line 6, the same as on SINTRAN |
+| [E-FORTRAN-100](E-FORTRAN-100.md) | the ND-100 FORTRAN 77 compiler | Compile, link and run same as SINTRAN; **needs a file the test root lacks** |
+| [BRF-LINKER-C01](BRF-LINKER-C01.md) | joins ND-100 object files and libraries into a program | Same as SINTRAN for the FORTRAN and PLANC programs |
+| [PLANC-500-G00](PLANC-500-G00.md) | the PLANC compiler for the ND-500 | Compile, link and run same as SINTRAN |
+| [LINKER-B01](LINKER-B01.md) | the ND Linker: makes ND-500 programs (domains) | Same as SINTRAN for the PLANC-500 program |
+| [CC-100-A](CC-100-A.md) | the ND-100 C compiler | Compile, link and run work; not compared |
+| [NRL-1935L](NRL-1935L.md) | the relocating loader for ND-100 programs | Works for the C program; not compared |
+| [PICASSO-COMPILER](PICASSO-COMPILER.md) | the PICASSO picture compiler (no manual found) | Starts; nothing compiled; not compared |
+| [BACKUP-SYS-I05](BACKUP-SYS-I05.md) | the Backup System, version I05: copy files to and from backup volumes | Start same as SINTRAN; commands not compared |
+| [BACKUP-H06](BACKUP-H06.md) | the Backup System, version H06 | Start same as SINTRAN; commands not compared |
+| [ND-500-MON-J](ND-500-MON-J.md) | the ND-500/5000 Monitor: start and list ND-500 programs | Start same as SINTRAN; commands not compared |
+| [TPE-MON-100-B00](TPE-MON-100-B00.md) | the TPE monitor that runs hardware test programs | Start same as SINTRAN; commands not compared; **Fault: EXIT stops with [STOP]** |
+| [KERMIT](KERMIT.md) | Kermit file transfer (no manual found) | Start same as SINTRAN; commands not compared |

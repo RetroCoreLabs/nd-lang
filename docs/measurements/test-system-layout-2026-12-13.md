@@ -5122,6 +5122,30 @@ partly by the way of counting. Details: Round 12 below.
 
 ## Questions for Ronny
 
+**Q76 (new, 25 Dec): run the missing product installs in the test root?** 29 round-60 rows are parts of
+subsystems, which real SINTRAN loops on too when they are typed alone. 23 more have no segment in the root at
+all (PG-K66, OWS, OES, OEC, SSY, TLX, UE-MEUTIL, FILE-MAN-PRI and others), and COS-FA-SERV-E04's subsystem
+name FA-SERVER-TAD is missing because UTILITY/COS-HENT-E04.MODE was never run. The UE segment UEMUNO is
+also missing (UE-LOAD-NO:MODE on floppy S12, bug M158). Options: (a, recommended) Claude runs each product's
+own install MODE file in a backed-up copy of the root, from Ronny's floppies, then reruns those rows; (b) leave
+the root as it is and count these rows as "not installed". Blocks: about 25 rows and the UE Norwegian parts.
+
+**Q78 (new, 25 Dec): replace damaged test-root files with Ronny's floppy copies?** Some "END OF FILE at load"
+files in the test root differ from the floppy copies of the same name: MEMTOF-2326A:BPUN (2169 of 2612 bytes
+differ) and INSTRUCTION-B:BPUN (44061 of 46566). The root copies look damaged; the floppy copies are a whole
+BPUN text. FMAC-1920C:PROG is the same kind of case: the floppy file (SYSTEM)F32-FMAC-1920C:PROG has the
+size its header asks for and runs to a terminal read, while the root copy is 1928 bytes longer, differs in 5769
+bytes and runs into zeros. DB-GRAFS:BPUN is byte-for-byte the floppy file, so it is not damaged. Where the root
+copies came from is not known. Options: (a, recommended) Claude puts the floppy copy
+in place for each such file, after a root backup, records old and new md5 per file, and reruns those rows;
+(b) leave them, the rows stay "END OF FILE at load". Blocks: 7 of the 17 rows that have floppy copies.
+
+**Q77 (new, 25 Dec): a CPU trace switch in sintranx?** sintranx cannot trace the ND-100 CPU; nd100x has the
+code but sintranx never turns it on. Options: (a, recommended) add a setting that turns on nd100x's existing
+instruction ring and writes it out at program end, with a test; (b) keep using nd100x's own shell for traces,
+which loads some files differently (LOAD-BINARY refused, DB-GRAFS will not load). Blocks: 4 rows with no MON
+calls, and any future "runs but does nothing" case.
+
 **Answered by Ronny on 2026-12-18** (his words, as passed on by the coordinator):
 
 - **Question 24 (ESCAPE while a program loops on 323B):** "carve out the binary to disassembly for mon 323b to

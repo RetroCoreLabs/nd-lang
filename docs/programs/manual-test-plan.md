@@ -1,0 +1,226 @@
+# Manual test plan for the programs that run in sintranx
+
+[Program index](index.md)
+
+Each test says what to type and what you should see. A test **fails** when what you see is not
+what the test says, or when the program prints `[STOP]`, hangs (no prompt for 30 seconds), or
+ends at `@` before the test says it should. Dates, clock times and device numbers may differ from
+the text here; that is not a fail.
+
+Each step here was run through sintranx's MCP terminal tools on a copy of the test root, with no
+window. The steps typed in a real window, on the PC keyboard, are not yet checked; a difference
+there is worth reporting too.
+
+**Type one line at a time, and wait for the prompt before the next line.** SINTRAN keeps at most
+72 typed characters while no program is reading; more than that is lost. This is how real
+SINTRAN III works too.
+
+## Before the tests
+
+0.1. Make a copy of the test root, so the tests do not change the original:
+`cp -a ~/sintranx-test/root ~/sx-check-root`
+
+0.1b. Put in the files the compiler tests need (the test root does not have them):
+
+```
+cp ~/sintranx-test/ARCHIVE/SYSTEM-2026-12-09/FORTRAN-100-E00.PROG ~/sx-check-root/SYSTEM/
+cp ~/app-keep/l2cg-in/APPF2.SYMB ~/sx-check-root/SYSTEM/
+cp ~/app-keep/plhi/HELLO500.PLNC ~/sx-check-root/SYSTEM/
+cp ~/app-keep/pf00-m8/fl/* ~/app-keep/old-m8/fl/* ~/app-keep/oldl-m8/fl/* ~/sx-check-root/SYSTEM/
+cp ~/app-keep/l2cg-in/HELLOCB.SYMB ~/app-ue/p3sx/APPP3.PLNC ~/app-ue/p3sx/APPP3.PLNC.xat ~/sx-check-root/SYSTEM/
+```
+
+The last two lines are for the floppy compilers (tests 10i to 10o): PLANC-100-F00, BASIC-H00,
+FTN-2090H, COBOL version A, FORTRAN-100-A and their libraries, and two source files.
+
+0.2. Start sintranx on the copy, logged in as SYSTEM:
+`<build>/sintranx --root ~/sx-check-root --user SYSTEM`
+
+0.3. A console window at the `@` prompt should be open. All tests run in a console window, one
+after the other. (The checks behind this plan ran with no window, so how the desktop looks was not
+checked.) Afterwards delete `~/sx-check-root`.
+
+## PED-ENG-J (editor) - [page](PED-ENG-J.md)
+
+**Test 1. PED starts.** Type `LOAD-BINARY PED-ENG-J` and RETURN.
+You should see `PED: - ND Program Editor - Version J - 1983-06-30` on the top line, then
+`Line: 1-21  Column: 1-80  Region: MAIN` and the ruler line, and the cursor after `PED:`.
+Type `E`. You should see `EXIT ND Program Editor` and the `@` prompt.
+
+**Test 2. Write a file.** Type `PED-ENG-J` and RETURN. Press RETURN, type `FIRST LINE`, RETURN,
+`SECOND LINE`. Press Home: the cursor should go to the `PED:` line. Type `W "DOC-PED-2"` and
+RETURN. You should see `2 lines written (25 bytes)`. Type `E`: you are back at `@`.
+
+**Test 3. Read the file back.** Type `PED-ENG-J` and RETURN, then `R DOC-PED-2` and RETURN.
+You should see `2 lines read (25 bytes)` and the two lines in the text area. Type `E`.
+
+**Test 4. The file is there.** Type `LIST-FILES DOC-PED-2`, RETURN, and RETURN again at
+`OUTPUT FILE:`. You should see one line, `FILE nnn : (PACK-ONE:SYSTEM)DOC-PED-2:SYMB;1`, and `@`.
+
+## LOOK-FILE-2244E - [page](LOOK-FILE-2244E.md)
+
+**Test 5. LOOK-FILE starts and lists its commands.** Type
+`LOAD-BINARY (BPUN-FILES)LOOK-FILE-2244E` and RETURN. You should see
+` LOOK-FILE-2244E         Created: 16.12.1983` and the prompt `>>`. Type `HELP`, RETURN, and
+RETURN again at `COMMAND:`. You should see 21 command names, the first `HELP` and the last
+`EXPLAIN-COMMAND`, then `>>`.
+
+**Test 6. Calculate.** Type `CALCULATE 12,+,30` and RETURN. You should see
+`- DECIMAL:     42   OCTAL: 000052`.
+
+**Test 7. Dump a file.** Type `OPEN PED-ENG-J:HELP,,R` and RETURN, then `DUMP 0,1,10` and RETURN.
+You should see a header naming `PED-ENG-J:HELP` and `FORMAT: OCT`, then
+`000001 (   1):  000004 177777 177777 177777 177777 177777 177777` and a second line with three
+more `177777`. Type `SET-PRINT-FORMAT D`, RETURN, `DUMP 0,1,3`, RETURN: you should see
+`4     -1     -1`.
+
+**Test 8. Status and exit.** Type `PROGRAM-STATUS` and RETURN. You should see the open file
+`PED-ENG-J:HELP`, `Blocksize:  512`, `File access: R`. Type `EXIT` and RETURN. You should see
+` - EXIT LOOK-FILE -` and `@`.
+
+## PLANC-100-C (compiler) - [page](PLANC-100-C.md)
+
+**Test 9. The compiler starts.** Type `PLANC-100-C` and RETURN. You should see
+`- ND-100 PLANC COMPILER - JANUARY 20, 1984   VERSION E` and the prompt `*`. Type `HELP` and
+RETURN: a list of commands from `HELP` to `SEPARATE-DATA <ON/OFF>`. Type `EXIT`: back at `@`.
+
+**Test 10. Compile a program.** Write the 7 lines on the [PLANC-100-C page](PLANC-100-C.md) into
+a new file with PED (as in test 2, but `W "APPP3:SYMB"`). Then type `PLANC-100-C`, RETURN, and
+`COMPILE APPP3:SYMB,"APPP3:LIST","APPP3:BRF"`, RETURN. You should see
+`      8 LINES COMPILED.       0 DIAGNOSTICS.` and `*`. Type `EXIT`: the same line again, then `@`.
+
+**Test 10b. Link and run it.** Type `BRF-LINKER-C01` and RETURN: `- BRF Linker -  210721C01`
+and `Brl:`. Type, one line at a time: `PROGRAM-FILE "PAPPP3"`; `LOAD APPP3:BRF` (you should see
+`FREE: P 000220-177777`); `LOAD PLANC-1BANK-I01` (you should see `PLANC-1BANK-I01` and
+`FREE: P 001562-177777`); `EXIT`. Then type `PAPPP3`. You should see `HELLO, WORLD` and `@`.
+
+## E-FORTRAN-100 and BRF-LINKER-C01 - [FORTRAN page](E-FORTRAN-100.md), [linker page](BRF-LINKER-C01.md)
+
+**Test 10c. Compile FORTRAN.** (Needs step 0.1b.) Type `E-FORTRAN-100`: you should see
+`ND-100/NORD-10 ANSI 77 FORTRAN COMPILER - 203053E` and `FTN:`. Type
+`COMPILE APPF2:SYMB,1,"APPF2G:BRF"`. You should see the listing of 26 lines, then
+`- CPU TIME USED: ... SECONDS.  26 LINES COMPILED.`, `- NO MESSAGES`,
+`- PROGRAM SIZE=321 COMMON SIZE=0` and `FTN:`. Type `EXIT`. A fail also: `NO SUCH FILE NAME` after
+the listing (then FORTRAN-100-E00 is missing, step 0.1b).
+
+**Test 10d. Link and run FORTRAN.** Type `BRF-LINKER-C01`, then `PROGRAM-FILE "PAPPF2G"`,
+`LOAD APPF2G` (`FREE: P 000501-177777`), `LOAD FORT32-1BANK-G02` (you should see
+`FORTRAN-1BANK-G02 32-BIT FLOATING`, `Brl message: Chechsum error  5MCLS....22643`,
+`PLANC-1BANK-H00`, `FREE: P 044464-177777`), `EXIT`. Type `PAPPF2G`: you should see `NAME?`.
+Type `ABC` (it is written over `NAME?`) and RETURN. You should see
+`I=  12 J=  34 S=   46 K=   415 X=     .5667`, `L=[ABC                 ]`, `STOP 0` and `@`.
+
+## PLANC-500-G00 and LINKER-B01 - [compiler page](PLANC-500-G00.md), [linker page](LINKER-B01.md)
+
+**Test 10e. Compile for the ND-500.** (Needs step 0.1b.) Type `ND-500-MONITOR`, then
+`DEFINE-STANDARD-DOMAIN PLANC-500 (SYSTEM)PLANC-500-G00`, then `EXIT`. Type `ND PLANC-500`: you
+should see `- ND-500 PLANC COMPILER - JUNE 9, 1986   VERSION G` and `*`. Type
+`COMPILE HELLO500:PLNC,"HELLO500:LIST","HELLO500-O:NRF"`: `9 LINES COMPILED.  0 DIAGNOSTICS.`.
+Type `EXIT`.
+
+**Test 10f. Link and run on the ND-500.** Type `ND LINKER-B01`: the linker's two head lines,
+`NDL: LINKER:INIT`, `NDL: SET-ADVANCED-MODE` and `NDL(ADV):`. Type, one line at a time:
+`OPEN-DOMAIN "HELLO-L"`; `LOAD HELLO500-O` (`Program:.........64B P01   Data:..........2354B D01`);
+`LOAD (SYSTEM)PLANC-LIB` (`PLANC-LIB-F00` and `Program:.......1326B P01 ...`); `LIST-ENTRIES`
+and `Undefined` at the question (`Undefined entries: None`); `EXIT` (the linker runs its auto
+jobs and ends at `@`). Type `ND HELLO-L`. You should see `HELLO FROM PLANC-500 ...` and `@`.
+
+## CC-100-A and NRL-1935L - [C page](CC-100-A.md), [loader page](NRL-1935L.md)
+
+**Test 10g. C compile, link and run.** Write the 7 lines on the [C page](CC-100-A.md) with PED
+into a new file, `W "HELLOC:C"`. Type `CC-100-A HELLOC:C`. You should see
+`ND-100 C-Compiler Version A`, `Errors:   none`, `Code:      26w`, `Data:      11w` and `@`.
+Type `NRL-1935L` (`RELOCATING LOADER LDR-1935J`, `*`), then `PROG-FILE "HELLOC"`, then
+`LOAD CC-2HEADER-A,HELLOC,CC-2BANK-A,CC-2TRAILER-A`
+(`FREE: 011737-177777 .... FREE DATA AREA: 005056-177777`), then `EXIT`. Type `HELLOC`. You
+should see `S=46 P=408` and `@`.
+
+## The floppy compilers - [PLANC-100-F00](PLANC-100-F00.md), [BASIC-H00](BASIC-H00.md), [FTN-2090H](FTN-2090H.md), [COBOL-A](COBOL-A.md), [FORTRAN-100-A](FORTRAN-100-A.md), [COBOL-100-H00](COBOL-100-H00.md)
+
+All need step 0.1b. Open a **new** console window for this group (see the FTN-2090H page).
+
+**Test 10i. PLANC-100-F00.** Type `PLANC-100-F00`: you should see
+`- ND-100 PLANC COMPILER - APRIL 18, 1985   VERSION F` and `*`. Type
+`COMPILE APPP3:PLNC,"APPP3:LIST","APPP3"`: you should see
+`9 LINES COMPILED.       0 DIAGNOSTICS.` Type `EXIT`. Type `NRL-1935L`, `PROG-FILE "PAPPF"`,
+`LOAD APPP3,PLANC-1BANK-F00` (`FREE: 001572-177777`), `EXIT`. Type `PAPPF`: you should see
+`HELLO, WORLD` and `@`. If test 9 already made `APPP3:BRF` or `APPP3:LIST`, the compile answers
+`FILE ALREADY EXISTS`: delete those two files first.
+
+**Test 10j. BASIC-H00.** Type `LOAD-BINARY BASIC-H00`: you should see
+`- BASIC COMPILER, JANUARY 85.` and `READY`. Type `10 PRINT 3*7`, `20 PRINT 12+34`, `30 END`,
+`RUN`: you should see ` 21`, ` 46` and `READY`. Type `EXIT`: back to `@`.
+
+**Test 10k. FTN-2090H.** In PED, write the 4-line program from the FTN-2090H page as `SUMF:SYMB`.
+In a new console window type `LOAD-BINARY FTN-2090H`: you should see
+`NORD 10/100 FORTRAN COMPILER FTN-2090H` and `$`. Type `COMPILE SUMF:SYMB,0,"SUMF:BRF"`: you
+should see `4 LINES COMPILED . OCTAL SIZE=     75`. Type `EXIT`. Type `BRF-LINKER-C01`,
+`PROGRAM-FILE "PSUMF"`, `LOAD SUMF` (`FREE: P 000074-177777`), `LOAD FTNLIBR-2091F`
+(`FREE: P 012540-177777`), `EXIT`. Type `PSUMF`: you should see `S=  46` and `000026 STOP    0`.
+A fail also: rows of control characters in place of the `$` prompt.
+
+**Test 10l. COBOL version A.** Type `COBOL`: you should see
+`NORD-10/100 COBOL COMPILER - 203075A` and `*`. Type `COMPILE HELLOCB:SYMB,0,"HELLOCB:BRF"`: you
+should see `*** NO ERROR MESSAGES ***`. Type `EXIT`.
+
+**Test 10m. Link and run COBOL.** Type `BRF-LINKER-C01`, `PROGRAM-FILE "PHELLOCB"`,
+`LOAD HELLOCB` (`FREE: P 000540-177777`), `LOAD COBLIB` (`FREE: P 006001-177777`), `EXIT`. Type
+`PHELLOCB`: you should see `HELLO FROM COBOL C=0046`.
+
+**Test 10n. FORTRAN-100-A.** Type `FORTRAN-100-A`: you should see
+`ND-100 ANSI 77 FORTRAN COMPILER - 203053A` and `FTN:`. Type
+`COMPILE APPF2:SYMB,0,"APPF2A:BRF"`: you should see `26 LINES COMPILED.`, `- NO MESSAGES` and
+`- PROGRAM SIZE=301 COMMON SIZE=0`. Type `EXIT`. Type `BRF-LINKER-C01`, `PROGRAM-FILE "PAPPF2A"`,
+`LOAD APPF2A` (`FREE: P 000455-177777`), `LOAD F32FORT-1BANK-A` (`FREE: P 033242-177777`),
+`EXIT`. Type `PAPPF2A`, then at `NAME?` type `RONNY HELLO`: you should see
+`I=  12 J=  34 S=   46 K=   415 X=     .5667`, `L=[RONNY HELLO         ]` and `STOP 0`.
+
+**Test 10o. COBOL-100-H00 stops (expected).** Type `COBOL-100-H00`: you should see
+`ND-100 COBOL Compiler  -  ND-10176H` and `*`. Type `COMPILE HELLOCB:SYMB,1,"HELLOCB2:BRF"`. You
+should see the heading and source lines 1 to 6, then nothing more and no prompt. That is the
+same as real SINTRAN III, so it is a pass. Press ESCAPE.
+
+## PICASSO-COMPILER - [page](PICASSO-COMPILER.md)
+
+**Test 10h. PICASSO starts.** Type `PICASSO-COMPILER`. You should see
+`** PICASSO picture compiler V.2 **` and `=>`. Type `HELP`, RETURN, and RETURN at `COMMAND:`:
+13 commands from `CC` to `SET-BASE <x,y>`. Type `EXIT`: back at `@`.
+
+## BACKUP-SYS-I05 and BACKUP-H06 - [I05 page](BACKUP-SYS-I05.md), [H06 page](BACKUP-H06.md)
+
+**Test 11. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
+`BACKUP-SYSTEM ver I05 881107` and `Ba-sy:`. Type `HELP`, RETURN, and RETURN again at
+`Command name:`. You should see the commands from `DESCRIBE-ALL-COMMANDS <Output file>` to
+`EXIT`, then `Ba-sy:`. Type `EXIT`: back at `@`.
+
+**Test 12. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
+`BACKUP-SYSTEM / H06  87.01.17`, and the same list of commands should come.
+
+## ND-500-MON-J - [page](ND-500-MON-J.md)
+
+**Test 13. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
+`ND-500/5000 MONITOR  Version J04 88. 6.16 / 88. 8.17` and `ND-5000:`.
+
+**Test 14. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
+`Command:`. You should see `LIST-DOMAIN  <Domain name: >` and `ND-5000:`. Type `EXIT`: back at
+`@`.
+
+## TPE-MON-100-B00 - [page](TPE-MON-100-B00.md)
+
+**Test 15. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
+`TPE Monitor, ND-100 series - Version: B00 - 1988-02-18`, the line about HELP, and `TPE>`.
+Type `PROGRAM-STATUS` and RETURN: you should see `TPE PROGRAM STATUS:` and
+`Test Program file name.......: No test program`.
+
+**Test 16. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
+**This test fails today:** sintranx prints `[STOP] at P=054527: ...` before the `@`.
+
+## KERMIT - [page](KERMIT.md)
+
+**Test 17. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
+`NTH Kermit for ND-10/100 Version 3.1e` and `Kermit-ND>`. Type `?`: you should see
+`Use one of the following:` and the seven commands EXIT, HELP, QUIT, RECEIVE, SEND, SET,
+STATISTICS.
+
+**Test 18. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
+`No transaction has been made yet.` and six lines of zeros. Type `EXIT` and RETURN: back at `@`.
