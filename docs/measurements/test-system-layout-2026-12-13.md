@@ -5348,7 +5348,7 @@ COBOL-500's compiler asks for its CPU time used (114B) and stops there, so the c
 and run fail after it. ndmonlib gives CPU time as instructions run divided by the CPU's instructions a second. For the ND-100
 nd100x sets that rate; for the ND-500 there is none, because the real ND-500's rate is not known (Ronny, 3 Dec) and lane 2's
 ND-500 is emulated too, so it cannot be measured. Options: (a, recommended, fits the answer to Q24 "count emulated time")
-count the CPU time the way SINTRAN does (being read in its code now), from sintranx's emulated clock; (b) Ronny gives a
+count the CPU time the way SINTRAN does (read in its code 25 Dec: SINTRAN keeps a counted time per program, for ND-100 and ND-500 programs, not instructions over a rate; that the count is 20 ms clock ticks is inferred from the manual), from sintranx's emulated clock; (b) Ronny gives a
 number of ND-500 instructions a second; (c) leave it stopped by name. Blocks: COBOL-500 compile, and any ND-500 program that
 asks for its CPU time.
 
