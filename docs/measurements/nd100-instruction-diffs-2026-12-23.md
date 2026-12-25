@@ -934,7 +934,7 @@ Evidence: `~/insn-lane/st3/n00/transcript.txt`, lines 133-158. So every other NO
 | BACKUP-H06:PROG | SAME | - |
 | DUMPFL-2327A:BPUN | DIFFERS | `BOOTSTRAP LOAD ADDRESS (FROM FILE): 066000` / `002000`; then lane 2 stops with an INBT error at byte 2611, sintranx with `ERROR 000056 ... OPEN: FLOPPY-1` |
 | GRAFS:BPUN | DIFFERS | `- STACK OVERFLOW - L=055702B` / `L=057327B` |
-| ZSB0001:PROG | DIFFERS | lane 2 prints ` ZSB0001> Error in read` before `END OF FILE`; sintranx prints only `END OF FILE` |
+| ZSB0001:PROG | SAME (corrected, see "Inputs" below) | lane 2 prints ` ZSB0001> Error in read` before `END OF FILE`; sintranx prints it on terminal 1, not on the row's terminal |
 | UE-INSTALL-C:PROG | DIFFERS | lane 2 prints `DIRECTORY NOT ENTERED` once; sintranx twice |
 | FONTLOAD:PROG | DIFFERS | lane 2: `USER BREAK AT 2176B` (still running at the ESC); sintranx prints nothing |
 | FILE-MAN-NO-C00:PROG | DIFFERS | `Errorcode: 46` / `Errorcode: 59`, both then `Error in texts` |
@@ -984,6 +984,38 @@ SSY-SERVER-A05 and OEP-PERFO-A00 stay "not comparable" until a lane-2 run with t
 `HELP` into the program, so its row was not run with the same inputs. Its MON log is
 `~/core-f60/mon-logs/g5901-00/FONTLOAD-20261225-012820-T37-1.LOG`. That is the core lane's measurement; this page has
 not run it again.
+
+### Inputs: what each machine was given
+
+Read from the round-3 command files (`~/insn-lane/st3/dNN.cmds`, run by `tools/image/lane2-commands.sh`) and from
+the round-58 runner (`~/ts58-work/scripts/runner.py`, lines 206-262) with its results (`res-r58-[12].json`).
+
+| Step | Lane 2, round 3 | sintranx, round 58 |
+|---|---|---|
+| Terminal | the console, terminal 1 | a terminal of its own; terminal 1 is read as well (`term1`) |
+| Before the program | `SET-TERMINAL-TYPE 1,93` | nothing |
+| Program line | the name (`LOAD-BINARY name` for a BPUN) | the same |
+| After it | nothing for 60 s, then ESC | as soon as the program ends or waits for input (at most 60 s): `HELP`, then ESC |
+
+So every row differs in two ways: the terminal it runs on, and `SET-TERMINAL-TYPE 1,93` on lane 2 only.
+Whether the terminal type changes any of these programs' output is NOT VALIDATED. Rows where the inputs also
+differ inside the program, because sintranx typed `HELP` into it while it waited:
+
+| Row | sintranx state when HELP was typed | Effect on this comparison |
+|---|---|---|
+| FONTLOAD | waiting for input | with lane 2's inputs, m8 gives lane 2's answer (core lane, above) |
+| OR-MAIN-EN-C00 | waits in MON 1B at `Type CR to continue` | HELP went in as the answer; the lines after it are not comparable |
+| OEB-BCKUP-A00 | waits in MON 310B at `Trykk en tast for } fortsette` | HELP went in as the key; the lines after it are not comparable |
+
+For DUMPFL-2327A, GRAFS, UE-INSTALL-C and FILE-MAN-NO-C00, the program had ended before HELP was typed, so only the
+terminal and the terminal type differ.
+
+**ZSB0001 corrected to SAME.** On sintranx, ` ZSB0001> Error in read` goes to terminal 1 (the runner's `term1`,
+device 2 as the runner's own comment says); on lane 2 the row ran on terminal 1, so it shows in the same transcript.
+Counting terminal 1, the two runs print the same lines. Section 25's first compare left terminal 1 out.
+
+Rows that need a same-input rerun before anyone traces them: all of DUMPFL-2327A, GRAFS, UE-INSTALL-C,
+FILE-MAN-NO-C00, OR-MAIN-EN-C00 and OEB-BCKUP-A00 (same terminal, same terminal type, nothing typed into the program).
 
 ### The NOTIS rows
 
