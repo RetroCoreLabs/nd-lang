@@ -1176,6 +1176,7 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   - **Blocks:** the end of the NOTIS DS install.
 
 - **Question 75: should sintranx keep a full segment table, like the real pack's? (MON lane low, 2026-12-25)**
+  - **Also blocks (25 Dec):** the NOTIS ID install on m11. Real SINTRAN says "Subsystem BACKUP-SYSTEM exist.", sintranx says it is not found: the test root has no BACKUP-SYSTEM-I entry and no segment 130B. The fix is to copy segment 130B and its entry from the real pack, which is what this question decides.
   - **What it is.** RT-LOADER's LIST-FREE-SEGMENTS prints which segment numbers are free. On lane 2 it printed
     `32 33 34 132 133 134 ...` up to 3261B, the free slots of the real table (MON lane low's lane-2 run, not
     re-run by the core lane). sintranx's SEGMENTS.JSON keeps only the segments a user named, plus one "first
