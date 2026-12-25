@@ -510,41 +510,51 @@ again. Press ESCAPE: you should see `USER BREAK AT   23752B` and `@`.
 `0`, `100000`, `177777`, `100000` and `TERMINAL`: you should see `ERROR MESSAGES WILL APPEAR AS 4
 NUMBERS:` and nothing more for 30 seconds. Press ESCAPE: you should see `USER BREAK AT` and `@`.
 
+## F32-FMAC-1920C, MAC-1415C and MAC-1628C - [F32-FMAC page](F32-FMAC-1920C.md), [MAC-1415C page](MAC-1415C.md), [MAC-1628C page](MAC-1628C.md)
+
+**Test 82. F32-FMAC.** Put `MSCL:MAC` as the FMAC-1408D page says. Type `F32-FMAC-1920C`: you should
+see `- MACF -` and `IMAGE-FILE :`. Type `"F32IMG:DATA"`, then `)9ASSM MSCL:MAC,,"MSCLF:BRF"`: you
+should see ` **** 000000 DIAGNOSTICS ****`. Type `)9TSS`: you should see `@`.
+
+**Test 83. MAC.** Type `MAC-1415C`: you should see `- MAC -`. Type `)9ASSM MSCL:MAC,,"MSCLM:BRF"`:
+you should see ` **** 000000 DIAGNOSTICS ****`. Type `)9TSS`: you should see `@`. Do the same with
+`MAC-1628C` and `"MSCLN:BRF"`. All three BRF files, and the one from test 72, should be 1643 bytes.
+
 ## BACKUP-SYS-I05 and BACKUP-H06 - [I05 page](BACKUP-SYS-I05.md), [H06 page](BACKUP-H06.md)
 
-**Test 82. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
+**Test 84. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
 `BACKUP-SYSTEM ver I05 881107` and `Ba-sy:`. Type `HELP`, RETURN, and RETURN again at
 `Command name:`. You should see the commands from `DESCRIBE-ALL-COMMANDS <Output file>` to
 `EXIT`, then `Ba-sy:`. Type `EXIT`: back at `@`.
 
-**Test 83. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
+**Test 85. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
 `BACKUP-SYSTEM / H06  87.01.17`, and the same list of commands should come.
 
 ## ND-500-MON-J - [page](ND-500-MON-J.md)
 
-**Test 84. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
+**Test 86. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
 `ND-500/5000 MONITOR  Version J04 88. 6.16 / 88. 8.17` and `ND-5000:`.
 
-**Test 85. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
+**Test 87. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
 `Command:`. You should see `LIST-DOMAIN  <Domain name: >` and `ND-5000:`. Type `EXIT`: back at
 `@`.
 
 ## TPE-MON-100-B00 - [page](TPE-MON-100-B00.md)
 
-**Test 86. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
+**Test 88. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
 `TPE Monitor, ND-100 series - Version: B00 - 1988-02-18`, the line about HELP, and `TPE>`.
 Type `PROGRAM-STATUS` and RETURN: you should see `TPE PROGRAM STATUS:` and
 `Test Program file name.......: No test program`.
 
-**Test 87. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
+**Test 89. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
 **This test fails today:** sintranx prints `[STOP] at P=054527: ...` before the `@`.
 
 ## KERMIT - [page](KERMIT.md)
 
-**Test 88. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
+**Test 90. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
 `NTH Kermit for ND-10/100 Version 3.1e` and `Kermit-ND>`. Type `?`: you should see
 `Use one of the following:` and the seven commands EXIT, HELP, QUIT, RECEIVE, SEND, SET,
 STATISTICS.
 
-**Test 89. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
+**Test 91. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
 `No transaction has been made yet.` and six lines of zeros. Type `EXIT` and RETURN: back at `@`.
