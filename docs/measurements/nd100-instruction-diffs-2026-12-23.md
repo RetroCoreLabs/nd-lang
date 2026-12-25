@@ -1273,3 +1273,32 @@ into the first 2B. If they are the same up to there, the next step is an instruc
 lane.
 
 Source: `sx11` and `sx12` in the instruction lane's work folder; lane 2 in `st3/dNN/`.
+
+## 30. OEP-PERFO-A00 and SSY-SERVER-A05 after the page fix (2026-12-25)
+
+Both rows ran as ND-OPERATIONS with 6000 pages (section 29). Lane 2 had no MON trace for either row.
+
+**OEP-PERFO-A00.** On m10 the program:
+- opens `VTM` (MON 50B, call 13);
+- sends `TERMINAL-MODE,,,N,,` with 317B and sets the command buffer to `CC <OEP-PERFORMANCE> CC` (12B);
+- calls MON 60B N500M once (call 57; A 056062B, answer A 002007B, P+1);
+- prints `> Loading Control Store` and `> Loading Swapper`;
+- opens `(ND-OPERATIONS)OEP-STRUC-A00:DATA`, which answers 056B.
+
+The two `Loading` lines are the ND-500 monitor's own start-up text (nd100x README, "ND-500(0) support": the first
+time the monitor is entered after a cold start). Lane 2 printed neither line. It printed the same `NgN``...`
+screen bytes, then `AMBIGUOUS FILE NAME` and `NO FILE OPEN WITH THIS NUMBER`, then OEP's own error report
+(`Error location: MAIN`).
+
+So the two machines part at or before that 60B call, on the ND-500 side. Which name lane 2 found ambiguous
+is not known: OEP-STRUC-A00 is on neither machine, and the lane-2 run printed no file name. ND-OPERATIONS holds
+only `OEP-PERFO-A00:PROG` on both. NOT VALIDATED: that the 60B call is where they part. Proposed: one lane-2 boot
+of the row with the MON trace, after the base-pack set-up and useradd ND-OPERATIONS 6000. Owner until then: the
+ND-500 lane (60B and the ND-500 monitor's start).
+
+**SSY-SERVER-A05.** After `SPRINT server error in routine read groups.` the program goes into MON 200B XMSG calls
+and MON 267B TimeOut waits (A pointing to 24B units of unit 2). On m10 none of the three waits before the
+ESCAPE is followed by output, and the ESCAPE came during the fourth wait (`USER BREAK AT 111051B`). Lane 2
+printed `timeout in ssyse_waitreq` twice in its 60 s. Where the program decides to print that line depends on
+what 200B and 267B answered, which lane 2 did not trace. XMSG work is parked, so this row is parked with it.
+NOT VALIDATED: that the 200B answers are the reason.
