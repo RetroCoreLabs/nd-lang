@@ -1,0 +1,13 @@
+# MLA-LINK (application lane, 2026-12-25): base8 or any pack with (SYSTEM)LINKER-B01:DOM, SYSTEM, MON trace. What real
+# SINTRAN's ND LINKER-B01 does with HELP, and with an empty answer to LIST-DOMAINS. sintranx m17: HELP prints nothing
+# (the linker opens HELP:JOB, 56B); an empty RETURN at "Domain name:" is skipped and the linker goes on reading.
+@	30	SET-TERMINAL-TYPE ,93
+NDL(ADV):	60	ND LINKER-B01
+NDL(ADV):	30	HELP
+Domain name:	30	LIST-DOMAINS
+KEYS	10	\r
+SLEEP	20	
+KEYS	10	EXIT\r
+SLEEP	20	
+ESC	20	
+@	30	WHO-IS-ON
