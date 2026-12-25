@@ -576,9 +576,9 @@ plus the trace ring dumps `ring.1`-`ring.3` in the `.m2` folder. In `ring.1` the
 ## Round 58 against round 60, Phase 2 and Phase 3 (2026-12-24)
 
 Files (WSL, read only, the core lane's):
-- round 58: `/home/ronny/ts58-work/res-r58-1.json`, `/home/ronny/ts58-work/res-r58-2.json`;
-- round 60: `/home/ronny/ts60-work/res-r60-1all.json`, `/home/ronny/ts60-work/res-r60-2.json`;
-- the core lane's comparison: `/home/ronny/ts60-work/cmp-r58-r60.txt`.
+- round 58: `~/ts58-work/res-r58-1.json`, `~/ts58-work/res-r58-2.json`;
+- round 60: `~/ts60-work/res-r60-1all.json`, `~/ts60-work/res-r60-2.json`;
+- the core lane's comparison: `~/ts60-work/cmp-r58-r60.txt`.
 
 Each row's `start`, `help`, `esc`, `term1` and `state` fields were compared after blanking out dates and times.
 The MON-call sets below come from the end of each row's MON log, as kept in the result file.
@@ -591,7 +591,7 @@ The MON-call sets below come from the end of each row's MON log, as kept in the 
   - round 60: `[STOP] MON halt: GetTimeUsed (114B): the host gives no instructions-a-second of this machine's CPU`.
   - The call is ND-500 MON 114B GetTimeUsed, call #2, after MON 11B GetBasicTime. Because of the stop, the
     help prompt is SINTRAN's `COMMAND:`, ESCAPE gives `\r\n@`, and the state is ended.
-  - MON log: `/home/ronny/ts60-work/g5897-02/MON-LOG/NC-A06-20261224-222631-T38-2.LOG`. It has gone to MON lane low.
+  - MON log: `~/ts60-work/g5897-02/MON-LOG/NC-A06-20261224-222631-T38-2.LOG`. It has gone to MON lane low.
 - **Fixed: PLANC-100-C:PROG.** ESCAPE now gives `\r\nUSER BREAK AT    2176B\r\n@`: the extra CR LF is gone
   (first differing byte: 26 of `esc`), the same as GREP/FONTLOAD (P2-1). Lane 2's bytes for PLANC-100-C itself
   are NOT VALIDATED (see the wish list below).
@@ -635,12 +635,12 @@ The MON-call sets below come from the end of each row's MON log, as kept in the 
 
 ### IR-MAIN-SW-G03, round 58 against round 60: no MON-call difference
 
-The two MON logs (WSL `/home/ronny/ts58-work/mon-logs/g5897-00/IR-MAIN-SW-G03-20261223-183836-T38-2.LOG` and
-`/home/ronny/ts60-work/mon-logs/g5897-03/IR-MAIN-SW-G03-20261224-201837-T38-2.LOG`) are the same byte for byte
+The two MON logs (WSL `~/ts58-work/mon-logs/g5897-00/IR-MAIN-SW-G03-20261223-183836-T38-2.LOG` and
+`~/ts60-work/mon-logs/g5897-03/IR-MAIN-SW-G03-20261224-201837-T38-2.LOG`) are the same byte for byte
 (`diff` finds nothing), 210 calls each. Both end with call #210, `MON 310B In8AndFlag`, which returns "waits", and then
 "aborted". So the program did the same thing in both rounds.
 
-The state comes from the runner (`/home/ronny/ts60-work/scripts/runner.py`, `rest()`). It reports "waits in CALL" only
+The state comes from the runner (`~/ts60-work/scripts/runner.py`, `rest()`). It reports "waits in CALL" only
 when the MON log's last record is NEWER than the one there when the step began; otherwise it reports "running" after
 the time limit. NOT VALIDATED: that in round 58 the #210 wait was already logged when the third step began (the log
 has no times). So this is timing in the runner, not a MON difference, and it goes to no MON lane.
