@@ -5640,6 +5640,14 @@ in `call_routine`. To close it: probe those shapes first.
 
 ### D45 - REAL on the ND-100: first slice built; what is refused, and two doubts about the library
 
+**2026-12-24 update, the REAL rows of the gap page (gap page, moves of 2026-12-24 third round):** a literal is now
+worked out as PLANC-100 F does it, step by step in the four-word form (`realnum100.c` `lit_wide`; real-compiler-faults.md
+1.39). That covers the ends of the range (RK03, RK04: net exponent below -76 gives zero, a value from 2^255 up has its
+exponent field wrapped), digits of more than 55 bits (RM11: cut), and powers of ten above 10^23 (RM44, RM42 and its
+folds). RK03, RK04, RK06 to RK09, RW01 to RW07, RM11, RM42 and RM44 are equal to F's objects and on the `must` list.
+Still refused by name, not measured: a fold, a REAL8 start value or a REAL8 use of a literal from 2^255 up; a written
+exponent beyond 76 (F prints EXPONENT IS TOO LARGE).
+
 **2026-12-13 update, three more forms (`docs/measurements/real-nd100-fold-2026-10-21.md` section 11):**
 OUTPUT of a `**` with the exponent 0, a literal base (RP36) and a data-element (RP37): `COPY SA DX ; STZ
 ,X 6` after the move of FREES, not folded; OUTPUT of `dbl(1.5) ** 2`, a call as the whole base (RP38).

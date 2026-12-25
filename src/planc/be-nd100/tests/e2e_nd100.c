@@ -756,6 +756,13 @@ static const char *const must[] = {
      * worked out as an argument: the lowest index waits in front of the three words
      * (emit100_part.inc; PB01 to PB04, PB06; PB05 the constant highest index) */
     "RLY9", "RLY10", "RLZ1", "RLZ3", "PB01", "PB02", "PB03", "PB04", "PB05", "PB06",
+    /* 2026-12-24 third round: a REAL literal worked out step by step in the four-word form,
+     * the ends of the range included (realnum100.c lit_wide; BUGS.md D45: RK03, RK04, RK06 to
+     * RK09 start values, RW01 to RW07, RM11, RM44 OUTPUT of a literal, RM42 folds); OUTPUT of a
+     * BYTES (1:n) component of a record of the module (emit100.c; RLY2, RLY4, RLY5, RLY7, RLY8,
+     * RLY11) */
+    "RK03", "RK04", "RK06", "RK07", "RK08", "RK09", "RW01", "RW02", "RW03", "RW04", "RW05",
+    "RW06", "RW07", "RM11", "RM42", "RM44", "RLY2", "RLY4", "RLY5", "RLY7", "RLY8", "RLY11",
     // clang-format on
     /* the room cache test: its source imports the cache of CHAT, so the real BRF-LINKER
      * loads it with CHAT, CHATARR and CHATLIB and the same libraries (no build file of

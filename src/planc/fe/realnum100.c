@@ -1,109 +1,10 @@
 /*
- * realnum100.c - see realnum100.h. The value is worked out with whole numbers of up to 544 bits,
- * so the cut mantissa is exact.
+ * realnum100.c - see realnum100.h. A literal is worked out in the four-word form, step by step,
+ * as PLANC-100 F does it (lit_wide).
  */
 #include "realnum100.h"
 
 #include <string.h>
-
-#define LIMBS 17 /* 544 bits: 10^76 is 253 bits, 17 digits are 57 more, the shift 33 more */
-
-typedef struct
-{
-    uint32_t w[LIMBS]; /* little endian limbs */
-} big;
-
-static void big_set(big *a, uint64_t v)
-{
-    memset(a, 0, sizeof *a);
-    a->w[0] = (uint32_t)v;
-    a->w[1] = (uint32_t)(v >> 32);
-}
-
-static void big_mul10(big *a)
-{
-    uint64_t carry = 0;
-    int i;
-    for (i = 0; i < LIMBS; i++)
-    {
-        uint64_t t = (uint64_t)a->w[i] * 10u + carry;
-        a->w[i] = (uint32_t)t;
-        carry = t >> 32;
-    }
-}
-
-static int big_bits(const big *a)
-{
-    int i;
-    for (i = LIMBS - 1; i >= 0; i--)
-    {
-        if (a->w[i] != 0)
-        {
-            int b = 31;
-            while (((a->w[i] >> b) & 1u) == 0)
-            {
-                b--;
-            }
-            return i * 32 + b + 1;
-        }
-    }
-    return 0;
-}
-
-static int big_bit(const big *a, int n)
-{
-    return (int)((a->w[n / 32] >> (n % 32)) & 1u);
-}
-
-static void big_shl1(big *a, int in)
-{
-    int i;
-    uint32_t carry = (uint32_t)in;
-    for (i = 0; i < LIMBS; i++)
-    {
-        uint32_t next = a->w[i] >> 31;
-        a->w[i] = (a->w[i] << 1) | carry;
-        carry = next;
-    }
-}
-
-static int big_ge(const big *a, const big *b)
-{
-    int i;
-    for (i = LIMBS - 1; i >= 0; i--)
-    {
-        if (a->w[i] != b->w[i])
-        {
-            return a->w[i] > b->w[i];
-        }
-    }
-    return 1;
-}
-
-static void big_sub(big *a, const big *b)
-{
-    int i;
-    uint64_t borrow = 0;
-    for (i = 0; i < LIMBS; i++)
-    {
-        uint64_t t = (uint64_t)a->w[i] - b->w[i] - borrow;
-        a->w[i] = (uint32_t)t;
-        borrow = (t >> 32) & 1u;
-    }
-}
-
-/* The 64 bits of a starting at bit `lo` (bits above the number are 0). */
-static uint64_t big_take(const big *a, int lo)
-{
-    uint64_t v = 0;
-    int i;
-    for (i = 63; i >= 0; i--)
-    {
-        int n = lo + i;
-        v = (v << 1) | ((n >= 0 && n < LIMBS * 32) ? (uint64_t)big_bit(a, n) : 0u);
-    }
-    return v;
-}
 
 /* Reads the digits, the point and the exponent of a real constant. n is the first 17 digits as an
  * integer, nfrac how many of them stand behind the point, exp the exponent. Returns 0 when the
@@ -175,264 +76,6 @@ static int real100_scan(const char *text, uint64_t *pn, int *pnfrac, int *pexp)
     *pn = n;
     *pnfrac = nfrac;
     *pexp = exp;
-    return 1;
-}
-
-/* n * 10^net for net >= 0: the binary exponent e and the 32 bits of the mantissa below its top bit. */
-static void real100_scale_up(uint64_t n, int net, int *pe, uint64_t *pm)
-{
-    big v;
-    int bits;
-    int i;
-
-    big_set(&v, n);
-    for (i = 0; i < net; i++)
-    {
-        big_mul10(&v);
-    }
-    bits = big_bits(&v);
-    *pe = bits;
-    *pm = big_take(&v, bits - 32) & UINT32_C(0xFFFFFFFF);
-}
-
-/* n / 10^(-net) for net < 0: same results as real100_scale_up. */
-static void real100_scale_down(uint64_t n, int net, int *pe, uint64_t *pm)
-{
-    big num;
-    big den;
-    big rem;
-    big quo;
-    int nb;
-    int db;
-    int s;
-    int i;
-    int top;
-    int qbits;
-
-    big_set(&den, 1);
-    for (i = 0; i < -net; i++)
-    {
-        big_mul10(&den);
-    }
-    big_set(&num, n);
-    nb = big_bits(&num);
-    db = big_bits(&den);
-    s = 33 + db - nb;
-    if (s < 0)
-    {
-        s = 0;
-    }
-    for (i = 0; i < s; i++)
-    {
-        big_shl1(&num, 0);
-    }
-    /* num / den by long division, one bit at a time */
-    memset(&rem, 0, sizeof rem);
-    memset(&quo, 0, sizeof quo);
-    top = big_bits(&num);
-    for (i = top - 1; i >= 0; i--)
-    {
-        big_shl1(&rem, big_bit(&num, i));
-        big_shl1(&quo, 0);
-        if (big_ge(&rem, &den))
-        {
-            big_sub(&rem, &den);
-            quo.w[0] |= 1u;
-        }
-    }
-    qbits = big_bits(&quo);
-    *pe = qbits - s;
-    *pm = big_take(&quo, qbits - 32) & UINT32_C(0xFFFFFFFF);
-}
-
-int nd100_real_words(const char *text, int negative, uint16_t words[3])
-{
-    uint64_t n = 0;
-    int nfrac = 0;
-    int exp = 0;
-    int net;
-    int e;
-    uint64_t m;
-
-    if (!real100_scan(text, &n, &nfrac, &exp))
-    {
-        return 0;
-    }
-    net = exp - nfrac;
-    if (net < -76 || net > 120)
-    {
-        return -1;
-    }
-    if (n == 0)
-    {
-        words[0] = words[1] = words[2] = 0;
-        return 1;
-    }
-    if (net >= 0)
-    {
-        real100_scale_up(n, net, &e, &m);
-    }
-    else
-    {
-        real100_scale_down(n, net, &e, &m);
-    }
-    if (e > 253 || e < -249)
-    {
-        return -1;
-    }
-    words[0] = (uint16_t)((0x4000 + e) | (negative ? 0x8000 : 0));
-    words[1] = (uint16_t)(m >> 16);
-    words[2] = (uint16_t)(m & 0xFFFFu);
-    return 1;
-}
-
-/* ---- the four-word form (OUTPUT of a REAL literal) ----------------------------------------- */
-
-#define WIDE_MASK ((UINT64_C(1) << 55) - 1u)
-
-/* The largest power of ten that is a whole number of 55 bits: 10^23 = 5^23 * 2^23, and 5^23 has
- * 54 bits. A literal whose digits are divided by a power of ten above this is not derived. */
-#define WIDE_MAX_DIV_POW 23
-
-/* 1 when the bits of v below its top 55 are all 0 (the value is exact in 55 bits). */
-static int wide_exact(const big *v, int bits)
-{
-    int i;
-    for (i = 0; i < bits - 55; i++)
-    {
-        if (big_bit(v, i))
-        {
-            return 0;
-        }
-    }
-    return 1;
-}
-
-int nd100_real_wide(const char *text, int negative, uint16_t words[4])
-{
-    uint64_t n = 0;
-    int nfrac = 0;
-    int exp = 0;
-    int net;
-    int e;
-    uint64_t m;
-    big v;
-    int i;
-
-    if (!real100_scan(text, &n, &nfrac, &exp))
-    {
-        return 0;
-    }
-    net = exp - nfrac;
-    if (n == 0)
-    {
-        words[0] = words[1] = words[2] = words[3] = 0;
-        return 1;
-    }
-    if (n >= (UINT64_C(1) << 55) || net > 120)
-    {
-        /* more than 55 bits of digits: how the real compiler rounds them is not derived beyond
-         * the four ties measured (RM11) */
-        return -1;
-    }
-    big_set(&v, n);
-    if (net >= 0)
-    {
-        int bits;
-
-        for (i = 0; i < net; i++)
-        {
-            big_mul10(&v);
-        }
-        bits = big_bits(&v);
-        if (bits > 55 && !wide_exact(&v, bits))
-        {
-            return -1; /* a product that rounds: the real compiler's multiply is not derived */
-        }
-        m = big_take(&v, bits - 55) & WIDE_MASK;
-        e = bits;
-    }
-    else
-    {
-        big den;
-        big rem;
-        big quo;
-        int nb;
-        int db;
-        int s;
-        int top;
-        int qbits;
-        int shift;
-        int rest = 0;
-
-        if (-net > WIDE_MAX_DIV_POW)
-        {
-            return -1; /* the power of ten is not a whole number of 55 bits (RM44) */
-        }
-        big_set(&den, 1);
-        for (i = 0; i < -net; i++)
-        {
-            big_mul10(&den);
-        }
-        nb = big_bits(&v);
-        db = big_bits(&den);
-        s = 58 + db - nb;
-        if (s < 0)
-        {
-            s = 0;
-        }
-        for (i = 0; i < s; i++)
-        {
-            big_shl1(&v, 0);
-        }
-        memset(&rem, 0, sizeof rem);
-        memset(&quo, 0, sizeof quo);
-        top = big_bits(&v);
-        for (i = top - 1; i >= 0; i--)
-        {
-            big_shl1(&rem, big_bit(&v, i));
-            big_shl1(&quo, 0);
-            if (big_ge(&rem, &den))
-            {
-                big_sub(&rem, &den);
-                quo.w[0] |= 1u;
-            }
-        }
-        qbits = big_bits(&quo);
-        shift = qbits - 55;
-        m = big_take(&quo, shift) & WIDE_MASK;
-        for (i = 0; i < shift - 1; i++)
-        {
-            if (big_bit(&quo, i))
-            {
-                rest = 1;
-            }
-        }
-        if (big_bits(&rem) != 0)
-        {
-            rest = 1;
-        }
-        /* the nearest 55 bits; a tie goes down (measured on the four ties of RM11) */
-        if (big_bit(&quo, shift - 1) && rest)
-        {
-            m++;
-        }
-        e = qbits - s;
-    }
-    if (m == (UINT64_C(1) << 55))
-    {
-        m >>= 1;
-        e++;
-    }
-    if (e + 256 < 1 || e + 256 > 511)
-    {
-        return -1;
-    }
-    words[0] = (uint16_t)((negative ? 0x8000u : 0u) | ((uint32_t)(e + 256) << 6) |
-                          (uint32_t)((m >> 48) & 0x3Fu));
-    words[1] = (uint16_t)((m >> 32) & 0xFFFFu);
-    words[2] = (uint16_t)((m >> 16) & 0xFFFFu);
-    words[3] = (uint16_t)(m & 0xFFFFu);
     return 1;
 }
 
@@ -644,6 +287,173 @@ static void wide_div(const wide_val *a, const wide_val *b, wide_val *r)
     }
     r->m = q;
 }
+/* ---- a REAL literal, as PLANC-100 F works it out ------------------------------------------- */
+
+/* A whole number of at most 55 bits as a four-word value. */
+static wide_val wide_of_int(uint64_t k)
+{
+    wide_val v;
+    int bits = 0;
+
+    while (bits < 64 && (k >> bits) != 0)
+    {
+        bits++;
+    }
+    v.neg = 0;
+    v.e = bits;
+    v.m = k << (55 - bits);
+    return v;
+}
+
+/*
+ * The four words of a literal (docs/measurements/cross-compiler-gaps-2026-12-17.md, moves of
+ * 2026-12-24 third round; probes RW01 to RW07, RK06 to RK09, RM11, RM42, RM44):
+ * - the 17 digits are taken one after the other in the four-word form: the value so far times
+ *   10 (wide_mul), plus the digit (wide_add, the bits shifted out are lost). So digits of more
+ *   than 55 bits are cut, not rounded (RW06: 2^56 + 3 is 2^56);
+ * - a net exponent k above 0: k more times 10 (wide_mul), one step each (RW01 to RW03: 1E24
+ *   to 1E75, 3E30, 31E45 ...); below 0: 10^-k made by k times 10 from 1 (wide_mul), and one
+ *   division (wide_div; RW04, RW05);
+ * - a net exponent below -76 is zero (RK03, RK04, RK06);
+ * - the exponent field is 9 bits and wraps: a value from 2^255 up has E = e + 256 - 512, and
+ *   E = 0 (e = 256) is cut to T = 0 with no leading 1 (RK07 to RK09). A step of times 10 whose
+ *   exponents add to 256 and that is then normalised to 255 leaves bit 15 set (4.0E76 is
+ *   140377 130336 062470; RK07, RK08);
+ * - the minus turns bit 15 of word 0 unless word 0 is 0 (-5.8E76 has word 0 = 0 and stays
+ *   000000; RK08, RK09).
+ * Returns 1, 2 for a value from 2^255 up (wrapped: no fold), 0 for no literal, -1 for a written
+ * exponent beyond 76 either way (PLANC-100 F: EXPONENT IS TOO LARGE).
+ */
+static int lit_wide(const char *text, int negative, uint16_t w[4])
+{
+    uint64_t n = 0;
+    int nfrac = 0;
+    int exp = 0;
+    int net;
+    int nd = 0;
+    int i;
+    int borrow = 0;
+    int big_e;
+    unsigned E;
+    char dig[20];
+    wide_val v;
+    wide_val t;
+    const wide_val ten = wide_of_int(10);
+
+    if (!real100_scan(text, &n, &nfrac, &exp))
+    {
+        return 0;
+    }
+    if (exp > 76 || exp < -76)
+    {
+        return -1;
+    }
+    net = exp - nfrac;
+    w[0] = w[1] = w[2] = w[3] = 0;
+    if (n == 0 || net < -76)
+    {
+        return 1;
+    }
+    while (n != 0)
+    {
+        dig[nd++] = (char)(n % 10u);
+        n /= 10u;
+    }
+    v = wide_of_int(0);
+    for (i = nd - 1; i >= 0; i--)
+    {
+        if (v.m != 0)
+        {
+            wide_mul(&v, &ten, &t);
+            v = t;
+        }
+        if (dig[i] != 0)
+        {
+            wide_val d = wide_of_int((uint64_t)dig[i]);
+            wide_add(&v, &d, &t);
+            v = t;
+        }
+    }
+    if (net > 0)
+    {
+        for (i = 0; i < net; i++)
+        {
+            int raw = v.e + ten.e;
+
+            wide_mul(&v, &ten, &t);
+            if (raw == 256 && t.e == 255)
+            {
+                borrow ^= 1;
+            }
+            v = t;
+        }
+    }
+    else if (net < 0)
+    {
+        wide_val p = wide_of_int(1);
+
+        for (i = 0; i < -net; i++)
+        {
+            wide_mul(&p, &ten, &t);
+            p = t;
+        }
+        wide_div(&v, &p, &t);
+        v = t;
+    }
+    big_e = v.e > 255;
+    if (v.e + 256 < 1)
+    {
+        return -1; /* cannot be reached from a literal: e is -252 or more */
+    }
+    E = (unsigned)(v.e + 256) & 0x1FFu;
+    w[0] = (uint16_t)((borrow ? 0x8000u : 0u) | (E << 6) | (unsigned)((v.m >> 48) & 0x3Fu));
+    w[1] = (uint16_t)((v.m >> 32) & 0xFFFFu);
+    w[2] = (uint16_t)((v.m >> 16) & 0xFFFFu);
+    w[3] = (uint16_t)(v.m & 0xFFFFu);
+    if (negative && w[0] != 0)
+    {
+        w[0] ^= 0x8000u;
+    }
+    return big_e ? 2 : 1;
+}
+
+int nd100_real_lit_cut(const uint16_t wide[4], uint16_t words[3])
+{
+    unsigned E = (wide[0] >> 6) & 0x1FFu;
+    uint64_t m;
+
+    if ((wide[0] | wide[1] | wide[2] | wide[3]) == 0)
+    {
+        words[0] = words[1] = words[2] = 0;
+        return 1;
+    }
+    m = (E != 0 ? (UINT64_C(1) << 54) : 0u) | ((uint64_t)(wide[0] & 0x3Fu) << 48) |
+        ((uint64_t)wide[1] << 32) | ((uint64_t)wide[2] << 16) | (uint64_t)wide[3];
+    m >>= 23; /* the top 32 bits, cut */
+    words[0] = (uint16_t)((E != 0 ? 0x4000u + E - 256u : 0u) | (wide[0] & 0x8000u));
+    words[1] = (uint16_t)(m >> 16);
+    words[2] = (uint16_t)(m & 0xFFFFu);
+    return 1;
+}
+
+int nd100_real_wide(const char *text, int negative, uint16_t words[4])
+{
+    return lit_wide(text, negative, words);
+}
+
+int nd100_real_words(const char *text, int negative, uint16_t words[3])
+{
+    uint16_t w[4];
+    int r = lit_wide(text, negative, w);
+
+    if (r <= 0)
+    {
+        return r;
+    }
+    return nd100_real_lit_cut(w, words);
+}
+
+
 
 int nd100_real_fold(int op, const uint16_t a[4], const uint16_t b[4], uint16_t r[4])
 {

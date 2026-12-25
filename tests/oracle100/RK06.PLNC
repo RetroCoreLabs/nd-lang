@@ -1,0 +1,15 @@
+MODULE rk06
+INTEGER ARRAY : stack(0:300)
+REAL : l1 := 1E-76
+REAL : l2 := 2E-76
+REAL : l3 := 3E-76
+REAL : l4 := 5E-76
+REAL : l5 := 7E-76
+REAL : l6 := 9E-76
+REAL : l7 := 0.1E-75
+REAL : l8 := 0.5E-75
+REAL : l9 := 1.5E-76
+PROGRAM : main
+INISTACK stack
+ENDROUTINE
+ENDMODULE

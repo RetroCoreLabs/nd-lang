@@ -566,6 +566,33 @@ The phase-R programs: TESTUI and ECHOUD are F's objects (object list of e2e_nd10
 
 Not reached in this round: the REAL rows (D45), the single names.
 
+### Moves of 2026-12-24, third round: the REAL rows (D45), OUTPUT of BYTES (1:n) in a record, T0902 measured
+
+Each name was refused in ours first and was then measured on PLANC-100 F (`planc100-oracle.sh --batch`, shell lane,
+0 diagnostics each). After the round each is equal to F's object (cmp.sh) and on the `must` list of e2e_nd100. The
+real objects and program files are in tests/nd100-golden. New probes in tests/oracle100: RK06 to RK09 (REAL start
+values at the ends of the range) and RW01 to RW07 (OUTPUT of 112 REAL literals: powers of ten 1E24 to 1E75 and 1E-24
+to 1E-75, digits of 2^55 and more, values from 2^255 up).
+
+| Group | Rule (where) | Evidence (F) | Built | Left |
+|---|---|---|---|---|
+| a REAL literal, the ends of the range included (D45) | worked out in the four-word form step by step: each of the 17 digits is times 10 (the measured multiply), plus the digit (the add that loses shifted-out bits); then times 10 once per step of a net exponent above 0, or one division by 10^k made by k times 10; a net exponent below -76 is zero; the 9-bit exponent field wraps from 2^255 up (field 0: T = 0, no leading 1); a times-10 step whose exponents add to 256 and is normalised to 255 leaves bit 15 set; the minus turns bit 15 when word 0 is not 0; the three words are the cut of the four (realnum100.c `lit_wide`, `nd100_real_lit_cut`; lower.c) | 112 OUTPUT literals (RW01-RW07, every one found in F's list of words), RM11 (2^55 + 1, 3, 5, 7: cut), RM44, RM42; start values RK03, RK04, RK06 (1E-76 is 037404 134504 070223, 1.5E-76 zero), RK07 (4.0E76 140377 ..., 6.0E76 000000 002246 145752, 20.0E76 037401 ...). RK08 and RK09 (26 values) were predicted from the rule before F was run, and all matched | RK03 RK04 RK06-RK09 RW01-RW07 RM11 RM42 RM44 | a fold, a REAL8 start value or REAL8 use of a literal from 2^255 up: not measured, refused; a written exponent beyond 76: F says EXPONENT IS TOO LARGE, ours refuses |
+| OUTPUT of a BYTES (1:n) component of a record of the module | as a module BYTES with lowest index 1: SAA n ; COPY SA DD ; SAA 1 ; LDT * (the record) ; AAT w (the component's word, none at word 0) ; STF ,X 12 ; JPL I (5UTBY (emit100.c `statement_output_text`) | RLY2, RLY4, RLY7, RLY11 (word 0), RLY5, RLY8 (AAT 1) | RLY2 RLY4 RLY5 RLY7 RLY8 RLY11 | a lowest index other than 0 or 1 inside a record: not measured, refused |
+
+**T0902, measured and not built.** On F it prints the four lines of T0902.out. Ours refuses three constructs in it. F's code
+for each, from its listing:
+- `1986 + i =: shelf(i).bought.year` (a component of a record inside an element of an array of records): `... LDT ,B -172`
+  (i times the element size) `; LDX * shelf ; RADD ST DX ; AAX 7 ; STA ,X 0`. The inner record is at word 7, the year at
+  its word 0.
+- `OUTPUT(1,'A',shelf(i).title)` (a BYTES (1:12) component of such an element): `LDA I i ; MPY * size ; STA ,B -172 ; SAA 14
+  ; COPY SA DD ; SAA 1 ; LDT * shelf ; LDX ,B -172 ; RADD SX DT ; LDX ,B -176 ; STF ,X 12`.
+- `OUTPUT(1,'I6',shelf(i).bought.year)`: `LDA I i ; MPY * size ; STA ,B -172 ; LDT ,B -172 ; LDX * shelf ; RADD ST DX ; AAX 7 ;
+  LDA ,X 0 ; SAD SHR 20`.
+These shapes come from one program, so they are not yet a rule seen on several probes. The next step is probes for each
+shape (other element sizes, other component words, a lowest index of 0).
+
+Not reached in this round: the single names.
+
 ## Emulator / monitor-call faults
 
 - **ND-100 shell lane, MON 1B (INBT):** three tutorial compiles stop in shell mode, every time at the same place,

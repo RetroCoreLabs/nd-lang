@@ -3926,6 +3926,29 @@ static void statement_output_text(emitter *em, const ir_stmt *s)
         rec_words = (int)(t->a->value / 2);
         high = (uint32_t)t->hi;
     }
+    else if (t->kind == IRX_ADDR_ARR && t->a && t->a->kind == IRX_VAR && t->a->var &&
+             t->a->var->is_record && !t->a->var->is_array && !t->a->var->external &&
+             t->a->value % 2 == 0 && t->lo == 1 && t->hi >= 1 && t->hi <= 127)
+    {
+        /* RULE: BYTES (1:n) inside a record of the module: the three words as for a module
+         * BYTES with a lowest index above 0, T the word of the component (index 0 is its high
+         * byte, layout.inc): SAA n ; COPY SA DD ; SAA 1 ; LDT * (the record) ; AAT w ; STF ,X 12.
+         * WHY: tests/oracle100 RLY2, RLY4, RLY7, RLY11 (the component at word 0: no AAT), RLY5,
+         * RLY8 (at word 1: AAT 1), all of PLANC-100 F.
+         * LIMIT: a lowest index other than 0 or 1 inside a record: not measured, refused below. */
+        insn(em, "saa %d", (int)t->hi);
+        insn(em, "copy sa dd");
+        insn(em, "saa %d", (int)t->lo);
+        ref(em, "ldt", base_word_eq(em, t->a->var, 0, t->a->equiv));
+        if (t->a->value / 2 != 0)
+        {
+            insn(em, "aat %d", (int)(t->a->value / 2));
+        }
+        insn(em, "stf ,x %d", X_PARAM + 4);
+        ref(em, "jpl i", library(em, em->text_lib != NULL ? em->text_lib : "5UTBY"));
+        error_exit(em, s->handler);
+        return;
+    }
     else if (t->kind == IRX_ADDR_ARR && t->a && t->a->shape == 1 && t->lo == 0 && t->hi >= 0 &&
              (t->a->kind == IRX_AT || (t->a->kind == IRX_LOCAL && t->a->in_record)))
     {

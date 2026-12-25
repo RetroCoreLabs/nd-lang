@@ -841,7 +841,7 @@ static ir_expr *new_real8_const(lowerer *lw, const nd_double *d);
  *   low half, `hi` holds word 2. The back end puts them in the list of address words (three
  *   words, LDF * d and FAD * d, no I).
  * Evidence: RK01, RK02 and the RM probes (tests/oracle100).
- * Limit: a literal near the ends of the range is refused (BUGS.md nd100 D45).
+ * Limit: a written exponent beyond 76 either way is refused (PLANC-100 F: EXPONENT IS TOO LARGE).
  */
 static ir_expr *new_real_const_100(lowerer *lw, const uint16_t w[3])
 {
@@ -858,8 +858,7 @@ static ir_expr *lower_real_literal_100(lowerer *lw, const fe_node *n)
 
     if (r < 0)
     {
-        refuse(lw, n,
-               "a REAL literal near the ends of the range on the ND-100 (BUGS.md nd100 D45)");
+        refuse(lw, n, "a REAL literal with an exponent beyond 76 (PLANC-100 F: EXPONENT IS TOO LARGE)");
         return NULL;
     }
     if (r == 0)
@@ -870,9 +869,10 @@ static ir_expr *lower_real_literal_100(lowerer *lw, const fe_node *n)
     {
         ir_expr *e = new_real_const_100(lw, w);
 
-        /* the four words for OUTPUT of the literal; when the rule does not reach this text the
-         * literal has no wide form and OUTPUT of it is refused by name (emit100_real.inc) */
-        e->has_wide = (uint8_t)(nd100_real_wide(lw->res->tokens[n->tok].text, 0, e->wide) > 0);
+        /* the four words for OUTPUT of the literal: has_wide 1, or 2 for a value from 2^255 up
+         * whose exponent field wrapped (realnum100.c lit_wide; copied as it is, never folded) */
+        int rw = nd100_real_wide(lw->res->tokens[n->tok].text, 0, e->wide);
+        e->has_wide = (uint8_t)(rw > 0 ? rw : 0);
         return e;
     }
 }
@@ -896,9 +896,17 @@ static ir_expr *negate_real_const_100(lowerer *lw, const ir_expr *e)
         /* the sign bit of the four-word form turns the same way (RM06: -1.5 is 140140 0 0 0) */
         r->has_wide = e->has_wide;
         memcpy(r->wide, e->wide, sizeof r->wide);
-        if (r->has_wide && (r->wide[0] | r->wide[1] | r->wide[2] | r->wide[3]) != 0)
+        if (r->has_wide)
         {
-            r->wide[0] ^= 0x8000u;
+            /* the minus turns bit 15 of the four-word form unless its word 0 is 0, and the
+             * three words are its cut (RK08, RK09: -5.8E76 has word 0 = 0 and stays 000000) */
+            if (r->wide[0] != 0)
+            {
+                r->wide[0] ^= 0x8000u;
+            }
+            (void)nd100_real_lit_cut(r->wide, w);
+            r->value = (int32_t)(((uint32_t)w[0] << 16) | w[1]);
+            r->hi = (int32_t)w[2];
         }
         return r;
     }
@@ -1059,9 +1067,9 @@ static ir_expr *coerce_real_const(lowerer *lw, const fe_node *n, ir_expr *e, int
          * form (probe tests/oracle100 R8N01: "1.5 =: d" stores 040140 0 0 0, the words that
          * nd100_real_wide makes for OUTPUT of the literal) */
         ir_expr *c;
-        if (!e->has_wide)
+        if (e->has_wide != 1)
         {
-            refuse(lw, n, "a REAL8 literal outside the range derived on the ND-100 (BUGS.md nd100 D45)");
+            refuse(lw, n, "a REAL8 literal from 2^255 up on the ND-100 (not measured, BUGS.md nd100 D45)");
             return NULL;
         }
         c = new_real_cls(lw, IRX_CONST, IR_REAL_D);
@@ -8333,7 +8341,7 @@ static ir_expr *real_binary(lowerer *lw, const fe_node *n, ir_expr_kind k, ir_ex
                  : k == IRX_DIV ? '/'
                                 : 0;
 
-        if (op == 0 || !a->has_wide || !b->has_wide ||
+        if (op == 0 || a->has_wide != 1 || b->has_wide != 1 ||
             nd100_real_fold(op, a->wide, b->wide, r) != 1 || nd100_real_cut(r, w) != 1)
         {
             refuse(lw, n,
@@ -16210,11 +16218,12 @@ static int fill_real_init(lowerer *lw, const fe_node *init, int cls, uint8_t *im
 /*
  * THE START VALUE OF A REAL ON THE ND-100 (docs/measurements/real-nd100-2026-10-19.md)
  *
- * Rule: the image is the three words of src/planc/fe/realnum100.c: the literal's first 17 digits,
- *   the exact value cut to a 32-bit mantissa. A minus in front sets the sign bit of word 0.
- * Evidence: 169 start values in the object of the real PLANC-100 F (RJ01, RJ02, RK03, RK04).
- * Limit: a literal near the ends of the range is refused (the real compiler's object is wrong
- *   there, or the case was not measured); a REAL ARRAY and a list are refused.
+ * Rule: the image is the three words of src/planc/fe/realnum100.c: the four-word form of the
+ *   literal worked out step by step, cut to a 32-bit mantissa (lit_wide). A minus turns bit 15.
+ * Evidence: the start values in the object of the real PLANC-100 F (RJ01, RJ02, RK03, RK04,
+ *   RK06 to RK09).
+ * Limit: a written exponent beyond 76 is refused (F: EXPONENT IS TOO LARGE); a REAL ARRAY and a
+ *   list are refused.
  */
 static int fill_real_init_100(lowerer *lw, const fe_node *init, uint8_t *image)
 {
@@ -16234,8 +16243,7 @@ static int fill_real_init_100(lowerer *lw, const fe_node *init, uint8_t *image)
     r = nd100_real_words(lw->res->tokens[init->tok].text, neg, w);
     if (r < 0)
     {
-        refuse(lw, init,
-               "a REAL literal near the ends of the range on the ND-100 (BUGS.md nd100 D45)");
+        refuse(lw, init, "a REAL literal with an exponent beyond 76 (PLANC-100 F: EXPONENT IS TOO LARGE)");
         return 1;
     }
     if (r == 0)
@@ -16268,9 +16276,9 @@ static int fill_real8_init_100(lowerer *lw, const fe_node *init, uint8_t *image)
         return 0;
     }
     r = nd100_real_wide(lw->res->tokens[init->tok].text, neg, w);
-    if (r < 0)
+    if (r < 0 || r == 2)
     {
-        refuse(lw, init, "a REAL8 literal outside the range derived on the ND-100 (BUGS.md nd100 D45)");
+        refuse(lw, init, "a REAL8 literal from 2^255 up or with an exponent beyond 76 on the ND-100 (not measured, BUGS.md nd100 D45)");
         return 1;
     }
     if (r == 0)

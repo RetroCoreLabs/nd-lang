@@ -791,7 +791,34 @@ static void t_two_modules(void)
     free(as);
 }
 
+/* OUTPUT of a BYTES (1:4) component of a record of the module, the component at word 1
+ * (tests/oracle100 RLY5, real code 534-541): SAA 4 ; COPY SA DD ; SAA 1 ; LDT * r1 ; AAT 1 ;
+ * STF ,X 12 ; JPL I (5UTBY. */
+static void t_output_record_bytes_low1(void)
+{
+    char *as = compile_probe("RLY5");
+    if (!as)
+    {
+        return;
+    }
+    expect_run("RLY5", as, "\tsaa 4\n\tcopy sa dd\n\tsaa 1\n");
+    CHECK(strstr(as, "\taat 1\n\tstf ,x 10\n") != NULL);
+    free(as);
+}
+
+/* REAL literals at the ends of the range compile to F's words (RK04: 9.9E76, whose exponent
+ * field wrapped, and 1.0E-76, zero; RK07: 4.0E76 with bit 15 set). */
+static void t_real_literal_ends(void)
+{
+    char *as = compile_probe("RK04");
+    free(as);
+    as = compile_probe("RK07");
+    free(as);
+}
+
 const ptest_case be_nd100_cases[] = {{"be_nd100.line_entries", t_line_entries},
+                                     {"be_nd100.output_record_bytes_low1", t_output_record_bytes_low1},
+                                     {"be_nd100.real_literal_ends", t_real_literal_ends},
                                      {"be_nd100.two_modules", t_two_modules},
                                      {"be_nd100.debug_types", t_debug_types},
                                      {"be_nd100.input_int_value", t_input_int_value},

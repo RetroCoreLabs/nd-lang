@@ -1,9 +1,9 @@
 /*
  * test_realnum100.c - the REAL literal of PLANC-100 F (src/planc/fe/realnum100.c) against the words the
  * real compiler wrote. Every row of realnum100_table.inc is a measurement: the DATA words of a
- * REAL start value in the object the real PLANC-100 F made for tests/oracle100 RJ01, RJ02, RK03
- * and RK04 (docs/measurements/real-nd100-2026-10-19.md). None is worked out by the code under
- * test.
+ * REAL start value in the object the real PLANC-100 F made for tests/oracle100 RJ01, RJ02, RK03,
+ * RK04 (docs/measurements/real-nd100-2026-10-19.md) and RK06 to RK09 (cross-compiler-gaps page,
+ * 2026-12-24 third round). None is worked out by the code under test.
  */
 #include <string.h>
 
@@ -23,22 +23,6 @@ static const row rows[] = {
 #include "realnum100_table.inc"
 };
 
-/* The literals where the real compiler's object is wrong (a divisor of 10^77 or more gives zero,
- * a value from 2^255 up loses its exponent): the routine must refuse them, not copy the words. */
-static int real_compiler_is_wrong(const char *text)
-{
-    static const char *const bad[] = {"7.0E-76", "7.0E76", "9.9E76", "1.0E-76", "9.9E-76"};
-    size_t i;
-    for (i = 0; i < sizeof bad / sizeof bad[0]; i++)
-    {
-        if (strcmp(text, bad[i]) == 0)
-        {
-            return 1;
-        }
-    }
-    return 0;
-}
-
 static void literal_words_equal_the_real_compilers(void)
 {
     size_t i;
@@ -53,11 +37,8 @@ static void literal_words_equal_the_real_compilers(void)
             text++;
         }
         r = nd100_real_words(text, neg, w);
-        if (real_compiler_is_wrong(rows[i].text))
-        {
-            CHECK(r == -1);
-            continue;
-        }
+        /* also where F's words are not the value written (7.0E76, 1.0E-76: real-compiler-faults.md
+         * 1.39): ours copies them (realnum100.c lit_wide) */
         CHECK(r == 1);
         CHECK(w[0] == rows[i].w0);
         CHECK(w[1] == rows[i].w1);
@@ -91,7 +72,8 @@ static void four_words_equal_the_real_compilers(void)
             text++;
         }
         r = nd100_real_wide(text, neg, w);
-        CHECK(r == wide_rows[i].expect);
+        /* 2: the same words, for a value from 2^255 up whose exponent field wrapped (RW07) */
+        CHECK(r == wide_rows[i].expect || (wide_rows[i].expect == 1 && r == 2));
         if (wide_rows[i].expect == 1)
         {
             CHECK(w[0] == wide_rows[i].w[0]);
@@ -140,6 +122,9 @@ static void texts_it_cannot_read(void)
     CHECK(nd100_real_words("1.2.3", 0, w) == 0);
     CHECK(nd100_real_words("1E", 0, w) == 0);
     CHECK(nd100_real_words("1X", 0, w) == 0);
+    /* a written exponent beyond 76 either way: F says EXPONENT IS TOO LARGE (RJ03, RJ04) */
+    CHECK(nd100_real_words("1.0E77", 0, w) == -1);
+    CHECK(nd100_real_words("1.0E-77", 0, w) == -1);
 }
 
 const ptest_case realnum100_cases[] = {
