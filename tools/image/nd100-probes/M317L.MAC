@@ -1,0 +1,157 @@
+% M317L - ND-100 probe (2026-12-25, MON lane high for MON lane low's queue): MON 317B from an ND-100 program as
+% SYSTEM with LIST-USERS and a user name, as the NOTIS ID installer IN-DS-ID-EN-A00 gives it ("LIST-USERS
+% PACK-ONE:NOTIS,(SYSTEM)TEMP-FILE-1D:TEMP"; ndmonlib stops by name: "LIST-USERS through 70B of a user name: not
+% measured"). Measured so far through 70B (MUE1 cases 14, 15): no name, to TERMINAL and to a new file. Made from
+% M317D.MAC. Each case: CR LF "N:", then " N" (P+1) or " S" (skip) and A D T X after the call; the command's own
+% output comes in between. Cases (octal):
+%  1 LIST-USERS PACK-ONE:SYSTEM,TERMINAL       2 LIST-USERS SYSTEM,TERMINAL (no directory)
+%  3 LIST-USERS SYS,TERMINAL (an abbreviation) 4 LIST-USERS PACK-ONE:QQNOUSER,TERMINAL (no such user)
+%  5 LIST-USERS PACK-ONE:NOTIS,TERMINAL (the installer's name; whether NOTIS is on the pack is not checked)
+%  6 LIST-USERS PACK-ONE:SYSTEM,"MUL1:DATA" (a new file; read its bytes off the pack copy afterwards)
+%  7 LIST-USERS PACK-ONE:NOTIS,"MUL2:DATA" (the installer's form, to a new file)
+% Afterwards: FILE-STATISTICS MUL1:DATA,TERMINAL and MUL2:DATA,TERMINAL; read both files off the pack copy.
+START,  LDA     (QTAB
+        STA     QTP
+        SAA     1
+        STA     CN
+QLP,    LDA I   QTP
+        JAZ     DONE
+        JPL I   (C317
+        MIN     QTP
+        MIN     CN
+        JMP     QLP
+DONE,   JPL I   (NL
+        SAA     102
+        JPL I   (OUT
+        SAA     101
+        JPL I   (OUT
+        SAA     103
+        JPL I   (OUT
+        SAA     113
+        JPL I   (OUT
+        JPL I   (NL
+        MON     0
+QTP,     0
+)FILL
+QTAB,   T1
+        T2
+        T3
+        T4
+        T5
+        T6
+        T7
+        0
+T1,     'LIST-USERS PACK-ONE:SYSTEM,TERMINAL'''
+T2,     'LIST-USERS SYSTEM,TERMINAL'''
+T3,     'LIST-USERS SYS,TERMINAL'''
+T4,     'LIST-USERS PACK-ONE:QQNOUSER,TERMINAL'''
+T5,     'LIST-USERS PACK-ONE:NOTIS,TERMINAL'''
+T6,     'LIST-USERS PACK-ONE:SYSTEM,"MUL1:DATA"'''
+T7,     'LIST-USERS PACK-ONE:NOTIS,"MUL2:DATA"'''
+% C317: 317B with A the text, D T X 1 2 3
+C317,   STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        SAA     1
+        COPY    SA DD
+        LDA     KA
+        SAT     2
+        SAX     3
+        MON     317
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KA,     0
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
