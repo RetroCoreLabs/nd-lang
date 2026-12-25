@@ -1,0 +1,23 @@
+# MHR2 (MON lane high, 2026-12-25, BUGS M209/M207): where MON 245B GetNameEntry reads its 14 words. The L07 carve
+# (GNAMA 030235B) gives X = T * 16B + 127510B, so name index 1 is at 127526B; lane 2 (probe MHNE) returned the words
+# that sit at 166352B (S3DNAM, loaded at 164000B). GUESS, NOT VALIDATED: COPYB maps 127526B onto S3DNAM through
+# another page table, or 127510B holds a copy. Machine: LANE2_FLOPPY = ND-disk-00178 (210518C03-SW-01D) in unit 0,
+# ND_WORK_USER=SYSTEM, LANE2_DEBUGGER set. After the ENTER-DIRECTORY, with the debugger (write each reading to
+# ~/mlow-keep/bNN-dbg.txt as it is read):
+#  1. read 127510B-127543B and 166352B-166367B in the file system's address space (the page table S3FS runs on, as
+#     at GNAEN 107217B), and the same addresses physically;
+#  2. break at GNAEN 107250B (the get path's COPYB) during a 245B with T 1, and read A, X and the page-table index
+#     COPYB uses.
+# The 245B call: probe MHNE1 (new-planc tools/image/nd100-probes/MHNE1.MAC, name indexes 0, 1, 2), in LANE2_FILES
+# as MHNE1:MAC, assembled and linked as PMHNE1 by the lines below (the form of MHR1).
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM MHNE1:MAC,,"MHNE1:BRF"
+@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PMHNE1"
+Brl: 	120	LOAD MHNE1
+@	60	EXIT
+(\*|:|[?]|@|>) *$	60	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+(\*|:|[?]|@|>) *$	60	LIST-DIRECTORIES-ENTERED
+(\*|:|[?]|@|>) *$	60	PMHNE1

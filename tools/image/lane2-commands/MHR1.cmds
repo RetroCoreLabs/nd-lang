@@ -1,0 +1,15 @@
+# MHR1 (MON lane high, 2026-12-25, BUGS M221): LIST-FILES through MON 317B from an ND-100 program - what it prints,
+# the return (P+1 or skip) and A D T X after. ndmonlib stops by name here ("LIST-FILES is not built through 317B").
+# Needs LANE2_FILES (as SYSTEM): LF317:MAC (new-planc tools/image/nd100-probes/LF317.MAC, SINTRAN text form).
+# ND_WORK_USER=SYSTEM. Then LIST-FILES LF317,, at @ for the same listing typed by hand, to compare.
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM LF317:MAC,,"LF317:BRF"
+@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PLF317"
+Brl: 	120	LOAD LF317
+@	60	EXIT
+BACK	60	PLF317
+@	30	LIST-FILES LF317,,
+@	30	LIST-FILES ZQNONE,,
