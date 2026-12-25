@@ -9,10 +9,10 @@ programs. The compiler turns a PLANC source file into a BRF object file, which a
 makes into a program.
 
 **Status in sintranx:** the start screen is the same as on real SINTRAN III (section 23 of
-[the comparison page](../measurements/nd100-instruction-diffs-2026-12-23.md)). Compiling, linking
+the comparison page (`docs/measurements/nd100-instruction-diffs-2026-12-23.md`)). Compiling, linking
 and running the test program APPP3 print the same lines as real SINTRAN III. The reference is the
 section "Lane-2 references for PLANC-100-C and PLANC-100-I01 with APPP3" of
-[the test-system page](../measurements/test-system-layout-2026-12-13.md). One line differs only
+the test-system page (`docs/measurements/test-system-layout-2026-12-13.md`). One line differs only
 because the source here leaves out one comment line of the reference source (see below).
 
 ## Where it is

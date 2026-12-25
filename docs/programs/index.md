@@ -6,7 +6,7 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 **Status words:**
 - **Start same as SINTRAN** - the program's first screen in sintranx is the same as on a real
   SINTRAN III machine running on the nd100x emulator. The comparison is on
-  [the comparison page](../measurements/nd100-instruction-diffs-2026-12-23.md), sections 21, 23
+  the comparison page (`docs/measurements/nd100-instruction-diffs-2026-12-23.md`), sections 21, 23
   and 25. It covers the start only: the program name, up to 60 seconds of output, then ESCAPE.
 - **Compile, link and run same as SINTRAN** - every line of a whole compile, link and run is the
   same as on real SINTRAN III, apart from clock times and dates. The reference run is named on the program's
@@ -88,6 +88,8 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [FORTRAN-100-F02](FORTRAN-100-F02.md) | the ND-100 FORTRAN 77 compiler, version F02 | Compile, link (2-bank) and run work; not compared |
 | [PLANC-100-A-I01](PLANC-100-A-I01.md) | the ND-100 PLANC compiler, version A-I01 | Compile, link and run work; not compared |
 | [SVHA-ADVENTURE](SVHA-ADVENTURE.md) | the cave adventure game, NORD version | Starts and answers moves; not compared |
+| [DUNGEON](DUNGEON.md) | the Dungeon adventure game | Starts and answers moves; not compared |
+| [IN-HUFFMAN-D00](IN-HUFFMAN-D00.md) | pack and unpack a file | Pack and unpack work; file comes back the same; not compared |
 | [BACKUP-SYS-I05](BACKUP-SYS-I05.md) | the Backup System, version I05: copy files to and from backup volumes | Start same as SINTRAN; commands not compared |
 | [BACKUP-H06](BACKUP-H06.md) | the Backup System, version H06 | Start same as SINTRAN; commands not compared |
 | [ND-500-MON-J](ND-500-MON-J.md) | the ND-500/5000 Monitor: start and list ND-500 programs | Start same as SINTRAN; commands not compared |

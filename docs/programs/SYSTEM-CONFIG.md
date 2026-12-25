@@ -34,5 +34,5 @@ Local CPU......: ND-100/CX - 48 bit
 
 - **`Local CPU......` differs.** Real SINTRAN III on the nd100x emulator prints
   `Local CPU......: Illigal !!`; sintranx prints `ND-100/CX - 48 bit`. The comparison is in
-  [the comparison page](../measurements/nd100-instruction-diffs-2026-12-23.md), section 21.
+  the comparison page (`docs/measurements/nd100-instruction-diffs-2026-12-23.md`), section 21.
 - `No ND500 family !` is printed on real SINTRAN III too.

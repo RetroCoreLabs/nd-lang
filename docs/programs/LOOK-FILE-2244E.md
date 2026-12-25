@@ -9,7 +9,7 @@ It can show the data as bytes, words or characters, in octal, decimal or hexadec
 compare two files.
 
 **Status in sintranx:** the start screen is the same as on real SINTRAN III (section 23 of
-[the comparison page](../measurements/nd100-instruction-diffs-2026-12-23.md)). The commands below
+the comparison page (`docs/measurements/nd100-instruction-diffs-2026-12-23.md`)). The commands below
 ran on sintranx but have **not been compared with real SINTRAN yet**.
 
 ## Where it is

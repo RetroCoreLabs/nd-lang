@@ -9,7 +9,7 @@ describes is not known.)
 users' files to a backup volume and back.
 
 **Status in sintranx:** the start screen is the same as on real SINTRAN III (section 25 of
-[the comparison page](../measurements/nd100-instruction-diffs-2026-12-23.md)). The HELP list below
+the comparison page (`docs/measurements/nd100-instruction-diffs-2026-12-23.md`)). The HELP list below
 ran on sintranx but has **not been compared with real SINTRAN yet**.
 
 ## Where it is

@@ -10,7 +10,7 @@ edit the text below it.
 
 **Status in sintranx:** the start screen of `LOAD-BINARY PED-ENG-J` is the same as on real
 SINTRAN III (section 25 of
-[the comparison page](../measurements/nd100-instruction-diffs-2026-12-23.md)). Typing text,
+the comparison page (`docs/measurements/nd100-instruction-diffs-2026-12-23.md`)). Typing text,
 writing and reading a file ran on sintranx but have **not been compared with real SINTRAN yet**.
 
 ## Where it is

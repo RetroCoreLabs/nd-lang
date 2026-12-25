@@ -9,7 +9,7 @@
 Its prompt is `Ba-sy:`.
 
 **Status in sintranx:** the start screen is the same as on real SINTRAN III (section 23 of
-[the comparison page](../measurements/nd100-instruction-diffs-2026-12-23.md)). The HELP list below
+the comparison page (`docs/measurements/nd100-instruction-diffs-2026-12-23.md`)). The HELP list below
 ran on sintranx but has **not been compared with real SINTRAN yet**. No copy was made with it.
 
 ## Where it is
