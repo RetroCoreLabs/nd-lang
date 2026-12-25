@@ -1,0 +1,9 @@
+# MLB157 (MON lane low, 2026-12-26, for the documentation lane): base8, SYSTEM, MON trace, BACKUP-H06:PROG on SYSTEM
+# (md5 5f38f41b). Which file BACKUP-H06 fails to open: boot 150 showed 50B at P=176220 A=067610 returning 56B,
+# then NO SUCH FILE NAME; this boot dumps memory at that 50B (ND100X_GUEST_MON_DUMP=50@176220, first hit) to read the
+# name at A. Also LIST-FILES (SYSTEM)UE-ERMSG,, first.
+@	10	SET-TERMINAL-TYPE ,93
+@	30	LIST-FILES (SYSTEM)UE-ERMSG,,
+@	60	(SYSTEM)BACKUP-H06
+ESC	15
+@	30	WHO-IS-ON
