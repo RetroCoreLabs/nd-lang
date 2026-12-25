@@ -1046,6 +1046,16 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   - **Evidence:** new-planc `docs/measurements/notis-lane-2026-12-23.md` (runs swp4 and swp5).
 
 
+- **Question 116: what should happen to the broken SYSTEM/FMAC-1920C.PROG in the test root? (application lane, 25 Dec)**
+  - **What it is.** SYSTEM/FMAC-1920C.PROG (30720 bytes) is not a copy of any floppy file: it differs from the real
+    F32-FMAC-1920C:PROG (28792 bytes, in the root too, and on many packs) in 5769 bytes, its header word 4 is 0
+    where the real one has 177777B, and its side file says an earlier run wrote it. Started, it makes no monitor call
+    and runs into zero words. No file of that bare name exists anywhere in the floppy catalogue. Where it came from is
+    not known.
+  - **Options:** (a) (recommended) Claude moves it out of the root into a kept folder beside the backup, after a backup
+    and with Ronny's sintranx stopped, so FMAC-1920C is no longer found and F32-FMAC-1920C is used; (b) Claude replaces it
+    with a copy of the real F32-FMAC-1920C:PROG under the same name; (c) leave it.
+  - **Blocks:** nothing else; the real F32-FMAC-1920C works (its page: MSCL assembles with 0 diagnostics).
 - **Question 115: should the test root get back the access words of DOMAIN-USER's files? (application lane, 25 Dec)**
   - **What it is.** In the test root, user DOMAIN-USER's folder has no side files (.xat) at all, so every file there
     takes DOMAIN-USER's default access, 1777B: own and friend full, public none. On the floppy it came from
