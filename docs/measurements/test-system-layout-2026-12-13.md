@@ -1095,6 +1095,13 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     core lane). So the answer has to cover the `,,,` form too, and the printout ID writes to
     (SYSTEM)TEMP-FILE-1D:TEMP. It also blocks NOTIS RG, whose RT-LOADER job types `DUMP-SEG-BIT,,,` (NOTIS lane,
     lane 2 run nrg3, emulator.err line 106880; not re-read by the core lane): three installs in all, DS, ID and RG.
+  - **The `,,,` form, measured (lane-2 boot 77, 25 Dec; read by the NOTIS lane, WSL `~/mlow-keep/b77-session.log`
+    md5 a62682642ddce928827df4a233775c14, lines 131-237):** inside RT-LOADER, `DUMP-SEGFIL-BITMAP,,,` asks nothing
+    and prints the same as the long form: segment files 0 (23420 pages, 336 free, 277 in one run), 1 (764/764/764)
+    and 2 (1750/1750/1750), then "SEGMENT FILE NO.   3 NOT DEFINED", then the `*` prompt. The page counts match
+    nrg3's long form; the free counts differ because the packs differ. sintranx already takes the short name; what
+    is missing is the command itself, so the question above (what sintranx should print with no segment files)
+    still stands.
   - **ID's second RT-LOADER job (MON lane low and the NOTIS lane):** `LIST-FREE-SEGMENTS,,` (lane 2
     `~/notis-lane/l2/nida5/emulator.err` line 81930, through its MODE job). ndmonlib does not build it; it stops
     at "RT-LOADER: the command LIST-FREE-SEGMENTS is not built". Its lane-2 output is measured
