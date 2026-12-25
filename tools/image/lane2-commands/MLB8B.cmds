@@ -1,0 +1,53 @@
+# MLB8B: MON lane low's boot 8b (2026-12-25), on base8.img (MLBA's pack), user SYSTEM on terminal 1, the nd100x
+# debugger on its own port (the run holds until a client attaches and continues), ND100X_GUEST_MON_TRACE=1.
+# --- assemble and link (MLAMACIMG:DATA is there already: its name without quotes)
+IMAGE	60	FMAC-1408D
+.	30	MLAMACIMG:DATA
+DIAGNOSTICS	120	)9ASSM MF120:MAC,,"MF120:BRF"
+@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PMF120"
+Brl: 	120	LOAD MF120
+@	60	EXIT
+# --- M99: PREGSA right after a fresh log-in (the debugger breakpoint 032656 on level 2 is set before this boot runs on)
+@	30	LOGOUT
+SLEEP	10	
+KEYS	20	\033
+KEYS	30	SYSTEM\r\r
+@	60	PREGSA
+# --- 215B on a file open for write (HIGH)
+# --- MON lane high's probes
+@	30	LIST-OPEN-FILES,,
+@	60	PM2HI
+ESC	20	
+@	30	CREATE-FILE ZQCPS:DATA,0
+@	30	CREATE-FILE ZQCPD:DATA,0
+@	30	LIST-OPEN-FILES,,
+@	60	PM2CP
+ESC	20	
+@	30	FILE-STATISTICS ZQCPD:DATA
+@	30	DELETE-FILE ZQCPS:DATA
+@	30	DELETE-FILE ZQCPD:DATA
+# --- 120B on file numbers below 100B (mine)
+@	60	PMF120
+# --- an empty :PROG at @ (core and application lanes)
+@	30	CREATE-FILE ZQEMPTY:PROG,0
+@	30	ZQEMPTY
+@	30	DELETE-FILE ZQEMPTY:PROG
+# --- termination: ZQTH2 again, with the question answered
+@	60	MODE ZQTH2:MODE,,,
+@	30	LIST-TERMINATION-HANDLING B
+@	30	DELETE-FILE ZQTH2:MODE
+# --- 133B from DMAC at )9TSS (application lane; DMAC-1915E:PROG from the sintranx test root, md5 9fb4a3a3...)
+\*	60	DMAC-1915E
+DIAGNOSTICS	120	)9ASSM MSCL:MAC,,"MSCLD:BRF"
+@	60	)9TSS
+# --- 60B 127B: DEFINE-STANDARD-DOMAIN with a 14-character name
+@	30	LIST-FILES LINKAGE,,TERMINAL
+@	30	LIST-FILES FORT32,,TERMINAL
+.	60	ND-500-MON-J
+.	60	DEFINE-STANDARD-DOMAIN ZQSTDNAME14CHR (SYSTEM)LINKAGE-LOAD-H02:DOM
+.	60	LIST-STANDARD-DOMAINS
+@	60	EXIT
+ESC	20	
+@	30	WHO-IS-ON

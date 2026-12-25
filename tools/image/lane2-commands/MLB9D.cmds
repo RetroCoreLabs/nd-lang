@@ -1,0 +1,55 @@
+# MLB9D: MON lane low's boot 9d (2026-12-25), on base8.img (MLBA's pack), user SYSTEM on terminal 1, no debugger,
+# ND100X_GUEST_MON_TRACE=1. Floppy unit 0: 10732B01-EN-01D (INSTALL-TLX-B01), unit 1: 10516C01-D (INSTALL-FH-C01).
+# The programs from the sintranx test root are put as SYSTEM files (base8 has no copy of them).
+# --- assemble and link M62A (62B after opens with access 3, 1, 5, 11B, 2)
+IMAGE	60	FMAC-1408D
+.	30	MLAMACIMG:DATA
+DIAGNOSTICS	180	)9ASSM M62A:MAC,,"M62A:BRF"
+@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM62A"
+Brl: 	120	LOAD M62A
+@	60	EXIT
+@	60	PM62A
+# --- F32-EXTR-2232B as the documentation lane typed it (the input from the test root, put as SYSTEM)
+@	60	LOAD-BINARY F32-EXTR-2232B
+:	60	(SYSTEM)AIP-HOSTS:SYMB
+:	60	"ZZEXT:SYMB"
+SLEEP	5	
+KEYS	30	\r
+SLEEP	5	
+KEYS	30	\r
+SLEEP	15	
+ESC	20	
+@	30	FILE-STATISTICS ZZEXT:SYMB,TERMINAL
+@	30	DELETE-FILE ZZEXT:SYMB
+# --- documentation lane's m10 programs (put as SYSTEM)
+@	60	ECHOMA
+SLEEP	20	
+ESC	20	
+@	60	LOAD-BINARY TPE-MON-100-B01
+.	60	PROGRAM-STATUS
+.	60	EXIT
+SLEEP	10	
+ESC	20	
+@	60	LOAD-BINARY ACCOUNTS-2183A
+\?	60	NO
+SLEEP	10	
+KEYS	30	\r
+SLEEP	10	
+KEYS	30	\r
+SLEEP	10	
+ESC	20	
+# --- the floppies
+@	60	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+@	60	ENTER-DIRECTORY ,FLOPPY-DISC-1,1
+@	30	LIST-DIRECTORIES-ENTERED
+# INSTALL-FH-C01: no keys after "If anyone is using ... please make them do so."
+@	60	(10516C01-D:FLOPPY-USER)INSTALL-FH-C01
+SLEEP	60	
+ESC	20	
+# INSTALL-TLX-B01: the 312B/33B/34B part
+@	60	(10732B01-EN-01D:FLOPPY-USER)INSTALL-TLX-B01
+SLEEP	60	
+ESC	20	
+@	30	WHO-IS-ON

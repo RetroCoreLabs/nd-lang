@@ -1,0 +1,117 @@
+% M62A - ND-100 probe (2026-12-25, MON lane low): 62B GetBytesInFile after opens with different access codes.
+% F32-EXTR-2232B opens its input with access 3 and reads its length with 62B; the silent lane's carve (NDInsight
+% bea665ee, 62B-GetBytesInFile/ANSWER-LAYOUT.md) reads that SINTRAN sets the byte words only for access 5 and 11B.
+% For each access code in ATAB: 50B M62A:MAC (this probe's own source, as SYSTEM), print CR LF, the access in
+% octal, N or S and A of the open; then 62B on the file: N or S, A and D; then 43B close.
+START,  SAA     0
+        STA     K
+LOOP,   JPL I   (NL
+        LDA     K
+        ADD     (ATAB
+        COPY    SA DX
+        LDA     ,X
+        STA     ACC
+        JPL I   (POCT
+        JPL I   (SPC
+        LDX     (NAME
+        LDA     (TYP
+        LDT     ACC
+        MON     50
+        JMP     ONO
+        STA     FNO
+        SAA     123
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     FNO
+        JPL I   (POCT
+        JPL I   (SPC
+        LDT     FNO
+        MON     62
+        JMP     GNO
+        STA     RA
+        COPY    SD DA
+        STA     RD
+        SAA     123
+        JMP     GSH
+GNO,    STA     RA
+        COPY    SD DA
+        STA     RD
+        SAA     116
+GSH,    JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        LDT     FNO
+        MON     43
+        JMP     NEXT
+        JMP     NEXT
+ONO,    STA     RA
+        SAA     116
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+NEXT,   MIN     K
+        LDA     K
+        SUB     (5
+        JAN     LOOP
+        JPL I   (NL
+        MON     0
+K,      0
+ACC,    0
+FNO,    0
+RA,     0
+RD,     0
+)FILL
+ATAB,   3
+        1
+        5
+        11
+        2
+NAME,   'M62A'''
+TYP,    'MAC'''
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

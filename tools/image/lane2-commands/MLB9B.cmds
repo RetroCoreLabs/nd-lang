@@ -1,0 +1,47 @@
+# MLB9B: MON lane low's boot 9b (2026-12-25), on base8.img (MLBA's pack), user SYSTEM on terminal 1, no debugger,
+# ND100X_GUEST_MON_TRACE=1. 9a stopped on M215W's diagnostics; M215W waits for MON lane high's fix.
+# --- assemble (MLAMACIMG:DATA is there already: its name without quotes)
+IMAGE	60	FMAC-1408D
+.	30	MLAMACIMG:DATA
+DIAGNOSTICS	180	)9ASSM M50E:MAC,,"M50E:BRF"
+DIAGNOSTICS	180	)9ASSM M117R:MAC,,"M117R:BRF"
+@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM50E"
+Brl: 	120	LOAD M50E
+Brl: 	120	PROGRAM-FILE "PM117R"
+Brl: 	120	LOAD M117R
+@	60	EXIT
+# --- 50B (:USER)NAME with an empty directory part (application lane, INSTALL-UNIQ)
+@	60	PM50E
+# --- 117B contiguous read (MON lane high's M117R, fixed LSF)
+@	60	PM117R
+ESC	20	
+@	30	FILE-STATISTICS ZQRP:DATA
+@	30	DELETE-FILE ZQRP:DATA
+# --- INST-ENCRYPT-A01 from the sintranx test root (149504 bytes): the 310B warning, then does it run?
+@	90	INST-ENCRYPT-A01
+SLEEP	30	
+ESC	20	
+# --- 60B 127B and 131B: DEFINE-STANDARD-DOMAIN with a 14-character name and NC-A06; DELETE on a defined and an
+#     undefined name (INSTALL-DS-D)
+.	60	ND-500-MON-J
+.	60	DEFINE-STANDARD-DOMAIN ZQ14CHARNAMEXX (SYSTEM)NC-A06
+.	60	LIST-STANDARD-DOMAINS
+.	60	DELETE-STANDARD-DOMAIN ZQ14CHARNAMEXX
+.	60	DELETE-STANDARD-DOMAIN ZQNOSUCHDOM
+.	60	LIST-STANDARD-DOMAINS
+@	60	EXIT
+ESC	20	
+# --- 50B from the terminal with an empty name: TNCT at SPECIFY FILE-NAME FOR NCT
+@	30	LOAD-BINARY (BPUN-FILES)TNCT-2039B
+KEYS	60	\r
+SLEEP	20	
+ESC	20	
+# --- RT LOADER
+@	30	LIST-REENTRANT LINKAGE-LOADER
+@	30	WHO-IS-ON
+# --- last, as its diagnostics stop the run: M221P listing to the terminal
+IMAGE	60	FMAC-1408D
+.	30	MLAMACIMG:DATA
+@	180	)9ASSM M221P:MAC,TERMINAL,"M221P:BRF"

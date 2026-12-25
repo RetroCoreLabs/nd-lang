@@ -1,0 +1,85 @@
+% M312 - ND-100 probe (2026-12-25, MON lane low): 312B CheckMonCall (MOINF) on the ND-100, A the call number.
+% INSTALL-TLX-B01 and INST-BG-500-C02 spin on 312B, 33B, 34B with A=322B (application lane m10). Each case is
+% printed as CR LF, the call number in octal, then N (P+1) or S (skip) and A in octal after the call:
+%   322B (the installers' number), 312B (MOINF itself), 37B and 145B (slots ndmonlib's carved table has as 0),
+%   0B, 377B.
+START,  SAA     0
+        STA     K
+LOOP,   JPL I   (NL
+        LDA     K
+        ADD     (NTAB
+        COPY    SA DX
+        LDA     ,X
+        STA     NUM
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     NUM
+        MON     312
+        JMP     NOSK
+        STA     RA
+        SAA     123
+        JMP     SHOW
+NOSK,   STA     RA
+        SAA     116
+SHOW,   JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        MIN     K
+        LDA     K
+        SUB     (6
+        JAN     LOOP
+        JPL I   (NL
+        MON     0
+K,      0
+NUM,    0
+RA,     0
+)FILL
+NTAB,   322
+        312
+        37
+        145
+        0
+        377
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
