@@ -1,0 +1,298 @@
+% M2SOF - ND-100 probe (2026-12-25, MON lane high for MON lane low's queue): ndmonlib BUGS M219, 216B SetObjectEntry
+% on a file that is OPEN. M2SOE's case 101 did not reach 216B (its own word writes had damaged the entry and the 50B
+% open gave 076B); this is case 101 alone, on a new file. The carve (DWOBJ 104632B) says 105B when the entry's current
+% opens (word 22B) is not 0 (NOT VALIDATED until this runs).
+% Needs (SYSTEM)ZQOF:DATA made first with CREATE-FILE ZQOF:DATA,0 as SYSTEM, on your own pack copy.
+% The print frame is CPDLA.MAC's, as in M2SOE. Lines (each CR LF first):
+%   01: the object index of ZQOF:DATA, found by 215B over X 0 to 377B (T 0) ("NOF" and MON 0 if not found)
+%   101: ZQOF:DATA opened with 50B (T 0), the 50B's " N"/" S" and A D T X; then 215B of the entry, then 216B with the
+%        entry as read, unchanged: " N" (P+1) or " S" (skip) and A D T X (expect N 000105); then 43B of the file.
+% Afterwards type FILE-STATISTICS ZQOF:DATA,TERMINAL and LIST-OPEN-FILES,,.
+START,  SAA     1
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     0
+        STA     OBJ
+F1,     LDA     (BF0
+        SAT     0
+        LDX     OBJ
+        MON     215
+        JMP     FN
+        LDA I   (BF0+1
+        SUB     (55121
+        JAF     FN
+        LDA I   (BF0+2
+        SUB     (47506
+        JAF     FN
+        LDA I   (BF0+3
+        AND     (177400
+        SUB     (23400
+        JAF     FN
+        JMP     FD
+FN,     MIN     OBJ
+        JMP     *+1
+        LDA     OBJ
+        SUB     (400
+        JAF     F1
+        JPL I   (SPC
+        SAA     116
+        JPL I   (OUT
+        SAA     117
+        JPL I   (OUT
+        SAA     106
+        JPL I   (OUT
+        JPL I   (NL
+        MON     0
+OBJ,    0
+II,     0
+FNO,    0
+SNAM,   '"ZQOF"'''
+FTYP,   'DATA'''
+)FILL
+FD,     JPL I   (SPC
+        LDA     OBJ
+        JPL I   (POCT
+        JMP     Q101
+        SAA     0
+        STA     II
+LP,     LDA     II
+        SUB     (1
+        JAN     L2
+        LDA     II
+        SUB     (13
+        JAN     NX
+L2,     LDA     II
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     II
+        JPL I   (ONW
+NX,     MIN     II
+        JMP     *+1
+        LDA     II
+        SUB     (40
+        JAF     LP
+        SAA     100
+        STA I   (CN
+        JPL I   (HEAD
+        SAA     1
+        JPL I   (ONW
+Q101,   SAA     101
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (SNAM
+        LDA     (FTYP
+        SAT     0
+        MON     50
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA I   (RA
+        STA     FNO
+        LDA     (BF0
+        SAT     0
+        LDX     OBJ
+        MON     215
+        JMP     *+1
+        LDA     (BF0
+        SAT     0
+        LDX     OBJ
+        MON     216
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDT     FNO
+        MON     43
+        JMP     *+1
+        JPL I   (NL
+        MON     0
+)FILL
+% ONW: A the word to change; 215B, copy, word plus 1, 216B and its return, 215B, the words that differ
+ONW,    STA     WI
+        COPY    SL DA
+        STA     ORET
+        LDA     (BF0
+        SAT     0
+        LDX I   (OBJ
+        MON     215
+        JMP     *+1
+        SAA     0
+        STA     J
+C1,     LDX     (BF0
+        COPY    SX DA
+        ADD     J
+        COPY    SA DX
+        LDA     ,X
+        STA     TMP
+        LDX     (BF1
+        COPY    SX DA
+        ADD     J
+        COPY    SA DX
+        LDA     TMP
+        STA     ,X
+        MIN     J
+        LDA     J
+        SUB     (40
+        JAF     C1
+        LDX     (BF1
+        COPY    SX DA
+        ADD     WI
+        COPY    SA DX
+        LDA     ,X
+        AAA     1
+        STA     ,X
+        LDA     (BF1
+        SAT     0
+        LDX I   (OBJ
+        MON     216
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA     (BF2
+        SAT     0
+        LDX I   (OBJ
+        MON     215
+        JMP     *+1
+        SAA     0
+        STA     J
+C2,     LDX     (BF0
+        COPY    SX DA
+        ADD     J
+        COPY    SA DX
+        LDA     ,X
+        STA     TMP
+        LDX     (BF2
+        COPY    SX DA
+        ADD     J
+        COPY    SA DX
+        LDA     ,X
+        STA     TMP2
+        SUB     TMP
+        JAZ     C3
+        JPL I   (SPC
+        LDA     J
+        JPL I   (POCT
+        SAA     75
+        JPL I   (OUT
+        LDA     TMP2
+        JPL I   (POCT
+C3,     MIN     J
+        LDA     J
+        SUB     (40
+        JAF     C2
+        JMP I   ORET
+WI,     0
+J,      0
+TMP,    0
+TMP2,   0
+ORET,   0
+)FILL
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S"; RT1 / RT2 / RT3: " 1", " 2" or " 3"; then A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+        JMP     SHW
+RT1,    STD     RA
+        STT     RT
+        STX     RX
+        SAA     61
+        JMP     SHW
+RT2,    STD     RA
+        STT     RT
+        STX     RX
+        SAA     62
+        JMP     SHW
+RT3,    STD     RA
+        STT     RT
+        STX     RX
+        SAA     63
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BF0,    *+40/
+BF1,    *+40/
+BF2,    *+40/
