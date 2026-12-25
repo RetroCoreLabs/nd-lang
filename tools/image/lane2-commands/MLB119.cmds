@@ -1,0 +1,9 @@
+# MLB119 (MON lane low, 2026-12-25): a copy of ~/notis-lane/base/wp1w-ds.img (b5eeb338), SYSTEM, MON trace. For the app lane: does
+# real SINTRAN take the 17-character reentrant name NOTIS-CALC-SW-D03 at @? (sintranx m17: TOO LONG PARAMETER)
+@	30	SET-TERMINAL-TYPE ,93
+@	600	MODE (NOTIS)NCALC-DMP-SW-D03:MODE,,,
+@	60	LIST-REENTRANT
+KEYS	30	NOTIS-CALC-SW-D03\r
+SLEEP	60	
+ESC	20	
+@	30	WHO-IS-ON

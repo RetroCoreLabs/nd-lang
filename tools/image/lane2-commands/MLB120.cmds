@@ -1,0 +1,38 @@
+# MLB120 = DOCTRM1.cmds (run by MON lane low as boot 120)
+# DOCTRM1 (documentation lane, 2026-12-25): what LIST-TERMINATION-HANDLING writes to a file, with nothing
+# defined, with the text NO TERMINATION DEFINED defined as the command, and with a real command; then the two
+# AD ORDER installers in one login, the order that stops in sintranx. Run as SYSTEM with
+# ND100X_GUEST_MON_TRACE=1 and LANE2_CPU=ND100 (the installers refuse an ND-120, see MLB39). Files
+# (SYSTEM, from the sintranx test root, as in MLB39): 210733C00-IN:PROG (md5 26993abc9a7c6947c2e91f2db6d050df),
+# 210636C00-IN-EN:PROG (md5 bbb4ad71eb790eadd2a35e3175ce8e31).
+# The questions: does SINTRAN keep "NO TERMINATION DEFINED" as a command (sintranx does: term_count 1), and
+# what are the bytes of the list file when a command is defined (sintranx stops: not measured).
+# COPY-FILE TERMINAL,<file> prints the file. F1..F3 are made first so LIST writes into an empty file.
+@|[:?] *$	20	CREATE-FILE DOCTF1:SYMB,0
+@|[:?] *$	20	CREATE-FILE DOCTF2:SYMB,0
+@|[:?] *$	20	CREATE-FILE DOCTF3:SYMB,0
+@	10	LIST-TERMINATION-HANDLING B
+@	20	LIST-TERMINATION-HANDLING,B,DOCTF1:SYMB
+@	20	COPY-FILE TERMINAL,DOCTF1:SYMB
+@	10	DEFINE-TERMINATION-HANDLING,B,NO TERMINATION DEFINED
+@	10	LIST-TERMINATION-HANDLING B
+@	20	LIST-TERMINATION-HANDLING,B,DOCTF2:SYMB
+@	20	COPY-FILE TERMINAL,DOCTF2:SYMB
+@	10	DEFINE-TERMINATION-HANDLING,B,LIST-FILES HELLO
+@	10	LIST-TERMINATION-HANDLING B
+@	20	LIST-TERMINATION-HANDLING,B,DOCTF3:SYMB
+@	20	COPY-FILE TERMINAL,DOCTF3:SYMB
+# Try to get back to nothing defined before the installers. From a program, B, with nothing after it took the
+# defined command away (MON lane low boot 4); typed at @ with a command defined it is not measured, so the LIST
+# after it shows what it did.
+@	10	DEFINE-TERMINATION-HANDLING B,
+@	10	LIST-TERMINATION-HANDLING B
+KEYS	40	210733C00-IN\r
+SLEEP	30	
+ESC	15	
+@	10	LIST-TERMINATION-HANDLING B
+KEYS	40	210636C00-IN-EN\r
+SLEEP	30	
+ESC	15	
+@	10	LIST-TERMINATION-HANDLING B
+@	10	DEFINE-TERMINATION-HANDLING B,
