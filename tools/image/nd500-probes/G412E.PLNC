@@ -1,0 +1,109 @@
+MODULE mG412E
+% 412B FileAsSegment on an EMPTY file (ND-500 lane, APPKB5: NLL LOAD-SEGMENT of a 0-byte APPKB:NRF, after
+% COBOL-500 stopped at 114B; sintranx refuses it because the empty file is flagged ndfs.parity).
+% What real SINTRAN answers is not measured. Rows, each the answer printed as G41C prints it:
+%  1: 50B access 2 of "G412E-D":DATA (makes it), 2: 43B close with nothing written,
+%  3: 50B access 3, 4: 62B (pages), 5: 412B segment 0 access 0, 6: 43B,
+%  7: 50B access 3, 8: 412B segment 0 access 2, 9: 43B.
+% Afterwards type FILE-STATISTICS G412E-D:DATA,TERMINAL.
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec, fno, a1, a2, a3, a4
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER) : op(acc)
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: v0
+  acc =: v1
+  0 =: mr
+  0 =: mec
+  IF acc = 2 THEN
+    MONITOR_CALL(50B, v0, v1, '"G412E-D"''', 'DATA''')
+  ELSE
+    MONITOR_CALL(50B, v0, v1, 'G412E-D''', 'DATA''')
+  ENDIF
+  v0 =: fno
+  v0 =: a1
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : two(mon)
+  INTEGER : v0, v1
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  fno =: v0
+  0 =: v1
+  0 =: mr
+  0 =: mec
+  IF mon = 62B THEN
+    MONITOR_CALL(62B, v0, v1)
+  ELSE
+    MONITOR_CALL(43B, v0)
+  ENDIF
+  v0 =: a1
+  v1 =: a2
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : fs(acc)
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  fno =: a1
+  0 =: a2
+  acc =: a3
+  -1 =: a4
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(412B, a1, a2, a3, a4)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : rep(c)
+  OUTPUT(1,'I4',c)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O6',mec)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',a1)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',a2)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',a3)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',a4)
+  OUTPUT(1,'A2',crlf)
+  0 =: a1
+  0 =: a2
+  0 =: a3
+  0 =: a4
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+op(2)
+rep(1)
+two(43B)
+rep(2)
+op(3)
+rep(3)
+two(62B)
+rep(4)
+fs(0)
+rep(5)
+two(43B)
+rep(6)
+op(3)
+rep(7)
+fs(2)
+rep(8)
+two(43B)
+rep(9)
+OUTPUT(1,'A4','DONE')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE
