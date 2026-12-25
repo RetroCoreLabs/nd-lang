@@ -1,0 +1,12 @@
+# M184B - ndmonlib BUGS M184, the control for M184A: does the log-out turn ESCAPE back on after 323B ERROR 15, as the
+# NPL reading says (CPRLOGOUT, L07 072201B)? (MON lane high, 2026-12-25) Probes M2E15.MAC and M2EZL.MAC.
+# Read: after the ESCAPE, "USER BREAK" (the log-out turned it on) or nothing (still off).
+# Run with ND_WORK_USER=SYSTEM on your own pack copy with PM2E15 and PM2EZL on SYSTEM.
+^@	60	PM2E15
+--EXIT--	30	LOGOUT
+KEYS	5	\033
+KEYS	15	SYSTEM\r\r
+KEYS	20	PM2EZL\r
+SLEEP	5
+KEYS	15	\033
+SLEEP	10

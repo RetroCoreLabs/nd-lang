@@ -1,0 +1,12 @@
+# M184A - ndmonlib BUGS M184: does a command typed at @ turn ESCAPE back on after 323B ERROR 15? (MON lane high, 2026-12-25)
+# Probes nd100-probes/M2E15.MAC (323B SegmentNo 1: ERROR 15 AT 4, ESCAPE left off) and M2EZL.MAC (prints L, loops).
+# One question per run: after M2EZL with ESCAPE off the terminal stays in the loop, so nothing can follow (lane 2,
+# 2026-12-22). Read: after the ESCAPE, "USER BREAK" (a command turned it on) or nothing (still off). M184B is the control.
+# Run with ND_WORK_USER=SYSTEM on your own pack copy with PM2E15 and PM2EZL on SYSTEM.
+^@	60	PM2E15
+^@	30	WHO-IS-ON
+^@	30	LIST-FILES ,,
+KEYS	20	PM2EZL\r
+SLEEP	5
+KEYS	15	\033
+SLEEP	10

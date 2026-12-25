@@ -1,0 +1,11 @@
+# SSC (copy of SSY for MONSC, ndmonlib BUGS M218: case 5 with clear flag 1): MON 323B back to a subsystem's own segment after another one (FILE-RESTORE-A's order), probe MONSC, made a
+# subsystem and run as subsystem and as the file. Run: ND_WORK_USER=SYSTEM, ND_BASE_IMAGE the pack lane2-nd100.sh left after
+# MONSC on the SIX1 pack (PGBATC2 made there). docs/measurements/reentrant-subsystem-start-2026-12-09.md section 8
+(\*|:|[?]|@) *$	90	DUMP-PROGRAM-REENTRANT MONSCSUB (SYSTEM)PMONSC SYG
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	30	MONSCSUB
+ESC	10	
+ESC	10	
+(\*|:|[?]|@) *$	30	PMONSC
+ESC	10	
+ESC	10	

@@ -1,185 +1,188 @@
-% MONSC - ND-100 probe: the scratch file 100B a terminal keeps between programs and log-ins.
-% Run it more than once, in one log-in and after LOGOUT and a new log-in; compare the words.
-%   01 62B on 100B
-%   02 117B block 0, 40B words: the first word printed (the mark the last run left)
-%   03 120B block 0, 40B words: word n := first word + 1 + n (the new mark)
-%   04 120B block 50B, 40B words (does the file grow past its pages)
-%   05 62B on 100B
-START,  SAA     1
-        STA I   (CN
-        SAA     62
-        JPL I   (GTF
-        SAA     2
-        STA I   (CN
-        SAA     0
-        STA I   (BLKN
-        SAA     40
-        STA I   (CNTW
-        JPL I   (R117
-        SAA     3
-        STA I   (CN
-        LDA I   (BUFR
-        AAA     1
-        JPL I   (FILW
-        SAA     0
-        STA I   (BLKN
-        JPL I   (W120
-        SAA     4
-        STA I   (CN
-        SAA     50
-        STA I   (BLKN
-        JPL I   (W120
-        SAA     5
-        STA I   (CN
-        SAA     62
-        JPL I   (GTF
-        MON     0
-V,      0
-FNO,    100
-WFLG,   0
-BLKN,   0
-CNTW,   0
-        0
-PLO,    0
-WLST,   FNO
-        WFLG
-        BUFW
-        BLKN
-        CNTW
-RLST,   FNO
-        WFLG
-        BUFR
-        BLKN
-        CNTW
-)FILL
-% FILW: BUFW word n := A + n, n 0 to 77B
-FILW,   STA     V
-        COPY    SL DA
-        STA     FRET
-        LDX     (BUFW
-W1,     LDA     V
-        STA     ,X
-        MIN     V
-        AAX     1
-        COPY    SX DA
-        SUB     (BUFW+100
-        JAF     W1
-        JMP I   FRET
-FRET,   0
-% W120: 120B with A = WLST
-W120,   COPY    SL DA
-        STA     R7
-        JPL I   (HEAD
-        LDA     (WLST
-        SAT     0
-        SAX     0
-        MON     120
-        JMP     *+3
-        JPL I   (SKPR
-        JMP I   R7
-        JPL I   (NRMR
-        JMP I   R7
-% R117: fill BUFR with 7777B, 117B with A = RLST, the first word
-R117,   COPY    SL DA
-        STA     R7
-        LDX     (BUFR
-F7,     LDA     (7777
-        STA     ,X
-        AAX     1
-        COPY    SX DA
-        SUB     (BUFR+100
-        JAF     F7
-        JPL I   (HEAD
-        LDA     (RLST
-        SAT     0
-        SAX     0
-        MON     117
-        JMP     *+3
-        JPL I   (SKPR
-        JMP     *+2
-        JPL I   (NRMR
-        LDX     (BUFR
-        JPL I   (PW
-        JMP I   R7
-R7,     0
-)FILL
-% GTF: the call whose number is in A (62B, 73B, 74B or 75B) with T = FNO, A 0, D = PLO. The MON
-% instruction is built in MINS, so one routine serves all four.
-GTF,    ADD     (153000
-        STA     MINS
-        COPY    SL DA
-        STA     R7B
-        JPL I   (HEAD
-        LDT     FNO
-        LDA     PLO
-        COPY    SA DD
-        SAA     0
-        SAX     0
-MINS,   MON     0
-        JMP     *+3
-        JPL I   (SKPR
-        JMP I   R7B
-        JPL I   (NRMR
-        JMP I   R7B
-R7B,    0
-)FILL
-% PW: a space and the word at X
-PW,     COPY    SL DA
-        STA     PWR
-        STX     PWX
-        JPL I   (SPC
-        LDX     PWX
-        LDA     ,X
-        JPL I   (POCT
-        JMP I   PWR
-PWR,    0
-PWX,    0
-% HEAD: CR LF, the case number, ":"
-HEAD,   COPY    SL DA
-        STA     HRET
-        JPL I   (NL
-        LDA     CN
-        JPL I   (POCT
-        SAA     72
-        JPL I   (OUT
-        JMP I   HRET
-% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
-NRMR,   STD     RA
-        STT     RT
-        STX     RX
-        SAA     116
-        JMP     SHW
-SKPR,   STD     RA
-        STT     RT
-        STX     RX
+% MONSC - ND-100 probe (2026-12-25, MON lane high for MON lane low's queue): ndmonlib BUGS M218, what 323B's clear
+% flag (the sixth word of the list) does. It is MONSY with ONE change: case 5's list ends in 1 instead of 0 (word C5).
+% Run it exactly as SSY ran MONSY (lane2-commands/SSC.cmds), and compare its lines with MONSY's
+% (docs/measurements/reentrant-subsystem-start-2026-12-09.md section 8). The carve (SPLRE OVFI, RP-P2-SEGADM.NPL
+% 071210B; L07 071210B-071226B) says a set flag writes the background segment number into the program's page-owner
+% table entry before the new areas are set up. The question: after case 5, do pages 1-4 (P1-P4) and page 0 (Q) read
+% as in MONSY's run, or differently (P1 was written under SYG in case 3)?
+% MONSY's own header, unchanged below it:
+% MONSY (the probe this copies) - ND-100 probe: MON 323B back to the subsystem's own segment after another one, from a program started as a
+% reentrant subsystem (FILE-RESTORE-A: FIRMAI, FIRSUB, FIRMAI again with clear flag 0, its stack page in FIRMAI's
+% areas and outside FIRSUB's). Five pages: code in page 0 (never in an area), words 51001B-51004B at the start of
+% pages 1-4. Needs PGBATC2 (the pack of SIX1.cmds). Made a subsystem with DUMP-PROGRAM-REENTRANT MONSYSUB
+% (SYSTEM)PMONSY SYG; run as MONSYSUB and as the file PMONSY.
+% Columns: case, N/S of the last 323B, Q (page 0, written), P1 P2 P3 P4 (2000B 4000B 6000B 10000B), A0.
+% 0: Q := 111, P3 := 333                             -> 0 - ..., then 322B SYG and 322B PGBATC2 " N/S A"
+% 2: 323B (SYG, 1, 1, 4, 1, 1)                       -> 2 N/S ...
+% 3: P1 := 111                                       -> 3 N/S ...
+% 4: 323B (PGBATC2, 2, 2, 100B, 0, 0)                -> 4 N/S ...
+% 5: 323B (SYG, 1, 1, 4, 1, 1) HERE (MONSY: 0): its own segment back -> 5 N/S ...
+START,  SAA     111
+        STA     Q
+        LDA     K333
+        STA I   K3
+        SAA     55
+        STA     NS
+        LDA     KC0
+        JPL I   KSHW
+        LDA     KN1
+        JPL I   KGET
+        STA     A0
+        STA     C0
+        LDA     KN2
+        JPL I   KGET
+        STA     B0
+        JPL I   KNL
+        LDA     KLA
+        MON     323
+        JMP     N2
         SAA     123
-SHW,    STA     NS
+        JMP     G2
+N2,     SAA     116
+G2,     STA     NS
+        LDA     KC2
+        JPL I   KSHW
+        LDA     K111
+        STA I   K1
+        LDA     KC3
+        JPL I   KSHW
+        LDA     KLB
+        MON     323
+        JMP     N4
+        SAA     123
+        JMP     G4
+N4,     SAA     116
+G4,     STA     NS
+        LDA     KC4
+        JPL I   KSHW
+        LDA     KLC
+        MON     323
+        JMP     N5
+        SAA     123
+        JMP     G5
+N5,     SAA     116
+G5,     STA     NS
+        LDA     KC5
+        JPL I   KSHW
+        MON     0
+AL,     A0
+        A1
+        A2
+        A3
+        A4
+        A5
+A0,     0
+A1,     1
+A2,     1
+A3,     4
+A4,     1
+A5,     1
+KLA,    AL
+BL,     B0
+        B1
+        B2
+        B3
+        B4
+        B5
+B0,     0
+B1,     2
+B2,     2
+B3,     100
+B4,     0
+B5,     0
+KLB,    BL
+CL,     C0
+        C1
+        C2
+        C3
+        C4
+        C5
+C0,     0
+C1,     1
+C2,     1
+C3,     4
+C4,     1
+C5,     1
+KLC,    CL
+Q,      0
+KN1,    PN1
+PN1,    NM1
+NM1,    'SYG'''
+KN2,    PN2
+PN2,    NM2
+NM2,    'PGBATC2'''
+KC,     START
+K1,     P1
+K2,     P2
+K3,     P3
+K4,     P4
+K111,   111
+K222,   222
+K333,   333
+K555,   555
+KC0,    60
+KC2,    62
+KC3,    63
+KC4,    64
+KC5,    65
+KC6,    66
+KSHW,   SHOW
+KGET,   GET
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+NS,     0
+VA,     0
+SRT,    0
+GRT,    0
+% A = the name list; MON 322; prints " N/S A"; A = the segment number on return
+GET,    STA     VA
+        COPY    SL DA
+        STA     GRT
+        JPL I   KSPC
+        LDA     VA
+        MON     322
+        JMP     GN
+        STA     VA
+        SAA     123
+        JMP     GS
+GN,     STA     VA
+        SAA     116
+GS,     JPL I   KOUT
+        JPL I   KSPC
+        LDA     VA
+        JPL I   KPOCT
+        LDA     VA
+        JMP I   GRT
+% A = the case character: case, N/S, Q, P1, P2, P3, P4, A0
+SHOW,   STA     VA
         COPY    SL DA
         STA     SRT
-        JPL I   (SPC
+        LDA     VA
+        JPL I   KOUT
         LDA     NS
-        JPL I   (OUT
-        JPL I   (SPC
-        LDA     RA
-        JPL I   (POCT
-        JPL I   (SPC
-        LDA     RD
-        JPL I   (POCT
-        JPL I   (SPC
-        LDA     RT
-        JPL I   (POCT
-        JPL I   (SPC
-        LDA     RX
-        JPL I   (POCT
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     Q
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   K1
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   K2
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   K3
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA I   K4
+        JPL I   KPOCT
+        JPL I   KSPC
+        LDA     A0
+        JPL I   KPOCT
+        JPL I   KNL
         JMP I   SRT
-CN,     0
-HRET,   0
-RA,     0
-RD,     0
-RT,     0
-RX,     0
-NS,     0
-SRT,    0
 )FILL
 NL,     COPY    SL DA
         STA     NRET
@@ -189,10 +192,10 @@ NL,     COPY    SL DA
         JPL     OUT
         JMP I   NRET
 SPC,    COPY    SL DA
-        STA     SRET
+        STA     SPRT
         SAA     40
         JPL     OUT
-        JMP I   SRET
+        JMP I   SPRT
 POCT,   STA     PV
         COPY    SL DA
         STA     PRET
@@ -218,10 +221,17 @@ OUT,    SAT     1
         JMP     *+1
         EXIT
 NRET,   0
-SRET,   0
+SPRT,   0
 PV,     0
 PRET,   0
 PCN,    0
 )FILL
-BUFW,   *+100/
-BUFR,   *+100/
+START+2000/
+P1,     51001
+START+4000/
+P2,     51002
+START+6000/
+P3,     51003
+START+10000/
+P4,     51004
+)FILL
