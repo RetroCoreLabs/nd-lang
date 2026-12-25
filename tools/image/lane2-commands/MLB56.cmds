@@ -1,0 +1,10 @@
+# MLB56 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, ND100X_GUEST_MON_TRACE=1. Can SYSTEM read
+# another user's file whose public tier has no READ? (RONNY)FS:BPUN put on RONNY; the access shown, then set by
+# SYSTEM to public none, then LOAD-BINARY as SYSTEM.
+@	30	FILE-STATISTICS (RONNY)FS:BPUN,TERMINAL
+@	30	SET-FILE-ACCESS (RONNY)FS:BPUN,N,RWACD,RWACD
+@	30	FILE-STATISTICS (RONNY)FS:BPUN,TERMINAL
+KEYS	20	LOAD-BINARY (RONNY)FS\r
+SLEEP	15	
+ESC	20	
+@	30	WHO-IS-ON

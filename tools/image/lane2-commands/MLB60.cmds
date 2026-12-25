@@ -1,0 +1,6 @@
+# MLB60 (MON lane low, 2026-12-25): a fresh copy of base8, user NOTIS (made by the harness), ND100X_GUEST_MON_TRACE=1,
+# LANE2_DEBUGGER. Lane 7 row L1: (NOTIS)DS-SEG1-D04:PROG (put from the sintranx test root); stops at 12B, 14B, 45B, 303B, 304B.
+@	60	DS-SEG1-D04
+SLEEP	30	
+ESC	20	
+@	30	WHO-IS-ON

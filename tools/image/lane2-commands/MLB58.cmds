@@ -1,0 +1,6 @@
+# MLB58 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, ND100X_GUEST_MON_TRACE=1, LANE2_DEBUGGER.
+# TPE-MON-100-B01 (BPUN-FILES, put on SYSTEM), EXIT at TPE>: its two 123B calls at 054563B and 054565B (A -> the list
+# 005247B,0 and 065471B,1: IOFlag read from word 0 and word 1).
+@	60	LOAD-BINARY TPE-MON-100-B01
+TPE>	120	EXIT
+@	60	WHO-IS-ON

@@ -1,0 +1,8 @@
+# MLB63 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, ND100X_GUEST_MON_TRACE=1. Lane 7 row L5:
+# terminal type 93 on terminal 1, then UE-LOGIN-NO-B00 (PROG from the sintranx test root, put on SYSTEM); the bytes it sends; ESC out.
+@	30	SET-TERMINAL-TYPE 1,93
+@	30	GET-TERMINAL-TYPE 1
+KEYS	20	UE-LOGIN-NO-B00\r
+SLEEP	30	
+ESC	20	
+@	30	WHO-IS-ON

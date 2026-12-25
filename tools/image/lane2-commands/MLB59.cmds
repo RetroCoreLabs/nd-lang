@@ -1,0 +1,6 @@
+# MLB59 (MON lane low, 2026-12-25): a COPY of FORTRAN500.IMG (md5 58934e3e4313499d52997b869a43e6b2), SYSTEM,
+# ND100X_GUEST_MON_TRACE=1, LANE2_DEBUGGER. BACKUP-SYSTEM with a level-1 stop at 171201B, 171206B, 171216B, 171341B (its start in segment 130B,
+# JXZ): X and the registers there decide the path (lane 7, the ND-500 lane).
+@	600	BACKUP-SYSTEM
+IN:@	30	EXIT
+@	30	LIST-OPEN-FILES,,

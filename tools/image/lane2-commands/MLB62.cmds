@@ -1,0 +1,6 @@
+# MLB62 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, ND100X_GUEST_MON_TRACE=1, LANE2_DEBUGGER. Lane 7 row L4:
+# INSTALL-TLX-B01 (PROG from the sintranx test root, put on SYSTEM); stops at 077130B and 077262B.
+@	60	INSTALL-TLX-B01
+SLEEP	40	
+ESC	20	
+@	30	WHO-IS-ON
