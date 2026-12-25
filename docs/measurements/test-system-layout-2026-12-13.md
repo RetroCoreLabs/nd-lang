@@ -5365,9 +5365,10 @@ text is lost on screen; (b) stop, as the TDV switch's default position is said t
 manual). RetroTermWeb is owned by its own session, so the change is made there. Blocks nothing; it hides the
 end of long lines.
 
-**Q91 SETTLED BY MEASUREMENT, no answer needed (boot 21):** real SINTRAN's 66B with T=0 answers 240 whether keys
-are waiting or not, and MULTI-1820P lost no letter; sintranx answered the number of waiting keys. The fault is
-ndmonlib's 66B answer, not the speed keys arrive at; MON lane low builds it. The text below is kept for the record.
+**Q91 ON HOLD, no answer needed yet (boot 21):** real SINTRAN's 66B with T=0 answers 240 (error "illegal device
+type") whether keys are waiting or not, and MULTI-1820P lost no letter. ndmonlib already gives 240 for T=0, so
+where sintranx goes wrong is NOT VALIDATED: MON lane low and the instruction lane are reading the sintranx call
+log (which T MULTI really loads, and what sintranx answered) before anything is built. Text kept for the record.
 **Q91 (new, 25 Dec; waits for probe M66T on real SINTRAN): should keys typed into sintranx reach a program
 at terminal speed?** On a real terminal, keys arrive one at a time (9600 baud is about 1 ms a key), so a
 program that asks "is another key waiting?" (MON 66B) right after reading one usually hears "no". sintranx
