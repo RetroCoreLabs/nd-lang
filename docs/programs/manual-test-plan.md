@@ -653,3 +653,12 @@ STATISTICS.
 **Test 108. BRF modules.** Type `CC-BRF-100 -H CC-1TRAILER-A:BRF`: you should see
 `CC-BRF-100 V1.20 (c) Copyright IAR Systems 1984`, `FILE = CC-1TRAILER-A:BRF`, `MODULE = 1` and
 `MODULE = 2`, then `@`. Type `CC-BRF-100 -H NOFILE:BRF`: you should see `Cannot open NOFILE:BRF`.
+
+## PREP2B - [page](PREP2B.md)
+
+**Test 109. Pad a program file.** Type `CREATE-FILE ZZP:PROG,0`, then `(CVS)PREP2B`. At
+`Enter input file name:` type `(SYSTEM)MULTI-FUNCTION:PROG`, at `Enter output file name:` type `ZZP:PROG`.
+You should see `Bytes in input file:            36864`, `Total pages to write:               19`,
+`Success on block:` for blocks 0 to 17, `No data found bl.no :               18 ..write data to fill
+missing page` and `PROGRAM END`. Type `ZZP`: you should see `--- Not Sintran III J-version ---`. Then
+`DELETE-FILE ZZP:PROG`.

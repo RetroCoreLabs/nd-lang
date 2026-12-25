@@ -9,7 +9,7 @@ usage text names six flags: `-B` make library units, `-T` delete library marks, 
 one-bank, `-H` print checksums, `-S` silent operation, `-C` compress BRF code.
 
 **Status in sintranx:** it opens a BRF file and lists its modules. Only `-H` and `-C` were tried,
-on one file. Not compared with real SINTRAN III.
+on one file. Both print the same on real SINTRAN III as in sintranx.
 
 ## Where it is
 
@@ -34,6 +34,7 @@ No checksums were printed with `-H`; why is not known.
 
 With `-C` the program prints `ARR/AFR` 19 times under `MODULE = 1`, then `MODULE = 2`. The file was
 byte for byte the same afterwards. What `ARR/AFR` means, and whether `-C` should have changed the
-file, is not known.
+file, is not known. Real SINTRAN III prints the same, and there too the file stays
+667 bytes and `-H` prints no checksums; its bytes after `-C` were not compared there.
 
 A file name that does not exist gives `Cannot open <name>`.
