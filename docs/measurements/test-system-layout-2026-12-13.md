@@ -1046,6 +1046,18 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
   - **Evidence:** new-planc `docs/measurements/notis-lane-2026-12-23.md` (runs swp4 and swp5).
 
 
+- **Question 115: should the test root get back the access words of DOMAIN-USER's files? (application lane, 25 Dec)**
+  - **What it is.** In the test root, user DOMAIN-USER's folder has no side files (.xat) at all, so every file there
+    takes DOMAIN-USER's default access, 1777B: own and friend full, public none. On the floppy it came from
+    (211229A03-XX-01D) and on the ND-PLANC pack, (DOMAIN-USER)CONVERT-DOM-A03:DOM has PUBLIC READ, FRIEND RWACD,
+    OWN RWACD (read with ndtool --stat). So SYSTEM gets NOT READ ACCESS (111B) on it in sintranx, which is right
+    for the access the root has, but not the access the file really has. CONVERT-DOM-A03 then stops on
+    (DOMAIN-USER)DESCRIPTION-FILE:DESC with 113B for the same reason; its real access word is not on any pack we have.
+  - **Options:** (a) (recommended) Claude writes a .xat with the real access word for each DOMAIN-USER file whose
+    word can be read off a floppy or pack, after a backup of the root and with Ronny's sintranx stopped; files with no
+    source stay as they are and are listed; (b) leave the root as it is and run these programs from SYSTEM copies in
+    test roots only.
+  - **Blocks:** CONVERT-DOM-A03 run as it is installed, and any program that reads DOMAIN-USER files as SYSTEM.
 - **Question 114: should the test root also have PLANC-500-G00 under user DOMAIN-USER? (coordinator, 25 Dec)**
   - **What it is.** The test root keeps the ND-500 PLANC compiler as (SYSTEM)PLANC-500-G00:DOM. The lane-2 PLANC pack
     keeps it as (DOMAIN-USER)PLANC-500-G00, and our row files and older test runs define the standard domain with
