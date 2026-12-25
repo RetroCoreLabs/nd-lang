@@ -502,7 +502,9 @@ p} ene siden.`. Press ESCAPE: you should see `USER BREAK AT` and `@`.
 `- NORD FILE EXTRACT UTILITY COMMAND,   VER. 25 OCT 78 -` and `INPUT FILE:`. Type
 `(SYSTEM)AIP-HOSTS:SYMB`, then `"ZZEXT:SYMB"`, then RETURN twice: you should see
 `INPUT RECORDS:    19,  OUTPUT RECORDS:    19`, `*** JOB COMPLETED ***` and `@`. Type
-`FILE-STATISTICS ZZEXT:SYMB`: you should see `1 PAGE , 1 BYTE IN FILE`. Then `DELETE-FILE ZZEXT:SYMB`.
+`FILE-STATISTICS ZZEXT:SYMB` and RETURN at `OUTPUT FILE:`: you should see `1 PAGE , 1 BYTE IN FILE`.
+**This step fails today:** sintranx answers `FILE-STATISTICS: not done: the pages of an indexed file
+are not kept`. Then `DELETE-FILE ZZEXT:SYMB`.
 
 **Test 81. Accounting program.** Type `LOAD-BINARY (BPUN-FILES)ACCOUNTS-2183A`: you should see
 `SINTRAN III ACCOUNTING PROGRAM` and `DO YOU WANT TO RESET THE ACCOUNTS FILE ? :`. Type `NO`: you
@@ -525,9 +527,6 @@ should see ` **** 000000 DIAGNOSTICS ****`. Type `)9TSS`: you should see `@`.
 **Test 84. MAC.** Type `MAC-1415C`: you should see `- MAC -`. Type `)9ASSM MSCL:MAC,,"MSCLM:BRF"`:
 you should see ` **** 000000 DIAGNOSTICS ****`. Type `)9TSS`: you should see `@`. Do the same with
 `MAC-1628C` and `"MSCLN:BRF"`. All three BRF files, and the one from test 72, should be 1643 bytes.
-**This test fails today** when `MAC-1628C` follows `MAC-1415C` in the same window: MAC-1628C prints
-only `- ` and nothing more, and `MSCLN:BRF` is left with 0 bytes. In a new window MAC-1628C alone
-prints `- MAC -` and makes the 1643-byte file.
 
 ## F48-FMAC-1408D - [page](F48-FMAC-1408D.md)
 
