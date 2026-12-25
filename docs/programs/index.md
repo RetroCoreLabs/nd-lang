@@ -92,6 +92,9 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [IN-HUFFMAN-D00](IN-HUFFMAN-D00.md) | pack and unpack a file | Pack and unpack work; file comes back the same; not compared |
 | [FYR-LAUS](FYR-LAUS.md) | a shooting game (Norwegian) | Starts and fires; one shot tried; not compared |
 | [NEW-USER-F05](NEW-USER-F05.md) | list a user's files by kind | HELP, LIST-TEMPORARY-FILES and EXIT work; not compared |
+| [MULTI-FUNCTION](MULTI-FUNCTION.md) | show the machine and SINTRAN version | Runs and prints its report; not compared |
+| [P-BACKUP-25I](P-BACKUP-25I.md) | the backup system, version 25I | Starts; HELP and EXIT work; no backup run |
+| [LABYRINT](LABYRINT.md) | a maze game (Norwegian) | Moves with CTRL-X; **Fault: arrow key names from the control link do nothing** |
 | [BACKUP-SYS-I05](BACKUP-SYS-I05.md) | the Backup System, version I05: copy files to and from backup volumes | Start same as SINTRAN; commands not compared |
 | [BACKUP-H06](BACKUP-H06.md) | the Backup System, version H06 | Start same as SINTRAN; commands not compared |
 | [ND-500-MON-J](ND-500-MON-J.md) | the ND-500/5000 Monitor: start and list ND-500 programs | Start same as SINTRAN; commands not compared |
