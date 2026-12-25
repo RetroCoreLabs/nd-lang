@@ -647,3 +647,9 @@ STATISTICS.
 **Test 107. Completion codes.** Type `(SYSTEM)JEC-B00`: you should see
 `== Jec ==   The value of completion code is:     0       0B` and
 `== Jec ==   The value of SSI code is       :     0       0B`, then `@`.
+
+## CC-BRF-100 - [page](CC-BRF-100.md)
+
+**Test 108. BRF modules.** Type `CC-BRF-100 -H CC-1TRAILER-A:BRF`: you should see
+`CC-BRF-100 V1.20 (c) Copyright IAR Systems 1984`, `FILE = CC-1TRAILER-A:BRF`, `MODULE = 1` and
+`MODULE = 2`, then `@`. Type `CC-BRF-100 -H NOFILE:BRF`: you should see `Cannot open NOFILE:BRF`.
