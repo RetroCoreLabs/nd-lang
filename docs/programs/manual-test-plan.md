@@ -553,6 +553,10 @@ brass lamp nearby.` Press ESCAPE to leave.
 **Test 89. DUNGEON.** Type `(GAMES)DUNGEON`: you should see the introduction and `>`. Type
 `OPEN MAILBOX`, `READ LEAFLET`, then `INVENTORY`: you should see `You are carrying:` and `A leaflet.`
 Press ESCAPE to leave.
+**This test fails today**, as SYSTEM and as GAMES: after the introduction the game prints
+`"You shall not pass."` and `As he grabs you by the neck all grows dim about you.` and ends at
+`@` (as SYSTEM it also prints `Some error with (GAMES)DUNGEON:LOG...` and `NOT WRITE AND APPEND ACCESS`).
+The cause is not known.
 
 **Test 90. IN-HUFFMAN-D00.** Put a short text file in `HTEST:SYMB`. Type
 `(SYSTEM)IN-HUFFMAN-D00 PACK HTEST:SYMB "HPACK:DATA"`: you should see `patterns` and `Reduction=`.
@@ -572,48 +576,59 @@ LIST-USERS-FILES. Type `LIST-TEMPORARY-FILES`, RETURN, `TERMINAL`: you should se
 and `--- Not Sintran III J-version ---`, then `@`.
 
 **Test 94. P-BACKUP-25I.** Type `(SYSTEM)P-BACKUP-25I`: you should see `BACKUP-SYSTEM / 25I` and
-`Ba-sy:`. Type `HELP` and RETURN: you should see the list from DESCRIBE-ALL-COMMANDS to EXIT. Type
-`EXIT`: you should see `@`.
+`Ba-sy:`. Type `HELP` and RETURN, and RETURN again at `Command name:`: you should see the list
+from DESCRIBE-ALL-COMMANDS to EXIT, then `Ba-sy:`. Type `EXIT`: you should see `@`.
 
 **Test 95. LABYRINT.** Type `(NO-GA)LABYRINT` and answer `N`: you should see the maze frame with `*`
 and `+`. Press CTRL-X three times: the `*` should move right. Press `S` to give
 up: the whole maze is drawn. Press ESCAPE to leave.
 
+## BRF-EDITOR and FILE-PATCHER - [BRF-EDITOR page](BRF-EDITOR.md), [FILE-PATCHER page](FILE-PATCHER.md)
+
+**Test 96. BRF-EDITOR.** Type `BRF-EDITOR`: you should see `BRF-EDITOR 83.12.01` and `*`. Type
+`LIST-ENTRIES PLANC-1BANK-I01:BRF` and RETURN at `OUTPUT FILE:`: you should see lines from
+`2  5BLACK  LIB` to `120  FREE_P  ENTR`, then `*`. Type `EXIT`: back at `@`.
+
+**Test 97. FILE-PATCHER.** Make `SORTIN:SYMB` holding the lines `PEAR`, `APPLE`, `FIG`, `BANANA`.
+Type `FILE-PATCHER`: you should see `F I L E - P A T C H E R` and `FP:`. Type `R` (no RETURN),
+`SORTIN:SYMB` and RETURN, and RETURN at `Block size (in words, octal) :`. Type `A`: the first line
+should read `0000:  PEAR.APPLE.FIG.BANANA`. Type `C` (`File closed.`) and `E`: back at `@`.
+
 ## BACKUP-SYS-I05 and BACKUP-H06 - [I05 page](BACKUP-SYS-I05.md), [H06 page](BACKUP-H06.md)
 
-**Test 96. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
+**Test 98. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
 `BACKUP-SYSTEM ver I05 881107` and `Ba-sy:`. Type `HELP`, RETURN, and RETURN again at
 `Command name:`. You should see the commands from `DESCRIBE-ALL-COMMANDS <Output file>` to
 `EXIT`, then `Ba-sy:`. Type `EXIT`: back at `@`.
 
-**Test 97. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
+**Test 99. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
 `BACKUP-SYSTEM / H06  87.01.17`, and the same list of commands should come.
 
 ## ND-500-MON-J - [page](ND-500-MON-J.md)
 
-**Test 98. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
+**Test 100. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
 `ND-500/5000 MONITOR  Version J04 88. 6.16 / 88. 8.17` and `ND-5000:`.
 
-**Test 99. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
+**Test 101. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
 `Command:`. You should see `LIST-DOMAIN  <Domain name: >` and `ND-5000:`. Type `EXIT`: back at
 `@`.
 
 ## TPE-MON-100-B00 - [page](TPE-MON-100-B00.md)
 
-**Test 100. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
+**Test 102. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
 `TPE Monitor, ND-100 series - Version: B00 - 1988-02-18`, the line about HELP, and `TPE>`.
 Type `PROGRAM-STATUS` and RETURN: you should see `TPE PROGRAM STATUS:` and
 `Test Program file name.......: No test program`.
 
-**Test 101. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
+**Test 103. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
 **This test fails today:** sintranx prints `[STOP] at P=054527: ...` before the `@`.
 
 ## KERMIT - [page](KERMIT.md)
 
-**Test 102. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
+**Test 104. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
 `NTH Kermit for ND-10/100 Version 3.1e` and `Kermit-ND>`. Type `?`: you should see
 `Use one of the following:` and the seven commands EXIT, HELP, QUIT, RECEIVE, SEND, SET,
 STATISTICS.
 
-**Test 103. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
+**Test 105. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
 `No transaction has been made yet.` and six lines of zeros. Type `EXIT` and RETURN: back at `@`.

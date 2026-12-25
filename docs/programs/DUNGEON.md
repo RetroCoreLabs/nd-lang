@@ -9,8 +9,11 @@
 Laboratory for Computer Science by Tim Anderson, Marc Blank, Bruce Daniels and Dave Lebling,
 translated from MDL into FORTRAN IV, and put on ND computers by a student at NTH.
 
-**Status in sintranx:** starts and answers moves. Only a few moves were tried. Not compared with
-real SINTRAN III.
+**Status in sintranx:** today the game does not start a play. As SYSTEM and as GAMES, after the
+introduction it prints `"You shall not pass."` and `As he grabs you by the neck all grows dim about
+you.`, then ends at `@`. As SYSTEM it also prints `Some error with (GAMES)DUNGEON:LOG...` and
+`NOT WRITE AND APPEND ACCESS`. The cause is not known. The play below was seen in an earlier run
+and has not been seen since. Not compared with real SINTRAN III.
 
 ## Where it is
 
