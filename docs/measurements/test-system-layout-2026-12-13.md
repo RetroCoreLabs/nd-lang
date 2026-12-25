@@ -5304,6 +5304,13 @@ to (b). A test that fails today is written and
 waits; the lane-2 run on a copy of the SMD0-L pack, which shows what real SINTRAN prints, is queued. Blocks:
 KALENDER and any other program with a hole.
 
+**Q96 (new, 25 Dec): may nd100x offer one more terminal line over telnet, so real SINTRAN can be measured from a network-terminal line (MTAD)?**
+Some programs (COS-FILE-TRA-E02, KBS-PAD-GATE-A00) call 263B and 321B differently on a network-terminal line.
+nd100x today offers only terminals 44B-47B and 60B-62B over telnet, none of them that kind; terminal 7B (the kind
+needed) has no telnet line. Options: (a, recommended) add terminal 7B to nd100x's telnet list (a small change in
+the emulator's terminal setup, not a new interface); (b) leave it: those cases stay stopped by name in sintranx.
+Blocks: the network-terminal cases of 263B/321B only.
+
 **Q95 (new, 25 Dec): when a debugger detaches from nd100x's shell while a program is held at its start, should the program start?**
 The fix for "continue does not start a held program" (D14) is ready with its test, not committed. With it, a
 detach (the debugger leaving without stopping the machine) also starts the held program, because the debugger
