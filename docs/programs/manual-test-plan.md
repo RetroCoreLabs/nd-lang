@@ -662,3 +662,21 @@ You should see `Bytes in input file:            36864`, `Total pages to write:  
 `Success on block:` for blocks 0 to 17, `No data found bl.no :               18 ..write data to fill
 missing page` and `PROGRAM END`. Type `ZZP`: you should see `--- Not Sintran III J-version ---`. Then
 `DELETE-FILE ZZP:PROG`.
+
+## Programs that start but do no work yet - [list](STARTED-NOT-WORKING.md)
+
+**Test 110. Needs NOTIS or the User Environment.** Type `(NOTIS)WP-MAIN-N09`: you should see
+`You must log in via USER-ENVIRONMENT`. Type `(NOTIS)WP-PRINT-N09`: you should see
+`SPRINT not started.`. These two change when NOTIS runs in sintranx.
+
+**Test 111. Missing files.** Type `(GAMES)MAKE-DUNGEON`: you should see
+`Klarte ikke } }pne TEKST-FIL:DUN`. Type `(OTS-CRS-SOURC-1)IDB-SIMULATOR`: you should see
+`File = PICASSO-DABAS:DATA`, `NO SUCH FILE NAME` and `Program terminates !!`.
+
+**Test 112. Illegal monitor call.** Type `(USER-ENVIRONMENT)UE-ST-LAMU-C01`: today you see
+`ERROR 00 AT     15; ILLEGAL MONITOR CALL` and `342`. This test fails until the cause is found;
+then this text changes to what the program should print.
+
+**Test 113. Ends at once.** Type `(ND-OPERATIONS)OEP-PERFO-A00`: you should see
+`> Loading Control Store` and `> Loading Swapper`, then `@`.
+
