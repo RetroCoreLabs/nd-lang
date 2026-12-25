@@ -66,6 +66,10 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [CLEAR-DEVICE](CLEAR-DEVICE.md) | clear a device (SYSTEM only) | Asks for the unit; nothing cleared |
 | [DMAC-1915E](DMAC-1915E.md) | DMAC | Prints its name and waits; input not known |
 | [BACKUP-SYSTEM-B](BACKUP-SYSTEM-B.md) | back up users' files | Lists its commands and leaves; no backup tried |
+| [OEA-AREAS-A00](OEA-AREAS-A00.md) | operator tool: user areas | Menu shows; **list of areas empty**; ESCAPE does not leave |
+| [OEV-VERIF-A00](OEV-VERIF-A00.md) | operator tool: verify the file system | Menu shows; ESCAPE does not leave |
+| [OES-MAIN-A00](OES-MAIN-A00.md) | operator tool: system status | Menu shows; ESCAPE does not leave |
+| [OEC-MAIN-A00](OEC-MAIN-A00.md) | operator tool: configuration overview | Menu shows; ESCAPE does not leave |
 | [BACKUP-SYS-I05](BACKUP-SYS-I05.md) | the Backup System, version I05: copy files to and from backup volumes | Start same as SINTRAN; commands not compared |
 | [BACKUP-H06](BACKUP-H06.md) | the Backup System, version H06 | Start same as SINTRAN; commands not compared |
 | [ND-500-MON-J](ND-500-MON-J.md) | the ND-500/5000 Monitor: start and list ND-500 programs | Start same as SINTRAN; commands not compared |

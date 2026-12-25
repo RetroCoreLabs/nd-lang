@@ -421,41 +421,59 @@ and `Rsh>`. Type `help`: you should see `Usage 1:` and `Usage 2:`, then `@`.
 then RETURN at `COMMAND:`: you should see the list from `DESCRIBE-ALL-COMMANDS` to `EXIT`. Type
 `EXIT`: you should see `@`.
 
+## ND operator tools - [OEA-AREAS-A00](OEA-AREAS-A00.md), [OEV-VERIF-A00](OEV-VERIF-A00.md), [OES-MAIN-A00](OES-MAIN-A00.md), [OEC-MAIN-A00](OEC-MAIN-A00.md)
+
+As SYSTEM, type `SET-TERMINAL-TYPE ,93` first. Start each in a new terminal window, and wait for the
+screen before pressing a key. Today ESCAPE does not leave them; close the window instead.
+
+**Test 66. OEA.** Type `(ND-OPERATIONS)OEA-AREAS-A00`: you should see
+`OEA:    Rediger     Statistikk     Slutt`, the column names and `Bruksomr}de : SYSTEM`. Today the
+list is empty.
+
+**Test 67. OEV.** Type `(ND-OPERATIONS)OEV-VERIF-A00`: you should see `OEV:  Velg   Slutt` and
+`VERIFIKASJON AV FILSYSTEMET`.
+
+**Test 68. OES.** Type `(ND-OPERATIONS)OES-MAIN-A00`: you should see
+`OES :  Oversikt   Terminaler` and `SYSTEMSTATUS`.
+
+**Test 69. OEC.** Type `(ND-OPERATIONS)OEC-MAIN-A00`: you should see `OEC:  Maskinvare    Kjerne`
+with the date and time, `KONFIGURASJONSOVERSIKT` and `Bruker:`.
+
 ## BACKUP-SYS-I05 and BACKUP-H06 - [I05 page](BACKUP-SYS-I05.md), [H06 page](BACKUP-H06.md)
 
-**Test 66. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
+**Test 70. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
 `BACKUP-SYSTEM ver I05 881107` and `Ba-sy:`. Type `HELP`, RETURN, and RETURN again at
 `Command name:`. You should see the commands from `DESCRIBE-ALL-COMMANDS <Output file>` to
 `EXIT`, then `Ba-sy:`. Type `EXIT`: back at `@`.
 
-**Test 67. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
+**Test 71. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
 `BACKUP-SYSTEM / H06  87.01.17`, and the same list of commands should come.
 
 ## ND-500-MON-J - [page](ND-500-MON-J.md)
 
-**Test 68. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
+**Test 72. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
 `ND-500/5000 MONITOR  Version J04 88. 6.16 / 88. 8.17` and `ND-5000:`.
 
-**Test 69. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
+**Test 73. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
 `Command:`. You should see `LIST-DOMAIN  <Domain name: >` and `ND-5000:`. Type `EXIT`: back at
 `@`.
 
 ## TPE-MON-100-B00 - [page](TPE-MON-100-B00.md)
 
-**Test 70. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
+**Test 74. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
 `TPE Monitor, ND-100 series - Version: B00 - 1988-02-18`, the line about HELP, and `TPE>`.
 Type `PROGRAM-STATUS` and RETURN: you should see `TPE PROGRAM STATUS:` and
 `Test Program file name.......: No test program`.
 
-**Test 71. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
+**Test 75. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
 **This test fails today:** sintranx prints `[STOP] at P=054527: ...` before the `@`.
 
 ## KERMIT - [page](KERMIT.md)
 
-**Test 72. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
+**Test 76. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
 `NTH Kermit for ND-10/100 Version 3.1e` and `Kermit-ND>`. Type `?`: you should see
 `Use one of the following:` and the seven commands EXIT, HELP, QUIT, RECEIVE, SEND, SET,
 STATISTICS.
 
-**Test 73. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
+**Test 77. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
 `No transaction has been made yet.` and six lines of zeros. Type `EXIT` and RETURN: back at `@`.
