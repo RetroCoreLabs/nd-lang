@@ -1,4 +1,5 @@
 # MLB112 (MON lane low, 2026-12-25): a copy of FORTRAN500.IMG (58934e3e), SYSTEM, MON trace, debugger (stop at each MON 60B
+# DBG: each MON 60B return (146260B): A D T X, PCR, function word.
 # return 146257B: A, D and the list). For the ND-500 lane: what 60B function 10B returns for ND NOSUCH-XYZ.
 @	30	SET-TERMINAL-TYPE ,93
 KEYS	60	ND NOSUCH-XYZ\r

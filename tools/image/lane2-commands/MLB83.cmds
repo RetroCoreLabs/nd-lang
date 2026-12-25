@@ -1,4 +1,5 @@
 # MLB83 (MON lane low, 2026-12-25): a fresh copy of base8, user EMULATOR (made by the harness if missing), MON trace.
+# DBG: 164316B: all regs, PCR.
 # Instruction lane row S2/(c): FLOPPY-FU-1986F as its own user (BPUN files from the sintranx test root, put on EMULATOR).
 KEYS	20	LOAD-BINARY FLOPPY-FU-1986F\r
 SLEEP	20	

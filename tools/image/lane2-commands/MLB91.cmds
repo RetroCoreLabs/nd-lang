@@ -1,4 +1,5 @@
 # MLB91 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, MON trace, debugger (a write watch on 144330B-144337B).
+# DBG: write watch on 144330B-144337B: at each hit P, the words, all regs, PCR (ask MON lane high for more).
 # For MON lane high (M99): (4) log-out and log-in, (2) ESC at @ after PM2DN (a MON 0 end), (1) an error end (PM2E15), (3) LOAD-BINARY DB-GRAFS.
 IMAGE	60	FMAC-1408D
 .	30	MLAMACIMG:DATA

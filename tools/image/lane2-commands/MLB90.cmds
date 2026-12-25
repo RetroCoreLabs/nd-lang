@@ -1,4 +1,5 @@
 # MLB90 (MON lane low, 2026-12-25): a fresh copy of base8, ND100X_GUEST_MON_TRACE=1. Instruction lane trace row (debugger): LOAD-BINARY DB-GRAFS (file from the sintranx
+# DBG: DB-GRAFS own space: stop 000000B all regs+PCR (B key); 001230B all regs; 001243B B, word at B-175B and the word it points at, step 1, P. Note PCR at each hit; only DB-GRAFS hits count.
 # test root); the screen after 30 s, then ESC and the USER BREAK AT address.
 KEYS	20	LOAD-BINARY DB-GRAFS\r
 SLEEP	30	

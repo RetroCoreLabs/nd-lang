@@ -1,4 +1,5 @@
 # MLB73 (MON lane low, 2026-12-25): a fresh copy of base8, user NOTIS (made by the harness), MON trace, debugger.
+# DBG: MON 220B at 163675B (lane 7): all regs, PCR, the parameter words.
 # Lane 7 row L10: LOAD-BINARY DS-BSSEG-D04 (BPUN from the sintranx test root); a stop at its MON 220B (163675B). Then DS-DSSEG-D04 the same way.
 KEYS	20	LOAD-BINARY DS-BSSEG-D04\r
 SLEEP	30	

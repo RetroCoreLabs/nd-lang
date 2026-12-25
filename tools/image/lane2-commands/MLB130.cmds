@@ -1,4 +1,5 @@
 # MLB130 (= 123b; MON lane low for the coordinator and the instruction lane, 2026-12-25): DOCQ1's WERRA-TEXT-PROC and
+# DBG: 120151B A + word 2 (WERRA); 000046B the 27B buffer at 000026B, word 20 (TF-UTIL); 070416B A, T, 8 words at A; PCR at every hit.
 # TF-UTIL-N09 parts alone, with the debugger. Stops: 120151B in WERRA-TEXT-PROC (A and word 000002 of its own
 # space), 000046B in TF-UTIL-N09 after its MON 27B at 000045B (the 27B buffer at 000026B, word 20). As SYSTEM on
 # base8 with both programs put on SYSTEM from the sintranx test root (md5 as DOCQ1). The long SLEEPs leave time

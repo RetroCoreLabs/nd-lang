@@ -1,4 +1,5 @@
 # MLB72 (MON lane low, 2026-12-25): a fresh copy of base8, user OTS-CRS-SOURC-1 (made by the harness), MON trace, debugger.
+# DBG: stop 120150B (lane 7): all regs, PCR.
 # Lane 7 row L9: WERRA-TEXT-PROC (PROG from the sintranx test root); a stop at 120150B; ESC and where it breaks.
 KEYS	20	WERRA-TEXT-PROC\r
 SLEEP	30	

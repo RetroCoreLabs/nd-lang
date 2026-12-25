@@ -1,4 +1,5 @@
 # MLB108 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, MON trace, debugger (stops at 077264B and 000066B, PIL 1).
+# DBG: 077264B, 000066B, step, 002400B, CPU ring (instruction lane / lane 7).
 # For the instruction lane: INSTALL-TLX-B01 after its MON 33B; where JMP I *116 really goes.
 KEYS	60	INSTALL-TLX-B01\r
 SLEEP	60	
