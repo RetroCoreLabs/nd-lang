@@ -644,3 +644,23 @@ The state comes from the runner (`/home/ronny/ts60-work/scripts/runner.py`, `res
 when the MON log's last record is NEWER than the one there when the step began; otherwise it reports "running" after
 the time limit. NOT VALIDATED: that in round 58 the #210 wait was already logged when the third step began (the log
 has no times). So this is timing in the runner, not a MON difference, and it goes to no MON lane.
+
+### Lane-2 wish list measured (2026-12-25, one boot)
+
+`~/silent-lane/wish/run.sh`, all 8 programs put under SYSTEM. Raw bytes: WSL `~/silent-lane/wish/out/session.log`.
+For each, the name, 25 s, HELP, 10 s, then ESCAPE.
+
+| Program | ESCAPE on lane 2 | sintranx (round 60) |
+|---|---|---|
+| PLANC-100-C | `\r\nUSER BREAK AT    2176B\r\n@` | the same |
+| ID-SERVICE-B03 | `\r\nUSER BREAK AT    2176B\r\n@` | the same |
+| ID-SETLNG-1-B03 | `\r\nUSER BREAK AT    2176B\r\n@` | the same |
+| IR-SERVICE-SW-G3 | `\r\nUSER BREAK AT    2176B\r\n@` | the same |
+| IR-SPADOK-SW-G03 | `\r\nUSER BREAK AT    2176B\r\n@` | the same |
+| IR-UPDATE-SW-G03 | `\r\nUSER BREAK AT    2176B\r\n@` | the same |
+| TF-LIB-COMPRESS | `\r\nUSER BREAK AT    2176B\r\n@` | the same |
+| TF-MAIN-N09 | not measured: run as SYSTEM it ends by itself with `Cannot open initialization file:  (NOTIS)NOTIS-NTX-WP` and `FAT...` before HELP | `\r\nUSER BREAK AT    2176B\r\n@` |
+
+So the P2-1 fix gives lane 2's bytes for 7 of the 8. TF-MAIN-N09 needs a run as NOTIS (or with that file) to compare.
+The texts before the ESCAPE differ in places because the programs ran as SYSTEM, not NOTIS (for example ID-SERVICE-B03
+prints `Error occurred, but no error message available due to User Environment`). Those texts were not compared.
