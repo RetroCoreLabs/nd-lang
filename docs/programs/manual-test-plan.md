@@ -571,7 +571,12 @@ Press ESCAPE to leave.
 `"You shall not pass."` and `As he grabs you by the neck all grows dim about you.` and ends at
 `@` (as SYSTEM it also prints `Some error with (GAMES)DUNGEON:LOG...` and `NOT WRITE AND APPEND ACCESS`).
 In two runs the game instead went on to wait for input; what it showed then was not kept. The
-cause is not known.
+cause is not known. What the monitor-call log shows in a failing run: the game opens its time
+table `(GAMES)TIDER:DUN` (the first open answers error 113B, the second works), reads it, asks for
+the time of day (MON 113B), and then prints the figure. The time table has every hour open. As
+SYSTEM it then opens `(GAMES)DUNGEON:LOG` (rights 3135B, owner GAMES) for write and append, and gets
+error 110B. What real SINTRAN III answers to these calls, and whether it lets the game start, has
+not been measured yet; a command file for a run on real SINTRAN III is written for it (`tools/image/lane2-commands/DOCDUN1.cmds`).
 
 **Test 91. IN-HUFFMAN-D00.** Put a short text file in `HTEST:SYMB`. Type
 `(SYSTEM)IN-HUFFMAN-D00 PACK HTEST:SYMB "HPACK:DATA"`: you should see `patterns` and `Reduction=`.
@@ -612,8 +617,13 @@ each ending with CR only (`printf 'PEAR\rAPPLE\rFIG\rBANANA\r'`; the step 0.1b r
 with CR LF, which shows two dots between the words). The bottom line names the file `SORTIN:PROG`
 (see the page). After `SET-TERMINAL-TYPE ,2` the program answers `This terminal can not be used.`
 Type `FILE-PATCHER`: you should see `F I L E - P A T C H E R` and `FP:`. Type `R` (no RETURN),
-`SORTIN:SYMB` and RETURN, and RETURN at `Block size (in words, octal) :`. Type `A`: the first line
-should read `0000:  PEAR.APPLE.FIG.BANANA`. Type `C` (`File closed.`) and `E`: back at `@`.
+`SORTIN:SYMB` and RETURN, and RETURN at `Block size (in words, octal) :`. The block is shown as
+characters at once: the first line should read `0000:  PEAR.APPLE.FIG.BANANA` and the bottom line
+`Block no. 0`, then `FP:`. Type `C` (`File closed.`) and `E` (`Exit.`): back at `@`.
+In sintranx, `A` typed after the dump prints `Ascii of` and nothing more, and ESCAPE at `FP:` does
+nothing; leave with `E`. Whether real SINTRAN III shows the dump at the RETURN or only after `A`, and
+whether ESCAPE ends the program there, has not been measured yet; command files for runs on real SINTRAN III are written for
+both (`tools/image/lane2-commands/MLB102.cmds` and `DOCFP1.cmds`).
 
 ## BACKUP-SYS-I05 and BACKUP-H06 - [I05 page](BACKUP-SYS-I05.md), [H06 page](BACKUP-H06.md)
 

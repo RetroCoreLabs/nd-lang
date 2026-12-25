@@ -1,0 +1,11 @@
+# DOCDUN1 (documentation lane): for manual test 90 (DUNGEON). A fresh copy of base8, user SYSTEM, MON trace on.
+# Put on the pack from the sintranx test root, as they are there: (GAMES)DUNGEON:PROG, (GAMES)TIDER:DUN and
+# (GAMES)DUNGEON:LOG with its rights 3135B (owner GAMES).
+# Wanted from the MON trace: what MON 113B (time of day) returns, the two 50B opens of (GAMES)TIDER:DUN (sintranx:
+# error 113B, then ok) and the 50B open of (GAMES)DUNGEON:LOG (sintranx: D=4, T=5, error 110B). Wanted from the screen:
+# does the game reach its ">" prompt, or print the black-armoured figure and an error for DUNGEON:LOG?
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	(GAMES)DUNGEON\r
+SLEEP	30	
+ESC	20	
+@	30	WHO-IS-ON

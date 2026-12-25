@@ -1,0 +1,13 @@
+# DOCFP1 (documentation lane): for manual test 98 (FILE-PATCHER). A fresh copy of base8, user SYSTEM, MON trace on.
+# Does ESCAPE end FILE-PATCHER at its FP: prompt? In sintranx ESCAPE at FP: does nothing; E then exits.
+# The run first presses ESCAPE at the first FP:, then reads the screen, then types E in case it is still there.
+# On lane 2 FILE-PATCHER first asks "What is your terminal type?" (boot 102 shows the answer that works there); that
+# answer must be typed before the ESCAPE, or the ESCAPE lands on the question instead of FP:.
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	30	FILE-PATCHER\r
+SLEEP	10	
+KEYS	20	\033
+SLEEP	10	
+KEYS	20	E
+SLEEP	5	
+@	30	WHO-IS-ON
