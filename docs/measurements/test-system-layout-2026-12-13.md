@@ -5381,6 +5381,8 @@ open in them. Two more of the same kind, found 25 Dec evening: ~/monb9-work (1.2
 Options: (a, recommended) Claude keeps any result files (transcripts, json, tsv) and deletes the rest; (b) Ronny looks
 first; (c) leave them. Blocks: nothing directly, but every run stops when the disk reaches the floor.
 
+**Q108 (new, 25 Dec evening): may Claude put MON-CALL-NAMES-A:DATA into SYSTEM in the test root?** The PLANC-500 compiler opens MON-CALL-NAMES:DATA for any program that uses MONITOR_CALL; without it the compile stops with "THE MON-CALL-NAMES FILE WAS NOT FOUND". The file is on floppy 210913A00-XX-01D and on the lane-2 pack (md5 2723b940). With it, in the application lane's own copy only, MCALL500 compiles, links with MON-CALL-LIB-A00 and prints the right text. Options: (a, recommended) copy it from the floppy into SYSTEM after a backup; (b) leave the root as it is. Blocks: PLANC-500 programs with monitor calls.
+
 **Q104 (new, 25 Dec): may Claude give users NOTIS, ND-OPERATIONS and RT their page reserves in the test root's user list?**
 Checked 25 Dec evening (application lane, m15, its own root copy only): with NOTIS given 20000 pages reserved (7236 used), IR-SERVICE FORMULAR then S creates IR-FIELD, IR-REPORT, IR-PAGE, IR-NAME and IR-FORM:DATA, prints "Formulardatabas har skapats" and returns to its menu with no stop. With 0 reserved it stops with NO SPACE IN DEFAULT DIRECTORIES.
 In Ronny's test root (USERS.JSON) these users have 0 pages reserved; NOTIS has 7236 pages used out of 0 reserved, which looks like a
