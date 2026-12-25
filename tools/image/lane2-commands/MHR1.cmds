@@ -2,16 +2,16 @@
 # the return (P+1 or skip) and A D T X after. ndmonlib stops by name here ("LIST-FILES is not built through 317B").
 # Needs LANE2_FILES (as SYSTEM): LF317:MAC (new-planc tools/image/nd100-probes/LF317.MAC, SINTRAN text form).
 # ND_WORK_USER=SYSTEM. Then LIST-FILES LF317,, at @ for the same listing typed by hand, to compare.
-# Fixed 2026-12-25 after boot 125: MAC and BRF-LINKER keep their own prompts after )9ASSM and LOAD, so )9TSS now
-# waits for the DIAGNOSTICS line and EXIT for the Brl: prompt (it waited for @ and was cut off by ESC).
+# Fixed 2026-12-25 after boot 125: LF line ends only, and )9TSS and EXIT wait for IN:@ as in MLB22 (the runner types
+# the text first, then waits for the pattern).
 IMAGE	60	FMAC-1408D
 .	30	"M5MACIMG:DATA"
 DIAGNOSTICS	120	)9ASSM LF317:MAC,,"LF317:BRF"
-DIAGNOSTICS	120	)9TSS
+IN:@	30	)9TSS
 Brl: 	120	BRF-LINKER-C01
 Brl: 	120	PROGRAM-FILE "PLF317"
 Brl: 	120	LOAD LF317
-Brl: 	120	EXIT
+IN:@	60	EXIT
 BACK	60	PLF317
 @	30	LIST-FILES LF317,,
 @	30	LIST-FILES ZQNONE,,

@@ -10,16 +10,16 @@
 #     COPYB uses.
 # The 245B call: probe MHNE1 (new-planc tools/image/nd100-probes/MHNE1.MAC, name indexes 0, 1, 2), in LANE2_FILES
 # as MHNE1:MAC, assembled and linked as PMHNE1 by the lines below (the form of MHR1).
-# Fixed 2026-12-25 after boot 125: MAC and BRF-LINKER keep their own prompts after )9ASSM and LOAD, so )9TSS now
-# waits for the DIAGNOSTICS line and EXIT for the Brl: prompt (it waited for @ and was cut off by ESC).
+# Fixed 2026-12-25 after boot 125: LF line ends only, and )9TSS and EXIT wait for IN:@ as in MLB22 (the runner types
+# the text first, then waits for the pattern).
 IMAGE	60	FMAC-1408D
 .	30	"M5MACIMG:DATA"
 DIAGNOSTICS	120	)9ASSM MHNE1:MAC,,"MHNE1:BRF"
-DIAGNOSTICS	120	)9TSS
+IN:@	30	)9TSS
 Brl: 	120	BRF-LINKER-C01
 Brl: 	120	PROGRAM-FILE "PMHNE1"
 Brl: 	120	LOAD MHNE1
-Brl: 	120	EXIT
+IN:@	60	EXIT
 (\*|:|[?]|@|>) *$	60	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
 (\*|:|[?]|@|>) *$	60	LIST-DIRECTORIES-ENTERED
 (\*|:|[?]|@|>) *$	60	PMHNE1
