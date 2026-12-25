@@ -5256,6 +5256,15 @@ with A 0, where m10 answers P+1 with A 002007B and the two lines. So with the ND
 itself differs too, not only the text; what a started ND-500 answers for each register is to be measured before
 building.
 
+**Q87 (new, 25 Dec): should sintranx get a debugger for its ND-100 programs?** Today only real SINTRAN (lane 2)
+and nd100x on its own can be stopped at an address and have memory read; sintranx cannot (checked in its source:
+no debugger connection on the ND-100 side). So when a program goes wrong only in sintranx (F32-EXTR-2232B writes
+1 byte instead of 19 records), the lanes must rebuild the case in nd100x's own program mode to look inside.
+Options: (a, recommended) sintranx starts the debugger nd100x already has, on a port of its own, when asked
+with a start-up switch; nothing changes when the switch is off; (b) leave it out and keep using nd100x's program
+mode for such cases. It is a new connection in sintranx, so it is Ronny's call. Blocks nothing today (the
+nd100x program mode works around the need), but slows every sintranx-only fault.
+
 **Answered by Ronny on 2026-12-18** (his words, as passed on by the coordinator):
 
 - **Question 24 (ESCAPE while a program loops on 323B):** "carve out the binary to disassembly for mon 323b to
