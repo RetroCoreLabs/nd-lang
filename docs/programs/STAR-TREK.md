@@ -32,7 +32,7 @@ What size galaxy do you want to defend? (1 TO 7) 1
 ```
 
 - Answer `N` and `1` with **one key, no RETURN** first; then press RETURN after the `1`.
-- The orders come (here: 1 Klingon Battle Cruiser), then the quadrant map with `E` (you), `K`
+- The orders come (here: 1 Klingon Battle Cruiser). Press RETURN once more; then the quadrant map with `E` (you), `K`
   (Klingon), `B` and `*`, and the prompt `COMMAND :`.
 - Commands are read **one key at a time**. Press `P` (phasers): you see
   `Phasers locked on target(s).  Energy available = ...` and `Number of units to fire?`. Type

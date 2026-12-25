@@ -232,7 +232,10 @@ The install ends with
 `@dump-program-reentrant file-man-EN-b (user-environment)file-man-EN-b fmEN` and `@`. Type
 `LIST-REENTRANT`: the last line should be `FILE-MAN-EN-B` on segment `214B`. Type `FILE-MAN-EN-B`:
 today you see `The error message file:           UE-ERMSG-EN-B             is not available.` and
-`@`. That is the known fault on the page; any other answer is a change to report.
+`@`. That is the known fault on the page; any other answer is a change to report. If an ND-500
+standard domain was defined earlier in the same root (test 14), `LIST-REENTRANT` answers
+`LIST-REENTRANT: not done: LIST-REENTRANT with no name while ND-500 standard domains are defined`
+today; run this test before test 14, or in a fresh copy of the root.
 
 **Test 27. TF-MAIN-N09.** Log out, press ESCAPE, log in as `NOTIS` with an empty password. Type
 `TF-MAIN-N09`: you should see `Failed to read Conversation Language from User Environment`,
@@ -275,7 +278,7 @@ Type `EXIT`: back to `@`.
 should see `NO SUCH FILE NAME` (expected, see the page), a list of terminal types and
 `What is your terminal type?`. Type `6` and RETURN: `Page-STAR-TREK Version No 2.0 -- 17 MAY 81.`
 and `Do you want to load your battle record?`. Press `N` (no RETURN): `Your rank is Ensign` and the
-galaxy question. Press `1`, then RETURN: the orders, the map and `COMMAND :`. Press `P`: you should
+galaxy question. Press `1`, then RETURN: the orders. Press RETURN again: the map and `COMMAND :`. Press `P`: you should
 see `Phasers locked on target(s).` and `Number of units to fire?`. Type `500` and RETURN: you
 should see `Hits on Klingon:`. Repeat `P`, `500` until you see `*** NO KLINGONS LEFT! ***`.
 
