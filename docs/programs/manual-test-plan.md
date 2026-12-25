@@ -639,6 +639,8 @@ Type `PROGRAM-STATUS` and RETURN: you should see `TPE PROGRAM STATUS:` and
 `Test Program file name.......: No test program`.
 
 **Test 104. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
+**This test fails today:** sintranx prints `[STOP] ReleaseResource (123B) from an ND-100 program: a bad
+device number or IOFlag was not measured` and `[STOP] at P=054527: ...` before the `@`.
 
 ## KERMIT - [page](KERMIT.md)
 

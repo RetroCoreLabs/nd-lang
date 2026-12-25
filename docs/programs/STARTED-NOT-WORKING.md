@@ -60,6 +60,11 @@ real task done gets its own page instead.
 | `(BPUN-FILES)DMAC-1915G`, `INSTRUCTION-B`, `MEMTOF-2326A`; `(SYSTEM)RONNY` (all with `LOAD-BINARY`) | `END OF FILE` |
 | `(GAMES)SPILL-48`, `(GAMES)SPILL-32` | `Du m} vente mens jeg }pner filene.` ("wait while I open the files"), then `FORTRAN RUN-TIME ERROR 000056 AT ADDRESS 063301`, `NO SUCH FILE NAME`, `***JOB ABORTED***` |
 | `(BPUN-FILES)TNCT-2039B` (with `LOAD-BINARY`) | `*** NORD COLOUR-TERMINAL TEST-PROGRAM ***` and the question `SPECIFY FILE-NAME FOR NCT:` |
+| `(SYSTEM)INDX` | the `N O V A * S T A T U S` `TEXT RETRIEVAL SYSTEM` banner and `COMMAND:`; `HELP` lists NEW, UPDATE, INPUT, OUTPUT, INDEX, SAVE and END. `NEW,APPDB` then `END` gives `FORTRAN RUN-TIME ERROR 000056 AT ADDRESS 024474`, `NO SUCH FILE NAME`, `***JOB ABORTED***`. It needs a STATUS database, which the test root does not have. |
+| `(SYSTEM)MTXT` | the same banner with `M T X T` and `COMMAND:`; `HELP` lists DATABASE, TEREF, OUTTEXT, PRINT, MOVE, DELETE, LOGDEL, RESTORE, LIST, REORG, TEXT, INITIALIZE and END. It also needs a STATUS database. |
+| `(SYSTEM)SORT-MERGE` | `--- NORD-100 SORT/MERGE SYSTEM (203079) D-VERSION ---` and `*`; `HELP` lists EXIT to MERGE. A sort was not tried in this check. |
+| `(SYSTEM)FILE-TEST-H` | `PATCH-FILE TEST PROGRAM V.3.0 FOR SINTRAN III VER.H JANUARY 17, 1984`, then `Mode to use (CONSISTENCY/OUTPUT) :`, `SYMBOL-1-LIST file :` and `SYMBOL-2-LIST file :`. It needs symbol list files of SINTRAN III version H. |
+| `(SYSTEM)LED-NEW` (with `ND`) | the ND-500 editor's `LED:` screen dated `August 24, 1988`; `HELP` lists its commands from `Bind-to-key` to `Sort-lines`. Reading a file was not tried in this check. |
 | `(USER-ENVIRONMENT)UE-MENU-C00` | `"UE-RUN" AMBIGUOUS FILE NAME` |
 | `(ND-OPERATIONS)SSY-SERVER-A05` | a dated line `SPRINT Spooling System`, `000073B: No space in default directories` and `SPRINT server error in routine Fetch_backup.` Whether sintranx causes this was not checked (it is the same message as `SSY-MAIN-A05`). |
 | `(UTILITY)ZSB0001` | `END OF FILE`, then waits; `USER BREAK AT    3616B` |
@@ -82,7 +87,8 @@ real task done gets its own page instead.
 | `(SYSTEM)ACCOUN-SERV-PROG` | `ERROR 24 AT  67402; PRIVILEGED INSTRUCTION` |
 | `(SYSTEM)FILE-MAN-EN-C00` | `ERROR 24 AT   1404; PRIVILEGED INSTRUCTION` |
 | `(SYSTEM)DEBUGGER` | `ERROR 14 AT      7; OUTSIDE SEGMENT BOUNDS` `PAGE NO.: 100` |
-| `(SYSTEM)NC-A06` | sintranx stops it at MON 114B (time used): it has no instructions-a-second figure for this CPU |
+| `(SYSTEM)NC-A06` |
+ sintranx stops it at MON 114B (time used): it has no instructions-a-second figure for this CPU |
 | `(ND-OPERATIONS)OEP-PERFO-A00` | `> Loading Control Store`, `> Loading Swapper`, then `The Performance Monitor (OEP) has been stopped:`, `Status : No space in default directories` and `Press any key to continue`. Whether sintranx causes this was not checked (it is the same message as `SSY-MAIN-A05`). |
 | `(FLOPPY-USER)COP-VERIFY-H00` (with `LOAD-BINARY`) | `ERROR 24 AT  11512; PRIVILEGED INSTRUCTION` |
 | `(FLOPPY-USER)FLOPP-TO-WIN-E00` (with `LOAD-BINARY`) | `ERROR 24 AT  60037; PRIVILEGED INSTRUCTION` |
@@ -92,6 +98,7 @@ real task done gets its own page instead.
 | `(BPUN-FILES)F32-MAC-1628C` (with `LOAD-BINARY`) | `ERROR 24 AT 145316; PRIVILEGED INSTRUCTION` |
 | `(BPUN-FILES)DEBUGGER-F01` (with `LOAD-BINARY`) | `ERROR 14 AT      7; OUTSIDE SEGMENT BOUNDS` `PAGE NO.: 100` |
 | `(BPUN-FILES)GRAFS` (with `LOAD-BINARY`) | `- STACK OVERFLOW - L=057327B` |
+| `(SYSTEM)MACM-1718L` (with `LOAD-BINARY`) | `ERROR 24 AT 132444; PRIVILEGED INSTRUCTION`. It is a stand-alone assembler, not a program to run under SINTRAN, so this is expected. |
 | `(NOTIS)ID-TSSERVER-B03`, `(NOTIS)ID-USSERVER-B03` | `NO ROUTINEERROR HANDLER, ERRETURN=000123B` |
 | `(NO-GA)CASTLE` | `NO TERMINATION DEFINED!`, then an endless stream of screen-control text |
 | `(UTILITY)BACKUP-SERV-I05` | `*E* ... DMA-SERVER (050011) Illegal execution mode`, then `*I* ... DMA-SERVER (050102) Stopping, Version : C01` |
@@ -123,7 +130,7 @@ ESCAPE gives `USER BREAK AT` with the address shown, where there is one.
 | `(NOTIS)IR-SERO-SW-G03`, `IR-DB-SW-G03`, `DS-SEG2-D04`, `IR-START-SW-G03`, `NCALC-S2-SW-D03`, `BG-UI2-EN-C04`, `IR-EDIT-SW-G03`; `(ND-OPERATIONS)FM-SIN-NO-C00`; `(USER-ENVIRONMENT)UE-MEUTIL-C03` | nothing |
 | `(SYSTEM)FMAC-1920C` | waits; `USER BREAK AT 52416B` |
 | `(SYSTEM)TCCOM` | waits; `USER BREAK AT 23273B` |
-| `(SYSTEM)PLANC-100-B-I01` | waits; `USER BREAK AT 23B` |
+| `(SYSTEM)PLANC-100-B-I01` | prints nothing; ESCAPE gives `USER BREAK AT 317B`. Meanwhile it repeats the monitor calls 34B, 33B, 27B and 323B over and over (7347 times each in about 20 seconds). |
 | `(SYSTEM)FM-SIN-EN-C01` | `WARNING; NO SUCH PAGE IN DATA BANK, PROGRAM STARTS AS 1-BANK`, then waits and prints nothing more |
 | `(SYSTEM)MAKEDRL-F02`, `(SYSTEM)Z` | print nothing and go back to `@` at once |
 | `(SYSTEM)NFS-FSTAD-A00` | back to `@` at once |
