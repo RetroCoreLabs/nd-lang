@@ -30,10 +30,10 @@ cp ~/app-keep/pf00-m8/fl/* ~/app-keep/old-m8/fl/* ~/app-keep/oldl-m8/fl/* ~/sx-c
 cp ~/app-keep/l2cg-in/HELLOCB.SYMB ~/app-ue/p3sx/APPP3.PLNC ~/app-ue/p3sx/APPP3.PLNC.xat ~/sx-check-root/SYSTEM/
 ```
 
-The last two lines are for the floppy compilers (tests 10i to 10o): PLANC-100-F00, BASIC-H00,
+The last two lines are for the floppy compilers (tests 17 to 23): PLANC-100-F00, BASIC-H00,
 FTN-2090H, COBOL version A, FORTRAN-100-A and their libraries, and two source files.
 
-For test 10p, make the assembler source a SINTRAN text file (run from the NDInsight repository):
+For test 24, make the assembler source a SINTRAN text file (run from the NDInsight repository):
 
 ```
 tr -d '\r' < Developer/ND500/examples/assembler-500/HELLO.SYMB | sed 's/$/\r/' > ~/sx-check-root/SYSTEM/HELLOA.SYMB
@@ -96,21 +96,21 @@ a new file with PED (as in test 2, but `W "APPP3:SYMB"`). Then type `PLANC-100-C
 `COMPILE APPP3:SYMB,"APPP3:LIST","APPP3:BRF"`, RETURN. You should see
 `      8 LINES COMPILED.       0 DIAGNOSTICS.` and `*`. Type `EXIT`: the same line again, then `@`.
 
-**Test 10b. Link and run it.** Type `BRF-LINKER-C01` and RETURN: `- BRF Linker -  210721C01`
+**Test 11. Link and run it.** Type `BRF-LINKER-C01` and RETURN: `- BRF Linker -  210721C01`
 and `Brl:`. Type, one line at a time: `PROGRAM-FILE "PAPPP3"`; `LOAD APPP3:BRF` (you should see
 `FREE: P 000220-177777`); `LOAD PLANC-1BANK-I01` (you should see `PLANC-1BANK-I01` and
 `FREE: P 001562-177777`); `EXIT`. Then type `PAPPP3`. You should see `HELLO, WORLD` and `@`.
 
 ## E-FORTRAN-100 and BRF-LINKER-C01 - [FORTRAN page](E-FORTRAN-100.md), [linker page](BRF-LINKER-C01.md)
 
-**Test 10c. Compile FORTRAN.** (Needs step 0.1b.) Type `E-FORTRAN-100`: you should see
+**Test 12. Compile FORTRAN.** (Needs step 0.1b.) Type `E-FORTRAN-100`: you should see
 `ND-100/NORD-10 ANSI 77 FORTRAN COMPILER - 203053E` and `FTN:`. Type
 `COMPILE APPF2:SYMB,1,"APPF2G:BRF"`. You should see the listing of 26 lines, then
 `- CPU TIME USED: ... SECONDS.  26 LINES COMPILED.`, `- NO MESSAGES`,
 `- PROGRAM SIZE=321 COMMON SIZE=0` and `FTN:`. Type `EXIT`. A fail also: `NO SUCH FILE NAME` after
 the listing (then FORTRAN-100-E00 is missing, step 0.1b).
 
-**Test 10d. Link and run FORTRAN.** Type `BRF-LINKER-C01`, then `PROGRAM-FILE "PAPPF2G"`,
+**Test 13. Link and run FORTRAN.** Type `BRF-LINKER-C01`, then `PROGRAM-FILE "PAPPF2G"`,
 `LOAD APPF2G` (`FREE: P 000501-177777`), `LOAD FORT32-1BANK-G02` (you should see
 `FORTRAN-1BANK-G02 32-BIT FLOATING`, `Brl message: Chechsum error  5MCLS....22643`,
 `PLANC-1BANK-H00`, `FREE: P 044464-177777`), `EXIT`. Type `PAPPF2G`: you should see `NAME?`.
@@ -119,13 +119,13 @@ Type `ABC` (it is written over `NAME?`) and RETURN. You should see
 
 ## PLANC-500-G00 and LINKER-B01 - [compiler page](PLANC-500-G00.md), [linker page](LINKER-B01.md)
 
-**Test 10e. Compile for the ND-500.** (Needs step 0.1b.) Type `ND-500-MONITOR`, then
+**Test 14. Compile for the ND-500.** (Needs step 0.1b.) Type `ND-500-MONITOR`, then
 `DEFINE-STANDARD-DOMAIN PLANC-500 (SYSTEM)PLANC-500-G00`, then `EXIT`. Type `ND PLANC-500`: you
 should see `- ND-500 PLANC COMPILER - JUNE 9, 1986   VERSION G` and `*`. Type
 `COMPILE HELLO500:PLNC,"HELLO500:LIST","HELLO500-O:NRF"`: `9 LINES COMPILED.  0 DIAGNOSTICS.`.
 Type `EXIT`.
 
-**Test 10f. Link and run on the ND-500.** Type `ND LINKER-B01`: the linker's two head lines,
+**Test 15. Link and run on the ND-500.** Type `ND LINKER-B01`: the linker's two head lines,
 `NDL: LINKER:INIT`, `NDL: SET-ADVANCED-MODE` and `NDL(ADV):`. Type, one line at a time:
 `OPEN-DOMAIN "HELLO-L"`; `LOAD HELLO500-O` (`Program:.........64B P01   Data:..........2354B D01`);
 `LOAD (SYSTEM)PLANC-LIB` (`PLANC-LIB-F00` and `Program:.......1326B P01 ...`); `LIST-ENTRIES`
@@ -134,7 +134,7 @@ jobs and ends at `@`). Type `ND HELLO-L`. You should see `HELLO FROM PLANC-500 .
 
 ## CC-100-A and NRL-1935L - [C page](CC-100-A.md), [loader page](NRL-1935L.md)
 
-**Test 10g. C compile, link and run.** Write the 7 lines on the [C page](CC-100-A.md) with PED
+**Test 16. C compile, link and run.** Write the 7 lines on the [C page](CC-100-A.md) with PED
 into a new file, `W "HELLOC:C"`. Type `CC-100-A HELLOC:C`. You should see
 `ND-100 C-Compiler Version A`, `Errors:   none`, `Code:      26w`, `Data:      11w` and `@`.
 Type `NRL-1935L` (`RELOCATING LOADER LDR-1935J`, `*`), then `PROG-FILE "HELLOC"`, then
@@ -146,19 +146,19 @@ should see `S=46 P=408` and `@`.
 
 All need step 0.1b. Open a **new** console window for this group (see the FTN-2090H page).
 
-**Test 10i. PLANC-100-F00.** Type `PLANC-100-F00`: you should see
+**Test 17. PLANC-100-F00.** Type `PLANC-100-F00`: you should see
 `- ND-100 PLANC COMPILER - APRIL 18, 1985   VERSION F` and `*`. Type
 `COMPILE APPP3:PLNC,"APPP3:LIST","APPP3"`: you should see
 `9 LINES COMPILED.       0 DIAGNOSTICS.` Type `EXIT`. Type `NRL-1935L`, `PROG-FILE "PAPPF"`,
 `LOAD APPP3,PLANC-1BANK-F00` (`FREE: 001572-177777`), `EXIT`. Type `PAPPF`: you should see
-`HELLO, WORLD` and `@`. If test 9 already made `APPP3:BRF` or `APPP3:LIST`, the compile answers
+`HELLO, WORLD` and `@`. If test 10 already made `APPP3:BRF` or `APPP3:LIST`, the compile answers
 `FILE ALREADY EXISTS`: delete those two files first.
 
-**Test 10j. BASIC-H00.** Type `LOAD-BINARY BASIC-H00`: you should see
+**Test 18. BASIC-H00.** Type `LOAD-BINARY BASIC-H00`: you should see
 `- BASIC COMPILER, JANUARY 85.` and `READY`. Type `10 PRINT 3*7`, `20 PRINT 12+34`, `30 END`,
 `RUN`: you should see ` 21`, ` 46` and `READY`. Type `EXIT`: back to `@`.
 
-**Test 10k. FTN-2090H.** In PED, write the 4-line program from the FTN-2090H page as `SUMF:SYMB`.
+**Test 19. FTN-2090H.** In PED, write the 4-line program from the FTN-2090H page as `SUMF:SYMB`.
 In a new console window type `LOAD-BINARY FTN-2090H`: you should see
 `NORD 10/100 FORTRAN COMPILER FTN-2090H` and `$`. Type `COMPILE SUMF:SYMB,0,"SUMF:BRF"`: you
 should see `4 LINES COMPILED . OCTAL SIZE=     75`. Type `EXIT`. Type `BRF-LINKER-C01`,
@@ -166,15 +166,15 @@ should see `4 LINES COMPILED . OCTAL SIZE=     75`. Type `EXIT`. Type `BRF-LINKE
 (`FREE: P 012540-177777`), `EXIT`. Type `PSUMF`: you should see `S=  46` and `000026 STOP    0`.
 A fail also: rows of control characters in place of the `$` prompt.
 
-**Test 10l. COBOL version A.** Type `COBOL`: you should see
+**Test 20. COBOL version A.** Type `COBOL`: you should see
 `NORD-10/100 COBOL COMPILER - 203075A` and `*`. Type `COMPILE HELLOCB:SYMB,0,"HELLOCB:BRF"`: you
 should see `*** NO ERROR MESSAGES ***`. Type `EXIT`.
 
-**Test 10m. Link and run COBOL.** Type `BRF-LINKER-C01`, `PROGRAM-FILE "PHELLOCB"`,
+**Test 21. Link and run COBOL.** Type `BRF-LINKER-C01`, `PROGRAM-FILE "PHELLOCB"`,
 `LOAD HELLOCB` (`FREE: P 000540-177777`), `LOAD COBLIB` (`FREE: P 006001-177777`), `EXIT`. Type
 `PHELLOCB`: you should see `HELLO FROM COBOL C=0046`.
 
-**Test 10n. FORTRAN-100-A.** Type `FORTRAN-100-A`: you should see
+**Test 22. FORTRAN-100-A.** Type `FORTRAN-100-A`: you should see
 `ND-100 ANSI 77 FORTRAN COMPILER - 203053A` and `FTN:`. Type
 `COMPILE APPF2:SYMB,0,"APPF2A:BRF"`: you should see `26 LINES COMPILED.`, `- NO MESSAGES` and
 `- PROGRAM SIZE=301 COMMON SIZE=0`. Type `EXIT`. Type `BRF-LINKER-C01`, `PROGRAM-FILE "PAPPF2A"`,
@@ -182,12 +182,12 @@ should see `*** NO ERROR MESSAGES ***`. Type `EXIT`.
 `EXIT`. Type `PAPPF2A`, then at `NAME?` type `RONNY HELLO`: you should see
 `I=  12 J=  34 S=   46 K=   415 X=     .5667`, `L=[RONNY HELLO         ]` and `STOP 0`.
 
-**Test 10o. COBOL-100-H00 stops (expected).** Type `COBOL-100-H00`: you should see
+**Test 23. COBOL-100-H00 stops (expected).** Type `COBOL-100-H00`: you should see
 `ND-100 COBOL Compiler  -  ND-10176H` and `*`. Type `COMPILE HELLOCB:SYMB,1,"HELLOCB2:BRF"`. You
 should see the heading and source lines 1 to 6, then nothing more and no prompt. That is the
 same as real SINTRAN III, so it is a pass. Press ESCAPE.
 
-**Test 10p. ASSEMBLER-500 and LINKER-B01.** (Needs step 0.1b.) Type `ASSEMBLER-500`: you should
+**Test 24. ASSEMBLER-500 and LINKER-B01.** (Needs step 0.1b.) Type `ASSEMBLER-500`: you should
 see `ND-500 ASSEMBLER 2.15, 13 JANUARY 1982.` and `$`. Type `ASSEMBLE HELLOA,"HELLOA","HELLOA"`:
 you should see `NO ERRORS DETECTED`. Type `EXIT`. Type `ND LINKER-B01`, then
 `OPEN-DOMAIN "HELLOA-D"`, `LOAD HELLOA` (you should see
@@ -197,14 +197,14 @@ see `Undefined entries: None`), `CLOSE`. At CLOSE you should see
 warning is expected (see the page). Type `EXIT`. Type `ND HELLOA-D`: you should see
 `HELLO FROM THE ND-500 ASSEMBLER` and `@`.
 
-## NOTIS and User Environment programs - [TLX-RP](TLX-RP.md), [FILE-MAN-EN-B](FILE-MAN-EN-B.md), [TF-MAIN-N09](TF-MAIN-N09.md), [ID-SETLNG-1-B03](ID-SETLNG-1-B03.md), [IR-SERVICE-SW-G3](IR-SERVICE-SW-G3.md)
+## NOTIS and User Environment programs - [TLX-RP](TLX-RP.md), [FILE-MAN-EN-B](FILE-MAN-EN-B.md), [TF-MAIN-N09](TF-MAIN-N09.md), [ID-SETLNG-1-B03](ID-SETLNG-1-B03.md), [IR-SERVICE-SW-G3](IR-SERVICE-SW-G3.md), [NOTIS-BG](NOTIS-BG.md)
 
-Tests 19 and 20 install from floppies and change the root: run them only on `~/sx-check-root`.
+Tests 25 and 26 install from floppies and change the root: run them only on `~/sx-check-root`.
 The floppy images are in the floppy catalogue: `10732B01-EN-01D` and `211089B01-EN-01D`. Put one
 at a time in FLOPPY-DISC-1 unit 0; before the second, type `RELEASE-DIRECTORY 10732B01-EN-01D`
 and take the first one out.
 
-**Test 19. TLX-RP.** As SYSTEM, with `10732B01-EN-01D` in the drive, type
+**Test 25. TLX-RP.** As SYSTEM, with `10732B01-EN-01D` in the drive, type
 `ENTER-DIRECTORY ,FLOPPY-DISC-1,0`, then `MODE (10732B01-EN-01D:FLOPPY-USER)DUMP-RP-TLX-B00:MODE,,,`.
 You should see `INSTALL REPORT PRODUCTION PROGRAM FOR TELEX SYSTEM.`, five lines answering
 `NO SUCH USER NAME IN MAIN DIRECTORY` (expected, see the page), and at the end
@@ -213,7 +213,7 @@ see `NOTIS-RP Report Production  --  ND-100 version B02 -- 1985-06-20` and `Repo
 Type `(10732B01-EN-01D:FLOPPY-USER)TELEX--B00`: you should see `Report name    :`. Press RETURN:
 back to `@`.
 
-**Test 20. FILE-MAN-EN-B.** As SYSTEM, with `211089B01-EN-01D` in the drive, type
+**Test 26. FILE-MAN-EN-B.** As SYSTEM, with `211089B01-EN-01D` in the drive, type
 `ENTER-DIRECTORY ,FLOPPY-DISC-1,0`, then `MODE (211089B01-EN-01D:FLOPPY-USER)FILE-MAN-INSTALL:MODE,,,`.
 The install ends with
 `@dump-program-reentrant file-man-EN-b (user-environment)file-man-EN-b fmEN` and `@`. Type
@@ -221,60 +221,69 @@ The install ends with
 today you see `The error message file:           UE-ERMSG-EN-B             is not available.` and
 `@`. That is the known fault on the page; any other answer is a change to report.
 
-**Test 21. TF-MAIN-N09.** Log out, press ESCAPE, log in as `NOTIS` with an empty password. Type
+**Test 27. TF-MAIN-N09.** Log out, press ESCAPE, log in as `NOTIS` with an empty password. Type
 `TF-MAIN-N09`: you should see `Failed to read Conversation Language from User Environment`,
 `NOTIS-TF version N09 ND-210079  1988-12-06` and `Drawer name:`. Type `HELP`: you should see
 `Folder name:`. Press ESCAPE: `USER BREAK AT    2176B`.
 
-**Test 22. ID-SETLNG-1-B03.** As NOTIS, type `ID-SETLNG-1-B03`: you should see
+**Test 28. ID-SETLNG-1-B03.** As NOTIS, type `ID-SETLNG-1-B03`: you should see
 `Binary file (:D100):`. Type `HELP`: you should see `:PROG file name (:PROG):`. Press ESCAPE.
 
-**Test 23. IR-SERVICE-SW-G3.** As NOTIS, type `IR-SERVICE-SW-G3`: you should see
+**Test 29. IR-SERVICE-SW-G3.** As NOTIS, type `IR-SERVICE-SW-G3`: you should see
 `IR-SERVICE - Ver. G03 - 1987-11-01`, the menu of 11 lines ending in `SLUT`, and
 `Ange funktion:`. Type `HELP`: you should see `Otill}ten funktion.`, the menu again and `Funktion:`.
 Type `SLUT`: you should see `IR-SERVICE avslutas` and `@`.
 
+**Test 30. NOTIS-BG stores a chart.** First set NOTIS's `ndfs.pages_reserved` to 20000 in
+`~/sx-check-root/USERS.JSON` (before starting sintranx) and copy
+`~/app-keep/nti-m8/fl/BG-PRINTERS-C01.SYMB` to `~/sx-check-root/SYSTEM/BG-PRINTERS.SYMB`. As NOTIS,
+type `SET-TERMINAL-TYPE ,93`, then `NOTIS-BG`: you should see `NOTIS-BG version C04` and the menu
+`Create  Work-area  Archive  Services`. Press `C`, `C`, `L` (no RETURN): the form with
+`Chart type: Line` comes. Press `A`, `S`. Type `SINTRAN` RETURN, RETURN, `"APPCH"` RETURN, RETURN.
+You should see `Chart description stored in archive`, and `(NOTIS)APPCH:CDBG` should exist.
+(Fetching it back fails today, see the page.)
+
 ## PICASSO-COMPILER - [page](PICASSO-COMPILER.md)
 
-**Test 10h. PICASSO starts.** Type `PICASSO-COMPILER`. You should see
+**Test 31. PICASSO starts.** Type `PICASSO-COMPILER`. You should see
 `** PICASSO picture compiler V.2 **` and `=>`. Type `HELP`, RETURN, and RETURN at `COMMAND:`:
 13 commands from `CC` to `SET-BASE <x,y>`. Type `EXIT`: back at `@`.
 
 ## BACKUP-SYS-I05 and BACKUP-H06 - [I05 page](BACKUP-SYS-I05.md), [H06 page](BACKUP-H06.md)
 
-**Test 11. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
+**Test 32. BACKUP-SYSTEM I05.** Type `(UTILITY)BACKUP-SYS-I05` and RETURN. You should see
 `BACKUP-SYSTEM ver I05 881107` and `Ba-sy:`. Type `HELP`, RETURN, and RETURN again at
 `Command name:`. You should see the commands from `DESCRIBE-ALL-COMMANDS <Output file>` to
 `EXIT`, then `Ba-sy:`. Type `EXIT`: back at `@`.
 
-**Test 12. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
+**Test 33. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
 `BACKUP-SYSTEM / H06  87.01.17`, and the same list of commands should come.
 
 ## ND-500-MON-J - [page](ND-500-MON-J.md)
 
-**Test 13. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
+**Test 34. The ND-500 Monitor starts.** Type `ND-500-MON-J` and RETURN. You should see
 `ND-500/5000 MONITOR  Version J04 88. 6.16 / 88. 8.17` and `ND-5000:`.
 
-**Test 14. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
+**Test 35. HELP with part of a name.** Type `HELP`, RETURN, then `LIST-D` and RETURN at
 `Command:`. You should see `LIST-DOMAIN  <Domain name: >` and `ND-5000:`. Type `EXIT`: back at
 `@`.
 
 ## TPE-MON-100-B00 - [page](TPE-MON-100-B00.md)
 
-**Test 15. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
+**Test 36. TPE starts.** Type `(ND5000-SEMICS)TPE-MON-100-B00` and RETURN. You should see
 `TPE Monitor, ND-100 series - Version: B00 - 1988-02-18`, the line about HELP, and `TPE>`.
 Type `PROGRAM-STATUS` and RETURN: you should see `TPE PROGRAM STATUS:` and
 `Test Program file name.......: No test program`.
 
-**Test 16. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
+**Test 37. TPE ends.** Type `EXIT` and RETURN. You should see `@` and nothing else.
 **This test fails today:** sintranx prints `[STOP] at P=054527: ...` before the `@`.
 
 ## KERMIT - [page](KERMIT.md)
 
-**Test 17. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
+**Test 38. Kermit starts.** Type `(KERMIT)KERMIT` and RETURN. You should see
 `NTH Kermit for ND-10/100 Version 3.1e` and `Kermit-ND>`. Type `?`: you should see
 `Use one of the following:` and the seven commands EXIT, HELP, QUIT, RECEIVE, SEND, SET,
 STATISTICS.
 
-**Test 18. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
+**Test 39. Kermit statistics and exit.** Type `STATISTICS` and RETURN. You should see
 `No transaction has been made yet.` and six lines of zeros. Type `EXIT` and RETURN: back at `@`.
