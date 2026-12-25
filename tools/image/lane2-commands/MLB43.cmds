@@ -1,0 +1,12 @@
+# MLB43 (MON lane low, 2026-12-25): a fresh copy of base8, SYSTEM, ND100X_GUEST_MON_TRACE=1. M144U: 144B
+# function 0 on a file opened with access 3 (COBOL-100 PAPPKB), past the end and with 0 words; a 50-word buffer (M144T wrote over its own code in boot 42).
+IMAGE	60	FMAC-1408D
+.	30	MLAMACIMG:DATA
+DIAGNOSTICS	180	)9ASSM M144U:MAC,,"M144U:BRF"
+IN:@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM144U"
+Brl: 	120	LOAD M144U
+IN:@	60	EXIT
+@	60	PM144U
+@	30	FILE-STATISTICS ZQ144:DATA,TERMINAL
