@@ -73,6 +73,8 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [FLOPPY](FLOPPY.md) | using a floppy image | Put in, enter, release, take out work; **listing and starting from the floppy do not** |
 | [LINKAGE-LOADER](LINKAGE-LOADER.md) | the old ND-500 Linkage-Loader | Starts with the standard-domain entry, `Nll:`, EXIT works; **the entry cannot be defined from SINTRAN** |
 | [FMAC-1408D](FMAC-1408D.md) | MAC assembler for files | Assembles a file into BRF, 0 diagnostics |
+| [BASIC](BASIC.md) | BASIC compiler in the test root | A program with a function, loop and subroutine runs |
+| [NPL-1896D](NPL-1896D.md) | NORD PL compiler | Compiles to MAC with 0 errors; MAC text same as real SINTRAN |
 | [BACKUP-SYS-I05](BACKUP-SYS-I05.md) | the Backup System, version I05: copy files to and from backup volumes | Start same as SINTRAN; commands not compared |
 | [BACKUP-H06](BACKUP-H06.md) | the Backup System, version H06 | Start same as SINTRAN; commands not compared |
 | [ND-500-MON-J](ND-500-MON-J.md) | the ND-500/5000 Monitor: start and list ND-500 programs | Start same as SINTRAN; commands not compared |

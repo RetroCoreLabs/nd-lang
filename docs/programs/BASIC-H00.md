@@ -12,7 +12,7 @@ for an older version, and how far it fits this one is not known.
 
 ## Where it is
 
-It is not in the test root. It comes from the floppy `REENT-2` as `BASIC-H00:BPUN`. (The root has another one, `BASIC:PROG`, which was not tried.)
+It is not in the test root. It comes from the floppy `REENT-2` as `BASIC-H00:BPUN`. (The root has another one, `BASIC:PROG`; see the [BASIC page](BASIC.md).)
 
 ## Use
 
