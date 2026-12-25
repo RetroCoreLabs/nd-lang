@@ -5304,6 +5304,14 @@ to (b). A test that fails today is written and
 waits; the lane-2 run on a copy of the SMD0-L pack, which shows what real SINTRAN prints, is queued. Blocks:
 KALENDER and any other program with a hole.
 
+**Q95 (new, 25 Dec): when a debugger detaches from nd100x's shell while a program is held at its start, should the program start?**
+The fix for "continue does not start a held program" (D14) is ready with its test, not committed. With it, a
+detach (the debugger leaving without stopping the machine) also starts the held program, because the debugger
+protocol's rule is "leave the program running" on detach. Options: (a) detach starts it, as that rule says; the
+older test that detaches from an endless-loop program is changed to match; (b, recommended) detach leaves a held
+program held, so only an explicit continue starts it (a small change in the debugger's detach; nothing starts by
+surprise when a debugger window closes). Blocks: D14 in m13 and the GRAFS test.
+
 **Q94 (new, 25 Dec): how should the SINTRAN root folder say that a name is a device ("peripheral file")?**
 On a real pack, (SYSTEM)FLOPPY-1 is a file entry marked PERIPHERAL with device number 1000B (beside TERMINAL
 and LINE-PRINTER). Measured on real SINTRAN (boots 18 and 19): opening FLOPPY-1 always works and gives back
