@@ -31,9 +31,11 @@ ESCAPE leaves the game (`USER BREAK AT ...`).
 ## What does not work yet
 
 - **Every board line starts with `#6`.** The program sends the bytes ESC `#` `6` before each
-  board line, and the terminal window shows the `#6` as text. In the DEC VT100 code set, ESC `#`
+  board line, and the drawn terminal window shows the `#6` as text (both the window's screen
+  text and a picture of the window show it). In the DEC VT100 code set, ESC `#`
   `6` means a double-width line; whether the game meant that, and what a real TDV 2200 does with
   it, is NOT VALIDATED. Whether the game has a setting
   for the terminal type is not known.
-- Some text near the top of the board is written over by the board, so the throw is hard to read.
+- The top lines are cut: the first letters of the throw and move lines are missing (`ine kast
+  er 3 og 5`, `TT TREKK ER FRA A til D`), and `ITI` stands alone at the right edge.
 - How to type a move, and playing a whole game, have not been tried.
