@@ -1,0 +1,107 @@
+% M50P - ND-100 probe (2026-12-25, MON lane low): 50B OpenFile of the peripheral file FLOPPY-1 (default
+% type SYMB), as DUMPFL-2327A gives it (sintranx answers 56B, application lane run sys-bp-dumpfl-m11). Each
+% case printed as CR LF, the case number, then N (P+1) or S (skip) and A in octal:
+%   0 FLOPPY-1 access 0 (T 0, read); when it opens: R, then N or S and A of one 1B on that file number,
+%     then the 43B close
+%   1 FLOPPY-1 access 1 (T 1, write); when it opens: only the 43B close, nothing is written
+% Run once with a floppy in unit 0 and once with no floppy controller.
+START,  SAA     0
+        STA     K
+LOOP,   JPL I   (NL
+        LDA     K
+        AAA     60
+        JPL I   (OUT
+        SAA     72
+        JPL I   (OUT
+        LDX     (NAM
+        LDA     (EMPT
+        LDT     K
+        MON     50
+        JMP     NOSK
+        STA     RA
+        SAA     123
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        LDA     K
+        JAF     CLOSE
+        JPL I   (SPC
+        SAA     122
+        JPL I   (OUT
+        LDT     RA
+        MON     1
+        JMP     RNSK
+        STA     RB
+        SAA     123
+        JMP     RPR
+RNSK,   STA     RB
+        SAA     116
+RPR,    JPL I   (OUT
+        JPL I   (SPC
+        LDA     RB
+        JPL I   (POCT
+CLOSE,  LDT     RA
+        MON     43
+        JMP     NEXT
+        JMP     NEXT
+NOSK,   STA     RA
+        SAA     116
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+NEXT,   MIN     K
+        LDA     K
+        SUB     (2
+        JAN     LOOP
+        JPL I   (NL
+        MON     0
+K,      0
+RA,     0
+RB,     0
+)FILL
+NAM,    'FLOPPY-1'''
+EMPT,   'SYMB'''
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

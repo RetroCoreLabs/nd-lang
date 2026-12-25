@@ -1,0 +1,24 @@
+# MLB20 (MON lane low, 2026-12-25): wp1w copy (the NOTIS lane's pack, no user LANE2: RONNY is used), SYSTEM.
+# Files (LANE2_FILES, SYSTEM): M317U:MAC, MLAMACIMG:DATA (empty). Each output file is read from run/back.
+# 1 LIST-USERS to a new quoted file: does it stay open (boot 16: an existing one did), and a second LIST-USERS to it
+@	30	LIST-USERS RONNY,"LU1:SYMB"
+@	30	FILE-STATISTICS LU1:SYMB,TERMINAL
+@	30	LIST-USERS NOSUCH,LU1
+@	30	FILE-STATISTICS LU1:SYMB,TERMINAL
+# 2 no user name (the UE installer's 70B form), to an existing file
+@	30	CREATE-FILE LU2:SYMB,0
+@	30	LIST-USERS ,LU2:SYMB
+@	30	FILE-STATISTICS LU2:SYMB,TERMINAL
+# 3 317B with the NOTIS ID installer's line, twice (M317U), on a fresh TEMP-FILE-1D
+@	30	CREATE-FILE (SYSTEM)TEMP-FILE-1D:TEMP,0
+IMAGE	60	FMAC-1408D
+.	30	MLAMACIMG:DATA
+DIAGNOSTICS	180	)9ASSM M317U:MAC,,"M317U:BRF"
+@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM317U"
+Brl: 	120	LOAD M317U
+@	60	EXIT
+@	60	PM317U
+@	30	FILE-STATISTICS (SYSTEM)TEMP-FILE-1D:TEMP,TERMINAL
+@	30	WHO-IS-ON

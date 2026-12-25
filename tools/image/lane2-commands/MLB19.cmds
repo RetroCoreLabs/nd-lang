@@ -1,0 +1,25 @@
+# MLB19 (MON lane low, 2026-12-25): base8 copy, NO floppy controller, SYSTEM, ND100X_GUEST_MON_TRACE=1.
+# Files (LANE2_FILES): SYSTEM M50P:MAC, MLAMACIMG:DATA (empty); RONNY FS:BPUN (the sintranx test root's RONNY/FS.BPUN,
+# unchanged; its access is what ndtool gives a put file).
+# 1 the peripheral file FLOPPY-1 with no floppy controller
+@	30	FILE-STATISTICS (SYSTEM)FLOPPY-1,TERMINAL
+IMAGE	60	FMAC-1408D
+.	30	MLAMACIMG:DATA
+DIAGNOSTICS	180	)9ASSM M50P:MAC,,"M50P:BRF"
+@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM50P"
+Brl: 	120	LOAD M50P
+@	60	EXIT
+@	60	PM50P
+# 2 SYSTEM reading another user's :BPUN (sintranx gives 070B at 50B for (RONNY)FS): as put, then with public NONE
+@	30	FILE-STATISTICS (RONNY)FS:BPUN,TERMINAL
+KEYS	20	LOAD-BINARY (RONNY)FS\r
+SLEEP	10	
+ESC	20	
+@	30	SET-FILE-ACCESS (RONNY)FS:BPUN,N,,
+@	30	FILE-STATISTICS (RONNY)FS:BPUN,TERMINAL
+KEYS	20	LOAD-BINARY (RONNY)FS\r
+SLEEP	10	
+ESC	20	
+@	30	WHO-IS-ON
