@@ -1,0 +1,13 @@
+# MLA-BASY (application lane, 2026-12-25): a fresh copy of base8, SYSTEM, MON trace, no debugger, no floppy.
+# INST-BASY-I05 answered Y, then SET-FILE-ACCESS on (BPUN)BACKUP-E:BPUN typed alone at @ for the text alone.
+# sintranx m17: after "Wait approx. 1 - 2 min." it stops by name at 317B, the line SET-FIL-ACC (BPUN)BACKUP-E:BPUN RWD,RWD,RWD,
+# "SET-FILE-ACCESS answer 59 has no measured text". Checked 2026-12-25: the test root has no BACKUP* file in user BPUN
+# before the run; whether the installer made one before the stop is not known. Results to the application lane and MON lane high.
+@	30	SET-TERMINAL-TYPE ,93
+(Y/N):	600	INST-BASY-I05
+KEYS	10	Y\r
+SLEEP	600	
+ESC	20	
+@	30	SET-FIL-ACC (BPUN)BACKUP-E:BPUN RWD,RWD,RWD
+@	30	LIST-FILES (BPUN)BACKUP,TERMINAL
+@	30	WHO-IS-ON
