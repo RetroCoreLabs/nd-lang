@@ -5385,7 +5385,7 @@ first; (c) leave them. Blocks: nothing directly, but every run stops when the di
   - UE-ME-EN-C02:NDPF (floppy 210518C02-EN-01D) under USER-ENVIRONMENT: lets UE-MEMAIN-C03 go on. Recommended: yes.
   - MON-CALL-NAMES-A:DATA under SYSTEM: see Q108 (also needed by PLANC-100).
   - TAG-NAMES-07/08/09:TAGN, today under RT where PICDISP-07/08/09 cannot see them: (a, recommended) a copy under OTS-CRS-SOURC-1; (b) under SYSTEM; (c) leave them, which is what real SINTRAN does with this root. The other eight tables exist nowhere.
-  - Install floppies as floppy directories: 211224B01 (IN-LINK-XX-B01) and 211229A03 (IN-CONV-XX-A03), recommended yes (both copies agree). 210319H02 (two copies differ) and 210691D (D03 or D04) wait until Claude compares the copies.
+  - Install floppies as floppy directories: 211224B01 (IN-LINK-XX-B01) and 211229A03 (IN-CONV-XX-A03), recommended yes (both copies agree). 210319H02 (IN-NLL-XX-H02): compared since, all 8 files are byte-identical in both copies, so either will do; recommended yes. 210691D (INSTALL-DS-D): the installer names no version; D04 holds everything D03 has plus the DS-*-D04 segments the root already carries, so recommended D04 (inferred from the file names).
   - Found nowhere: PICASSO-DABAS:DATA (6 rows), ACCOUNT-SER-PROG:PROG (2 rows), 8 TAG-NAMES tables. Those rows stay stopped unless Ronny has the files elsewhere.
   - FORTRAN-LIB-K02:SEG (TEST-REAL): no :SEG copy exists; recommended: let the FORTRAN-500 reinstall make it.
 
