@@ -1,0 +1,11 @@
+# MHR11 (MON lane high, 2026-12-26): the linker's first lines with the ND-500 call log on. Boot 145 (terminal type 93)
+# printed "NDL: LINKER:INIT" and "NDL: SET-ADVANCED-MODESET-ADVANCED-MODE"; with terminal type 2 (G412E run) the same
+# INIT gave "NDL: " and "NDL: SET-ADVANCED-MODE". The log shows which 503B/504B calls make each line. Set-up: a fresh
+# copy of base8, SYSTEM, MON trace, LANE2_MON_LOG=100000 (as boot 144). Type 93 first, then type 2.
+@	30	SET-TERMINAL-TYPE ,93
+NDL\(ADV\):	90	ND LINKER-B01
+IN:@	30	EXIT
+@	30	SET-TERMINAL-TYPE ,2
+NDL\(ADV\):	90	ND LINKER-B01
+IN:@	30	EXIT
+@	30	WHO-IS-ON
