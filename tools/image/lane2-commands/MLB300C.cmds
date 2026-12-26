@@ -1,0 +1,30 @@
+# MLB300C (instruction lane, 2026-12-26): which physical page holds WERRA's words 0-3, and did VISI use it.
+# Why: boot 299 (MLB300B): after VISI-SERVER-A05 ran untouched, WERRA-TEXT-PROC's words 0-3 are already
+# 125002 125001 002526 146547 at its first instruction 026242B (boot 295, VISI barely ran: 0). Question: does SINTRAN
+# give WERRA a page VISI used, without clearing it, or does someone write there?
+# HOW TO READ A PAGE-TABLE ENTRY (read in nd100x src/debugger/debugger.c, commit 6901abd): debug_variables with
+# variablesReference 1201 (SCOPE_ID_MEM_PT) lists the 64 entries of the normal page table of the CURRENT level's PCR,
+# one per logical page 0-63, value text "[R:n][PPN:0x....] MEM[...]". 1202 gives the alternative page table (APT).
+# Pages are 1K words, so logical page 0's physical word address is PPN * 0x400 (phys: takes a WORD address). Two
+# display faults seen in that code, not ours to fix: the flag letters ([WPM] etc.) are overwritten by "[R:n]", and the
+# MEM end shown is start|0x3FFF where one page ends at start+0x3FF. Use the PPN only.
+# Only use 1201 while stopped at level 1 (it reads the PCR of the current level).
+# Set-up: as MLB300B: fresh base8, MON trace on, only VISI-SERVER-A05 and WERRA-TEXT-PROC on SYSTEM, md5-checked.
+# Reading V (VISI's page): ONE short pause near the END of VISI's SLEEP 60 (about 50 s in), so VISI has run as long as
+#   in boot 299. If the level-1 PCR is VISI's own (not 045606B and not the idle 051606B), read 1201 (and 1202) entry 0
+#   and its PPN, and phys: words 0-3 of that page. If it is not VISI's PCR, continue and try once more, at most 3 times.
+#   Continue at once after reading. If no VISI pause is found, say so.
+# Reading W (WERRA's page): after VISI's ESC, during the SLEEP 90, arm 026242B (level 1, PCR 004204B only). At the hit:
+#   read words 0-3 through the PCR, 1201 and 1202 entry 0 and the PPNs, and phys: words 0-3 of those pages.
+#   Then search physical memory for the 4 words 125002 125001 002526 146547 (read phys: in blocks; note every place
+#   found, as page and offset). Then remove the stop, continue, disconnect, and note the screen.
+# Report: the PPN of WERRA's page 0, whether it equals VISI's, and where else the 4 words are.
+@	30	LIST-BATCH-PROCESS
+KEYS	40	VISI-SERVER-A05\r
+SLEEP	60
+ESC	15
+SLEEP	90
+KEYS	40	WERRA-TEXT-PROC\r
+SLEEP	60
+ESC	15
+@	20	WHO-IS-ON
