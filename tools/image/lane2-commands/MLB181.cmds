@@ -1,0 +1,11 @@
+# MLB181 (MON lane low, 2026-12-26, for the NOTIS lane): NOTIS-BG-SW-B02 given a quoted new diagram name "BGT1", which
+# it opens as the string "BGT1":PLOT (50B, return 146435B, A 145067B, D 17B, T 3 then T 1; sintranx m19 sbg2 calls #52, #53:
+# 56B both). Wanted: does real SINTRAN make BGT1:PLOT, and with which answer. base8, SYSTEM, MON trace,
+# NOTIS-BG-SW-B02:PROG on SYSTEM from the test root's NOTIS folder.
+KEYS	30	NOTIS-BG-SW-B02\r
+SLEEP	20	
+KEYS	20	"BGT1"\r
+SLEEP	20	
+ESC	15	
+@	30	LIST-FILES BGT1,,
+@	30	WHO-IS-ON
