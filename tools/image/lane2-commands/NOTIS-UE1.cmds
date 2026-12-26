@@ -1,0 +1,27 @@
+# NOTIS-UE1 (NOTIS lane, 2026-12-26): the two NOTIS programs that need the User Environment, now that boot 248
+# (MLB169D) installed UE C03 SW on real SINTRAN. Base: a COPY of boot 248's pack (~/mlow-keep/b248-pack), not base8.
+# SYSTEM on terminal 1, MON trace on. Terminal type 93 first, as in MLB169B/C/D.
+# On sintranx m18 both stopped for want of UE. This shows what they do with it on real SINTRAN.
+# Files to put, from ~/sintranx-test/root, user NOTIS, as they are: WP-MAIN-N09:PROG, NCALC-DMP-SW-D03:MODE,
+# NCALC-S1-SW-D03:PROG, NCALC-S2-SW-D03:PROG, NCALC-SW-D03:NDPF.
+# NCALC is first made reentrant with its own mode file (DUMP-PROGRAM-REENTRANT NOTIS-CALC-SW-D03 ... NC1SWD,
+# LOAD-REENTRANT-SEGMENT ... NC2SWD), then started by that name. WP-MAIN-N09 is run as the file, as on sintranx m18.
+# Each program runs first after a fresh log-in; ESCAPE after the wait.
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+KEYS	20	(NOTIS)WP-MAIN-N09\r
+SLEEP	30	
+ESC	15
+@|[:?] *$	30	LOGOUT
+SLEEP	10	
+KEYS	20	\033
+KEYS	30	SYSTEM\r\r
+@|[:?] *$	600	MODE (NOTIS)NCALC-DMP-SW-D03:MODE,,
+@|[:?] *$	60	LIST-REENTRANT
+@|[:?] *$	30	LOGOUT
+SLEEP	10	
+KEYS	20	\033
+KEYS	30	SYSTEM\r\r
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+KEYS	20	NOTIS-CALC-SW-D03\r
+SLEEP	30	
+ESC	15
