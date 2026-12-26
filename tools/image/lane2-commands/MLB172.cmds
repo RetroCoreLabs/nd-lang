@@ -1,0 +1,19 @@
+# MLB172 (MON lane low, 2026-12-26, for the documentation lane and the coordinator): SERVER-ADM started on terminal 39 (47B),
+# not the console, so its 122B (P=423B, A=327B: the list own terminal, 0, 0) reads the device from word 47B of the program
+# instead of word 1. sintranx m18 stopped there by name ("this device, part or wait flag was not measured") when SERVER-ADM ran
+# on a terminal other than 1 or 36. base8, SYSTEM, MON trace, (SYSTEM)SERVER-ADM:PROG from the sintranx test root; the
+# program memory is dumped at the 122B (ND100X_GUEST_MON_DUMP=122@423), so word 47B, word 0 and the list show.
+@ *$	30	SET-AVAILABLE
+2:KEYS	10	\r
+SLEEP	5	
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+SLEEP	5	
+2:@	30	WHO-IS-ON
+2:KEYS	20	SERVER-ADM\r
+SLEEP	30	
+2:KEYS	20	EXIT\r
+SLEEP	10	
+2:ESC	20	
+2:@	30	WHO-IS-ON
+@	30	WHO-IS-ON
