@@ -1,0 +1,25 @@
+# MHR14 (MON lane high, 2026-12-26): what a MODE job writes into its output file. The FORTRAN-500 K02 installer
+# (IN-FORT-XX-K02:PROG) runs "@LIST-REENTRANT <name>" as a mode job with output to a temp file and counts the lines
+# holding the name; it passes only on exactly 1. sintranx wrote the echoed command lines with the parity bit set on
+# some characters (app lane run sys-f5-ins2-m19, T36-4). This row gives real SINTRAN's bytes. ND_WORK_USER=SYSTEM,
+# a base8 copy of its own, MON trace on. LANE2_FILES: nd100-probes/MHLR.MODE=SYSTEM/MHLR:MODE (two lines, CR LF:
+# "@LIST-REENTRANT BACKUP-SYSTEM" and "@LIST-REENTRANT" with no name). Read after the run: OUT-DIR/back/MHLR-OUT:TEMP,
+# every byte in octal (the parity bits are the question), and the TERMINAL copy below for the text.
+# Then MONZN case 2 again with ESCAPE typed instead of X during the 10 s 267B wait (what real SINTRAN prints for
+# ESCAPE in a 267B wait). LANE2_FILES also: nd100-probes/MONZN.MAC=SYSTEM/MONZN:MAC. Same build rows as MHR12.
+@	60	CREATE-FILE (SYSTEM)MHLR-OUT:TEMP,0
+@	120	MODE (SYSTEM)MHLR:MODE,(SYSTEM)MHLR-OUT:TEMP
+@	60	COPY-FILE (SYSTEM)MHLR-OUT:TEMP,TERMINAL
+@	60	MODE (SYSTEM)MHLR:MODE,TERMINAL
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM MONZN:MAC,,"MONZN:BRF"
+IN:@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PMONZN"
+Brl: 	120	LOAD MONZN
+IN:@	60	EXIT
+PMONZN	30	PMONZN
+SLEEP	4	
+KEYS	10	\033
+@	60	WHO-IS-ON
