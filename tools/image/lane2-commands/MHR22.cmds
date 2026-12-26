@@ -1,0 +1,58 @@
+# MHR22 (MON lane high, 2026-12-26): what loading a :LINK file does to its object entry (ndmonlib BUGS M48, MON 215B).
+# Question: sintranx stops at 215B on (DOMAIN-USER)SCRATCH-SEG-01:LINK (app lane, ~/app-keep/sys-nllc22-m22) because
+# ndmonlib does not count loads of a :LINK file (open count, entry bytes 36-39; last-read date, bytes 44-47). Real base8
+# has no :LINK on DOMAIN-USER, and boot 262's :LINK was put there by ndtool, so no real reading of a Linkage-Loader
+# :LINK exists. This row makes one with the Linkage-Loader and reads its entry after each step that might open it.
+# Pack: a base8 copy. Put (SYSTEM)MONWI:MAC from tools/image/nd100-probes (through the shared .MAC step,
+# tools/image/lane2-mac-text.sh). User SYSTEM. RUN WITH: ND100X_GUEST_MON_TRACE=1. No debugger.
+# MONWI (215B of SYSTEM objects 134B-165B, buffer filled with 177777 first) is built in the boot as MHR21 builds MONTO.
+# NOT VALIDATED, check on the screen: (1) the new ZLA:PSEG/:DSEG/:LINK get SYSTEM object numbers from 134B on (the
+# FILE-STATISTICS lines read the count a second way, whatever the number); (2) which step opens the :LINK - CLOSE-SEGMENT
+# or EXIT writes it (NDInsight NLL overview 3.3), LINK-SEGMENT from a second domain and ND of the domain may read it.
+# Each step has its own dump, so the step that changes the entry shows itself. (3) HELLO:NRF is on base8 SYSTEM
+# (boot 271 file list, object 76B).
+# Results to MON lane high: the full transcript, and the MON trace lines of every 215B call.
+@	30	SET-TERMINAL-TYPE ,93
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM MONWI:MAC,,"MONWI:BRF"
+@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PMONWI"
+Brl: 	120	LOAD MONWI
+@	60	EXIT
+# ---- 1: before anything: the dump of 134B-165B is the empty-slot reference --------------------------------------
+@	90	PMONWI
+# ---- 2: make domain ZLA with one segment ZLA from HELLO:NRF (writes ZLA:PSEG/:DSEG/:LINK) ------------------------
+Nll: *$	90	LINKAGE-LOADER
+Nll: *$	60	SET-DOMAIN "ZLA"
+Nll: *$	60	OPEN-SEGMENT "ZLA" P
+Nll: *$	120	LOAD-SEGMENT HELLO
+Nll: *$	60	CLOSE-SEGMENT
+Nll: *$	60	LIST-ENTRIES-UNDEFINED
+@	120	EXIT
+@	60	LIST-FILES ZLA,TERMINAL
+@	30	FILE-STATISTICS ZLA:LINK,TERMINAL
+@	90	PMONWI
+# ---- 3: a second domain ZLB that links to segment ZLA (may read ZLA:LINK) --------------------------------------
+Nll: *$	90	LINKAGE-LOADER
+Nll: *$	60	SET-DOMAIN "ZLB"
+Nll: *$	60	LINK-SEGMENT ZLA
+Nll: *$	60	LIST-SEGMENT
+@	120	EXIT
+@	60	LIST-FILES ZL,TERMINAL
+@	30	FILE-STATISTICS ZLA:LINK,TERMINAL
+@	90	PMONWI
+# ---- 4: run domain ZLA on the ND-500 (a run should not need the :LINK; this shows whether it opens it) -----------
+@	120	ND ZLA
+ESC	30
+@	30	FILE-STATISTICS ZLA:LINK,TERMINAL
+@	90	PMONWI
+# ---- 5: open ZLA again in the Linkage-Loader without changing it ------------------------------------------------
+Nll: *$	90	LINKAGE-LOADER
+Nll: *$	60	SET-DOMAIN ZLA
+Nll: *$	60	LIST-SEGMENT
+@	120	EXIT
+@	30	FILE-STATISTICS ZLA:LINK,TERMINAL
+@	90	PMONWI
+@	30	WHO-IS-ON
