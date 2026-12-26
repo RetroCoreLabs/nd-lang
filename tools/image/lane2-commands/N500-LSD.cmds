@@ -1,0 +1,24 @@
+# N500-LSD (ND-500 lane, 2026-12-26): what N500M (60B) function 132B (LISYDOM, list "SYSTEM-DOMAINS",
+# 5P-P2-MON60.NPL line 255) asks and answers, as LIST-STANDARD-DOMAINS in the ND-500 monitor calls it.
+# Pack: a copy of ~/lane2-packs/cobol500/COBOL500.IMG (boot 121 listed its standard domains: COBOL and LINKAGE-LOADER,
+#   among others). User SYSTEM. MON trace on (ND100X_GUEST_MON_TRACE=1). LIST-STANDARD-DOMAINS is the first ND-500 use
+#   after the start-up job; nothing before it starts an ND-500 program.
+# DBG: debugger on. ARM when the first WHO-IS-ON shows as typed (the SLEEP gives time). Then stop at 146256B (ND-100,
+#   the MON 60B itself, BEFORE it runs) and at both returns 146257B and 146260B, for EVERY 60B until "ND-5000:" is
+#   back after LIST-STANDARD-DOMAINS (the ND-500 monitor's start makes a few 60B first; keep them too).
+#   At each 146256B stop: A D T X, the 4 list words at A (more if word 4 is an address too), the word that list
+#   word 0 points at (the function code: 132B is the one wanted), and 64 words at each list word that is an address.
+#   At each return stop: which return, A D T X, and the same 64-word areas again.
+#   Connect, attach and continue together. Results to lane 8 (ND-500 lane), file b<N>-dbg.txt. Keep the screen exactly.
+# Why: sintranx m19 stops at "N500M (60B) function 132B from an ND-100 program: not measured" (application lane,
+#   WSL ~/app-keep/sys-nll19-m19, ND-500-MONITOR-20261226-043007-T36-7.LOG call #96: list at A=000365 holds 000401
+#   (132B) 042055 000000 042053 042055). No lane-2 boot has read a 132B call's list or answer: boots 121 and others
+#   kept the screen and the MON trace only, which shows no list contents.
+# LIST-STANDARD-DOMAINS and EXIT are typed as KEYS, as in N500-SDP (boot 121), where that form worked.
+@	30	WHO-IS-ON
+SLEEP	20	
+@	30	SET-TERMINAL-TYPE ,93
+ND-5000: *$	60	ND-500-MONITOR
+KEYS	60	LIST-STANDARD-DOMAINS\r
+KEYS	30	EXIT\r
+@	30	WHO-IS-ON
