@@ -127,6 +127,52 @@ MONTO) was not followed [OPEN].
 
 So both halves of Q123's 104B/267B case now rest on code: the address SINTRAN prints is the word after the MON.
 
+## Status bit 10 (5TMOUT): where it is tested, 2026-12-26 [V]
+
+Bit 10 of RT description word 1 is **5TMOU** = 000012 in every symbol list (L07 SYMBOL-1-LIST, FILSYS, RTLO,
+XMSG, N500), beside 5RWAI (15) and 5RTOF (16). The NPL revision never names it. In the L07 bytes it is set only
+by 267B (040727 above). A scan of 025-S3IRPIT, 026-S3IMPIT and the resident common code for bit-10 tests after a
+load of word 1 gives one reader, in the resident common code, inside **RTENT** 011647 (the activation of an
+RT program):
+
+| Address | Word | What it does |
+|---|---|---|
+| 011654-011656 | `LDA ,X 1`, `BSKP ZRO 110 DA`, `JMP 115` | status bit 9 set -> 011773 |
+| 011657-011660 | `LDA ,X 13`, `JAF 110` | word 13 not 0 -> 011770 |
+| 011661-011665 | clear bit 14; `BSKP ZRO 150 DA`; `JMP 44` | **bit 13 (5RWAIT) set -> 011731**: the program waits, restart it |
+| 011731-011733 | `LDA ,X 1`, `BSET ZRO 150 DA`, `STA ,X 1` | bit 13 cleared |
+| 011734-011735 | `BSKP ONE 120 DA`, `JMP 20` | **bit 10 (5TMOUT) clear -> 011755** (out of the time queue if in it, then on) |
+| 011736-011743 | `LDA ,X 0`; 0 -> A := 0; else `JPL I 60` (012020 = 011144 **FTIMQ**), A := 1 | **bit 10 set**: out of the time queue; A := 1 if it was in it |
+| 011744-011747 | `LDX ,X 25`, `STATX 3` | A into word 3 of the block RT word 25 points at: the result word, **1 "break restarted"** [I for the name] |
+| 011750-011753 | `LDA ,X 1`, `BSET ZRO 120 DA`, `STA ,X 1` | bit 10 cleared |
+| 011760 | `JPL I 41` (012021 = 010744 **TOEXQ**) | into the execution queue |
+
+So in SINTRAN III a 267B wait ends early only through an **activation** of the program (RTENT) while it is
+marked waiting (bit 13): the call then comes back with 1. Bit 10 is what makes that activation also take
+the program out of the time queue and write the 1. Nothing here tests a typed byte. Who activates a terminal
+program in a 267B wait when a byte is typed (the terminal driver's restart, `IORESTART` / CXRTACT in
+MP-P2-TERM-DRIV, only for a program the driver sees as waiting for input), and where 267B sets bit 13, are
+NOT READ.
+
+## ndmonlib's 267B against MONTO and the other probes
+
+Read in `src/handlers/mon_267B_TimeOut.c`. Every case it builds names a lane-2 probe:
+- not armed (no 307B No Wait, or no 1B miss): a typed byte does not end the call (MONTO, (764B,1) with a line
+  typed 3 s in); ESCAPE ends the program with a user break (M2TU; VISI-SERVER-A05 round 57);
+- armed (307B No Wait on and a 1B that found no byte): the first byte typed ends it with A 1 (MONTO run 2,
+  MONZN); after the early end and a byte read, the whole time (MONZB);
+- the restart flag from an XMSG wake-up port: -1 at once, or 1 during the wait (MONZF, MONZG).
+
+That fits the code above as far as it is read: MONTO's "armed" case is a program the terminal driver sees as
+waiting for input (its 1B under No Wait), so a typed byte activates it through RTENT, and bit 10 gives the 1.
+The fit is [I]: the link from the driver to RTENT for this program is not read.
+
+**One case ndmonlib builds that no probe measured:** an ESCAPE typed during an **armed** 267B. The user-break
+check runs at the start of every wait slice, before the armed logic, so it ends the program with USER BREAK.
+M2TU and VISI-SERVER-A05 were not armed. Lane 2 may instead take the ESCAPE as the byte that ends the wait
+(A 1), or as a break. This is a guess either way; it goes into ndmonlib BUGS (M68's open list) and is not
+changed until measured.
+
 ## MON 104B / 267B: the wait is on the monitor level, P stays after the MON [I]
 
 `MCTAB[104B]` = HOLD 040645B (026-S3IMPIT, `re/mon-analysis/104B-SuspendProgram/README.md`, byte-verified
