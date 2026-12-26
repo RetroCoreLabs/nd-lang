@@ -1037,6 +1037,13 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       the device flags behind A, so that ndmonlib builds the real answer. Cost: a new part of the interface between
       sintranx and ndmonlib.
     - (b) keep 244B stopping by name (ndmonlib BUGS M207). UE stays blocked.
+    - (c, added 26 Dec 05:15, MON lane high) the 5 words and the A value come from SINTRAN's own table of
+      devices (a running counter, the device-name entry's word 16B plus the unit, a name index, the unit's
+      data-field address), which sintranx does not have. Option (a) therefore also needs a copy of that device
+      table, taken from the L07 system we measure on, kept as a data file; the same table answers 245B (M209).
+      Without it, only the 16 disc words could be given, and the rest would have to stop by name.
+  - **Live again 26 Dec:** the UE installer on m19 now gets past 317B and stops exactly here (P=074101,
+    directory 50B, floppy 210518C02-EN-01D). This is the top blocker for Phase 3 (UE, then NOTIS-WP and NCALC).
   - **Blocks:** the UE installer, and everything installed through UE.
   - **ndmonlib entries it blocks:** BUGS M207 (244B, the directory entry) and M209 (245B, the device-name
     entry: its 14 words are SINTRAN's own table, not on the disc, so the same host call would have to give them).
