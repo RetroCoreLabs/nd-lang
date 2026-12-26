@@ -26,3 +26,18 @@ SLEEP	20
 ESC	15
 ESC	15
 @	30	WHO-IS-ON
+# STEP 2 (MON lane low, for the coordinator and lane 7): can SINTRAN's own commands lower FLOPPY-USER's reservation below
+# the pages it uses (8 used, 8 reserved after the put)? TAKE-USER-SPACE and GIVE-USER-SPACE are both in S3CP's command
+# table (ndmonlib mon_s3cp_cmdtable_gen.c). Their parameter order is NOT VALIDATED: each is typed with user then pages,
+# and USER-STATISTICS after each shows what changed. The answers are what this step records.
+@	30	USER-STATISTICS FLOPPY-USER,TERMINAL
+@	30	TAKE-USER-SPACE FLOPPY-USER,1
+@	30	USER-STATISTICS FLOPPY-USER,TERMINAL
+@	30	TAKE-USER-SPACE FLOPPY-USER,8
+@	30	USER-STATISTICS FLOPPY-USER,TERMINAL
+@	30	GIVE-USER-SPACE FLOPPY-USER,-8
+@	30	USER-STATISTICS FLOPPY-USER,TERMINAL
+@	30	GIVE-USER-SPACE FLOPPY-USER,0
+@	30	USER-STATISTICS FLOPPY-USER,TERMINAL
+@	30	LIST-FILES (FLOPPY-USER)FLU0,,
+@	30	WHO-IS-ON
