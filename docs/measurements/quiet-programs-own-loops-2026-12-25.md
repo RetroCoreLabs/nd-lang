@@ -142,6 +142,7 @@ The same programs give different answers on real SINTRAN, depending on when they
   - The screen then gave `ERROR 24 AT 120312; PRIVILEGED INSTRUCTION`, as in boot 123. So boot 123 is reproduced.
   - Which program left word 2 = 002526B is not read. That real SINTRAN leaves the previous program's (VISI-SERVER-A05's) word 2 in place for the next program, while sintranx starts with 0, is a GUESS, NOT VALIDATED. Word 2 also changed from 002526B to 124007B between the two stops, so WERRA writes it itself.
   - Seen in the files, cause not read: VISI-SERVER-A05's :PROG header word 0 (its start address) is 002526B, the same value WERRA found in word 2 [read, `od` of the sintranx test root copy]. WERRA's header is 026242 026242 026231 120676. Row `tools/image/lane2-commands/MLB300.cmds` reads word 2 (through the page table and at the physical address) while VISI-SERVER-A05 runs, at WERRA's :PROG start, and at WERRA's first instruction 026242B.
+  - Boot 295 (MLB300) [measured, `~/mlow-keep/b295-dbg.txt`, read by me]: word 2 = 0 at 026242B and 120147B, P=120152B (the loop, as boot 280). Not a test of boot 288: the stops held the machine (026242B was hit in a loop by another level-1 program, PCR 004406B), so VISI-SERVER-A05 got almost no machine time before ESC. Rerun row `tools/image/lane2-commands/MLB300B.cmds` sets no stop until VISI has been stopped. That how long VISI runs decides word 2 is a GUESS, NOT VALIDATED.
 
 INSTALL-TLX-B01 in boot 108 (run after others, with debugger stops) also gave no @ [measured].
 
