@@ -1,0 +1,15 @@
+# N500-NSD (ND-500 lane, 2026-12-26): the blank lines before NO SUCH DOMAIN on the FIRST ND-500 use after the boot.
+# Pack: the default base pack (base8), user SYSTEM. No debugger. MON trace on (ND100X_GUEST_MON_TRACE=1).
+# The row must be the FIRST use of the ND-500 after the boot: nothing before it may start an ND-500 program.
+# Keep the screen AND the raw bytes (session.log), so the CR LF count after the echoed command can be read.
+# Why: sintranx m19 prints, as raw bytes,
+#   first ND:  "ND NOSUCH-XYZ" CR LF, CR LF, CR LF, "NO SUCH DOMAIN " CR LF "@"
+#   second ND: "ND NOSUCH-XYZ" CR LF, CR LF, "NO SUCH DOMAIN " CR LF "@"
+# The extra CR LF is ndmonlib's 60B function 15B (mon_60B_N500M.c line 117): "the first 15B after the boot: CR LF only",
+# measured with ND-100 probes (MRVA, MRVC, MRVD). The ND-500 monitor's own output is the same both times. Boot 46
+# (one CR LF) was not the first ND-500 use after its boot. Whether real SINTRAN prints the extra CR LF before a
+# first ND too is what this boot shows.
+@	30	WHO-IS-ON
+@	120	ND NOSUCH-XYZ
+@	60	ND NOSUCH-XYZ
+@	30	WHO-IS-ON
