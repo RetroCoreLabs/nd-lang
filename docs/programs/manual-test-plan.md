@@ -1127,3 +1127,36 @@ the floppy by its full name, ADA-COMMON made first).
 - sintranx m23, no floppy: the banner and warning text the same, every byte, then `The correct directory is not
   entered.`, an `Undefined variable referenced` line for `@RELEASE-DIRECTORY <cpu>`, `DIRECTORY NAME: `, `@`. Not like
   for like; run it again with the floppy when sintranx can enter one.
+
+Tests 129, 130 and 132 on build m23 (md5 4aa52e02b386bc2d3c48e92b182f4761), as SYSTEM, one session:
+- Test 129: steps 1 and 3 to 5 the same as before; the OUT OF column is still 0 for every terminal (real: 1 and 2).
+- Test 130: steps 1 to 5 and 7 the same as before; step 6 not run (no floppy).
+- Test 132: steps 1 to 11 the same as before. One change: `LIST-TIME-QUEUE` now stops by name (`LIST-TIME-QUEUE: not
+  done: LIST-TIME-QUEUE with no program in the time queue (SINTRAN's own programs are not run here)`); before m23 it
+  printed two empty lines. Different from real (nine RT programs).
+- Test 132 step 12, `LIST-RT-DESCRIPTION`. Real (boot 191): `LIST-RT-DESCRIPTION XMFIDO` prints an empty line, the
+  time-queue line (`IN TIME QUEUE, TIME LEFT:    58 SECS`), the state line, the SEGMENTS / INITIAL / ACTUAL block,
+  `START ADDRESS:`, `ND-100 CPU TIME USED:`, the eight registers, two empty lines, `@`. `LIST-RT-DESCRIPTION XMF` (a
+  part of a name) gives `ILLEGAL PARAMETER`; the bare command asks `RT-PROGRAM (NAME OR ADDRESS (OCT)): `. m23: every
+  name (XMFIDO, DUMMY, BAK01) gives an empty line, `ILLEGAL PARAMETER`, an empty line, `@`; the bare command asks the
+  same question, then `ILLEGAL PARAMETER` for BAK01. Different, even for BAK01, which m23's LIST-RT-PROGRAMS lists.
+
+**Test 144. The other LIST- commands.** As SYSTEM. Real results from boots 192 and 211 (base8).
+1. `LIST-TITLE`. Real: an empty line, ` SINTRAN III - VSX/500 L`, the title line, an empty line, `STANDARD
+   CONFIGURATION:    B`, the generation, revision, CPU type, CPU number and GENERATED lines, `@`. `LIST-TITLE X`
+   prints the same.
+2. `LIST-EXECUTION-QUEUE`. Real: RTRFA, XROUT, 5SWAP, BAK01, ERS3WD, BCH01, DUMMY, one a line, an empty line, `@`.
+3. `LIST-SPOOLING-QUEUE`, RETURN. Real: `PERIPHERAL FILE NAME: `, then two empty lines, `AMBIGUOUS FILE NAME`, `@`.
+4. `LIST-SPOOLING-FORM`, RETURN. Real: the same as step 3.
+5. `LIST-REMOTE-QUEUE`, RETURN. Real: `REMOTE COMPUTER: `, two empty lines, `AMBIGUOUS FILE NAME`, an empty line, `@`.
+6. `LIST-DEVICE TERMINAL`. Real: an empty line, `ILLEGAL PARAMETER`, an empty line, `@`. `LIST-DEVICE 1,1` and
+   `LIST-DEVICE 1,0`: `RESERVED BY: BAK01`, an empty line, `@`. The bare command asks `LOGICAL UNIT NUMBER: ` and
+   `INPUT/OUTPUT(0 OR 1): `; with 1 and 1 it prints `RESERVED BY: BAK01`.
+7. `LIST-ALL-OPEN-FILES`, RETURN at `DIRECTORY NAME: `, `TERMINAL` at `OUTPUT FILE: `. Real: an empty line, `Term no
+   1:     (PACK-ONE:SCRATCH)SCRATCH01:DATA;1`, two empty lines, `@`. `LIST-ALL-OPEN-FILES SYSTEM,TERMINAL`: two empty
+   lines, `@`.
+8. `LIST-DEFAULT-SUBSYSTEM`, `LIST-DEVICE-FUNCTIONS` and `LIST-MASS-STORAGE-UNITS`: each asks `OUTPUT FILE: `
+   (LIST-DEVICE-FUNCTIONS asks `COMMAND: ` first). Their answers are not recorded cleanly yet: lane-2 row DOCLS1.
+- sintranx m23: steps 3, 4 and 5 the same, byte for byte. Steps 1 and 2 stop by name (`LIST-TITLE: not done: ... the
+  system's title block is not kept here`, `LIST-EXECUTION-QUEUE: not done: ... SINTRAN's execution queue is not kept
+  here`). Steps 6, 7 and 8 print `<NAME>: not in sintranx yet`. Different.

@@ -26,7 +26,14 @@ In boot 185 the file said 19277 pages unused and a later terminal listing 19273.
 
 ## In sintranx
 
-Not built in the builds m19 and m20. It is expected in the build m21 (ndmonlib c59edd4); not run yet.
+Build m23, as SYSTEM, no floppy entered (its PACK-ONE is 100000 pages, so the numbers are its own):
+
+- `DIRECTORY-STATISTICS` then `PACK-ONE` and `TERMINAL`; `PACK-ONE,TERM`; `,TERMINAL`: two empty lines and the four
+  lines (`59723 PAGES UNRESERVED AND 74717 PAGES UNUSED OUT OF 100000 PAGES`). The same form.
+- `PACK-ONE,LINE-PRINTER`: `NO SUCH LOGICAL UNIT`. The same.
+- `QQNONE,TERMINAL`: two empty lines and `@`. The same.
+- `210691D04-XX-01DX,TERMINAL`: `TOO LONG PARAMETER`. The same.
+- Not run: the floppy steps (no floppy in sintranx). Output to a file: see manual test 130 (m22).
 
 ## Open
 

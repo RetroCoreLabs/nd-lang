@@ -34,3 +34,11 @@ processes, initial commands, servers and so on. Several ask `OUTPUT FILE:` when 
 - Ten LIST- commands have no row in ndmonlib at all (LIST-TITLE, LIST-SEGMENT, LIST-DEVICE, LIST-EXECUTION-QUEUE,
   LIST-SPOOLING-QUEUE, LIST-SPOOLING-FORM, LIST-REMOTE-QUEUE, LIST-DEVICE-FUNCTIONS, LIST-DEFAULT-SUBSYSTEM,
   LIST-ALL-OPEN-FILES); boot 192 (row LST1).
+
+## Build m23
+
+Manual tests 132 (with the m23 notes after test 143) and 144. On m23 the rows above are unchanged, except
+`LIST-TIME-QUEUE`, which now stops by name, and `LIST-RT-DESCRIPTION`, which gives `ILLEGAL PARAMETER` for every
+name (real, boot 191: the program's description). LIST-SPOOLING-QUEUE, LIST-SPOOLING-FORM and LIST-REMOTE-QUEUE are
+the same as real, byte for byte; LIST-TITLE, LIST-EXECUTION-QUEUE and LIST-SEGMENT stop by name; LIST-DEVICE,
+LIST-DEVICE-FUNCTIONS, LIST-DEFAULT-SUBSYSTEM, LIST-ALL-OPEN-FILES and LIST-MASS-STORAGE-UNITS are not built.

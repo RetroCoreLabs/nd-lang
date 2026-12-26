@@ -22,7 +22,15 @@ OUT OF, and the last command.
 
 ## In sintranx
 
-Not built in the builds m19 and m20. It is expected in the build m21 (ndmonlib c59edd4); not run yet.
+Build m23, as SYSTEM, the steps of manual test 129 (logged in: terminals 36, 37 and 670; typed on 37). The bytes
+were compared with real boot 185:
+
+- With no parameters: `TERMINAL NUMBER:`, `INTERVAL(SEC.):`, an empty line, the heading, one line per terminal, an
+  empty line, `@`. The same form, byte for byte in the layout.
+- `TERMINAL-STATUS 46,`: the heading only. The same.
+- `TERMINAL-STATUS ,`: all terminals; terminal 37's LAST COMMAND is `TERMINAL-STATUS ,`. The same.
+- `TERMINAL-STATUS X,`: an empty line, `ILLEGAL PARAMETER`, an empty line, `@`. The same, byte for byte.
+- First difference: the OUT OF column. Real shows 1 and 2; m23 shows 0 for every terminal.
 
 ## Open
 
