@@ -39,6 +39,15 @@ def load(path, name):
 
 place = load(os.path.join(P2, "place.py"), "place")
 km = place.load_kernel_match()
+_errs = []
+
+
+def errs_module():
+    """../nd-source-errors-2026-12-26/errs.py (its records, group_of_line, words_at_error), loaded when first
+    needed: it loads this file itself."""
+    if not _errs:
+        _errs.append(load(os.path.join(HERE, "..", "nd-source-errors-2026-12-26", "errs.py"), "errs"))
+    return _errs[0]
 
 
 LABEL_LINE = re.compile(r"^\s*([0-9A-Z]{1,5})=\*\s*$")
@@ -156,6 +165,7 @@ def run_unit(o, key, unit, pre_lines, kinds, values, marks, images, work):
             for k in keys:
                 votes[k] = votes.get(k, 0) + (ghi - glo)
         main = max(votes, key=votes.get) if votes else None
+        gplaced = {}   # {index in out: (rows, image)}, the form errs.words_at_error takes
         for labs, glo, ghi, rows, ml, (ik, keys) in placed:
             if ik is None:
                 out.append({"labels": labs, "from": "%06o" % glo, "words": ghi - glo, "image": None})
@@ -165,14 +175,38 @@ def run_unit(o, key, unit, pre_lines, kinds, values, marks, images, work):
             eq, n, diffs = compare(rows, glo, ghi, images[ik])
             grows = [r for r in rows if glo <= r[1] < ghi]
             kinds, conf, iwords = km.image_kinds(grows, ml, names, values, images[ik].get, lnames)
+            gplaced[len(out)] = (rows, images[ik])
             for nm, k in kinds.items():
-                decls.setdefault(nm, set()).add(km.image_decl(k, nm, values[nm], iwords[nm]))
+                t = km.image_decl(k, nm, values[nm], iwords[nm])
+                if t is not None:
+                    decls.setdefault(nm, set()).add(t)
             for nm, ks in conf.items():
                 conflicts[nm] = ks
             out.append({"labels": labs, "from": "%06o" % glo, "words": ghi - glo, "image": ik,
                         "also": [k for k in keys if k != ik], "equal": eq, "compared": n,
                         "diffs": [("%06o" % a, "%06o" % w, None if i is None else "%06o" % i,
                                    ml[m - 1].strip() if 0 < m <= len(ml) else "") for a, w, i, m in diffs]})
+        # the six rules at the statements our npl refused (kernel-match.refused_decls): the error records, each
+        # with the image words where its statement's code sits (errs.py, which counts the words after an error)
+        er = errs_module()
+        recs = er.records(o.npl, work)
+        nerr = len(recs)
+        if recs:
+            nplof = [int(x) for x in open(os.path.join(work, "unit.map")).read().split()]
+            src = open(os.path.join(work, "unit.npl"), encoding="latin-1").read().split("\n")
+            g_of = er.group_of_line(o, {"rounds": [{"groups": out}]}, work, text, marks, values)
+            ats = {}
+            for r in recs:
+                eg = next((g_of[ln] for ln in range(r["line"], r["line"] + 50) if ln in g_of), None)
+                w = er.words_at_error(gplaced, eg, r["line"], nplof)
+                if w:
+                    end = int(w[0], 8)
+                    ats[id(r)] = ([(end + k, None if x is None else int(x, 8)) for k, x in enumerate(w[2])],
+                                  gplaced[eg][1].get)
+            rdecls, rconf = km.refused_decls(recs, src, plines, values, lambda r: ats.get(id(r)))
+            conflicts.update(rconf)
+            for nm, t in rdecls.items():
+                decls.setdefault(nm, set()).add(t)
         new = {}
         for nm, ts in decls.items():
             if len(ts) != 1:
@@ -181,7 +215,7 @@ def run_unit(o, key, unit, pre_lines, kinds, values, marks, images, work):
             t = next(iter(ts))
             if not any(t == p.strip() or t in line for line in plines for p in line.split(";")):
                 new[nm] = t
-        res["rounds"].append({"groups": out, "new_decls": new, "undefined": sorted(undefined)})
+        res["rounds"].append({"groups": out, "new_decls": new, "undefined": sorted(undefined), "npl_errors": nerr})
         res["conflicts"].update(conflicts)
         if not new:
             break

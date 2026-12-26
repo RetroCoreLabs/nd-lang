@@ -142,3 +142,118 @@ U34 (RP-P2-ACCRT). All three: the real MAC text is **equal byte for byte** to ou
 1. The prelude kinds behind our npl's errors (23 units): each `ILL. OPERATION -NAME-` names the name to look at.
 2. The immediate-against-`,B` rule (198 words), with a test seen failing first.
 3. Where the undefined build names come from (TX, CNV*, LDACM ...).
+
+## Again with the six refused-statement rules and the DISP range (2026-12-26, later)
+
+Changed since the table above: our npl refuses `DISP v` outside -128..127 and accepts `A+"P"` (uncommitted
+`src/npl`, both measured on the real NPL-1896D in `nd-source-errors-2026-12-26/README.md`), and kernel-match has the
+six general rules of that README. `all_units.py` run again on all 45 units (Debug build in a new build folder).
+
+What the code does now (`tools/npl/kernel-match.py`):
+
+- `refused_decls`: for every error record of our npl (`npl --messages=json`) whose element has an L07 value, the
+  form of the name in the refused statement (`refused_form`: `X."P"`, `=:"P"`, `X.N`, `=:N`, `CALL/GO N`,
+  `BONE/NBIT/BZERO N`, `R+N`) and the 3 image words where that statement's code sits (errs.py `words_at_error`)
+  give a kind (`refused_kind`), only when an image word confirms the value: displacement = the value's low 8 bits in
+  the right address mode, the bit number (bits 6-3 of a bit instruction, `BSKP ZRO DA 170` = 175175 for bit 17,
+  assembled), or the 8-bit argument of AAA/AAB/AAT/AAX. For an ILL. OPERATION the other names of the statement are
+  changed only when their image width differs from their declaration (rule 3, `X.SUSDP=:SCCDP`). A MAC-only
+  `*N=v` is replaced by the NPL declaration (rule 5). No rule looks at a name or an address.
+- `image_decl` gives no DISP declaration for a value outside -128..127 (`disp_fits`), for both the old image rules
+  and the new ones.
+- `apply_decls` splits a line the replacement makes longer than 120 characters at a `;` (`_split_line`; a DISP
+  block over several lines is accepted by the real compiler, probe EA04).
+- Unit tests: 7 new checks in `tools/npl/test_kernel_match.py`, seen failing first (`AttributeError: ... no
+  attribute 'refused_form'`), then 117 of 117 passing; ctest `npl_kernel_match_unit` passed.
+
+### Per unit, before (table above) and after
+
+Errors = error records of our npl on the last compile (before: the column of the table above).
+
+| Unit | File | Equal/compared before | After | Change | Errors before | After | Rule decls before | After |
+|---|---|---|---|---|---|---|---|---|
+| U01 | 0.SIN-GEN | 0/0 | 0/0 | +0 | 380 | 380 | 0 | 0 |
+| U02 | 5P-P2-MON60 | 168/169 | 168/169 | +0 | 0 | 1 | 0 | 0 |
+| U03 | CC-P2-COMMON | 14/350 | 14/350 | +0 | 0 | 0 | 0 | 0 |
+| U04 | CC-P2-N500 | 872/988 | 872/988 | +0 | 0 | 0 | 9 | 9 |
+| U05 | DP-P2-VARIABLES | 198/212 | 198/212 | +0 | 0 | 0 | 0 | 0 |
+| U06 | IP-P2-1 | 661/2354 | 661/2354 | +0 | 5 | 6 | 19 | 19 |
+| U07 | IP-P2-DISK-LOGG | 228/421 | 400/422 | +172 | 1 | 0 | 2 | 7 |
+| U08 | IP-P2-DISK-START | 783/1079 | 783/1079 | +0 | 2 | 2 | 21 | 21 |
+| U09 | IP-P2-SCSI-DISK | 2023/2846 | 2078/2849 | +55 | 4 | 1 | 15 | 16 |
+| U10 | IP-P2-SCSI-DRIV | 1130/1433 | 1278/1444 | +148 | 13 | 0 | 19 | 24 |
+| U11 | IP-P2-SCSI-MAGTP | 303/919 | 303/919 | +0 | 0 | 0 | 0 | 0 |
+| U12 | IP-P2-SCSI-OPDI | 435/634 | 338/635 | -97 | 2 | 1 | 0 | 1 |
+| U13 | IP-P2-SEGADM | 915/2175 | 915/2194 | +0 | 8 | 2 | 11 | 14 |
+| U14 | MP-P2-1 | 1406/1676 | 1343/1675 | -63 | 0 | 11 | 15 | 15 |
+| U15 | MP-P2-2 | 44/44 | 44/44 | +0 | 1 | 2 | 0 | 0 |
+| U16 | MP-P2-DIMIR | 1537/1798 | 1537/1798 | +0 | 0 | 0 | 6 | 6 |
+| U17 | MP-P2-DISK-START | 541/589 | 541/589 | +0 | 0 | 0 | 3 | 3 |
+| U18 | MP-P2-HASP-ETC | 1208/1209 | 1208/1209 | +0 | 0 | 0 | 0 | 0 |
+| U19 | MP-P2-HDLC-DRIV | 742/903 | 742/903 | +0 | 3 | 3 | 13 | 13 |
+| U20 | MP-P2-N500 | 2640/5133 | 2640/5133 | +0 | 6 | 6 | 7 | 7 |
+| U21 | MP-P2-PERF-CODE | 2778/3743 | 2708/3738 | -70 | 1 | 4 | 2 | 3 |
+| U22 | MP-P2-PERF-DATA | 932/932 | 932/932 | +0 | 0 | 0 | 0 | 0 |
+| U23 | MP-P2-PERF-SAMP | 2010/2420 | 2101/2424 | +91 | 5 | 2 | 2 | 3 |
+| U24 | MP-P2-PIOC-DRIV | 0/0 | 0/0 | +0 | 1 | 2 | 0 | 0 |
+| U25 | MP-P2-TAD | 1524/1668 | 1524/1668 | +0 | 0 | 0 | 4 | 4 |
+| U26 | MP-P2-TERM-DRIV | 1211/2128 | 1211/2128 | +0 | 2 | 2 | 5 | 5 |
+| U27 | MP-P2-X21-DRIV | 1653/1758 | 1653/1758 | +0 | 0 | 0 | 26 | 26 |
+| U28 | PH-P2-CONFG-TAB | 60/144 | 60/144 | +0 | 1 | 2 | 0 | 0 |
+| U29 | PH-P2-MEMTOF | 371/489 | 371/489 | +0 | 1 | 2 | 0 | 0 |
+| U30 | PH-P2-OPPSTART | 1874/4780 | 1503/5148 | -371 | 131 | 54 | 114 | 33 |
+| U31 | PH-P2-RESTART | 878/1213 | 741/1214 | -137 | 15 | 15 | 5 | 4 |
+| U32 | PH-P2-START-BASE | 375/419 | 375/419 | +0 | 0 | 0 | 0 | 0 |
+| U33 | RP-P2-1 | 39/44 | 39/45 | +0 | 1 | 3 | 1 | 1 |
+| U34 | RP-P2-ACCRT | 317/318 | 317/318 | +0 | 0 | 0 | 2 | 2 |
+| U35 | RP-P2-CONFG | 23/110 | 24/111 | +1 | 0 | 3 | 0 | 0 |
+| U36 | RP-P2-MON-ADP | 61/237 | 17/216 | -44 | 0 | 5 | 0 | 0 |
+| U37 | RP-P2-MONCALLS | 1872/2588 | 1872/2588 | +0 | 1 | 2 | 19 | 19 |
+| U38 | RP-P2-MSYSU | 141/210 | 132/209 | -9 | 16 | 20 | 1 | 1 |
+| U39 | RP-P2-N500 | 1176/1985 | 1176/1985 | +0 | 0 | 0 | 5 | 5 |
+| U40 | RP-P2-PIOC | 750/898 | 814/904 | +64 | 3 | 0 | 12 | 12 |
+| U41 | RP-P2-SEGADM | 809/1102 | 668/1097 | -141 | 0 | 4 | 2 | 1 |
+| U42 | RP-P2-TAD | 2337/2636 | 2337/2636 | +0 | 0 | 0 | 2 | 2 |
+| U43 | XC-P2-1 | 565/573 | 565/573 | +0 | 0 | 0 | 7 | 7 |
+| U44 | XC-P2-2 | 433/605 | 431/607 | -2 | 0 | 2 | 4 | 4 |
+| U45 | XC-P2-N500 | 112/127 | 112/127 | +0 | 0 | 0 | 0 | 0 |
+| **All** | | **38149/56059** | **37746/56444** | **-403** | 603 | 537 | 353 | 287 |
+
+(The rule-decl counts are those of `result-L07.json`, before and after; their sum, 353, is not the 603 written in
+the All row of the first table: not checked why.)
+
+### Why the totals went down
+
+- **Up where the new rules decided names**: U07 +172, U10 +148 (13 errors to 0),
+  U23 +91, U40 +64 (the `A+"NDPRO"` fix in our npl; its rule decls are unchanged), U09 +55.
+- **Down where the generated prelude (`npl-kernel-match-2026-12-19/prelude-L07.json`) holds DISP values outside
+  -128..127**, now refused like the real compiler does (`ERROR, ILL. DISP`, then `ERROR IN EXPR` at each use):
+  U14 -63 (0 to 11 errors, `DISP 4655; INTEGER PERR` ...), U41 -141 (`DISP 144157; INTEGER BPIUS`), U36 -44, U35, U31
+  -137, U38 -9. These units' rule decls are unchanged or fewer, so the loss is the refused DISP lines, not a
+  new rule. The prelude generator has to give those names another form (next item, measured for U30).
+- **U21 -70**: 1 to 4 errors and one rule decl more; not looked at name by name.
+- **U30 -371**: its 114 image-rule declarations held 106 DISP values in 170200..170564; `image_decl` now refuses them,
+  33 decls are left, errors 131 to 54 records.
+- **U12 -97 with one error fewer**: the rule made CHADD `DISP 6; DOUBLE CHADD; PSID` (image `STD 6,B` at 066433,
+  ours now the same word there). Before, the refused statement wrote no words and so made up for 2 words too many
+  earlier: our NEWOP is at 066420, the image's `STX ,B SLINK` at 066416. With the statement compiled the 2-word
+  shift shows; its cause is before NEWOP, not found here.
+- One name got two declarations and was left out (U06, reported in `conflicts`).
+
+### U30: what form the image needs for the 106 DISP names in the 170000 area (measured)
+
+Measurement (scratch script, not kept): U30's before-prelude with each such `DISP v` replaced by `DISP` of the
+value's low 8 bits, sign-extended; compiled, placed as above; for every listing row whose MAC line names exactly one
+of the 106 names, the image word at that address read.
+
+| Image word at the use | Uses |
+|---|---|
+| `,B` direct, displacement = the value's low 8 bits, **equal to our word** | 387 |
+| `,B` direct, displacement = low 8 bits, not equal to ours (another operation) | 9 |
+| other modes or displacements (code shifted there) / not a memory reference word | 96 / 53 |
+
+All 106 names have uses. For every one of the 396 `,B` uses with that displacement, value - signed displacement is
+**170400**: the image addresses these names off a B of 170400, so the form the image needs is
+`DISP d; INTEGER NAME; PSID` with d = value - 170400 (in -128..127 for 170200..170577), e.g. CINDA 170343 as
+`DISP 177743`. The list value 170343 itself cannot be written in NPL as a DISP. Not made into a rule here (stop
+rule); the B value 170400 is measured for U30 only.

@@ -663,4 +663,60 @@ check("apply decls: a MAC value part, a whole line, a DISP triple and a SUBR pai
       and NPL_[1] == "DISP 177760; INTEGER NCBRK; PSID" and NPL_[2] == "INTEGER PS; INTEGER WT10"
       and NPL_[3] == "SYMBOL WT11=1" and "SUBR NEW; RBUS" in NPL_[4] and NOT == [])
 
+# the six kind rules at a refused statement (README "General rules" of nd-source-errors-2026-12-26): the source form
+# of the name at the statement our npl refused, and the image words where that statement's code sits
+check("refused form: quoted after a period, quoted store target, unquoted after a period, store, bit, add, call",
+      km.refused_form('IF X."TRNSF" = "SMAGT" THEN', "TRNSF") == "quoted_field"
+      and km.refused_form('FI; "CINDADDR"+2=:"CINDADDR"', "CINDA") == "quoted_store"
+      and km.refused_form("IF X.NHDLC=0 AND X.SYNHDLC=0 GO FAR NXHDLC", "NHDLC") == "field"
+      and km.refused_form("RBSIR=:SCNIH", "SCNIH") == "store"
+      and km.refused_form("5TSTATUS BONE 5RWRAP =: 5TSTATUS", "5RWRA") == "bit"
+      and km.refused_form("X:=CSAVX+TBLVERSATEC", "TBLVE") == "add"
+      and km.refused_form("CALL TRNSF; GO ERROR", "TRNSF") == "call"
+      and km.refused_form("A:=B", "TRNSF") is None)
+W = lambda *ws: [(0o1000 + i, w) for i, w in enumerate(ws)]
+check("refused kind: each form confirmed by an image word with the value's displacement (or bit number)",
+      km.refused_kind("quoted_field", 0o177766, W(0o046366, 0o050035), NOCELL) == ("pointer", 0o046366)
+      and km.refused_kind("quoted_store", 0o13, W(0o044600, 0o004413), NOCELL) == ("pointer", 0o004413)
+      and km.refused_kind("field", 0o2, W(0o174200, 0o046002), NOCELL) == ("disp", 0o046002)
+      and km.refused_kind("store", 0o177701, W(0o024252, 0o020701, 0o124056), NOCELL) == ("disp", 0o020701)
+      and km.refused_kind("bit", 0o17, W(0o045115, 0o174375), NOCELL) == ("symbol", 0o174375)
+      and km.refused_kind("add", 0o7, W(0o173407), NOCELL) == ("symbol", 0o173407)
+      and km.refused_kind("call", 0o177766, W(0o135766), NOCELL) == ("pointer", 0o135766))
+check("refused kind: no image word with the value decides nothing",
+      km.refused_kind("field", 0o3, W(0o046002), NOCELL) is None
+      and km.refused_kind("bit", 0o16, W(0o174375), NOCELL) is None
+      and km.refused_kind("quoted_field", 0o177766, W(0o044366), NOCELL) is None
+      and km.refused_kind("call", 0o177766, W(0o134366), NOCELL) is None)
+check("image decl: a DISP value outside -128..127 gives no declaration (the real NPL refuses it: ILL. DISP)",
+      km.image_decl("pointer", "CINDA", 0o170343, 0o004743) is None
+      and km.image_decl("disp", "Q", 0o177577, 0o000777) is None
+      and km.image_decl("disp", "Q", 0o177600, 0o000600) == "DISP 177600; INTEGER Q; PSID"
+      and km.image_decl("symbol", "RW", 0o17, 0o174375) == "SYMBOL RW=17")
+RSRC = ["X.SUSDP=:SCCDP; X.SUSBC=:SCCBC", "A:=L=:\"CLINK\"", "XIOBUTAB=:\"CINDADDR\"", "X:=CSAVX+TBLVERSATEC"]
+RPL = ["DISP 177723; DOUBLE SCCDP; PSID; DISP 7; INTEGER SUSDP; PSID", "INTEGER E1700; *CLINK=13", "INTEGER CINDA", "INTEGER TBLVE"]
+RV = {"SCCDP": 0o177723, "SUSDP": 0o7, "SUSBC": 0o11, "SCCBC": 0o177725, "CLINK": 0o13, "CINDA": 0o170343,
+      "TBLVE": 0o7, "CSAVX": 0o170376}
+RREC = [{"line": 1, "classic": "ERROR, ILL. OPERATION  -SCCDP-", "element": "SCCDP"},
+        {"line": 2, "classic": "ERROR, ILL. OPERATION  -CLINK-", "element": "CLINK"},
+        {"line": 3, "classic": "ERROR, ILL. OPERATION  -CINDA-", "element": "CINDA"},
+        {"line": 4, "classic": "ERROR, ILL. OPERATION  -TBLVE-", "element": "TBLVE"}]
+RAT = {1: W(0o026007, 0o020723, 0o026011), 2: W(0o146145, 0o004413), 3: W(0o044600, 0o004743), 4: W(0o173407)}
+RD, RC = km.refused_decls(RREC, RSRC, RPL, RV, lambda r: (RAT.get(r["line"]), NOCELL))
+check("refused decls: the other operand of another width (SUSDP), a MAC-only name (rule 5), DISP range kept, SYMBOL",
+      RD == {"SUSDP": "DISP 7; DOUBLE SUSDP; PSID", "CLINK": "DISP 13; INTEGER POINTER CLINK; PSID",
+             "TBLVE": "SYMBOL TBLVE=7"} and RC == {})
+RPL2, _NR = km.apply_decls(RPL, RD)
+check("refused decls into the prelude: the MAC-only part replaced by the NPL declaration",
+      RPL2[1] == "INTEGER E1700; DISP 13; INTEGER POINTER CLINK; PSID" and RPL2[3] == "SYMBOL TBLVE=7")
+LONG = ["INTEGER " + ", ".join("N%03d" % i for i in range(14)) + "; INTEGER QQ; INTEGER Z1", "INTEGER Z2"]
+LPL, LNR = km.apply_decls(LONG, {"QQ": "DISP 177760; DOUBLE POINTER QQ; PSID; INTEGER LONGNAME"})
+check("apply decls: a replaced line longer than %d characters is split at a ';' (NPL takes a declaration over two "
+      "lines, probe EA04)" % km.PRELUDE_LINE_MAX,
+      len(LONG[0]) <= km.PRELUDE_LINE_MAX and max(len(x) for x in LPL) <= km.PRELUDE_LINE_MAX and LNR == []
+      and sum(x.count("PSID") for x in LPL) == 1
+      and [p.strip() for x in LPL for p in x.split(";") if p.strip()] ==
+      [p.strip() for x in [LONG[0].replace("INTEGER QQ", "DISP 177760; DOUBLE POINTER QQ; PSID; INTEGER LONGNAME"),
+                           LONG[1]] for p in x.split(";") if p.strip()])
+
 sys.exit(1 if FAILS else 0)

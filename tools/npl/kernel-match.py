@@ -1086,10 +1086,24 @@ def image_kind(ours, image, addr, value, cell):
     a, b = _mri(ours), _mri(image)
     if a is None or b is None or a[0] != b[0] or a[1] == b[1] or b[1] & MRI_X:
         return None
+    k = image_mode_kind(image, addr, value, cell)
+    return None if k == "xfield" else k
+
+
+def image_mode_kind(image, addr, value, cell):
+    """What the image word IMAGE at ADDR alone says of a name of list VALUE, or None: "xfield" (",X" direct, its
+    displacement = the value's low 8 bits: a field off X), "disp" (",B" direct, the same check), "pointer" ("I ,B",
+    the same check), "entry" / "global" ("I" P-relative JMP/JPL, or another operation, through a cell CELL(a) holding
+    the value). Not a memory reference word, or no check met: None. The address mode rules of image_kind."""
+    b = _mri(image)
+    if b is None:
+        return None
     mode, disp = b[1], b[2]
-    if mode & MRI_B:
-        if disp != value & 0o377:
+    if mode & (MRI_B | MRI_X):
+        if disp != value & 0o377 or (mode & MRI_X and mode & (MRI_B | MRI_I)):
             return None
+        if mode & MRI_X:
+            return "xfield"
         return "pointer" if mode & MRI_I else "disp"
     if mode == MRI_I:
         target = (addr + (disp - 0o400 if disp & 0o200 else disp)) & 0xFFFF
@@ -1099,16 +1113,213 @@ def image_kind(ours, image, addr, value, cell):
     return None
 
 
+def disp_fits(value):
+    """True when VALUE (a 16-bit word) is in -128..127, the only DISP values the real NPL-1896D takes: 177600 taken,
+    177577, 200, 376, 377, 400, 170376 refused with ERROR, ILL. DISP (probes EDA0..EDS377, tests/npl/probes)."""
+    v = value & 0xFFFF
+    return v <= 0o177 or v >= 0o177600
+
+
 def image_decl(kind, name, value, image):
-    """The prelude text for an image_kind KIND; the type of a disp field from the image operation (MRI_WIDE)."""
+    """The prelude text for an image_kind / refused_kind KIND; the type of a disp field or a global from the image
+    operation (MRI_WIDE). A DISP whose value is outside -128..127 gives None: the real compiler refuses it
+    (disp_fits), so no declaration of that form can be right."""
     typ = MRI_WIDE.get(image & 0o174000, "INTEGER")
+    if kind in ("disp", "pointer") and not disp_fits(value):
+        return None
     if kind == "disp":
         return "DISP %o; %s %s; PSID" % (value, typ, name)
     if kind == "pointer":
         return "DISP %o; INTEGER POINTER %s; PSID" % (value, name)
     if kind == "entry":
         return "SUBR %s; RBUS" % name
+    if kind == "symbol":
+        return "SYMBOL %s=%o" % (name, value)
     return "%s %s" % (typ, name)
+
+
+# ---------------------------------------------------------------------------------------------
+# The declaration of an outside name at a statement our npl refused (the six general rules of
+# docs/measurements/nd-source-errors-2026-12-26/README.md). A refused statement writes no word, so image_kind has
+# nothing of ours to compare with: the source form of the name stands in for our word, and the image words where
+# the statement's code sits (after our last word before it) must confirm the list value.
+# ---------------------------------------------------------------------------------------------
+
+# a name in the source: letters and digits with at least one letter (5TSTATUS, CINDADDR); the canon5 form is matched
+SRC_NAME = re.compile(r"[0-9A-Z]*[A-Z][0-9A-Z]*")
+# the words before a bit number (BONE N, NBIT N, BZERO N; ND-60.047.03 bit operators) and before a jump target
+BIT_WORDS = {"BONE", "BZERO", "NBIT", "BIT"}
+JUMP_WORDS = {"CALL", "GO"}
+# when one statement holds the name in more than one form, the first form of this list decides
+REFUSED_FORMS = ("quoted_store", "quoted_field", "field", "store", "call", "bit", "add")
+# ND-100 stores (the image word of "=:NAME"): STZ STA STT STX STD STF
+MRI_STORES = {0o000000, 0o004000, 0o010000, 0o014000, 0o020000, 0o030000}
+# the jumps a CALL / GO through a DISP INTEGER POINTER is written as (JPL I v,B; JMP I v,B, measured QK05)
+MRI_JUMPS = {0o124000, 0o134000}
+
+
+def _name_forms(part, name):
+    """The REFUSED_FORMS of every place NAME (canon5) stands in the statement text PART."""
+    forms = set()
+    quote = False
+    for m in re.finditer(r'"|' + SRC_NAME.pattern, part):
+        tok = m.group(0)
+        if tok == '"':
+            quote = not quote
+            continue
+        before = part[:m.start()]
+        if canon5(tok) != name or before[-1:].isalnum():
+            continue
+        lead = before.rstrip()
+        if quote:
+            # the text before the opening quote decides: X."P" or =:"P"
+            lead = lead[:lead.rfind('"')].rstrip() if '"' in lead else lead
+            if lead.endswith("=:"):
+                forms.add("quoted_store")
+            elif lead.endswith("."):
+                forms.add("quoted_field")
+            continue
+        words = lead.split()
+        prev = words[-1] if words else ""
+        if lead.endswith("."):
+            forms.add("field")
+        elif lead.endswith("=:"):
+            forms.add("store")
+        elif prev in JUMP_WORDS:
+            forms.add("call")
+        elif prev in BIT_WORDS:
+            forms.add("bit")
+        elif lead.endswith(("+", "-")):
+            forms.add("add")
+    return forms
+
+
+def refused_form(source, name):
+    """The form NAME (canon5) has in the NPL text SOURCE (the refused statement), the first of REFUSED_FORMS it
+    has, or None:
+      quoted_field  X."P" (rule 1)          quoted_store  =:"P" (rule 1)
+      field         X.N, unquoted (rule 2)  store         =:N (rule 3)
+      call          CALL N, GO N (rule 6)   bit           BONE N, NBIT N, BZERO N (rule 4)
+      add           R+N, R-N (rule 4)."""
+    forms = set()
+    for part in source.upper().split(";"):
+        forms |= _name_forms(part, name)
+    for f in REFUSED_FORMS:
+        if f in forms:
+            return f
+    return None
+
+
+def _bit_number(w):
+    """The bit number of an ND-100 bit instruction word (BSET/BSKP 174000/175000, BSTC .. BORA 176000/177000):
+    bits 6-3 (our mac: "BSKP ZRO DA 170" is 175175 for bit 17, assembled 2026-12-26), or None."""
+    return (w >> 3) & 0o17 if w & 0o174000 == 0o174000 else None
+
+
+def refused_kind(form, value, words, cell):
+    """The kind of a name of list VALUE in the refused-statement FORM, from the image WORDS there ([(address,
+    word)]), or None: the first word that confirms it, as (kind, word).
+      quoted_field  an ",X" word, displacement = the value's low 8 bits: the name holds X's address -> "pointer";
+      quoted_store  an ",B" direct store with that displacement (the name's own word gets the address) -> "pointer";
+      field         an ",X" or ",B" direct word with that displacement -> "disp" (width from the operation);
+      store         a store word: ",B" -> "disp", "I ,B" -> "pointer", "I" P-relative through the value -> "global";
+      call          JMP/JPL "I ,B" with that displacement -> "pointer";
+      bit           a bit instruction whose bit number is the value -> "symbol";
+      add           an AAA/AAB/AAT/AAX word whose 8-bit argument is the value -> "symbol"."""
+    for addr, w in words:
+        if w is None:
+            continue
+        k = image_mode_kind(w, addr, value, cell)
+        op = w & 0o174000
+        if form == "quoted_field" and k == "xfield":
+            return "pointer", w
+        if form == "quoted_store" and k == "disp" and op in MRI_STORES:
+            return "pointer", w
+        if form == "field" and k in ("xfield", "disp"):
+            return "disp", w
+        if form == "store" and op in MRI_STORES and k in ("disp", "pointer", "global"):
+            return k, w
+        if form == "call" and k == "pointer" and op in MRI_JUMPS:
+            return "pointer", w
+        if form == "bit" and _bit_number(w) == value:
+            return "symbol", w
+        if form == "add" and w & 0o177000 in (0o172000, 0o173000) and w & 0o377 == value & 0o377:
+            return "symbol", w
+    return None
+
+
+def _find_decl(lines, name):
+    """Where the prelude LINES declare NAME: (line index, its ";" parts, first part, end part) with a
+    "DISP v; ...; PSID" triple and a "SUBR NAME; RBUS" pair taken whole, or None."""
+    pat = re.compile(r"(?<![0-9A-Z])" + re.escape(name) + r"(?![0-9A-Z])")
+    for i, line in enumerate(lines):
+        parts = [p.strip() for p in line.split(";")]
+        for j, p in enumerate(parts):
+            if pat.search(p):
+                a, b = j, j + 1
+                if j > 0 and parts[j - 1].startswith("DISP") and j + 1 < len(parts) and parts[j + 1] == "PSID":
+                    a, b = j - 1, j + 2
+                elif p.startswith("SUBR") and j + 1 < len(parts) and parts[j + 1] == "RBUS":
+                    b = j + 2
+                return i, parts, a, b
+    return None
+
+
+def _decl_shape(text):
+    """(DISP or not, width word) of a declaration text: the width is DOUBLE / REAL, or INTEGER for the rest."""
+    width = "DOUBLE" if "DOUBLE" in text else "REAL" if re.search(r"(?<![0-9A-Z])REAL ", text) else "INTEGER"
+    return text.startswith("DISP"), width
+
+
+def refused_decls(records, src_lines, plines, values, at):
+    """The declarations the six rules give at our npl's refused statements. RECORDS: npl --messages=json records
+    (line, classic, element); SRC_LINES: the compiled unit.npl lines; PLINES: its prelude lines; VALUES: list
+    values; AT(record): (the image words where the refused statement's code sits as [(address, word)], CELL(a) the
+    image word at any address), or None.
+    The record's element (canon5) is decided by its source form (refused_form) and refused_kind. For an
+    ILL. OPERATION the other outside names of the same statement are decided too, but changed only when their
+    image operation has another width than their declaration (rule 3: X.SUSDP=:SCCDP is refused at the store, the
+    wrong one is SUSDP). A name declared for MAC only ("*N=v", rule 5) is decided like any other; apply_decls puts
+    the NPL declaration in place of the MAC part. Returns ({name: text}, {name: [texts]} for names given two)."""
+    seen = {}
+    for r in records:
+        el = canon5(r.get("element") or "")
+        if el not in values or not 0 < r["line"] <= len(src_lines):
+            continue
+        got_at = at(r)
+        if not got_at or not got_at[0]:
+            continue
+        words, cell = got_at
+        source = src_lines[r["line"] - 1].upper()
+        parts = [p for p in source.split(";") if el in {canon5(n) for n in SRC_NAME.findall(p)}]
+        names = [el]
+        if "ILL. OPERATION" in r["classic"]:
+            for p in parts:
+                for n in SRC_NAME.findall(p):
+                    n5 = canon5(n)
+                    if n5 in values and n5 not in names:
+                        names.append(n5)
+        for n in names:
+            form = refused_form(source, n)
+            got = refused_kind(form, values[n], words, cell) if form else None
+            text = image_decl(got[0], n, values[n], got[1]) if got else None
+            if text is None:
+                continue
+            fd = _find_decl(plines, n)
+            now = "; ".join(fd[1][fd[2]:fd[3]]) if fd else ""
+            if now == text:
+                continue
+            if n != el and (not now or _decl_shape(now)[0] != _decl_shape(text)[0]
+                            or _decl_shape(now)[1] == _decl_shape(text)[1]):
+                continue
+            seen.setdefault(n, set()).add(text)
+    decls, conflicts = {}, {}
+    for n, ts in seen.items():
+        if len(ts) == 1:
+            decls[n] = next(iter(ts))
+        else:
+            conflicts[n] = sorted(ts)
+    return decls, conflicts
 
 
 MAC_NAME = re.compile(r"(?<![0-9A-Z])[0-9A-Z]*[A-Z][0-9A-Z]*(?![0-9A-Z])")
@@ -1179,31 +1390,37 @@ def image_kinds(rows, mac_lines, names, values, getw, line_names=None):
 def apply_decls(lines, decls):
     """The prelude LINES with the declaration of each name in DECLS ({name: text}) replaced by text: the
     ";"-separated part that names it, with "DISP v; ...; PSID" around it and "SUBR NAME; RBUS" taken whole; also a
-    "*NAME=v" MAC part. A name no line declares is added (_add_line). An empty text removes the declaration.
-    Returns (lines, [names that found no room])."""
+    "*NAME=v" MAC part (_find_decl). A name no line declares is added (_add_line). An empty text removes the
+    declaration. A line the replacement makes longer than PRELUDE_LINE_MAX is split at a ";" into lines that fit
+    (_split_line). Returns (lines, [names that found no room])."""
     out = list(lines)
     noroom = []
     for name, text in decls.items():
-        pat = re.compile(r"(?<![0-9A-Z])" + re.escape(name) + r"(?![0-9A-Z])")
-        for i, line in enumerate(out):
-            parts = [p.strip() for p in line.split(";")]
-            for j, p in enumerate(parts):
-                if pat.search(p):
-                    a, b = j, j + 1
-                    if j > 0 and parts[j - 1].startswith("DISP") and j + 1 < len(parts) and parts[j + 1] == "PSID":
-                        a, b = j - 1, j + 2
-                    elif p.startswith("SUBR") and j + 1 < len(parts) and parts[j + 1] == "RBUS":
-                        b = j + 2
-                    parts[a:b] = [text] if text else []
-                    out[i] = "; ".join(x for x in parts if x)
-                    break
-            else:
-                continue
-            break
-        else:
+        fd = _find_decl(out, name)
+        if fd is None:
             if text and not _add_line(out, len(out), text):
                 noroom.append(name)
+            continue
+        i, parts, a, b = fd
+        parts[a:b] = [text] if text else []
+        out[i:i + 1] = _split_line([x for x in parts if x])
     return out, noroom
+
+
+def _split_line(parts):
+    """The ";" PARTS as one line, or as several lines of at most PRELUDE_LINE_MAX characters, cut between parts.
+    NPL takes a declaration over two lines: "DISP 177766" / "INTEGER POINTER TR" / "PSID" on three lines is
+    accepted by the real NPL-1896D (probe EA04 of nd-source-errors-2026-12-26). A single part longer than the
+    limit stays on a line of its own."""
+    lines = [""]
+    for p in parts:
+        joined = lines[-1] + "; " + p if lines[-1] else p
+        if len(joined) <= PRELUDE_LINE_MAX or not lines[-1]:
+            lines[-1] = joined
+        else:
+            lines.append(p)
+    return lines
+
 
 def parse_mac_words(text):
     """The names of the permanent symbols in the JSON of mac --grammar (instructions, register and skip
