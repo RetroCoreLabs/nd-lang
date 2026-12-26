@@ -1,0 +1,19 @@
+# DOCK1 (documentation lane): three programs that do no work in sintranx, run on real SINTRAN III to compare.
+# Run as SYSTEM on base8 with ND100X_GUEST_MON_TRACE=1 and LANE2_CPU=ND100. Put on SYSTEM from the sintranx test
+# root: KALENDER:PROG (under NO-GA there) md5 878bfd8963c4a74618e27d19783a3d87, CPU-TYPE:PROG md5
+# 3d43de98d40a3e1e3cbc12f8c7a3c432, FIND-FILE:PROG md5 cb9ebc409ce0ec3d46be1df4b10e07a9.
+# sintranx gives: KALENDER "ERROR 24 AT 140351; PRIVILEGED INSTRUCTION"; CPU-TYPE "NOT OPEN FOR SEQUENTIAL WRITE";
+# FIND-FILE asks Filename:, then on RETURN prints "User index:" and stops at MON 44B for user CVS (CVS is not on
+# base8, so real SINTRAN walks other users here; NOT VALIDATED that this compares the same thing).
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	30	KALENDER\r
+SLEEP	15	
+ESC	15	
+KEYS	30	CPU-TYPE\r
+SLEEP	15	
+ESC	15	
+Filename:	30	FIND-FILE
+KEYS	10	\r
+SLEEP	20	
+ESC	15	
+@	30	WHO-IS-ON
