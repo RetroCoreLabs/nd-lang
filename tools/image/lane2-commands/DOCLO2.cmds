@@ -1,0 +1,5 @@
+# DOCLO2 (documentation lane): the list from LIST-RT-PROGRAMS on real SINTRAN III.
+# In DOCLO1 the answer TERMINAL was sent as a new command after OUTPUT FILE:, so no list came out.
+# Here the output file is given on the same line. Run as SYSTEM on base8. Keep the whole transcript.
+@	60	LIST-RT-PROGRAMS TERMINAL
+@	30	WHO-IS-ON

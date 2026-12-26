@@ -14,7 +14,7 @@ processes, initial commands, servers and so on. Several ask `OUTPUT FILE:` when 
 |---|---|---|
 | `LIST-USERS ,TERMINAL` | `USER 0 : PACK-ONE:SYSTEM` and on, one a line (ue-installer-commands-lane2-2026-12-21.md) | the same form |
 | `LIST-DIRECTORIES-ENTERED,,TERMINAL` | two empty lines, `DIR INDEX 0 : DISC-75MB-1 UNIT 0 : PACK-ONE`, a line per floppy (boots 129, 161) | the same form |
-| `LIST-OPEN-FILES,,` | `FILE NUMBER 000100 : (PACK-ONE:SCRATCH)SCRATCH01:DATA;1` (215b-lane2-2026-12-17.md) | no file: two empty lines, `@` |
+| `LIST-OPEN-FILES,,` | `FILE NUMBER 000100 : (PACK-ONE:SCRATCH)SCRATCH01:DATA;1`, also as the first command after log-in (boot 197) | no file: two empty lines, `@` |
 | `LIST-RTOPEN-FILES TERMINAL` | PROMAN's `PMA-ERS-BUFFER:DATA` early in a session, later two empty lines | two empty lines |
 | `LIST-BATCH-PROCESS` | `1 IDLE,    NO USER LOGGED IN`, `2 PASSIVE` ... (batch-and-initial-commands-lane2-2026-12-09.md) | the same form, processes 1 to 5 |
 | `LIST-BATCH-QUEUE 1` | `EMPTY` | `EMPTY` |
@@ -23,14 +23,14 @@ processes, initial commands, servers and so on. Several ask `OUTPUT FILE:` when 
 | `LIST-SERVERS` | `OUTPUT FILE:`, the heading and NKSERV, NKNAME, PROMAN, EVMESG, BOPCOM, MTSERV | the heading only (XMSG servers; XMSG is parked) |
 | `LIST-TERMINATION-HANDLING B` | `OUTPUT FILE:`, then `NO TERMINATION DEFINED!` when nothing is defined (termination-handling-lane2-2026-12-20.md) | the same |
 | `LIST-FRIENDS ,,` | `FRIEND 0 : RT`, `ACCESS : READ, WRITE, APPEND, COMMON` on a pack with a friend | `@` only; not compared (no friend in the test root) |
-| `LIST-TIME-QUEUE` | not measured | two empty lines, `@` |
-| `LIST-RT-PROGRAMS` | not measured | `OUTPUT FILE:` |
+| `LIST-TIME-QUEUE` | RTSLI, TIMRT, MTSERV, BPTMP, PROMAN, XMFIDO, BOPCOM, NKNAME, NKSERV, one per line, an empty line, `@` (boot 197) | two empty lines, `@` |
+| `LIST-RT-PROGRAMS` | `OUTPUT FILE:`; the list itself not measured yet | `OUTPUT FILE:` |
 | `LIST-RT-DESCRIPTION` | passive screen and after-end form (rt-commands-lane2-2026-12-06.md); a running program not measured | built at the prompt for a program RT never started |
 
 ## Open
 
-- LIST-OPEN-FILES and the scratch file: ndmonlib BUGS M231; boot 197 (row DOCLO1) also gives LIST-TIME-QUEUE and
-  LIST-RT-PROGRAMS.
+- LIST-OPEN-FILES and the scratch file: ndmonlib BUGS M231. The scratch file is open from log-in on real SINTRAN III.
+- The LIST-RT-PROGRAMS list: lane-2 row DOCLO2.
 - LIST-RT-DESCRIPTION of a started program: ndmonlib BUGS M74 (also M77, M78, M161, M164); boot 191 (row LRTD1).
 - Ten LIST- commands have no row in ndmonlib at all (LIST-TITLE, LIST-SEGMENT, LIST-DEVICE, LIST-EXECUTION-QUEUE,
   LIST-SPOOLING-QUEUE, LIST-SPOOLING-FORM, LIST-REMOTE-QUEUE, LIST-DEVICE-FUNCTIONS, LIST-DEFAULT-SUBSYSTEM,

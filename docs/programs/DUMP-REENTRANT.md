@@ -29,10 +29,9 @@ DRA and the other files are small probe files made for that page.
 |---|---|
 | `DUMP-REENTRANT BSB 0 0 (SYSTEM)BACKUP-SYSTEM-B` | `@`; LIST-REENTRANT `0B 0B 213B BSB` |
 | `DUMP-REENTRANT DRQ` | `DUMP-REENTRANT: not done: DUMP-REENTRANT with a parameter missing (its questions are not built)` |
-| `DUMP-REENTRANT DR2 5 6 (SYSTEM)RONNY DRS2` | `DUMP-REENTRANT: not done: a :BPUN that ends inside its block or before its checksum (not measured)` |
+| `DUMP-REENTRANT DR2 5 6 (SYSTEM)RONNY DRS2` | `DUMP-REENTRANT: not done: a :BPUN that ends inside its block or before its checksum (not measured)`. Real SINTRAN III with the same file (boot 196): `END OF FILE`, `ERROR DETECTED BY RT-LOADER IN BUILDING SEGMENT`, no segment made, `DR2` gives `NO SUCH FILE NAME` |
 
 ## Open
 
 - The questions (DRQ above) are not built.
-- RONNY:BPUN on real SINTRAN III: boot 196 (row DOCDR1).
 - Where a subsystem with start -1 starts; a name already used; another user (the measurement page, section 4).

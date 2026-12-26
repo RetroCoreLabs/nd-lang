@@ -893,7 +893,10 @@ numbers depend on the machine.
 3. `DUMP-REENTRANT DR2 5 6 (SYSTEM)RONNY DRS2` (with a segment name). Real (with the probe file DRA):
    `@`, listed `5B 6B` and the name. sintranx m19 with `(SYSTEM)RONNY:BPUN` from the test root:
    `DUMP-REENTRANT: not done: a :BPUN that ends inside its block or before its checksum (not measured)`.
-   Not the same file, so not compared; RONNY:BPUN was not checked on real SINTRAN III.
+   Real with the same RONNY:BPUN (md5 937f5109c16c6550de14f7f48db5c376, boot 196): `END OF FILE`, then
+   `ERROR DETECTED BY RT-LOADER IN BUILDING SEGMENT`; LIST-REENTRANT before and after is the same, and `DR2`
+   then gives `NO SUCH FILE NAME`. Different in the words: both refuse the file, but sintranx does not say
+   END OF FILE.
 4. `LOAD-REENTRANT-SEGMENT (SYSTEM)DS-SEG1-D04 DS1D`. Real (on a pack where DS1D did not exist): an empty
    line and `@`; `ndtool --segments` afterwards lists `132 DS1D` (56 pages). sintranx m19 with the test
    root's `(NOTIS)DS-SEG1-D04`: `LOAD-REENTRANT-SEGMENT: not done: LOAD-REENTRANT-SEGMENT to segment name
@@ -919,7 +922,8 @@ where the contents differ.
    entered). The same form.
 3. `LIST-OPEN-FILES,,`. Real: an empty line and `FILE NUMBER 000100 : (PACK-ONE:SCRATCH)SCRATCH01:DATA;1`
    (215b-lane2-2026-12-17.md). sintranx: two empty lines and `@`, no file. Different: on lane 2 the scratch
-   file was open; whether it is open at log-in or only after use is measured by lane-2 row DOCLO1 (result to come); ndmonlib BUGS M231.
+   file was open; real SINTRAN III lists the same file as the first command after log-in, before any program has run
+   (boot 197), so it is open from log-in; ndmonlib BUGS M231.
 4. `LIST-RTOPEN-FILES TERMINAL`. Real: either `FILE NUMBER 000100 : (PACK-ONE:SYSTEM)PMA-ERS-BUFFER:DATA;1`
    (PROMAN's file, shortly after the start) or two empty lines and no file line, later in the session
    (ue-installer-commands-lane2-2026-12-21.md). sintranx: two empty lines and `@`. The same as the later case.
@@ -944,6 +948,8 @@ where the contents differ.
     SYSTEM has no friend recorded, so this is not compared.
 12. `LIST-RT-DESCRIPTION`: (to be filled in from boot 191, row LRTD1).
 
-Not in this test: LIST-FILES (test 128), LIST-REENTRANT (test 131), and LIST-TIME-QUEUE and LIST-RT-PROGRAMS,
-for which no lane-2 output was found. In sintranx, LIST-TIME-QUEUE prints two empty lines and `@`, and
+Not in this test: LIST-FILES (test 128), LIST-REENTRANT (test 131), and LIST-TIME-QUEUE and LIST-RT-PROGRAMS.
+On real SINTRAN III (boot 197) LIST-TIME-QUEUE lists nine RT programs, one per line (RTSLI, TIMRT, MTSERV,
+BPTMP, PROMAN, XMFIDO, BOPCOM, NKNAME, NKSERV), then an empty line and `@`; LIST-RT-PROGRAMS asks
+`OUTPUT FILE:` and its list is not measured yet. In sintranx, LIST-TIME-QUEUE prints two empty lines and `@`, and
 LIST-RT-PROGRAMS asks `OUTPUT FILE:`.
