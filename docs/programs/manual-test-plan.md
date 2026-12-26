@@ -900,3 +900,49 @@ numbers depend on the machine.
    DS1D, which a segment has (not measured)`: the test root already has a segment DS1D.
 5. Real SINTRAN III result for a name already used, and the run of the new boots 189 and 190: (to be
    filled in when they report).
+
+## LIST- commands (commands, no page)
+
+Each step quotes what real SINTRAN III printed on lane 2 (SINTRAN III VSX/500 L on nd100x, the base pack
+ND5000.IMG, as SYSTEM), with the measurement page in brackets, then what sintranx m19 printed on its test
+root, and whether they differ. The lists hold what is on each machine, so only the form can be compared
+where the contents differ.
+
+**Test 132. LIST- commands at the @ prompt.** As SYSTEM:
+1. `LIST-USERS ,TERMINAL`. Real: `USER 0 : PACK-ONE:SYSTEM` to `USER 9 : PACK-ONE:UETEST`, one a line, no
+   empty line before (ue-installer-commands-lane2-2026-12-21.md). sintranx: `USER 0 : PACK-ONE:SYSTEM`,
+   `USER 1 : PACK-ONE:FLOPPY-USER` and on, the same form.
+2. `LIST-DIRECTORIES-ENTERED,,TERMINAL`. Real: two empty lines, `DIR INDEX 0 : DISC-75MB-1 UNIT 0 : PACK-ONE`,
+   one line for each entered floppy (`DIR INDEX 40 : FLOPPY-DISC-1 UNIT 0 : 210691D04-XX-01D`), `@` (boots
+   129 and 161). sintranx: two empty lines, `DIR INDEX 0 : DISC-75MB-1 UNIT 0 : PACK-ONE`, `@` (no floppy
+   entered). The same form.
+3. `LIST-OPEN-FILES,,`. Real: an empty line and `FILE NUMBER 000100 : (PACK-ONE:SCRATCH)SCRATCH01:DATA;1`
+   (215b-lane2-2026-12-17.md). sintranx: two empty lines and `@`, no file. Different: on lane 2 the scratch
+   file was open; whether it is open at log-in or only after use was not checked.
+4. `LIST-RTOPEN-FILES TERMINAL`. Real: either `FILE NUMBER 000100 : (PACK-ONE:SYSTEM)PMA-ERS-BUFFER:DATA;1`
+   (PROMAN's file, shortly after the start) or two empty lines and no file line, later in the session
+   (ue-installer-commands-lane2-2026-12-21.md). sintranx: two empty lines and `@`. The same as the later case.
+5. `LIST-BATCH-PROCESS`. Real: an empty line, `      1 IDLE,    NO USER LOGGED IN`, then `      2 PASSIVE`,
+   `      3 PASSIVE` ... (batch-and-initial-commands-lane2-2026-12-09.md). sintranx: the same lines for
+   processes 1 to 5, an empty line and `@`. The same form; the number of processes was not compared.
+6. `LIST-BATCH-QUEUE 1`. Real: `EMPTY` (ue-installer-commands-lane2-2026-12-21.md). sintranx: `EMPTY`, `@`.
+   The same.
+7. `LIST-INITIAL-COMMANDS`, then `TERMINAL` at `OUTPUT FILE:`. Real: an empty line and the pack's four
+   initial commands, one a line (batch-and-initial-commands-lane2-2026-12-09.md). sintranx: an empty line,
+   `BATCH`, `APPEND-BATCH 1 (SYSTEM)LOAD-MODE:BATC SYSTEM-OUTPUT-1`, `@`: the test root has two. The same form.
+8. `LIST-RT-ACCOUNT`. Real: an empty line, `ACCOUNTING ERROR: FILE SYSTEM ERROR:`, `NO SUCH FILE NAME`, an
+   empty line (same page). sintranx: the same, then `@`.
+9. `LIST-SERVERS`, then `TERMINAL`. Real: the heading `    INDEX   START-CODE    PROGRAM    VERSION` and
+   the servers NKSERV, NKNAME, PROMAN, EVMESG, BOPCOM, MTSERV (same page). sintranx: the heading, an empty
+   line and `@`, no server. Different: no servers are listed in sintranx.
+10. `LIST-TERMINATION-HANDLING B`, then RETURN at `OUTPUT FILE:`. Real, with nothing defined: CR LF CR LF
+    `NO TERMINATION DEFINED!` CR LF CR LF (termination-handling-lane2-2026-12-20.md). sintranx: the echo of the
+    RETURN, two empty lines, `NO TERMINATION DEFINED!`, an empty line and `@`. The same.
+11. `LIST-FRIENDS ,,`. Real, on a pack where SYSTEM has a friend: `FRIEND 0 : RT`, `ACCESS : READ, WRITE,
+    APPEND, COMMON` (create-file-friend-access-lane2-2026-12-20.md). sintranx: `@` only; the test root's
+    SYSTEM has no friend recorded, so this is not compared.
+12. `LIST-RT-DESCRIPTION`: (to be filled in from boot 191, row LRTD1).
+
+Not in this test: LIST-FILES (test 128), LIST-REENTRANT (test 131), and LIST-TIME-QUEUE and LIST-RT-PROGRAMS,
+for which no lane-2 output was found. In sintranx, LIST-TIME-QUEUE prints two empty lines and `@`, and
+LIST-RT-PROGRAMS asks `OUTPUT FILE:`.
