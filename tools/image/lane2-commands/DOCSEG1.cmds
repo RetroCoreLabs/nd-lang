@@ -1,0 +1,12 @@
+# DOCSEG1 (documentation lane): three programs that stop on a missing segment or file in sintranx, run on real
+# SINTRAN III to see whether base8 gives the same. Run as SYSTEM on base8 with ND100X_GUEST_MON_TRACE=1. Put on
+# SYSTEM from the sintranx test root: SIMPLE-MAIN:PROG md5 224c85ff350b7e434e2f1ada074b88e6, DESCRIBE-PG-K03:PROG
+# md5 982005cac7577a0fc6af21f18a4b6b5f, PG-MAIN-NO-K66:PROG md5 4cc67836c32a8b378cec040755336f7e.
+# sintranx m19 (MON log): SIMPLE-MAIN prints "This is the main program", MON 322B GetSegmentNo of "T2" gives
+# 177777B, then "NO SUCH SEGMENT NAME". PG-MAIN-NO-K66: 322B of "PGPAGIN" gives 177777B, "NO SUCH SEGMENT NAME".
+# DESCRIBE-PG-K03: MON 50B of "NORTX-SEM-" type DATA gives 56B, then "Missing text 2177D in NORTX-SEM".
+# base8 has no segment T2 or PGPAGIN (ndtool --segments) and no NORTX-SEM file (ndtool -t).
+@	30	SIMPLE-MAIN
+@	30	PG-MAIN-NO-K66
+@	30	DESCRIBE-PG-K03
+@	30	WHO-IS-ON
