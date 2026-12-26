@@ -1,0 +1,16 @@
+# MLB208 (MON lane low, 2026-12-26, for lane 7): MLB80 again, NO debugger, MON trace on, base8, SYSTEM; UE-LOGIN-NO-B00 is the
+# first program on terminal 39 (type 93). Then separate checks: WHO-IS-ON on the console, then ESCAPE and WHO-IS-ON on terminal 39.
+# Read: whether MON 143B (trace P=100574) returns, which WHO-IS-ON answers, the terminal-server log. A second telnet terminal
+# (48) is not possible: the runner drives one extra terminal only.
+@ *$	30	SET-AVAILABLE
+@	30	SET-TERMINAL-TYPE 39,93
+2:KEYS	10	\r
+SLEEP	5	
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+SLEEP	5	
+2:KEYS	20	UE-LOGIN-NO-B00\r
+SLEEP	60	
+@	30	WHO-IS-ON
+2:ESC	20	@
+2:@	30	WHO-IS-ON
