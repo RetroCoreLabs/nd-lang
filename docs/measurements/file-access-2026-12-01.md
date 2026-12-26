@@ -107,7 +107,9 @@ An empty text leaves that tier as it was.
 **Inference, not measured:** that W alone is enough for access 0 (W was always measured with A);
 that 3 gives 111B like 1; that the access is checked before the "already open" checks; codes 6 to
 11 (ndmonlib stops by name unless the tier holds R, W, A and C); a name without a type in 237B is
-NAME:SYMB (the manual, page 447); SYSTEM, or a user with D, on another user's file (stops by name).
+NAME:SYMB (the manual, page 447); SYSTEM, or a user with D, on another user's file (ndmonlib does not stop
+by name here: mon_rights_for_user gives SYSTEM, like any user that is neither owner nor friend, the public tier;
+not measured, ndmonlib BUGS.md M227, lane 2 boot 163 measures it).
 
 Where ndmonlib keeps it (owner's decision 2026-12-01): the word in `NAME.TYPE.xat` under `rights`
 (RetroIO's key), the creator under `rights.owner`; a file with no word uses `ndfs.access_bits`, else
