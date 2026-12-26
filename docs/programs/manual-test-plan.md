@@ -894,9 +894,10 @@ What sintranx a5404df printed (its PACK-ONE is 100000 pages, no floppy entered):
 5. Different: `@` straight after the command, without the two empty lines.
 6. Not run: no floppies in the test root.
 7. The same: an empty line, `TOO LONG PARAMETER` and `@`.
-8. The screen is the same (only `@`). The file holds the same text, starting with two empty lines, but
-   without parity: carriage return is stored as 015, where even parity gives 215. Different. The
-   `QQNONE` case into a file was not run.
+8. The screen is the same (only `@`). The file holds the same text, starting with two empty lines. sintranx
+   keeps the file as plain bytes on the host (carriage return stored as 0Dh) with `"ndfs.parity": true` in
+   its side file, so the parity is added when SINTRAN reads it; the parity itself was not read back through
+   SINTRAN. The `QQNONE` case into a file was not run.
 
 ## LOAD-REENTRANT-SEGMENT and DUMP-REENTRANT (commands, no page)
 
