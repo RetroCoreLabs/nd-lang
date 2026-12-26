@@ -8,10 +8,11 @@
 # not measured. Wanted: the 32B words real SINTRAN gives back for that entry (above all its open count), and what module 3
 # prints next. Whether base8 holds (DOMAIN-USER)LINKAGE-LOAD-H02:LINK is NOT VALIDATED; the FILE-STATISTICS line shows it.
 # Boot 195: FILE-STATISTICS without an output file asked OUTPUT FILE: and ate the next row; both lines now end ",TERMINAL".
+# Boot 229: the plain name gave NO SUCH FILE NAME (as in boot 177); the installer line now uses the full floppy name.
 @	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
 @	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
 @	30	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:LINK,TERMINAL
-KEYS	20	IN-LINK-XX-B01\r
+KEYS	20	(211224B01-XX-01D:FLOPPY-USER)IN-LINK-XX-B01\r
 SLEEP	40
 KEYS	10	\r
 SLEEP	10

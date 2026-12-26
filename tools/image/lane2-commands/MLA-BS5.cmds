@@ -1,0 +1,29 @@
+# MLA-BS5 (application lane, 2026-12-26): BACKUP-SYSTEM I05 installed on real SINTRAN from its own floppy, answered as on
+# sintranx m21 (WSL ~/app-keep/sys-chbs-m21 and sys-bs21-m21). Fresh base8 copy, SYSTEM, MON trace, no debugger, KEEP THE PACK.
+# Floppy unit 0: 210337I05-XX-01D, image md5 395982991324b9425ecceaf71552f266 (catalogue nd-210337-i05-d1-39598299).
+# On m21 the installer copies its files, dumps BACKUP-SYSTEM-I reentrant, then runs the mode job BACKUP-LOAD-I:MODE. In it the
+# RT-LOADER line "set-seg-file 0" stops ("the command SET-SEGMENT-FILE is not built") and the batch job is aborted, so the
+# installer questions "Remove floppy ..." and "Press RETURN to continue." never come. This row shows what real does after the
+# mode job. AFTER THE BOOT: please extract (SYSTEM)BACKUP-LOAD-I:OUT and (SYSTEM)X-COM-001:MODE from the kept pack (ndtool -x).
+# The waits after the mode job are a guess at its length (on m21 it ended in seconds); the screen shows what was asked.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+\(Y/N\):	600	(210337I05-XX-01D:FLOPPY-USER)INST-BASY-I05
+UTILITY\) :	600	Y
+reentrant \(Y/N\)	600	
+KEYS	20	Y\r
+SLEEP	600	
+KEYS	20	\r
+SLEEP	120	
+KEYS	20	\r
+SLEEP	120	
+KEYS	20	\r
+SLEEP	60	
+ESC	20	
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@	30	LIST-REENTRANT
+@	60	LIST-FILES (SYSTEM)BACKUP,TERMINAL
+@	60	BACKUP-SYSTEM
+KEYS	20	EXIT\r
+SLEEP	10	
+@	30	WHO-IS-ON
