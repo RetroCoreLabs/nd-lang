@@ -1051,6 +1051,15 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     - (c) leave it as it is.
   - **Blocks:** User Environment, NOTIS-WP and everything logged in through UE, on the test files.
   - **Evidence:** new-planc `docs/measurements/notis-lane-2026-12-23.md` (runs swp4 and swp5).
+  - **Which NOTIS programs run without UE (NOTIS lane, m18, 26 Dec; each started as SYSTEM in its own root copy,
+    no sintranx stop in any of them; whether real SINTRAN prints the same is not checked):**
+    - Runs to its prompt: QED-1644L (`*`), PED-ENG-J (`PED:`), NOTIS-BG-SW-B02 (`DIAGRAM FILE NAME :`),
+      DRAW0-B04 (`DRAW:` menu), TF-MAIN-N09 (says "Failed to read Conversation Language from User Environment",
+      then asks `Drawer name:`), BG-UI0-EN-C04 (says it cannot find the BG-PRINTERS file, then goes on).
+    - Needs UE: WP-MAIN-N09 ("You must log in via USER-ENVIRONMENT"), NCALC-S1-SW-D03 ("UE-ERRORMESSAGES not
+      available ... ERRCODE = 56B").
+    - Unclear: IR-START-SW-G03 printed nothing in 20 s; ESC gave USER BREAK AT 23B.
+    - Evidence: WSL `~/notis-lane/sx/snp1` to `snp8` (transcripts and MON logs).
 
 
 - **Question 116: what should happen to the broken SYSTEM/FMAC-1920C.PROG in the test root? (application lane, 25 Dec)**
