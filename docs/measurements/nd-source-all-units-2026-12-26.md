@@ -385,3 +385,72 @@ declaration (`kernel-match.current_decl`).
 
 The 2 fewer compared words are the two `9CLO0=*;0` / `9CLO1=*;0` words our npl no longer writes. Other 44 units:
 equal, compared, errors and rounds unchanged. `nd-source-all-units-2026-12-26/result-L07.json` is the new run.
+
+## Four image rules and a placement check from the shift causes (2026-12-26, night)
+
+From `nd-source-shifts-2026-12-26/README.md` ("Causes, grouped"). Each rule reads only our word, the image word and
+the list value (no name or address keys), in `tools/npl/kernel-match.py`, called from `image_kinds`:
+
+| Rule | Our word | Image word | Declaration | Function |
+|---|---|---|---|---|
+| 1 wrong width | `LDA/STA ,X NAME` (or `,B`) | `LDD/STD` (DOUBLE) or `LDF/STF` (REAL), same mode, displacement = value | `DISP v; DOUBLE NAME; PSID` (REAL) | `width_kind` |
+| 2 B-relative array | `,X I (NAME` P-relative | same operation `,X ,B`, displacement = value | `DISP v; INTEGER ARRAY NAME; PSID` (form of real NPL probe SH03; wide arrays not run, so none) | `disp_array_kind` |
+| 3 SYMBOL added through a cell | `AAA v` | `ADD` P-relative direct, its cell holds v | `DISP v; INTEGER NAME; PSID` (SH07, SH08) | `arg_kind` |
+| 4 SYMBOL used B-relative | `SAA/SAT/SAX v` | `LDA/LDT/LDX v,B` | `DISP v; INTEGER NAME; PSID` | `arg_kind` |
+
+Rows for rules 3 and 4 are argument instructions whose NPL line has exactly one outside name of value v (`arg_rows`,
+with `line_names_of_value`, now shared with `name_rows`). A first try also took an image word equal to ours
+(`SAA 1` in both) as "it is a SYMBOL": that came from constants (`1=:MTOR` on a line naming RTRES, value 1) and made
+U16's DISP RTRES and U21's COPTB a SYMBOL, the rounds then flipped between the two until round 6. Removed: an equal
+word says nothing.
+
+Placement (`all_units.py` with `kernel-match.place_lone_groups`): a group placed by one label alone takes the
+distance of the group before it when the words give strictly more equal words there; two or more labels agreeing keep
+their distance. The unit is assembled once per distance (no extra mac runs). U11's local CHSEN (U12's value) and the
+ERR groups of U21 and U42 are now compared at their neighbour's distance.
+
+Tests: 6 new checks in `tools/npl/test_kernel_match.py`, seen failing first (4 `FAIL image kinds ...`, then
+`AttributeError: ... no attribute 'place_lone_groups'`), now 149 of 149 pass; ctest `npl_kernel_match_unit` passed.
+
+### All 45 units, before and after
+
+Both with one fresh Release build of the working tree; the "before" run (kernel-match and all_units before these
+changes) gives 39,149/56,231 and 508 errors, every unit equal to the run of the section above. Only changed units listed.
+
+| Unit | File | Equal/compared before | After | Change | Errors before | After | Rule decls before | After |
+|---|---|---|---|---|---|---|---|---|
+| U04 | CC-P2-N500 | 872/988 | 912/989 | +40 | 0 | 0 | 9 | 12 |
+| U06 | IP-P2-1 | 661/2354 | 813/2327 | +152 | 6 | 6 | 19 | 33 |
+| U07 | IP-P2-DISK-LOGG | 400/422 | 408/422 | +8 | 0 | 0 | 7 | 11 |
+| U08 | IP-P2-DISK-START | 783/1079 | 834/1071 | +51 | 2 | 2 | 21 | 33 |
+| U09 | IP-P2-SCSI-DISK | 2078/2849 | 2832/2844 | +754 | 1 | 0 | 16 | 27 |
+| U10 | IP-P2-SCSI-DRIV | 1278/1444 | 1395/1443 | +117 | 0 | 0 | 24 | 30 |
+| U11 | IP-P2-SCSI-MAGTP | 303/919 | 911/911 | +608 | 0 | 0 | 0 | 8 |
+| U12 | IP-P2-SCSI-OPDI | 338/635 | 558/635 | +220 | 1 | 0 | 1 | 6 |
+| U13 | IP-P2-SEGADM | 915/2194 | 916/2194 | +1 | 2 | 2 | 14 | 14 |
+| U14 | MP-P2-1 | 1349/1676 | 1432/1676 | +83 | 4 | 4 | 18 | 31 |
+| U16 | MP-P2-DIMIR | 1537/1798 | 1630/1797 | +93 | 0 | 0 | 6 | 10 |
+| U17 | MP-P2-DISK-START | 541/589 | 544/589 | +3 | 0 | 0 | 3 | 6 |
+| U18 | MP-P2-HASP-ETC | 1208/1209 | 1209/1209 | +1 | 0 | 0 | 0 | 1 |
+| U19 | MP-P2-HDLC-DRIV | 742/903 | 752/903 | +10 | 3 | 3 | 13 | 16 |
+| U20 | MP-P2-N500 | 2640/5133 | 2884/5134 | +244 | 6 | 6 | 7 | 10 |
+| U21 | MP-P2-PERF-CODE | 2841/3744 | 3742/3746 | +901 | 0 | 0 | 4 | 9 |
+| U23 | MP-P2-PERF-SAMP | 2101/2424 | 2125/2426 | +24 | 2 | 1 | 3 | 4 |
+| U25 | MP-P2-TAD | 1524/1668 | 1575/1668 | +51 | 0 | 0 | 4 | 6 |
+| U26 | MP-P2-TERM-DRIV | 1211/2128 | 1285/2128 | +74 | 2 | 2 | 5 | 12 |
+| U27 | MP-P2-X21-DRIV | 1653/1758 | 1698/1758 | +45 | 0 | 0 | 26 | 28 |
+| U30 | PH-P2-OPPSTART | 2612/4924 | 2685/4925 | +73 | 45 | 45 | 143 | 146 |
+| U31 | PH-P2-RESTART | 741/1214 | 742/1214 | +1 | 15 | 15 | 4 | 5 |
+| U37 | RP-P2-MONCALLS | 1872/2588 | 1945/2588 | +73 | 2 | 2 | 19 | 25 |
+| U38 | RP-P2-MSYSU | 142/210 | 144/210 | +2 | 17 | 17 | 2 | 2 |
+| U39 | RP-P2-N500 | 1176/1985 | 1299/1986 | +123 | 0 | 0 | 5 | 11 |
+| U40 | RP-P2-PIOC | 814/904 | 841/903 | +27 | 0 | 0 | 12 | 15 |
+| U42 | RP-P2-TAD | 2337/2636 | 2638/2638 | +301 | 0 | 0 | 2 | 6 |
+| other 18 | | unchanged | unchanged | +0 | | unchanged | | unchanged |
+| **All** | | **39149/56231** | **43229/56190** | **+4080** | 508 | 505 | | |
+
+No unit has fewer equal words. New declarations by the prelude form they replace: 18 names from DISP INTEGER to
+DISP DOUBLE (rule 1), 31 from a global INTEGER ARRAY to a DISP array (rule 2), 74 from SYMBOL to DISP INTEGER (rules
+3 and 4 together; the words of each are not counted apart, nor how many of the earlier "198 words" class they are),
+8 other (rules that were there before, reached now that the words are in step). `nd-source-all-units-2026-12-26/result-L07.json`
+(untracked) is the new run.

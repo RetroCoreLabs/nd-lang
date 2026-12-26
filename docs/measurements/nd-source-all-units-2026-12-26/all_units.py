@@ -14,7 +14,8 @@ tools/npl/kernel-match.py (load_images, parse_listing, parse_marks, image_kinds,
   - where a unit is in L07: every label of our listing (origin 0) that has a value in the L07 lists gives a distance
     (value - our address). Labels next to each other with the same distance form a group; each group is assembled
     again at that distance and compared, word by word, with every carved image; the image with the most equal words
-    is the place;
+    is the place. A group one label alone places takes the group before's distance when its words agree better
+    there (kernel-match.place_lone_groups: a local label can have another unit's L07 symbol name);
   - the image rules: kernel-match.image_kinds on every group's words against its image, refused_decls at the refused
     statements, and base_decls (names of a base field) over the whole unit; the declarations they give
     replace the prelude's (apply_decls), and the unit is compiled again, until no new declaration comes (at most 6
@@ -151,14 +152,29 @@ def run_unit(o, key, unit, pre_lines, kinds, values, marks, images, work):
         decls = {}
         conflicts = {}
         undefined = set()
-        placed = []
-        for d, lo, hi, labs in groups:
-            lst, ml, defs = place.assemble(km, o.mac, text, "%o" % d, marks, values, work, "g")
-            mo = open(os.path.join(work, "mac-g.out"), encoding="latin-1").read()
-            undefined |= set(re.findall(r"^UNDEFINED: (\S+)", mo, re.M))
-            rows = km.parse_listing(lst, continued=True)
-            glo, ghi = (lo + d) & 0xFFFF, (hi + d) & 0xFFFF
-            placed.append((labs, glo, ghi, rows, ml, best_image(images, rows, glo, ghi)))
+        asm = {}   # {distance: (listing rows, MAC lines)}, the unit assembled once per distance
+
+        def at(d):
+            if d not in asm:
+                lst, ml, _defs = place.assemble(km, o.mac, text, "%o" % d, marks, values, work, "g")
+                mo = open(os.path.join(work, "mac-g.out"), encoding="latin-1").read()
+                undefined.update(re.findall(r"^UNDEFINED: (\S+)", mo, re.M))
+                asm[d] = (km.parse_listing(lst, continued=True), ml)
+            return asm[d]
+
+        def window(i, d):
+            """(first, end address, rows, MAC lines, best_image) of group i assembled at distance d."""
+            rows, ml = at(d)
+            glo, ghi = (groups[i][1] + d) & 0xFFFF, (groups[i][2] + d) & 0xFFFF
+            return glo, ghi, rows, ml, best_image(images, rows, glo, ghi)
+
+        def equal_at(i, d):
+            glo, ghi, rows, _ml, (ik, _k) = window(i, d)
+            return -1 if ik is None else compare(rows, glo, ghi, images[ik])[0]
+
+        # a group one label alone places is checked against the words (kernel-match.place_lone_groups)
+        dists = km.place_lone_groups([(g[0], g[3]) for g in groups], equal_at)
+        placed = [(g[3],) + window(i, dists[i]) for i, g in enumerate(groups)]
         # the unit's main image: the one with the most words over the groups it is best for; every group inside it is
         # compared there (a short group can match words anywhere)
         votes = {}

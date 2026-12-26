@@ -348,15 +348,25 @@ def place_by_segment_table(imgs):
 
 
 def read_macimg(path, shift=0):
+    """Words of a `mac -o` image file, {address: word}. Our own format (src/mac/src/mac.h): magic, base(2),
+    count, then count big-endian words. "MACIM2" has a 4-byte count (written now; holds 65,536, B46);
+    "MACIMG" is the first form with a 2-byte count, still read."""
     data = open(path, "rb").read()
-    if data[:6] != b"MACIMG":
-        raise ValueError("not a MACIMG file: " + path)
-    base = (data[6] << 8) | data[7]
-    count = (data[8] << 8) | data[9]
+    if data[:6] == b"MACIM2":
+        count_bytes = 4
+    elif data[:6] == b"MACIMG":
+        count_bytes = 2
+    else:
+        raise ValueError("not a MACIM2/MACIMG file: " + path)
+    base = int.from_bytes(data[6:8], "big")
+    first = 8 + count_bytes
+    count = int.from_bytes(data[8:first], "big")
+    if count > 65536 or len(data) < first + 2 * count:
+        raise ValueError("bad word count in image file: " + path)
     out = {}
     for i in range(count):
-        p = 10 + 2 * i
-        out[base + i] = (data[p] << 8) | data[p + 1]
+        p = first + 2 * i
+        out[(base + i) & 0xFFFF] = (data[p] << 8) | data[p + 1]
     return out
 
 
@@ -1139,6 +1149,60 @@ def array_cell_kind(ours, image, addr, value, cell):
     return "global"
 
 
+# The single-word operations whose 2- or 3-word forms the image can have in their place, same mode and displacement:
+# a DISP variable declared INTEGER that the image loads or stores as a DOUBLE (LDD/STD) or a REAL (LDF/STF).
+WIDE_OF = {0o044000: (0o024000, 0o034000), 0o004000: (0o020000, 0o030000)}
+
+
+def width_kind(ours, image, value):
+    """"disp" when OURS (our LDA/STA word) and IMAGE are the same mode, ",X" or ",B" direct, the image operation is
+    the wide form of ours (WIDE_OF: LDD/LDF for LDA, STD/STF for STA) and its displacement is the list VALUE's low
+    8 bits; else None. image_decl then takes the width from the image word (MRI_WIDE): "DISP v; DOUBLE NAME; PSID".
+    Measured in L07 (docs/measurements/nd-source-shifts-2026-12-26): U12 MEMAD (value 15, prelude DISP INTEGER)
+    is LDD 15,X / STD in the image where our npl writes LDA ,X MEMAD; U11 ABAD3 (23) the same."""
+    a, b = _mri(ours), _mri(image)
+    if a is None or b is None or b[0] not in WIDE_OF.get(a[0], ()) or a[1] != b[1]:
+        return None
+    if b[1] not in (MRI_X, MRI_B) or b[2] != value & 0o377:
+        return None
+    return "disp"
+
+
+def disp_array_kind(ours, image, value):
+    """"disparray" when OURS is ",X I" P-relative (an element of a global array through the cell holding its
+    address: LDA ,X I (NAME) and IMAGE is the same operation ",X ,B" with displacement = the list VALUE's low 8 bits;
+    else None. That word is an element of an array in the B area: the real NPL-1896D writes "DISP 42; INTEGER ARRAY
+    PUNDF; PSID" then X:=PUNDF(A) as LDX ,X ,B PUNDF, word 056442 (probe SH03, 0 errors), the word L07 U12 has where
+    our npl, with the prelude's global INTEGER ARRAY PUNDF, writes LDX ,X I (PUNDF and a pool cell
+    (docs/measurements/nd-source-shifts-2026-12-26: PUNDF, and U11 RERRC, RHSTA, WERRC, WHSTA)."""
+    a, b = _mri(ours), _mri(image)
+    if a is None or b is None or a[0] != b[0] or a[1] != MRI_X | MRI_I or b[1] != MRI_X | MRI_B:
+        return None
+    return "disparray" if b[2] == value & 0o377 else None
+
+
+# Argument instructions our npl writes for a SYMBOL (its value in the instruction) and the memory reference operation
+# the image has in their place for a DISP name: "cell", P-relative direct through a cell holding the value (A:=X+"QQ"
+# is ADD (QQ for a DISP QQ, AAA 3 for SYMBOL QQ=3: real NPL probes SH07, SH08); "b", ",B" direct with displacement =
+# the value (a DISP variable: U12 SUSI3 SAT/LDT 26,B, U21 MPRFU SAA/LDA 20,B, U42 TDTAF SAT/LDT 15,B, TDTAL SAX/LDX
+# 16,B, read in docs/measurements/nd-source-shifts-2026-12-26).
+ARG_OPS = {"AAA": (0o060000, "cell"), "SAA": (0o044000, "b"), "SAT": (0o050000, "b"), "SAX": (0o054000, "b")}
+
+
+def arg_kind(op, image, addr, value, cell):
+    """The kind one use of a SYMBOL in an argument instruction gives. OP: our MAC operation (ARG_OPS); IMAGE: the image word at ADDR; VALUE: the list value; CELL(a): the image word at a. "disp" when the image
+    has ARG_OPS' operation in the form it names and that form holds the value; else None. An image word equal to
+    ours says nothing: the row is found by the value alone (arg_rows), so "1=:MTOR" on a line naming RTRES (value 1)
+    is SAA 1 in both, and taking that as "RTRES is a SYMBOL" made L07 U16's DISP RTRES a SYMBOL (first try)."""
+    want = ARG_OPS.get(op)
+    b = _mri(image)
+    if want is None or b is None or b[0] != want[0]:
+        return None
+    if want[1] == "b":
+        return "disp" if b[1] == MRI_B and b[2] == value & 0o377 else None
+    return "disp" if b[1] == 0 and cell(_cell_target(addr, b[2])) == value else None
+
+
 def disp_fits(value):
     """True when VALUE (a 16-bit word) is in -128..127, the only DISP values the real NPL-1896D takes: 177600 taken,
     177577, 200, 376, 377, 400, 170376 refused with ERROR, ILL. DISP (probes EDA0..EDS377, tests/npl/probes)."""
@@ -1151,12 +1215,15 @@ def image_decl(kind, name, value, image):
     operation (MRI_WIDE). A DISP whose value is outside -128..127 gives None: the real compiler refuses it
     (disp_fits), so no declaration of that form can be right."""
     typ = MRI_WIDE.get(image & 0o174000, "INTEGER")
-    if kind in ("disp", "pointer") and not disp_fits(value):
+    if kind in ("disp", "pointer", "disparray") and not disp_fits(value):
         return None
     if kind == "disp":
         return "DISP %o; %s %s; PSID" % (value, typ, name)
     if kind == "pointer":
         return "DISP %o; INTEGER POINTER %s; PSID" % (value, name)
+    if kind == "disparray":
+        # only the INTEGER form was run on the real compiler (SH03); a wide array in a DISP was not
+        return "DISP %o; INTEGER ARRAY %s; PSID" % (value, name) if typ == "INTEGER" else None
     if kind == "entry":
         return "SUBR %s; RBUS" % name
     if kind == "symbol":
@@ -1422,14 +1489,55 @@ def name_rows(rows, mac_lines, names, values, getw, line_names=None, equated=Fal
             hit = [alias[t] for t in MAC_NAME.findall(" ".join(ops)) if t in alias and alias[t] in values]
         else:
             hit = [n for n in MAC_NAME.findall(" ".join(ops)) if n in names and n in values]
-        if not hit and not equated and len(ops) == 1 and line_names and MAC_LITERAL.match(ops[0]):
-            v = int(MAC_LITERAL.match(ops[0]).group(1), 8)
-            hit = [n for n in sorted(line_names.get(macline, ())) if n in names and values.get(n) == v]
+        if not hit and not equated and len(ops) == 1 and MAC_LITERAL.match(ops[0]):
+            hit = line_names_of_value(line_names, macline, names, values, int(MAC_LITERAL.match(ops[0]).group(1), 8))
         if len(set(hit)) != 1:
             continue
         img = getw(addr)
         if img is not None:
             yield hit[0], addr, ours, img
+
+
+def place_lone_groups(groups, equal_at):
+    """The distance to compare each label group at. GROUPS: [(distance, labels)] in our address order (a group is
+    neighbouring labels with one distance, value - our address); EQUAL_AT(i, d): the equal words of group i at
+    distance d. A group of two or more labels keeps its distance: they agree on it. A group one label alone places
+    takes the distance used for the group before it when that gives strictly more equal words: a local label can
+    share its name with another unit's L07 symbol (L07 U11's CHSEN has U12's value: 1 of 407 words equal there, the
+    words in step at the group before's distance; U21's and U42's ERR; docs/measurements/nd-source-shifts-2026-12-26).
+    The first group has none before it and keeps its own."""
+    out = []
+    for i, (d, labels) in enumerate(groups):
+        if i > 0 and len(labels) < 2 and out[-1] != d and equal_at(i, out[-1]) > equal_at(i, d):
+            d = out[-1]
+        out.append(d)
+    return out
+
+
+def line_names_of_value(line_names, macline, names, values, v):
+    """The outside names (NAMES, with a list value in VALUES) on the NPL line of MAC line MACLINE (LINE_NAMES:
+    {MAC line: names}, may be None) whose value is V: a SYMBOL written as its value ("(v", "AAA v") is that name
+    when it is the only one."""
+    return [n for n in sorted((line_names or {}).get(macline, ())) if n in names and values.get(n) == v]
+
+
+MAC_OCTAL = re.compile(r"^[0-7]+$")
+
+
+def arg_rows(rows, mac_lines, names, values, getw, line_names):
+    """Every listing row whose MAC line is an argument instruction of ARG_OPS with an octal operand v ("AAA 105")
+    and whose NPL line has exactly one outside name of value v (line_names_of_value): (name, address, operation,
+    image word). Rows the image has no word for are left out."""
+    for macline, addr, words, _sym in rows:
+        if not words or not 0 < macline <= len(mac_lines):
+            continue
+        toks = mac_lines[macline - 1].split()
+        if len(toks) != 2 or toks[0] not in ARG_OPS or not MAC_OCTAL.match(toks[1]):
+            continue
+        hit = line_names_of_value(line_names, macline, names, values, int(toks[1], 8) & 0xFFFF)
+        img = getw(addr)
+        if len(hit) == 1 and img is not None:
+            yield hit[0], addr, toks[0], img
 
 
 def image_kinds(rows, mac_lines, names, values, getw, line_names=None):
@@ -1438,7 +1546,13 @@ def image_kinds(rows, mac_lines, names, values, getw, line_names=None):
     left out of the first and put in the second."""
     seen = {}
     for name, addr, ours, img in name_rows(rows, mac_lines, names, values, getw, line_names):
-        k = image_kind(ours, img, addr, values[name], getw)
+        v = values[name]
+        k = image_kind(ours, img, addr, v, getw) or width_kind(ours, img, v) or disp_array_kind(ours, img, v)
+        if k:
+            seen.setdefault(name, []).append((k, img))
+    # a SYMBOL in an argument instruction against the image's memory reference word (arg_kind)
+    for name, addr, op, img in arg_rows(rows, mac_lines, names, values, getw, line_names):
+        k = arg_kind(op, img, addr, values[name], getw)
         if k:
             seen.setdefault(name, []).append((k, img))
     # an array placed on an outside name: only through its MAC equate (an array declared on the name itself is the

@@ -9692,3 +9692,13 @@ or explained:
   the line before the UNDEF name is a full line of 8 names (CRARR in 025 has D12 D17 D21 CARRA D22 D31 L1 L4 before
   RET); after 1 to 7 names there is none. Copied into src/npl (stmt.inc flush_kill, one helper kill_line_end);
   docs/real-compiler-faults.md. Checks on the page, section "B45: the empty line in the KILL list".
+
+## B46 - mac: the -o image file of a text that fills all 65,536 words reads as empty (OPEN, found 2026-12-26)
+
+What: for the 9 segment texts that fill a whole 64K-word segment, `mac -o` writes an image file whose header
+counts the words in 16 bits, so 65,536 words are written as a count of 0 and the file reads back as empty. The
+words themselves are right: `mac -L` lists every one, and they equal the carved segment.
+
+Found while checking the 134 segment texts after the literal-cell change (commit d40bae538). Cause: the word
+count field of our image header is 16 bits wide. Not fixed; the image header format is ours, so the fix is a
+wider count and a reader that accepts it.

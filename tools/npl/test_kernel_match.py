@@ -822,4 +822,81 @@ check("current decl: the whole DISP triple, so INTEGER 9CLO0 is not taken as alr
       and km.current_decl(["INTEGER 9CLO0"], "9CLO0") == "INTEGER 9CLO0" and km.current_decl(["INTEGER B"], "Q") is None)
 check("image kinds: the name's own array (no MAC equate) is not made a global by its ,X I cell (U21 XRARR)", EK4 == {})
 
+# docs/measurements/nd-source-shifts-2026-12-26 "Causes, grouped": four declarations the image word decides.
+# (1) the wrong width: our LDA/STA ,X NAME (NAME a DISP INTEGER) where the image has LDD/STD (or LDF/STF) with the same
+# mode and displacement = the value (L07 U12 MEMAD, 15: LDD/STD 13,X; U11 ABAD3)
+WI = {0o20000: 0o026015, 0o20001: 0o022015, 0o20002: 0o036015, 0o20003: 0o026014, 0o20004: 0o046015}
+def wk(ml, word, at, value=0o15):
+    return km.image_kinds([(1, at, [word], "")], [ml], {"MEMAD"}, {"MEMAD": value}, WI.get)
+WK1, _c, WW1 = wk("LDA ,X        MEMAD", 0o046015, 0o20000)
+WK2, _c, WW2 = wk("STA ,X        MEMAD", 0o006015, 0o20001)
+WK3, _c, WW3 = wk("LDA ,X        MEMAD", 0o046015, 0o20002)
+check("image kinds: our LDA/STA ,X against the image's LDD/STD/LDF with the same displacement -> DISP of that width",
+      WK1 == WK2 == WK3 == {"MEMAD": "disp"}
+      and km.image_decl("disp", "MEMAD", 0o15, WW1["MEMAD"]) == "DISP 15; DOUBLE MEMAD; PSID"
+      and km.image_decl("disp", "MEMAD", 0o15, WW2["MEMAD"]) == "DISP 15; DOUBLE MEMAD; PSID"
+      and km.image_decl("disp", "MEMAD", 0o15, WW3["MEMAD"]) == "DISP 15; REAL MEMAD; PSID")
+check("image kinds: the wide image word decides nothing with another displacement, or when the widths agree",
+      wk("LDA ,X        MEMAD", 0o046015, 0o20003)[0] == {} and wk("LDA ,X        MEMAD", 0o046015, 0o20004)[0] == {}
+      and wk("STA ,X        MEMAD", 0o006015, 0o20000)[0] == {})
+# (2) a B-relative array: our LDX ,X I (PUNDF (a global INTEGER ARRAY through its cell) where the image has
+# LDX ,X ,B with displacement = the value (L07 U12 056442, PUNDF 42; real NPL probe SH03 writes LDX ,X ,B PUNDF)
+AK, _c, AW = km.image_kinds([(1, 0o21000, [0o057005], "")], ["LDX ,X I     (PUNDF"], {"PUNDF"}, {"PUNDF": 0o42},
+                            {0o21000: 0o056442}.get)
+AK2, _c, _w = km.image_kinds([(1, 0o21000, [0o057005], "")], ["LDX ,X I     (PUNDF"], {"PUNDF"}, {"PUNDF": 0o43},
+                             {0o21000: 0o056442}.get)
+check("image kinds: our ,X I (NAME against the image's ,X ,B with displacement = value -> DISP INTEGER ARRAY",
+      AK == {"PUNDF": "disparray"} and AK2 == {}
+      and km.image_decl("disparray", "PUNDF", 0o42, AW["PUNDF"]) == "DISP 42; INTEGER ARRAY PUNDF; PSID"
+      and km.image_decl("disparray", "PUNDF", 0o42, 0o026442) is None
+      and km.image_decl("disparray", "PUNDF", 0o400, 0o056400) is None)
+# (3) a SYMBOL the image adds through a cell: our AAA 105 where the image has ADD *+3 and the cell holds 105 (L07 U39
+# SWPIN; real NPL writes A:=X+"QQ" as ADD (QQ for a DISP name, AAA 3 for a SYMBOL: probes SH07, SH08)
+SK, _c, SW = km.image_kinds([(1, 0o22000, [0o172505], "")], ["AAA           105"], {"SWPIN"}, {"SWPIN": 0o105},
+                            {0o22000: 0o060003, 0o22003: 0o105}.get, {1: {"SWPIN"}})
+SK2, _c, _w = km.image_kinds([(1, 0o22000, [0o172505], "")], ["AAA           105"], {"SWPIN"}, {"SWPIN": 0o105},
+                             {0o22000: 0o060003, 0o22003: 0o104}.get, {1: {"SWPIN"}})
+check("image kinds: our AAA v against the image's ADD through a cell holding v -> DISP v; INTEGER",
+      SK == {"SWPIN": "disp"} and SK2 == {}
+      and km.image_decl("disp", "SWPIN", 0o105, SW["SWPIN"]) == "DISP 105; INTEGER SWPIN; PSID")
+# (4) a SYMBOL used B-relative: our SAA/SAT v where the image has LDA/LDT v,B (L07 U21 MPRFU 20, U42 TDTAF 15)
+BK, _c, BW = km.image_kinds([(1, 0o23000, [0o170420], ""), (2, 0o23001, [0o171415], "")],
+                            ["SAA           20", "SAT           15"], {"MPRFU", "TDTAF"},
+                            {"MPRFU": 0o20, "TDTAF": 0o15}, {0o23000: 0o044420, 0o23001: 0o050415}.get,
+                            {1: {"MPRFU"}, 2: {"TDTAF"}})
+BK2, _c, _w = km.image_kinds([(1, 0o23000, [0o170420], "")], ["SAA           20"], {"MPRFU"}, {"MPRFU": 0o20},
+                             {0o23000: 0o050420}.get, {1: {"MPRFU"}})
+BK3, BC3, _w = km.image_kinds([(1, 0o23000, [0o170420], ""), (2, 0o23002, [0o170420], "")],
+                              ["SAA           20", "SAA           20"], {"MPRFU"}, {"MPRFU": 0o20},
+                              {0o23000: 0o044420, 0o23002: 0o170420}.get, {1: {"MPRFU"}, 2: {"MPRFU"}})
+check("image kinds: our SAA/SAT v against the image's LDA/LDT v,B -> DISP v; INTEGER; another operation decides "
+      "nothing, and a use the image writes as our SAA v too says nothing (the value may be a constant: U16 RTRES)",
+      BK == {"MPRFU": "disp", "TDTAF": "disp"} and BK2 == {} and BK3 == {"MPRFU": "disp"} and BC3 == {}
+      and km.image_decl("disp", "TDTAF", 0o15, BW["TDTAF"]) == "DISP 15; INTEGER TDTAF; PSID")
+
+# a label group that one label alone places (its distance no second label gives) is checked against the words: at the
+# distance of the group before it, does it have more equal words? L07 U11's local CHSEN has the value of U12's CHSEN,
+# 1/407 equal there and in step at the group before's distance (docs/measurements/nd-source-shifts-2026-12-26)
+LG = [(0o64144, ["SCMAG"]), (0o65602, ["CHSEN"]), (0o64150, ["A", "B"]), (0o64151, ["C"])]
+LEQ = {(1, 0o65602): 1, (1, 0o64144): 400, (3, 0o64151): 20, (3, 0o64150): 20}
+check("lone groups: a one-label group takes the distance before it when that has more equal words; two labels "
+      "or a tie keep their own",
+      km.place_lone_groups(LG, lambda i, d: LEQ.get((i, d), 0)) == [0o64144, 0o64144, 0o64150, 0o64151])
+
+# mac -o image files (src/mac/src/mac.h): "MACIM2" with a 4-byte count holds all 65,536 words (B46); the first
+# form "MACIMG" with a 2-byte count is still read
+FULL = b"".join((((a * 7) ^ 0x5A5A) & 0xFFFF).to_bytes(2, "big") for a in range(65536))
+with tempfile.TemporaryDirectory() as td:
+    p2 = os.path.join(td, "full.img")
+    with open(p2, "wb") as f:
+        f.write(b"MACIM2" + (0).to_bytes(2, "big") + (65536).to_bytes(4, "big") + FULL)
+    p1 = os.path.join(td, "old.img")
+    with open(p1, "wb") as f:
+        f.write(b"MACIMG" + (0o1000).to_bytes(2, "big") + (2).to_bytes(2, "big") + b"\x00\x01\x80\x02")
+    full = km.read_macimg(p2)
+    old = km.read_macimg(p1)
+check("image file: MACIM2 reads all 65,536 words; MACIMG (2-byte count) still reads",
+      len(full) == 65536 and full[0] == 0x5A5A and full[0xFFFF] == ((0xFFFF * 7) ^ 0x5A5A) & 0xFFFF
+      and old == {0o1000: 1, 0o1001: 0x8002})
+
 sys.exit(1 if FAILS else 0)
