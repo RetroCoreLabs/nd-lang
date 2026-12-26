@@ -1,0 +1,19 @@
+# MLB209 (MON lane low, 2026-12-26): LOAD-REENTRANT-SEGMENT follow-up to boot 189. base8, SYSTEM, MON trace, no debugger;
+# (SYSTEM)LRP:PROG = CLEAR-DEVICE.PROG from the sintranx test root. (a) file but no segment name: answer the "SEGMENT NAME: " question
+# with LRSI. (b) the bare command: answer each question in turn ((SYSTEM)LRP, then LRSJ; a third answer line shows if there is one).
+# (c) where a loaded segment shows: LIST-SEGMENT LRSI, LIST-SEGMENT LRSJ, LIST-REENTRANT.
+KEYS	20	LOAD-REENTRANT-SEGMENT (SYSTEM)LRP\r
+SLEEP	10	
+KEYS	10	LRSI\r
+SLEEP	15	
+@	30	WHO-IS-ON
+KEYS	20	LOAD-REENTRANT-SEGMENT\r
+SLEEP	10	
+KEYS	10	(SYSTEM)LRP\r
+SLEEP	10	
+KEYS	10	LRSJ\r
+SLEEP	15	
+@	30	WHO-IS-ON
+@	30	LIST-SEGMENT LRSI
+@	30	LIST-SEGMENT LRSJ
+@	30	LIST-REENTRANT

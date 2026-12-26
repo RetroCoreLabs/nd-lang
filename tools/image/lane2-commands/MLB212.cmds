@@ -1,0 +1,8 @@
+# MLB212 (MON lane low, 2026-12-26, for the docs lane and MON 44B): FIND-FILE alone, first after the start-up job, base8, SYSTEM,
+# MON trace on, guest dump at the first MON 44B at P=015267 (boot 168: ten 44B there, all skip returns). Read: whether FIND-FILE
+# makes those 44B calls, and the user name text at A in the dump.
+Filename:	30	FIND-FILE
+KEYS	10	\r
+SLEEP	20	
+ESC	15	
+@	30	WHO-IS-ON
