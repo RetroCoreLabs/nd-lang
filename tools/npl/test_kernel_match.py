@@ -774,4 +774,52 @@ BR = km.refused_base_uses([{"line": 1, "classic": "ERROR IN EXPR.", "element": "
 check("refused base uses: a name after a period gets every word of its statement, with its address and image",
       BR == [("PERR", 0o200, 0o044012, LG), ("PERR", 0o201, 0o006200, LG)])
 
+# a declaration never follows a "*" MAC part on its line: NPL reads the rest of the line after "*" as MAC text
+# (nd-source-segment-060-2026-12-26: "ILL. OPERATION -5ACTI-" when _add_line put a SUBR after "*ID13=33666")
+SPL = ["SYMBOL WNDBF=757; *ID13=33666"]
+SPL2, SNR = km.apply_decls(SPL, {"5ACTI": "SUBR 5ACTI; RBUS"})
+check("apply decls: a new declaration goes before the line's MAC part, never after it",
+      SPL2 == ["SYMBOL WNDBF=757; SUBR 5ACTI; RBUS; *ID13=33666"] and SNR == [])
+SPL3, _SNR3 = km.apply_decls(["*ID13=33666; *QPFRH=5"], {"QPFRH": "DISP 5; INTEGER QPFRH; PSID"})
+check("apply decls: a MAC part replaced by an NPL declaration moves before the MAC parts left on the line",
+      SPL3 == ["DISP 5; INTEGER QPFRH; PSID; *ID13=33666"])
+SPL4 = ["INTEGER A1; *B=2"]
+check("add line: the text goes in before the first MAC part",
+      km._add_line(SPL4, 1, "INTEGER C1") and SPL4 == ["INTEGER A1; INTEGER C1; *B=2"])
+
+# the listing's source column is "%-16s ": a longer "file:line" pushes the rest of the row right
+# (src/mac/src/mac_stmt.c asm_list_flush; seen with unit-seg.symb:1000)
+LST2 = LST[:2] + [lst_row("unit-seg.symb:999", 0o762, [0o044026], "", "LDA    (777"),
+                  lst_row("unit-seg.symb:1000", 0o763, [], "L499", "=*"),
+                  lst_row("unit-seg.symb:1001", 0o763, [1, 2, 3, 4, 5, 6], "", ")FILL"),
+                  "%-16s %06o  %-*s %s" % ("", 0o771, 41, "000007", "")]
+with tempfile.TemporaryDirectory() as td:
+    p = os.path.join(td, "u.lst")
+    with open(p, "w", encoding="latin-1", newline="\n") as f:
+        f.write("\n".join(LST2) + "\n")
+    rows2 = km.parse_listing(p, continued=True)
+check("listing: rows whose file:line is longer than the 16-wide source column are read, with words and symbol",
+      rows2 == [(999, 0o762, [0o044026], ""), (1000, 0o763, [], "L499"), (1001, 0o763, [1, 2, 3, 4, 5, 6], ""),
+                (1001, 0o771, [7], "")])
+
+# a name an array is placed on (INTEGER ARRAY 9CLOC=9CLO0, MAC "9CLOC=9CLO0") whose value does not fit a DISP: the image
+# word ADD ,X I *+5 goes through a cell holding the list value 004127 (L07 027406, U44): a global, INTEGER 9CLO0
+EQ_ML = ["9CLOC=9CLO0", "ADD          ,X I     (9CLOC"]
+EQ_IMG = {0o27400: 0o063005, 0o27405: 0o4127}
+EK, _EC, EW = km.image_kinds([(2, 0o27400, [0o063005], "")], EQ_ML, {"9CLO0"}, {"9CLO0": 0o4127}, EQ_IMG.get)
+check("image kinds: a name a MAC equate places a local on, its ,X I cell holding a value too big for a DISP -> global",
+      EK == {"9CLO0": "global"} and km.image_decl("global", "9CLO0", 0o4127, EW["9CLO0"]) == "INTEGER 9CLO0")
+EK2, _EC2, _EW2 = km.image_kinds([(2, 0o27400, [0o063005], "")], EQ_ML, {"9CLO0"}, {"9CLO0": 0o7},
+                                 {0o27400: 0o063005, 0o27405: 0o7}.get)
+EK3, _EC3, _EW3 = km.image_kinds([(2, 0o27400, [0o063005], "")], EQ_ML, {"9CLO0"}, {"9CLO0": 0o4127},
+                                 {0o27400: 0o063005, 0o27405: 0o4130}.get)
+check("image kinds: the same use decides nothing when the value fits a DISP or the cell holds another value",
+      EK2 == {} and EK3 == {})
+EK4, _EC4, _EW4 = km.image_kinds([(1, 0o27400, [0o063005], "")], ["ADD          ,X I     (XRARR"], {"XRARR"},
+                                 {"XRARR": 0o4127}, EQ_IMG.get)
+check("current decl: the whole DISP triple, so INTEGER 9CLO0 is not taken as already declared",
+      km.current_decl(["SYMBOL A=1; DISP 4127; INTEGER 9CLO0; PSID"], "9CLO0") == "DISP 4127; INTEGER 9CLO0; PSID"
+      and km.current_decl(["INTEGER 9CLO0"], "9CLO0") == "INTEGER 9CLO0" and km.current_decl(["INTEGER B"], "Q") is None)
+check("image kinds: the name's own array (no MAC equate) is not made a global by its ,X I cell (U21 XRARR)", EK4 == {})
+
 sys.exit(1 if FAILS else 0)

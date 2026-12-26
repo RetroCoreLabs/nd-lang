@@ -379,22 +379,26 @@ def parse_listing(path, continued=False):
             continue
         if cols is None:
             continue
+        # the source column is "%-16s " (src/mac/src/mac_stmt.c asm_list_flush): a "file:line" longer than 16
+        # characters pushes the rest of the row right by its extra characters, so the columns are read from there
+        src = line.split(None, 1)[0] if line[:1].strip() else ""
+        sh = max(0, len(src) + 1 - cols[0])
+        c = [x + sh for x in cols]
         if not re.match(r"^\S+:\d+ ", line):
             # a continuation row: only spaces before the address column
-            if continued and last is not None and line[:cols[0]].strip() == "":
-                addr_s = line[cols[0]:cols[1]].strip()
-                words = [int(w, 8) for w in line[cols[1]:cols[2]].split() if re.match(r"^[0-7]{6}$", w)]
+            if continued and last is not None and line[:c[0]].strip() == "":
+                addr_s = line[c[0]:c[1]].strip()
+                words = [int(w, 8) for w in line[c[1]:c[2]].split() if re.match(r"^[0-7]{6}$", w)]
                 if re.match(r"^[0-7]+$", addr_s) and words:
                     rows.append((last, int(addr_s, 8), words, ""))
             continue
         last = None
-        src = line.split()[0]
         macline = int(src.rsplit(":", 1)[1])
-        addr_s = line[cols[0]:cols[1]].strip()
+        addr_s = line[c[0]:c[1]].strip()
         if not re.match(r"^[0-7]+$", addr_s):
             continue
-        words = [int(w, 8) for w in line[cols[1]:cols[2]].split() if re.match(r"^[0-7]{6}$", w)]
-        sym = line[cols[3]:cols[4]].strip()
+        words = [int(w, 8) for w in line[c[1]:c[2]].split() if re.match(r"^[0-7]{6}$", w)]
+        sym = line[c[3]:c[4]].strip()
         rows.append((macline, int(addr_s, 8), words, sym))
         # only a row with words has continuation rows (asm_list_flush writes them for words 7 and on)
         last = macline if words else None
@@ -1106,11 +1110,33 @@ def image_mode_kind(image, addr, value, cell):
             return "xfield"
         return "pointer" if mode & MRI_I else "disp"
     if mode == MRI_I:
-        target = (addr + (disp - 0o400 if disp & 0o200 else disp)) & 0xFFFF
-        if cell(target) != value:
+        if cell(_cell_target(addr, disp)) != value:
             return None
         return "entry" if b[0] in (0o124000, 0o134000) else "global"
     return None
+
+
+def _cell_target(addr, disp):
+    """The address a P-relative memory reference word at ADDR with 8-bit displacement DISP reads."""
+    return (addr + _sext8(disp)) & 0xFFFF
+
+
+def array_cell_kind(ours, image, addr, value, cell):
+    """"global" when the image word IMAGE at ADDR is the same operation as OURS (our word, its modes from the MAC
+    text), both ",X I" P-relative, the cell the image word reads (CELL(a)) holds the list VALUE, and VALUE does not
+    fit a DISP (disp_fits); else None. ",X I" P-relative is an array element through a cell holding the array's
+    address (LDA ,X I (NAME, uses_prelude "array"), so the cell holding the value says the name is that address.
+    A DISP variable would give the same cell when its value fits, so only a value that does not fit decides: the real
+    NPL refuses that DISP (ILL. DISP), and a global INTEGER, whose MAC word becomes NAME=v (rewrite_mac), writes the
+    value. Measured on L07 U44 (XC-P2-2.NPL "INTEGER ARRAY 9CLOC=9CLO0,X9CLOC=9CLO1"): ADD ,X I at 027400.. through
+    cells 027406 = 004127 and 027413 = 004130, the list values of 9CLO0 and 9CLO1; the hand probe of
+    nd-source-segment-060-2026-12-26 with INTEGER 9CLO0 / 9CLO1 gave both words and no npl error."""
+    a, b = _mri(ours), _mri(image)
+    if a is None or b is None or a[0] != b[0] or a[1] != MRI_X | MRI_I or b[1] != MRI_X | MRI_I:
+        return None
+    if disp_fits(value) or cell(_cell_target(addr, b[2])) != value:
+        return None
+    return "global"
 
 
 def disp_fits(value):
@@ -1265,6 +1291,14 @@ def _find_decl(lines, name):
     return None
 
 
+def current_decl(lines, name):
+    """The declaration text the prelude LINES give NAME ("DISP v; INTEGER NAME; PSID" whole, _find_decl), or None.
+    A part alone is not the declaration: "INTEGER 9CLO0" inside "DISP 4127; INTEGER 9CLO0; PSID" is a DISP variable,
+    so asking whether a new text is already there must compare this whole text."""
+    fd = _find_decl(lines, name)
+    return None if fd is None else "; ".join(fd[1][fd[2]:fd[3]])
+
+
 def _decl_shape(text):
     """(DISP or not, width word) of a declaration text: the width is DOUBLE / REAL, or INTEGER for the rest."""
     width = "DOUBLE" if "DOUBLE" in text else "REAL" if re.search(r"(?<![0-9A-Z])REAL ", text) else "INTEGER"
@@ -1347,13 +1381,34 @@ def mac_instruction(text):
     return w
 
 
-def name_rows(rows, mac_lines, names, values, getw, line_names=None):
+MAC_EQUATE = re.compile(r"^\s*([0-9A-Z]{1,5})=([0-9A-Z]{1,5})\s*$")
+
+
+def mac_equates(mac_lines, names):
+    """{local: outside name} for every MAC line "LOCAL=NAME" of MAC_LINES whose right side is one of NAMES and whose
+    left side is not. Our npl writes an array placed on a name ("INTEGER ARRAY 9CLOC=9CLO0", XC-P2-2.NPL) that way.
+    A local equated to two different names is left out."""
+    out, bad = {}, set()
+    for ln in mac_lines:
+        m = MAC_EQUATE.match(ln)
+        if not m or m.group(2) not in names or m.group(1) in names:
+            continue
+        if out.get(m.group(1), m.group(2)) != m.group(2):
+            bad.add(m.group(1))
+        out[m.group(1)] = m.group(2)
+    return {k: v for k, v in out.items() if k not in bad}
+
+
+def name_rows(rows, mac_lines, names, values, getw, line_names=None, equated=False):
     """Every listing row that is a use of one outside name: (name, address, our word, image word). ROWS: parse_listing
     rows (MAC line, address, words, symbol); MAC_LINES: the MAC text the listing numbers; NAMES: the outside names;
     VALUES: their list values; GETW(a): the image word at a. A row counts when its MAC line is a memory reference
     instruction (mac_instruction: ours is read from the text) whose operand names exactly one outside name, and the
     image has a word there. A literal operand "(v" (a SYMBOL is written as its value) counts when LINE_NAMES ({MAC line:
-    outside names on its NPL line}) has exactly one name of value v."""
+    outside names on its NPL line}) has exactly one name of value v. A local name a MAC line "LOCAL=NAME" equates to
+    an outside name (our npl's "INTEGER ARRAY 9CLOC=9CLO0" is "9CLOC=9CLO0") counts as that outside name only with
+    EQUATED True, and then only such rows are given (the uses array_cell_kind reads)."""
+    alias = mac_equates(mac_lines, names) if equated else {}
     for macline, addr, words, _sym in rows:
         if not words or not 0 < macline <= len(mac_lines):
             continue
@@ -1363,8 +1418,11 @@ def name_rows(rows, mac_lines, names, values, getw, line_names=None):
         if ours is None or len(parts) < 2:
             continue
         ops = [tk for tk in parts[1].split() if tk != "I"]
-        hit = [n for n in MAC_NAME.findall(" ".join(ops)) if n in names and n in values]
-        if not hit and len(ops) == 1 and line_names and MAC_LITERAL.match(ops[0]):
+        if equated:
+            hit = [alias[t] for t in MAC_NAME.findall(" ".join(ops)) if t in alias and alias[t] in values]
+        else:
+            hit = [n for n in MAC_NAME.findall(" ".join(ops)) if n in names and n in values]
+        if not hit and not equated and len(ops) == 1 and line_names and MAC_LITERAL.match(ops[0]):
             v = int(MAC_LITERAL.match(ops[0]).group(1), 8)
             hit = [n for n in sorted(line_names.get(macline, ())) if n in names and values.get(n) == v]
         if len(set(hit)) != 1:
@@ -1381,6 +1439,12 @@ def image_kinds(rows, mac_lines, names, values, getw, line_names=None):
     seen = {}
     for name, addr, ours, img in name_rows(rows, mac_lines, names, values, getw, line_names):
         k = image_kind(ours, img, addr, values[name], getw)
+        if k:
+            seen.setdefault(name, []).append((k, img))
+    # an array placed on an outside name: only through its MAC equate (an array declared on the name itself is the
+    # name's own array, "INTEGER ARRAY NAME", and its ",X I" cell holds the value too)
+    for name, addr, ours, img in name_rows(rows, mac_lines, names, values, getw, line_names, equated=True):
+        k = array_cell_kind(ours, img, addr, values[name], getw)
         if k:
             seen.setdefault(name, []).append((k, img))
     kinds, conflicts, iwords = {}, {}, {}
@@ -1569,7 +1633,9 @@ def apply_decls(lines, decls):
                 noroom.append(name)
             continue
         i, parts, a, b = fd
-        parts[a:b] = [text] if text else []
+        parts[a:b] = []
+        if text:
+            _insert_part(parts, a, text)
         out[i:i + 1] = _split_line([x for x in parts if x])
     return out, noroom
 
@@ -1601,11 +1667,26 @@ def mac_words(mac):
     return parse_mac_words(r.stdout.decode("latin-1"))
 
 
+def _insert_part(parts, at, text):
+    """Put TEXT into the ";" PARTS of one prelude line at index AT, or, for an NPL text (not starting "*"), at the
+    first "*" MAC part when that comes before AT. NPL reads the rest of a line after a "*" as MAC text (its ";" parts
+    too), so an NPL declaration after a "*NAME=v" part would be MAC text, not a declaration (seen in
+    nd-source-segment-060-2026-12-26: "SUBR 5ACTI; RBUS" put after "*ID13=33666" left 5ACTI undeclared, ILL.
+    OPERATION -5ACTI-). The MAC text after the "*" keeps its parts and their order."""
+    if not text.startswith("*"):
+        star = next((k for k, p in enumerate(parts) if p.startswith("*")), len(parts))
+        at = min(at, star)
+    parts.insert(at, text)
+
+
 def _add_line(out, n, text):
-    """Add TEXT after a ";" to the first of the n stand-in lines, from the last one up, with room for it
-    (PRELUDE_LINE_MAX, as for the missing names). Returns True when it was added."""
+    """Add TEXT as a ";" part to the first of the n stand-in lines, from the last one up, with room for it
+    (PRELUDE_LINE_MAX, as for the missing names), never after a "*" MAC part of the line (_insert_part). Returns True
+    when it was added."""
     for j in range(n - 1, -1, -1):
-        joined = out[j] + "; " + text if out[j] else text
+        parts = [p.strip() for p in out[j].split(";") if p.strip()]
+        _insert_part(parts, len(parts), text)
+        joined = "; ".join(parts)
         if len(joined) <= PRELUDE_LINE_MAX:
             out[j] = joined
             return True

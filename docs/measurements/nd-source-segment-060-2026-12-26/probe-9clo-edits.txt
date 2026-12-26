@@ -1,0 +1,6 @@
+# Probe, by hand, not a rule: kernel-match's prelude declares 9CLO0/9CLO1 as DISP 4127/4130, which our npl refuses
+# (ILL. DISP, a DISP value must fit 8 bits). The L07 pool cells at 027406 and 027413 hold 004127 and 004130, the list
+# values; ND's source has "9CLOC=9CLO0" and uses "(9CLOC" as a literal. Does a plain INTEGER (its MAC word given the
+# list value by rewrite_mac, as for CURMA) give those two words?
+9CLO0 => INTEGER 9CLO0
+9CLO1 => INTEGER 9CLO1

@@ -223,7 +223,9 @@ def run_unit(o, key, unit, pre_lines, kinds, values, marks, images, work):
                 conflicts[nm] = sorted(ts)
                 continue
             t = next(iter(ts))
-            if not any(t == p.strip() or t in line for line in plines for p in line.split(";")):
+            # the name's whole present declaration (a DISP triple whole): "INTEGER 9CLO0" is new against
+            # "DISP 4127; INTEGER 9CLO0; PSID" (the part-by-part test took it as already there)
+            if km.current_decl(plines, nm) != t:
                 new[nm] = t
         res["rounds"].append({"groups": out, "new_decls": new, "undefined": sorted(undefined), "npl_errors": nerr,
                               "bases": {"%06o" % b: ns for b, ns in bbases.items()},

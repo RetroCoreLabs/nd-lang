@@ -360,3 +360,28 @@ commit 2b564dc1f; it gives the totals of the section above exactly. Only the uni
 
 170377 and 170407 each had a list symbol of that value: the old symbol check alone passed them. Only the load check
 stops them. U14's other names (ACTLV, PESER) gave no use on 005055 in our listing; why not: not looked into.
+
+## Three kernel-match defects from segment 060 (2026-12-26)
+
+Found while building segment 060 from one text (`nd-source-segment-060-2026-12-26/README.md`). Each fix has a unit
+test in `tools/npl/test_kernel_match.py` that was seen failing first; now 143 of 143 pass, ctest `npl_kernel_match_unit`
+passed (fresh Release build of the working tree).
+
+| Defect | Fix | Effect on the all-units run |
+|---|---|---|
+| `_add_line` (and `apply_decls`) could put an NPL declaration after a `*NAME=v` part of a line, where NPL reads it as MAC text | `_insert_part`: an NPL part goes in before the line's first `*` part; the MAC text after the `*` keeps its parts | **none**: 0 prelude lines in the old and new results (and 0 in `prelude-L07.json`) have a SYMBOL/DISP/INTEGER/DOUBLE/REAL/SUBR/BYTES part after a `*` part |
+| `parse_listing` read fixed columns; mac writes the source column `%-16s ` (`src/mac/src/mac_stmt.c`), so a longer `file:line` moves the row right and the row was dropped | the columns are moved by the extra characters of each row's `file:line` | **none**: `unit-g.symb:NNNN` is at most 16 characters; no listing of the run has a 5-digit MAC line |
+| An array placed on an outside name whose value does not fit a DISP (`INTEGER ARRAY 9CLOC=9CLO0`) got `DISP 4127`, refused (`ILL. DISP`) | `array_cell_kind`: through the MAC equate `9CLOC=9CLO0` (`mac_equates`), a `,X I` P-relative use whose image cell holds the list value, value outside -128..127 -> global `INTEGER NAME`. Only through an equate: a name's own `INTEGER ARRAY` cell holds its value too (a first try without that limit made U21's XRARR etc. scalars and lost 1,391 words) | U44: 9CLO0, 9CLO1 now `INTEGER`, as the segment-060 hand probe |
+
+Also changed in `all_units.py`: a new declaration was skipped when any `;` part of the prelude equalled it, so
+`INTEGER 9CLO0` counted as present inside `DISP 4127; INTEGER 9CLO0; PSID`. It now compares the name's whole present
+declaration (`kernel-match.current_decl`).
+
+| | Equal/compared | npl errors |
+|---|---|---|
+| Before | 39147/56233 | 510 |
+| After | **39149/56231** | **508** |
+| Only change: U44 XC-P2-2 | 431/607 -> 433/605 | 2 -> 0 |
+
+The 2 fewer compared words are the two `9CLO0=*;0` / `9CLO1=*;0` words our npl no longer writes. Other 44 units:
+equal, compared, errors and rounds unchanged. `nd-source-all-units-2026-12-26/result-L07.json` is the new run.
