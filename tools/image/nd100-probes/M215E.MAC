@@ -1,0 +1,212 @@
+% M215E - ND-100 probe (MON lane high 2026-12-26): 215B GetObjectEntry of a file open for writing and written past
+% the sizes M215D measured (boot 11b: 0, 3, 2048, 2049 bytes). ndmonlib stops by name past those (FORTRAN-500 K02's
+% installer on (SYSTEM)IN-FORT-XX-K02:LOGG, sintranx m20). Frame, WRB and GOE from M215D. Run as SYSTEM on your own
+% pack copy; it makes (SYSTEM)MW2:SYMB. Lines (each CR LF first; the bytes are the total written since the open):
+%   01: 50B "MW2":SYMB (new, T 0 sequential write), its return, 274B of MW2:SYMB and its return, 215B and the words
+%   02: 2050 bytes   03: 4096   04: 4097   05: 6145   06: 10241   (each then 215B and the words)
+%   07: 43B, its return, then 215B and the words
+START,  SAA     1
+        STA I   (CN
+        JPL I   (HEAD
+        LDX     (NNEW
+        LDA     (FTYP
+        SAT     0
+        MON     50
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA I   (RA
+        STA     FNO
+        LDX     (NOLD
+        MON     274
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        LDA I   (RA
+        STA     OBJ
+        JPL     GOE
+        SAA     2
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     (173776
+        JPL     WRB
+        JPL     GOE
+        SAA     3
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     (174002
+        JPL     WRB
+        JPL     GOE
+        JMP     M4A
+)FILL
+M4A,    SAA     4
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     (177777
+        JPL     WRB
+        JPL     GOE
+        SAA     5
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     (174000
+        JPL     WRB
+        JPL     GOE
+        SAA     6
+        STA I   (CN
+        JPL I   (HEAD
+        LDA     (170000
+        JPL     WRB
+        JPL     GOE
+        SAA     7
+        STA I   (CN
+        JPL I   (HEAD
+        LDT     FNO
+        MON     43
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JPL     GOE
+        JPL I   (NL
+        MON     0
+% WRB: A minus the number of bytes; writes that many letters A to the file FNO with MON 2
+WRB,    STA     WCT
+        COPY    SL DA
+        STA     WRET
+WLP,    LDT     FNO
+        SAA     101
+        MON     2
+        JMP     *+1
+        MIN     WCT
+        JMP     WLP
+        JMP I   WRET
+% GOE: 215B into BF0 (T 0, X OBJ), its return, then " w" and the 40B words
+GOE,    COPY    SL DA
+        STA     GRET
+        LDA     (BF0
+        SAT     0
+        LDX     OBJ
+        MON     215
+        JMP     *+3
+        JPL I   (SKPR
+        JMP     *+2
+        JPL I   (NRMR
+        JPL I   (SPC
+        SAA     167
+        JPL I   (OUT
+        SAA     0
+        STA     J
+G1,     JPL I   (SPC
+        LDX     (BF0
+        COPY    SX DA
+        ADD     J
+        COPY    SA DX
+        LDA     ,X
+        JPL I   (POCT
+        MIN     J
+        LDA     J
+        SUB     (40
+        JAF     G1
+        JMP I   GRET
+OBJ,    0
+FNO,    0
+J,      0
+WCT,    0
+WRET,   0
+GRET,   0
+NNEW,   '"MW2"'''
+NOLD,   'MW2:SYMB'''
+FTYP,   'SYMB'''
+)FILL
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S"; then A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BF0,    *+40/
