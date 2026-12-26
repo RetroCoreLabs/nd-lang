@@ -1,3 +1,4 @@
+)9BEG
 % APPM2 - application lane, 2026-12-22: MAC-1628C with BRF-LINKER-C01. Writes "12 34" to APPM2D:DATA
 % (OPEN 50B access 0, OUTBT 2B, CLOSE 43B), reads it back (access 1, INBT 1B) and works out the two
 % numbers, asks NAME? and reads a line from the terminal, then prints A, B, the sum, C = A*B+7 (MPY),
@@ -320,3 +321,6 @@ PCN,    0
 LBUF,   0
         *+50/
 )FILL
+)9END
+)9EOF
+)LINE
