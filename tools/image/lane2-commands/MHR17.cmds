@@ -1,0 +1,10 @@
+# MHR17 (MON lane high, 2026-12-26): LOAD-BINARY DEBUGGER-F01 as its own user BPUN-FILES, for round 65's row
+# DEBUGGER-F01:BPUN (sintranx: "ERROR 14 AT 7; OUTSIDE SEGMENT BOUNDS", "PAGE NO.: 100"). Round 62's sort called it
+# the same as real only because it was read as the same code as DEBUGGER:PROG; this row measures the file itself.
+# A fresh copy of base8, ND_WORK_USER=BPUN-FILES (made by the harness if missing), MON trace on. Put the file from
+# the sintranx test root on BPUN-FILES: (BPUN-FILES)DEBUGGER-F01:BPUN, 107060 bytes, md5 e57902c4fcc38334e16c824f954b8d9e
+# (WSL ~/ts62-work/root-src/BPUN-FILES/DEBUGGER-F01.BPUN). Keep the screen (session log and transcript).
+KEYS	20	LOAD-BINARY DEBUGGER-F01\r
+SLEEP	30	
+ESC	20	
+@	30	WHO-IS-ON
