@@ -136,7 +136,11 @@ The same programs give different answers on real SINTRAN, depending on when they
 | DB-GRAFS | boot 66: USER BREAK and @ | boots 90 and 91: no USER BREAK, no @ |
 | WERRA-TEXT-PROC | boot 72: USER BREAK AT 120152B | boot 123: ERROR 24 AT 120312 |
 
-**WERRA-TEXT-PROC status: same as real on a clean run; after other programs not measured.** Row `tools/image/lane2-commands/MLB290.cmds` repeats boot 123's order and reads word 2 at 120147B and 120311B.
+**WERRA-TEXT-PROC status: same as real on a clean run; DIFFERENT after other programs.** Row `tools/image/lane2-commands/MLB290.cmds` (boot 288) repeats boot 123's order (only VISI-SERVER-A05 actually runs; the three other names are typed as LIST-FILES output files) and reads word 2 [measured, `~/mlow-keep/b288-dbg.txt` and `b288-transcript.txt`, read by me]:
+  - At 120147B: A=074001B, X=0, PCR 004204B, word 000002B = 002526B (boot 280: 0). Three steps gave P=120153B, so bit 2 was 1 and WERRA did not take the jump-to-self loop.
+  - At 120311B: A=140076B, X=1, B=14B, word 2 = 124007B.
+  - The screen then gave `ERROR 24 AT 120312; PRIVILEGED INSTRUCTION`, as in boot 123. So boot 123 is reproduced.
+  - Which program left word 2 = 002526B is not read. That real SINTRAN leaves the previous program's (VISI-SERVER-A05's) word 2 in place for the next program, while sintranx starts with 0, is a GUESS, NOT VALIDATED. Word 2 also changed from 002526B to 124007B between the two stops, so WERRA writes it itself.
 
 INSTALL-TLX-B01 in boot 108 (run after others, with debugger stops) also gave no @ [measured].
 
