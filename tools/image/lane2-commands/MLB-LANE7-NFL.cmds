@@ -1,0 +1,16 @@
+# MLB-LANE7-NFL (lane 7, 2026-12-26): NORA-FRANZ-LINK's whole screen on real SINTRAN, with the MON trace.
+# The earlier lane-2 record (ue-installer-commands-lane2-2026-12-21.md line 1260) kept only "the same PICASSO-DABAS:DATA
+# open errors". sintranx m21 prints more after them: "Start of FRANZ MELD linking", "Error when reading MELD directory
+# (block 0) / from file", "Will now write back to NORA data file" and four size lines. Its 120B calls (#1343 on) are made
+# on file number 0 and return 174B. That answer is measured on lane 2 (probe MF120, boot 8b). This row asks what real
+# SINTRAN prints and which calls it makes after the failed 50B open of PICASSO-DABAS:DATA.
+# A fresh copy of base8, ND_WORK_USER=SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1). Keep the screen and the trace.
+# Put this file from the sintranx test root (WSL ~/ts62-work/root-src/SYSTEM/NORA-FRANZ-LINK.PROG) on the pack under
+# SYSTEM. Bytes and md5:
+#   (SYSTEM)NORA-FRANZ-LINK:PROG     262144  f99a7d97c18c6145c65d14a6d031a289
+# Put no other file: the root's run had no FRANZ-MELD or PICASSO-DABAS file either.
+# The program may wait for input after its banner. The SLEEP gives it time; ESC then takes it back to @.
+.	60	NORA-FRANZ-LINK
+SLEEP	60
+ESC	20
+@	30	WHO-IS-ON
