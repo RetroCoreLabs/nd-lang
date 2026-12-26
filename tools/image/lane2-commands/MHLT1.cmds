@@ -1,0 +1,31 @@
+# MHLT1 (MON lane high, 2026-12-26): LIST-TERMINATION-HANDLING at @ as SYSTEM, the forms ndmonlib still stops on
+# (ndmonlib BUGS M235). base8, SYSTEM, MON trace on, no debugger. Run it first after the start-up job. Keep the pack
+# after the run: MHLT1:DATA and MHLT2:DATA are read back from it with ndtool (and with COPY-FILE below).
+# Part 1, nothing defined: the answer to RT OR BACKGROUND? (B, then an empty OUTPUT FILE answer if it asks one),
+# RT,TERMINAL, a third parameter that is not empty, RT to a new file.
+@	10	LIST-TERMINATION-HANDLING
+KEYS	10	B\r
+SLEEP	5
+KEYS	10	\r
+SLEEP	5
+@	10	LIST-TERMINATION-HANDLING
+KEYS	10	RT\r
+SLEEP	5
+KEYS	10	\r
+SLEEP	5
+@	10	LIST-TERMINATION-HANDLING RT,TERMINAL
+@	10	LIST-TERMINATION-HANDLING B,TERMINAL,X
+@	10	LIST-TERMINATION-HANDLING RT,"MHLT1:DATA"
+@	20	COPY-FILE MHLT1:DATA,TERMINAL
+# Part 2, one background command defined, then two: B,TERMINAL, and B to a new file.
+@	10	DEFINE-TERMINATION-HANDLING,B,LIST-FILES HELLO
+@	10	LIST-TERMINATION-HANDLING B,TERMINAL
+@	10	LIST-TERMINATION-HANDLING B,"MHLT2:DATA"
+@	20	COPY-FILE MHLT2:DATA,TERMINAL
+@	10	NEXT-TERMINATION-COMMAND LIST-FILES TEST
+@	10	LIST-TERMINATION-HANDLING B,TERMINAL
+@	10	LIST-TERMINATION-HANDLING,B,,
+# Clean up: no command defined again.
+@	10	DEFINE-TERMINATION-HANDLING B,
+@	10	LIST-TERMINATION-HANDLING B,TERMINAL
+@	30	WHO-IS-ON
