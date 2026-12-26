@@ -16,11 +16,11 @@
 IMAGE	60	FMAC-1408D
 .	30	"M5MACIMG:DATA"
 DIAGNOSTICS	120	)9ASSM MONWI:MAC,,"MONWI:BRF"
-@	30	)9TSS
+IN:@	30	)9TSS
 Brl: 	120	BRF-LINKER-C01
 Brl: 	120	PROGRAM-FILE "PMONWI"
 Brl: 	120	LOAD MONWI
-@	60	EXIT
+IN:@	60	EXIT
 # ---- 1: before anything: the dump of 134B-165B is the empty-slot reference --------------------------------------
 @	90	PMONWI
 # ---- 2: make domain ZLA with one segment ZLA from HELLO:NRF (writes ZLA:PSEG/:DSEG/:LINK) ------------------------
