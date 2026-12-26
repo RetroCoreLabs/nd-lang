@@ -1,0 +1,36 @@
+# MLA-Q5ECHO (app lane, 2026-12-26): PLANC-500 G00 test program APPQ5 compiled, linked and run on real SINTRAN, for the
+# terminal bytes. SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae; it has (SYSTEM)PLANC-500-G00:DOM,
+# LINKER-B01:DOM, PLANC-LIB:NRF and LINKER-AUTO-PLNC:JOB, read in boot 271's file list), SYSTEM, no debugger, no floppy.
+# LANE2_FILES: WSL ~/app-keep/q5echo/APPQ5.PLNC=SYSTEM/APPQ5:PLNC (md5 4323385236be5cff419c87e3385b898e: the bytes the
+# sintranx runs compile, CR LF and even parity, put as they are; the 7-bit copy in nd500-probes/APPQ5.PLNC is eafb1351).
+# Keep the byte stream of the console as nd100x sends it (transcript.txt / session.log), not a rendered screen.
+# NOT VALIDATED: whether transcript.txt keeps every console byte unchanged; if it does not, take the raw console stream.
+# READ FROM IT:
+#  1. The bytes echoed after "NAME?" for the typed "RONNY HELLO" and its CR, up to the first "A=": in hex. sintranx m22
+#     (WSL ~/app-keep/sys-q522-m22) sends back "RONNY HELLO" and then "A=" with no CR LF for the typed CR.
+#  2. LINKER-B01 with terminal type 93 (part A): whether it asks for the terminal type, and what its line editing sends
+#     for "OPEN-DOMAIN ..." typed at NDL(ADV): (sintranx m22 skips the question and draws the typed characters mixed
+#     with "D APPQ52"). Part B links again with terminal type 2, as the working sintranx run does.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	CREATE-FILE APPQ5D:DATA,0
+\*	60	PLANC-500-G00
+\*	120	COMPILE APPQ5:PLNC,"APPQ5:LIST","APPQ5:NRF"
+IN:@	30	EXIT
+# part A: LINKER-B01 with terminal type 93; types the same lines as part B, then leaves without CLOSE
+KEYS	60	LINKER-B01\r
+SLEEP	20
+KEYS	20	OPEN-DOMAIN "APPQX"\r
+SLEEP	20
+ESC	20
+IN:@	30	EXIT
+@	30	DELETE-FILE APPQX:DOM
+# part B: terminal type 2, link and run
+@	30	SET-TERMINAL-TYPE ,2
+NDL	60	LINKER-B01
+NDL	60	OPEN-DOMAIN "APPQ5"
+NDL	60	LOAD APPQ5
+NDL	180	CLOSE
+IN:@	30	EXIT
+NAME	60	APPQ5
+IN:@	60	RONNY HELLO
+@	30	WHO-IS-ON
