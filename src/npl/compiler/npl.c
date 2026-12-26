@@ -3550,6 +3550,15 @@ static void chain_fail(C *c, Opnd *o);
 /* a value into a register (the constant-load rules); defined in expr.inc */
 static int do_load(C *c, int R, Opnd *o);
 
+/* The names that may stand after a period (REG.NAME, "NAME".NAME, SYMBOL.NAME, VAR.NAME): a DISP variable, and a
+ * variable of a BASE block, written ,X NAME-BASE (measured: probes BS01, BS02, BS05..BS10; K13 for DISP). Any other
+ * name is ERROR IN EXPR (measured: K01, K11, K12, K14, Y59). */
+static int field_after_period(const C *c, int si)
+{
+    const Sym *s = &c->sym[si];
+    return s->kind == SK_VAR && (s->attr == AT_DISP || s->attr == AT_BASE);
+}
+
 /* A quote after a period, REG."NAME": the name of a DISP is read as the quote reads it, and the base register only decides the
  * index register. A pointer is a field of the base like a name after the period (LDA ,X NAME); an INTEGER or an array is its
  * address as a literal (LDA (NAME). Any other quote is ERROR IN EXPR as before (measured: ZO01..ZO10, ZP01..ZP12, ZQ04..ZQ09).
@@ -3732,7 +3741,7 @@ static int parse_operand(C *c, Opnd *o)
                     chain_fail(c, o);
                     return -3;
                 }
-                if (!((c->sym[si2].kind == SK_VAR && c->sym[si2].attr == AT_DISP)))
+                if (!field_after_period(c, si2))
                 {
                     chain_fail(c, o);
                     return -3;
@@ -3816,7 +3825,7 @@ static int parse_operand(C *c, Opnd *o)
                         } /* a name after the period that is not known: ERROR IN EXPR. (Y59) */
                     }
                     canon5(cur(c)->text, o->name);
-                    if (!((c->sym[si].kind == SK_VAR && c->sym[si].attr == AT_DISP)))
+                    if (!field_after_period(c, si))
                     {
                         chain_fail(c, o);
                         return -3;
@@ -3908,7 +3917,7 @@ static int parse_operand(C *c, Opnd *o)
                     chain_fail(c, o);
                     return -3;
                 }
-                if (!((c->sym[si2].kind == SK_VAR && c->sym[si2].attr == AT_DISP)))
+                if (!field_after_period(c, si2))
                 {
                     chain_fail(c, o);
                     return -3;
@@ -4017,7 +4026,7 @@ static int parse_operand(C *c, Opnd *o)
                     chain_fail(c, o);
                     return -3;
                 }
-                if (!((c->sym[si2].kind == SK_VAR && c->sym[si2].attr == AT_DISP)))
+                if (!field_after_period(c, si2))
                 {
                     chain_fail(c, o);
                     return -3;
@@ -4162,6 +4171,7 @@ static const struct
     int base_suffix;                   /* the operand is NAME-BASE */
 } OPND_FORM[] = {
     {1, ANY, ANY, ANY, ANY, NULL, NULL, NULL, "(", 0},         /* LDX          (NAME */
+    {ANY, 1, AT_BASE, ANY, ANY, ",X", NULL, NULL, NULL, 1},    /* LDA ,X       NAME-BASE  (a chain, BS01) */
     {ANY, 1, ANY, ANY, ANY, ",X", NULL, NULL, NULL, 0},        /* LDA ,X       NAME  (a chain) */
     {ANY, ANY, AT_DISP, 1, 1, ",X", " I", ",B", NULL, 0},      /* a DISP array pointer element */
     {ANY, ANY, AT_DISP, 1, 0, ",X", NULL, ",B", NULL, 0},      /* LDA ,X  ,B   BACCO */

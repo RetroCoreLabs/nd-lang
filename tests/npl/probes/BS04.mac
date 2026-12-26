@@ -1,0 +1,12 @@
+
+PE=177600
+AC=177601
+              S=*
+LDX          (B14
+STA ,X        PE
+LDA ,X        AC
+)FILL
+%
+)LINE
+%
+

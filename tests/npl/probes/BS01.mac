@@ -1,0 +1,16 @@
+
+SBF=*200
+K1=*;0
+K2=*;0
+IP=*;0
+              S=*
+LDA          (SBF
+COPY  DB  SA
+LDA     ,B    K2-SBF
+LDX          (SBF
+STA ,X        K1-SBF
+)FILL
+%
+)LINE
+%
+

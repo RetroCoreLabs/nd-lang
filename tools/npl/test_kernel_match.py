@@ -719,4 +719,32 @@ check("apply decls: a replaced line longer than %d characters is split at a ';' 
       [p.strip() for x in [LONG[0].replace("INTEGER QQ", "DISP 177760; DOUBLE POINTER QQ; PSID; INTEGER LONGNAME"),
                            LONG[1]] for p in x.split(";") if p.strip()])
 
+# base fields: names whose value does not fit a DISP, used ,B / ,X (docs/measurements/nd-source-disp-base-2026-12-26)
+BV = {"CINDA": 0o170343, "XIOBU": 0o170401, "SBFIE": 0o170400, "PERR": 0o4655, "ACTLV": 0o4656, "B14": 0o5055,
+      "LONE": 0o160010, "NOSYM": 0o150010, "NOSY2": 0o150011, "IPTR": 0o170410, "SMALL": 0o12}
+check("image base: LDA ,B 343 of 170343 is base 170400", km.image_base(0o044743, 0o170343) == (0o170400, "disp"))
+check("image base: STA ,X 200 of 4655 is base 5055", km.image_base(0o006200, 0o4655) == (0o5055, "disp"))
+check("image base: LDA I ,B is a pointer", km.image_base(0o045410, 0o170410) == (0o170400, "pointer"))
+check("image base: ,X I and P-relative give nothing",
+      km.image_base(0o047010, 0o170410) is None and km.image_base(0o044010, 0o170410) is None)
+BU = [("CINDA", 0o044743), ("CINDA", 0o004743), ("XIOBU", 0o044401), ("PERR", 0o006200), ("ACTLV", 0o046201),
+      ("IPTR", 0o045410), ("LONE", 0o044410), ("NOSYM", 0o044410), ("NOSY2", 0o044411)]
+BD, BC, BB = km.base_decls(BU, BV)
+check("base decls: the names of one base get DISP value-base, a pointer DISP d INTEGER POINTER",
+      BD == {"CINDA": "DISP 177743; INTEGER CINDA; PSID", "XIOBU": "DISP 1; INTEGER XIOBU; PSID",
+             "IPTR": "DISP 10; INTEGER POINTER IPTR; PSID", "PERR": "DISP 177600; INTEGER PERR; PSID",
+             "ACTLV": "DISP 177601; INTEGER ACTLV; PSID"} and BC == {})
+check("base decls: a base of one name only, or with no list symbol of its value, is no evidence",
+      0o160000 not in BB and 0o150000 not in BB and "LONE" not in BD and "NOSYM" not in BD)
+BD2, BC2, _BB2 = km.base_decls(BU + [("XIOBU", 0o045401)], BV)
+check("base decls: a name used both direct and through I on its base is a conflict", "XIOBU" in BC2 and "XIOBU" not in BD2)
+BL = km.listing_base_uses([(1, 0o100, [0o044000], ""), (2, 0o101, [0o044000], ""), (3, 0o102, [0o044000], "")],
+                          ["LDA          CINDA", "STA          XIOBU", "LDA          SMALL"],
+                          {"CINDA", "XIOBU", "SMALL"}, BV, {0o100: 0o044743, 0o101: 0o044401, 0o102: 0o044412}.get)
+check("listing base uses: same operation only, values that fit a DISP left out", BL == [("CINDA", 0o044743)])
+BR = km.refused_base_uses([{"line": 1, "classic": "ERROR IN EXPR.", "element": "PERR"}], ["X:=B14; A=:X.PERR"], BV,
+                          lambda r: ([(0o200, 0o044012), (0o201, 0o006200)], None))
+check("refused base uses: a name after a period gets every word of its statement",
+      BR == [("PERR", 0o044012), ("PERR", 0o006200)])
+
 sys.exit(1 if FAILS else 0)

@@ -1,0 +1,12 @@
+
+SBF=*200
+K1=*;0
+K2=*;0
+              S=*
+LDA     ,B    K2-SBF
+STA ,X        K1-SBF
+)FILL
+%
+)LINE
+%
+

@@ -257,3 +257,43 @@ All 106 names have uses. For every one of the 396 `,B` uses with that displaceme
 `DISP d; INTEGER NAME; PSID` with d = value - 170400 (in -128..127 for 170200..170577), e.g. CINDA 170343 as
 `DISP 177743`. The list value 170343 itself cannot be written in NPL as a DISP. Not made into a rule here (stop
 rule); the B value 170400 is measured for U30 only.
+
+## Again with the BASE rule (2026-12-26, evening)
+
+Changed since the section above:
+
+- our npl accepts a variable of a BASE block after a period (`X.K1` with `K1` in `BASE SBF ... ESAB`) and writes it
+  `,X K1-SBF` (`field_after_period` in `src/npl/compiler/npl.c`). Measured on the real NPL-1896D: probes
+  `tests/npl/probes/BS01..BS10`, all ten goldens rerun through `tools/oracle/run-probes-npl.sh` and equal byte for
+  byte. Three more forms run on the real compiler and on ours: `B.K2` / `=:B.K1` with a BASE variable (MAC text
+  equal; the real compiler names `-SBF-` in its `ILL. OPERATION` for `B:="SBF"`, ours names `-B-`, an error-text
+  difference not looked into), `X.K2` with a plain INTEGER `K2` and `X.K9` with an INTEGER after the ESAB (both
+  `ERROR IN EXPR` on both compilers, equal).
+- kernel-match has `base_decls`: every use of a name whose list value does not fit a DISP gives a base (value minus
+  the image displacement, `,B` or `,X` word). A base counts when at least 2 names give it and some other list symbol
+  has that value. Each name then gets `DISP value-base` from the base most of its uses give; uses that disagree on
+  the kind or width are a conflict. 9 unit checks in `tools/npl/test_kernel_match.py`.
+
+`all_units.py` run again on all 45 units with a Release build of the working tree: the result is the same as
+`result-L07.json` (equal/compared, errors and declaration counts of every unit).
+
+| Unit | File | Equal/compared before | After | Change | Errors before | After | Rule decls before | After |
+|---|---|---|---|---|---|---|---|---|
+| U30 | PH-P2-OPPSTART | 1503/5148 | 2611/4924 | +1108 | 54 | 45 | 33 | 143 |
+| U41 | RP-P2-SEGADM | 668/1097 | 811/1102 | +143 | 4 | 0 | 1 | 4 |
+| other 43 | | unchanged | unchanged | +0 | | unchanged | | unchanged |
+| **All** | | **37746/56444** | **38997/56225** | **+1251** | 537 | 524 | 287 | 400 |
+
+What the BASE rule decided (bases over all rounds):
+
+| Unit | Base | Names | List symbol with that value |
+|---|---|---|---|
+| U30 | 170400 | 106 (0CINX, 1CLTI, 2CLTI, 5PIDP, ...) | SBFIE (the SBFIELD block, see `nd-source-disp-base-2026-12-26/README.md`) |
+| U30 | 170377 | 3: 0CINX, CBUF, EDFPH | not checked which |
+| U30 | 170407 | 2: CBUF, GPART | not checked which |
+| U41 | 144200 | 2: BPIUS, TTIFI | BFIEL |
+
+The bases 170377 and 170407 are given by 2-3 names whose other uses sit on 170400; GUESS, NOT VALIDATED: they come
+from the shifted code there, not from a real second base. Each name takes the base most of its uses give, so these two
+decide no name unless that name has more uses on them. U14's B14 base (005055) is not among the bases found; why: not
+looked into.

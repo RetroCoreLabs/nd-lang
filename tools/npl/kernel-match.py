@@ -1347,15 +1347,13 @@ def mac_instruction(text):
     return w
 
 
-def image_kinds(rows, mac_lines, names, values, getw, line_names=None):
-    """The image_kind of every outside name, from our listing. ROWS: parse_listing rows (MAC line, address, words,
-    symbol); MAC_LINES: the MAC text the listing numbers; NAMES: the outside names; VALUES: their list values;
-    GETW(a): the image word at a. A row counts when its MAC line is a memory reference instruction (mac_instruction:
-    ours is read from the text) whose operand names exactly one outside name. A literal operand "(v" (a SYMBOL is
-    written as its value) counts when LINE_NAMES ({MAC line: outside names on its NPL line}) has exactly one name of
-    value v. Returns ({name: kind}, {name: [kinds]}, {name: image word}): a name whose rows give more than one kind is
-    left out of the first and put in the second."""
-    seen = {}
+def name_rows(rows, mac_lines, names, values, getw, line_names=None):
+    """Every listing row that is a use of one outside name: (name, address, our word, image word). ROWS: parse_listing
+    rows (MAC line, address, words, symbol); MAC_LINES: the MAC text the listing numbers; NAMES: the outside names;
+    VALUES: their list values; GETW(a): the image word at a. A row counts when its MAC line is a memory reference
+    instruction (mac_instruction: ours is read from the text) whose operand names exactly one outside name, and the
+    image has a word there. A literal operand "(v" (a SYMBOL is written as its value) counts when LINE_NAMES ({MAC line:
+    outside names on its NPL line}) has exactly one name of value v."""
     for macline, addr, words, _sym in rows:
         if not words or not 0 < macline <= len(mac_lines):
             continue
@@ -1372,11 +1370,19 @@ def image_kinds(rows, mac_lines, names, values, getw, line_names=None):
         if len(set(hit)) != 1:
             continue
         img = getw(addr)
-        if img is None:
-            continue
-        k = image_kind(ours, img, addr, values[hit[0]], getw)
+        if img is not None:
+            yield hit[0], addr, ours, img
+
+
+def image_kinds(rows, mac_lines, names, values, getw, line_names=None):
+    """The image_kind of every outside name, from our listing: every use name_rows gives (the arguments are its own).
+    Returns ({name: kind}, {name: [kinds]}, {name: image word}): a name whose rows give more than one kind is
+    left out of the first and put in the second."""
+    seen = {}
+    for name, addr, ours, img in name_rows(rows, mac_lines, names, values, getw, line_names):
+        k = image_kind(ours, img, addr, values[name], getw)
         if k:
-            seen.setdefault(hit[0], []).append((k, img))
+            seen.setdefault(name, []).append((k, img))
     kinds, conflicts, iwords = {}, {}, {}
     for nm, ks in seen.items():
         if len({k for k, _ in ks}) == 1:
@@ -1385,6 +1391,110 @@ def image_kinds(rows, mac_lines, names, values, getw, line_names=None):
         else:
             conflicts[nm] = sorted({k for k, _ in ks})
     return kinds, conflicts, iwords
+
+
+# ---------------------------------------------------------------------------------------------
+# Outside names of a BASE field. A name whose list value does not fit a DISP (disp_fits) but whose image uses are
+# ",B" or ",X" is a variable of a base field: the register holds the base, the displacement is value - base
+# (docs/measurements/nd-source-disp-base-2026-12-26/README.md: U30's SBFIELD names on 170400 = SBFIE, U14's
+# PERR..PEAERR on 005055 = B14, ND's "X := "B14"" then X.PERR; ND-60.047.03 3.1.2.1, BASE BA is BA=*+200 and a base
+# variable is LDA BVAR1-BA,B). The prelude form is "DISP d; <type> NAME; PSID" with d = value - base: a BASE block
+# would put the block's words into the unit (its variables are NAME=*;0, probe D18-BASE), DISP d is the one form that
+# writes only the use word, ",B d" or ",X d" after a period (probes BS03, BS04).
+# ---------------------------------------------------------------------------------------------
+
+BASE_MIN_NAMES = 2   # a base given by one name only is not evidence (single uses scatter, the README's "other units")
+
+
+def _sext8(d):
+    return d - 0o400 if d & 0o200 else d
+
+
+def image_base(word, value):
+    """(base, kind) the image WORD says for a name of list VALUE, or None: an ",B" word (direct "disp" or "I ,B"
+    "pointer") or an ",X" direct word ("disp", a field after a period) gives base = value - signed displacement.
+    ",X" with I or B, and any other mode, give None."""
+    b = _mri(word)
+    if b is None:
+        return None
+    mode = b[1]
+    if not mode & (MRI_B | MRI_X) or (mode & MRI_X and mode & (MRI_B | MRI_I)):
+        return None
+    return (value - _sext8(b[2])) & 0xFFFF, "pointer" if mode & MRI_I else "disp"
+
+
+def listing_base_uses(rows, mac_lines, names, values, getw, line_names=None):
+    """The uses of outside names whose value does not fit a DISP, from our listing (name_rows, the same arguments):
+    [(name, image word)] for every row where the image word is the same memory reference operation as ours."""
+    out = []
+    for name, _addr, ours, img in name_rows(rows, mac_lines, names, values, getw, line_names):
+        if disp_fits(values[name]):
+            continue
+        a, b = _mri(ours), _mri(img)
+        if a is not None and b is not None and a[0] == b[0]:
+            out.append((name, img))
+    return out
+
+
+def refused_base_uses(records, src_lines, values, at):
+    """The same for the statements our npl refused (refused_decls's RECORDS, SRC_LINES, VALUES, AT): every outside
+    name of the refused statement whose value does not fit a DISP and that stands after a period or is stored to
+    (refused_form "field" / "store"), with every image word where the statement's code sits: [(name, image word)].
+    Words that are not this name's use give bases that scatter; base_decls keeps only a base many names agree on."""
+    out = []
+    for r in records:
+        if not 0 < r["line"] <= len(src_lines):
+            continue
+        got_at = at(r)
+        if not got_at or not got_at[0]:
+            continue
+        source = src_lines[r["line"] - 1].upper()
+        for n in dict.fromkeys(canon5(x) for x in SRC_NAME.findall(source)):
+            if n not in values or disp_fits(values[n]) or refused_form(source, n) not in ("field", "store"):
+                continue
+            out.extend((n, w) for _a, w in got_at[0] if w is not None)
+    return out
+
+
+def base_decls(uses, values):
+    """The declarations of base-field names. USES: [(name, image word)] (listing_base_uses, refused_base_uses);
+    VALUES: the list values. A base (image_base) counts when at least BASE_MIN_NAMES names give it and a list symbol
+    that is none of those names has it as its value (SBFIE=170400, B14=005055, BFIEL=144200). Each name takes the
+    counted base most of its uses give (a tie between two: no declaration). Its kind and width: those of its uses on
+    that base, all the same (image_decl with d = value - base); otherwise it is a conflict.
+    Returns ({name: text}, {name: [texts]}, {base: [names]})."""
+    per = {}
+    for n, w in uses:
+        got = image_base(w, values[n])
+        if got:
+            per.setdefault(n, []).append((got[0], got[1], w))
+    by_base = {}
+    for n, us in per.items():
+        for b, _k, _w in us:
+            by_base.setdefault(b, set()).add(n)
+    at_value = {}
+    for n, v in values.items():
+        at_value.setdefault(v & 0xFFFF, set()).add(n)
+    bases = {b: ns for b, ns in by_base.items() if len(ns) >= BASE_MIN_NAMES and at_value.get(b, set()) - ns}
+    decls, conflicts = {}, {}
+    for n, us in per.items():
+        count = {}
+        for b, _k, _w in us:
+            if b in bases:
+                count[b] = count.get(b, 0) + 1
+        if not count:
+            continue
+        top = max(count.values())
+        best = [b for b, c in count.items() if c == top]
+        if len(best) != 1:
+            continue
+        d = (values[n] - best[0]) & 0xFFFF
+        texts = {image_decl(k, n, d, w) for b, k, w in us if b == best[0]}
+        if len(texts) == 1:
+            decls[n] = next(iter(texts))
+        else:
+            conflicts[n] = sorted(texts)
+    return decls, conflicts, {b: sorted(ns) for b, ns in bases.items()}
 
 
 def apply_decls(lines, decls):

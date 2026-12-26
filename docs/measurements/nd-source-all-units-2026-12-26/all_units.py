@@ -15,7 +15,8 @@ tools/npl/kernel-match.py (load_images, parse_listing, parse_marks, image_kinds,
     (value - our address). Labels next to each other with the same distance form a group; each group is assembled
     again at that distance and compared, word by word, with every carved image; the image with the most equal words
     is the place;
-  - the image rules: kernel-match.image_kinds on every group's words against its image; the declarations they give
+  - the image rules: kernel-match.image_kinds on every group's words against its image, refused_decls at the refused
+    statements, and base_decls (names of a base field) over the whole unit; the declarations they give
     replace the prelude's (apply_decls), and the unit is compiled again, until no new declaration comes (at most 6
     rounds). No rule looks at a name or an address of its own: only the words and the list values.
 """
@@ -166,6 +167,7 @@ def run_unit(o, key, unit, pre_lines, kinds, values, marks, images, work):
                 votes[k] = votes.get(k, 0) + (ghi - glo)
         main = max(votes, key=votes.get) if votes else None
         gplaced = {}   # {index in out: (rows, image)}, the form errs.words_at_error takes
+        buses = []     # the uses of names whose value does not fit a DISP, for the base-field rule (base_decls)
         for labs, glo, ghi, rows, ml, (ik, keys) in placed:
             if ik is None:
                 out.append({"labels": labs, "from": "%06o" % glo, "words": ghi - glo, "image": None})
@@ -176,6 +178,7 @@ def run_unit(o, key, unit, pre_lines, kinds, values, marks, images, work):
             grows = [r for r in rows if glo <= r[1] < ghi]
             kinds, conf, iwords = km.image_kinds(grows, ml, names, values, images[ik].get, lnames)
             gplaced[len(out)] = (rows, images[ik])
+            buses.extend(km.listing_base_uses(grows, ml, names, values, images[ik].get, lnames))
             for nm, k in kinds.items():
                 t = km.image_decl(k, nm, values[nm], iwords[nm])
                 if t is not None:
@@ -207,6 +210,12 @@ def run_unit(o, key, unit, pre_lines, kinds, values, marks, images, work):
             conflicts.update(rconf)
             for nm, t in rdecls.items():
                 decls.setdefault(nm, set()).add(t)
+            buses.extend(km.refused_base_uses(recs, src, values, lambda r: ats.get(id(r))))
+        # the base-field rule (kernel-match.base_decls): a base many names of the unit agree on, a list symbol's value
+        bdecls, bconf, bbases = km.base_decls(buses, values)
+        conflicts.update(bconf)
+        for nm, t in bdecls.items():
+            decls.setdefault(nm, set()).add(t)
         new = {}
         for nm, ts in decls.items():
             if len(ts) != 1:
@@ -215,7 +224,8 @@ def run_unit(o, key, unit, pre_lines, kinds, values, marks, images, work):
             t = next(iter(ts))
             if not any(t == p.strip() or t in line for line in plines for p in line.split(";")):
                 new[nm] = t
-        res["rounds"].append({"groups": out, "new_decls": new, "undefined": sorted(undefined), "npl_errors": nerr})
+        res["rounds"].append({"groups": out, "new_decls": new, "undefined": sorted(undefined), "npl_errors": nerr,
+                              "bases": {"%06o" % b: ns for b, ns in bbases.items()}})
         res["conflicts"].update(conflicts)
         if not new:
             break

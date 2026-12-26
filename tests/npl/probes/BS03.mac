@@ -1,0 +1,13 @@
+
+K1=177743
+K2=177744
+              S=*
+LDX          (B14
+STA ,X        K1
+LDA     ,B    K2
+)FILL
+)KILL K1 K2
+%
+)LINE
+%
+

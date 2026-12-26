@@ -1,0 +1,137 @@
+## U03 CC-P2-COMMON.NPL (equal 14/350, npl errors 0)
+| Source block | Names with ,B uses | Base: uses / names (most common first) |
+|---|---|---|
+| global | 1 | 004560: 1/1 |
+
+## U06 IP-P2-1.NPL (equal 661/2354, npl errors 6)
+| Source block | Names with ,B uses | Base: uses / names (most common first) |
+|---|---|---|
+| global | 2 | 032007: 1/1, 032056: 1/1, 077135: 1/1 |
+
+## U12 IP-P2-SCSI-OPDI.NPL (equal 338/635, npl errors 1)
+| Source block | Names with ,B uses | Base: uses / names (most common first) |
+|---|---|---|
+| global | 1 | 056436: 1/1 |
+
+## U13 IP-P2-SEGADM.NPL (equal 915/2194, npl errors 2)
+| Source block | Names with ,B uses | Base: uses / names (most common first) |
+|---|---|---|
+| global | 3 | 004403: 1/1, 004505: 1/1, 004530: 1/1 |
+
+## U14 MP-P2-1.NPL (equal 1406/1676, npl errors 0)
+| Source block | Names with ,B uses | Base: uses / names (most common first) |
+|---|---|---|
+| global | 1 | 010347: 1/1 |
+
+## U19 MP-P2-HDLC-DRIV.NPL (equal 742/903, npl errors 3)
+| Source block | Names with ,B uses | Base: uses / names (most common first) |
+|---|---|---|
+| global | 2 | 033620: 1/1, 102046: 1/1 |
+
+## U20 MP-P2-N500.NPL (equal 2640/5133, npl errors 6)
+| Source block | Names with ,B uses | Base: uses / names (most common first) |
+|---|---|---|
+| global | 7 | 000201: 1/1, 011043: 1/1, 011075: 1/1, 011135: 1/1, 011151: 1/1, 011550: 1/1, 3 more bases |
+
+## U21 MP-P2-PERF-CODE.NPL (equal 2839/3744, npl errors 0)
+| Source block | Names with ,B uses | Base: uses / names (most common first) |
+|---|---|---|
+| global | 5 | 002603: 1/1, 004740: 1/1, 004750: 1/1, 010327: 1/1, 115024: 1/1, 116224: 1/1 |
+
+## U23 MP-P2-PERF-SAMP.NPL (equal 2101/2424, npl errors 2)
+| Source block | Names with ,B uses | Base: uses / names (most common first) |
+|---|---|---|
+| global | 2 | 011042: 1/1, 116071: 1/1 |
+
+## U25 MP-P2-TAD.NPL (equal 1524/1668, npl errors 0)
+| Source block | Names with ,B uses | Base: uses / names (most common first) |
+|---|---|---|
+| global | 2 | 006646: 1/1, 017364: 1/1 |
+
+## U26 MP-P2-TERM-DRIV.NPL (equal 1211/2128, npl errors 2)
+| Source block | Names with ,B uses | Base: uses / names (most common first) |
+|---|---|---|
+| global | 7 | 004500: 1/1, 004522: 1/1, 004530: 1/1, 004757: 1/1, 012021: 1/1, 023357: 1/1, 3 more bases |
+
+## U29 PH-P2-MEMTOF.NPL (equal 371/489, npl errors 2)
+| Source block | Names with ,B uses | Base: uses / names (most common first) |
+|---|---|---|
+| global | 1 | 031326: 1/1 |
+
+## U30 PH-P2-OPPSTART.NPL (equal 2983/4907, npl errors 29)
+| Source block | Names with ,B uses | Base: uses / names (most common first) |
+|---|---|---|
+| BASE SBFIELD (symb line 16995) | 139 | 170400: 645/132, 170401: 7/7, 170377: 5/5, 170376: 4/2, 170362: 3/3, 170147: 2/2, 16 more bases |
+| global | 29 | 170400: 49/12, 000332: 1/1, 000340: 1/1, 000342: 1/1, 000362: 1/1, 000364: 1/1, 21 more bases |
+
+Not on base 170400 in BASE SBFIELD (symb line 16995):
+    0CINX value 170357 at 043634 ours 000400 image 000760 ,B disp -16 base 170377
+    0CINX value 170357 at 050166 ours 054400 image 044501 ,B disp 65 base 170256
+    AETAD value 170407 at 050070 ours 045000 image 030505 ,B disp 69 base 170302
+    CBLST value 170407 at 050070 ours 045000 image 030505 ,B disp 69 base 170302
+    CDABL value 170334 at 045541 ours 044400 image 001767 I ,B disp -9 base 170345
+    CDIFE value 170331 at 045521 ours 045000 image 000521 ,B disp 81 base 170210
+    CFPHY value 170400 at 046254 ours 044400 image 050611 ,B disp -119 base 170567
+    CSPER value 170360 at 043635 ours 000400 image 044757 ,B disp -17 base 170401
+    CSPER value 170360 at 043663 ours 040400 image 054776 ,B disp -2 base 170362
+    CURRP value 170323 at 043013 ours 044400 image 004501 ,B disp 65 base 170222
+    DBDPA value 170215 at 046367 ours 045000 image 004616 ,B disp -114 base 170377
+    DBFPA value 170215 at 046367 ours 045000 image 004616 ,B disp -114 base 170377
+    DEDPH value 170263 at 046244 ours 004400 image 004664 ,B disp -76 base 170377
+    DLAMP value 170217 at 046655 ours 045000 image 060721 ,B disp -47 base 170276
+    DTADP value 170247 at 050054 ours 005000 image 004500 ,B disp 64 base 170147
+    ECODP value 170225 at 046142 ours 004400 image 060722 ,B disp -46 base 170303
+    ECOFP value 170225 at 046142 ours 004400 image 060722 ,B disp -46 base 170303
+    EDFPH value 170263 at 046244 ours 004400 image 004664 ,B disp -76 base 170377
+    EDLPH value 170264 at 046245 ours 005000 image 044610 ,B disp -120 base 170454
+    EMMLI value 170317 at 046612 ours 005000 image 060721 ,B disp -47 base 170376
+    EMMLI value 170317 at 046621 ours 055000 image 060721 ,B disp -47 base 170376
+    FLAMP value 170217 at 046655 ours 045000 image 060721 ,B disp -47 base 170276
+    FTADP value 170247 at 050054 ours 005000 image 004500 ,B disp 64 base 170147
+    IOBDP value 170253 at 046260 ours 005000 image 060722 ,B disp -46 base 170331
+    IOBFP value 170253 at 046260 ours 005000 image 060722 ,B disp -46 base 170331
+    IPILP value 170234 at 046233 ours 004400 image 044633 ,B disp -101 base 170401
+    LPHYS value 170211 at 046353 ours 050400 image 004615 ,B disp -115 base 170374
+    LPHYS value 170211 at 050242 ours 050400 image 044501 ,B disp 65 base 170110
+    MMSIZ value 170322 at 046253 ours 054400 image 044400 ,B disp 0 base 170322
+    MMSIZ value 170322 at 050055 ours 060400 image 044500 ,B disp 64 base 170222
+    MPILP value 170232 at 046210 ours 004400 image 044631 ,B disp -103 base 170401
+    NPAGE value 170360 at 043635 ours 000400 image 044757 ,B disp -17 base 170401
+    NPAGE value 170360 at 043663 ours 040400 image 054776 ,B disp -2 base 170362
+    NPLAM value 170317 at 046612 ours 005000 image 060721 ,B disp -47 base 170376
+    NPLAM value 170317 at 046621 ours 055000 image 060721 ,B disp -47 base 170376
+    NTADS value 170360 at 043635 ours 000400 image 044757 ,B disp -17 base 170401
+    NTADS value 170360 at 043663 ours 040400 image 054776 ,B disp -2 base 170362
+    POWLP value 170246 at 050251 ours 005000 image 060500 ,B disp 64 base 170146
+    POWSI value 170320 at 050240 ours 005000 image 004757 ,B disp -17 base 170341
+    RPILP value 170230 at 046165 ours 004400 image 044627 ,B disp -105 base 170401
+    RTSGD value 170255 at 046274 ours 004400 image 060722 ,B disp -46 base 170333
+    RTSGF value 170255 at 046274 ours 004400 image 060722 ,B disp -46 base 170333
+    TDLPH value 170252 at 054576 ours 045000 image 064651 ,B disp -87 base 170401
+
+## U31 PH-P2-RESTART.NPL (equal 879/1213, npl errors 15)
+| Source block | Names with ,B uses | Base: uses / names (most common first) |
+|---|---|---|
+| global | 1 | 012244: 1/1 |
+| BASE SBFIELD (symb line 16995) | 1 | 170400: 1/1 |
+
+## U36 RP-P2-MON-ADP.NPL (equal 61/237, npl errors 1)
+| Source block | Names with ,B uses | Base: uses / names (most common first) |
+|---|---|---|
+| global | 1 | 145576: 1/1, 145577: 1/1 |
+
+## U37 RP-P2-MONCALLS.NPL (equal 1872/2588, npl errors 2)
+| Source block | Names with ,B uses | Base: uses / names (most common first) |
+|---|---|---|
+| global | 13 | 003777: 2/1, 004025: 2/2, 003774: 1/1, 004024: 1/1, 004137: 1/1, 004245: 1/1, 9 more bases |
+
+## U39 RP-P2-N500.NPL (equal 1176/1985, npl errors 0)
+| Source block | Names with ,B uses | Base: uses / names (most common first) |
+|---|---|---|
+| global | 4 | 000233: 2/2, 004664: 1/1, 004665: 1/1, 023721: 1/1 |
+
+## U41 RP-P2-SEGADM.NPL (equal 809/1102, npl errors 0)
+| Source block | Names with ,B uses | Base: uses / names (most common first) |
+|---|---|---|
+| global | 1 | 041721: 1/1 |
+
