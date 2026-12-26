@@ -1,5 +1,5 @@
 # MLB141 (= 121b, MON lane low for the ND-500 lane, 2026-12-25): N500-SDP again on a copy of COBOL500.IMG, with the debugger.
-# DBG: as MLB140, armed after "ND COBOL" is typed.
+# DBG: as MLB140, but ARMED AT THE FIRST "WHO-IS-ON" (before ND-500-MONITOR and the compilers start), so the 50B file opens are caught (boot 140 was armed after its ND line and missed them; ND-500 lane and coordinator, 2026-12-26).
 # N500-SDP (the ND-500 lane, 2026-12-25): the format and owner SINTRAN III gives a STANDARD DOMAIN MADE OF A
 # :PSEG/:DSEG PAIR (no :DOM file), against the same domain started from its DESCRIPTION-FILE entry.
 # Pack: a COPY of COBOL500.IMG (md5 47a7660e2f81aec28ea99a9c96fe1ae2), never the file under lane2-packs itself.
