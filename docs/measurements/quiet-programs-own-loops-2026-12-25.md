@@ -90,6 +90,9 @@ An earlier lane-2 boot gives the sintranx answer for WERRA-TEXT-PROC:
 - Boot 72 ran WERRA-TEXT-PROC as the first program after the start-up job ended. After 30 s, ESCAPE gave `USER BREAK AT 120152B` and then @ [measured, `~/mlow-keep/b72-transcript.txt` lines 47-52].
 - 120152 is the jump-to-self that sintranx loops on. So run first, real SINTRAN does the same as sintranx: **SAME** [measured].
 - In boot 123, WERRA-TEXT-PROC ran after other programs (VISI-SERVER-A05 and others) and gave the ERROR 24 [measured].
+- Boot 188 (row MLB130) gives the same again [measured, `~/mlow-keep/b188-session.log` lines 61-63]. WERRA-TEXT-PROC was the first program after the start-up job; only the commands WHO-IS-ON and LIST-REENTRANT came before it. The row's ESCAPE gave `USER BREAK AT 120152B`.
+  - A debugger was attached, but its stop at 120151B was never hit, so it did not stop the program [read, `b188-dbg.txt`]. That the stop was set outside WERRA's own address space is a GUESS, NOT VALIDATED.
+- In the same boot, LIST-REENTRANT on base8 lists only the ND-500 standard domains CAT-CAT5-B and NC-A, and BACKUP-SYSTEM-I (segment 130B) [measured]. TF-UTIL-N09, WP-RES-N09 and WP-SPOL-N09 are not reentrant subsystems there, so @ starts them as `:PROG` files.
 - So real SINTRAN's result depends on what ran before. GUESS, NOT VALIDATED: word 000002 is in a page the program never loads, so it holds what an earlier program left there. If so, sintranx's 0 is the answer of a fresh machine, and the difference only shows after other programs. Boot 130 reads the word.
 
 TF-UTIL-N09, WP-RES-N09, WP-SPOL-N09, run by name as SYSTEM:
