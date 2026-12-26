@@ -1,0 +1,28 @@
+# MLB-FLU0 (lane 7, 2026-12-26): a user with no free pages but one file. Which answer does real SINTRAN give to
+# "(FLOPPY-USER)NAME" at @ and through LIST-FILES: NO SPACE IN DEFAULT DIRECTORIES or NO SUCH FILE NAME?
+# Why: the sintranx test root's USERS.JSON has FLOPPY-USER with pages_reserved 0 and pages_used 0, while its folder holds
+# files. sintranx m21 answers LIST-FILES (FLOPPY-USER)IN-FORT,, with NO SPACE IN DEFAULT DIRECTORIES, but a name typed
+# at @ with NO SUCH FILE NAME. Boot 177 (base8, FLOPPY-USER 0 pages and 0 files) gave NO SPACE for both forms. Boot 220
+# (100 pages) gave NO SUCH FILE NAME. The case of a user with files but no free space was never measured.
+# SET-UP, on a fresh copy of base8 (md5 76b596e9e24c9029ed741b1387aa7eae), before the boot:
+#   ndtool --put Z.PROG "FLOPPY-USER/FLU0-PROBE:PROG" <copy>
+#   Z.PROG is the sintranx test root's SYSTEM/Z.PROG (WSL ~/sintranx-test/root/SYSTEM/Z.PROG), 12288 bytes,
+#   md5 ee44fd62dbd7e9555d84aa75c444ae3b.
+# Measured on a scratch copy by lane 7 (2026-12-26): ndtool raises the reservation to the pages used. After the put,
+# ndtool -u shows FLOPPY-USER with 1 file, Reserved 8, Used 8, Free 0. So "0 pages reserved with a file" can not be made
+# with ndtool. This row measures the nearest state, 0 free pages with one file. Whether real SINTRAN can hold 0 reserved
+# pages with files at all is NOT VALIDATED. If MON lane low has a way to lower the reservation below the pages used,
+# add that as a second boot.
+# User SYSTEM on terminal 1, no floppy, ND100X_GUEST_MON_TRACE=1. Keep the screen and the trace.
+# Expected screen lines are not given on purpose: the row is there to find out.
+@	30	LIST-FILES (FLOPPY-USER),,
+@	30	LIST-FILES (FLOPPY-USER)FLU0,,
+@	30	LIST-FILES (FLOPPY-USER)NOFILE-ZZ,,
+KEYS	30	(FLOPPY-USER)NOFILE-ZZ\r
+SLEEP	15
+ESC	15
+KEYS	30	(FLOPPY-USER)FLU0-PROBE\r
+SLEEP	20
+ESC	15
+ESC	15
+@	30	WHO-IS-ON
