@@ -1,0 +1,33 @@
+# MLA-F5K (application lane, 2026-12-26): the FORTRAN-500 K02 installer on real SINTRAN, from its own floppy. A copy of
+# base8, SYSTEM, MON trace with the ND-500 call log on; floppy unit 0 = 210190K02-XX-01D (catalogue nd-210190-k02-d1-7cde7e41,
+# image md5 7cde7e416ca1ec59c9698dc06896d4a0). The start command is the one the ND installation descriptions give
+# (ND-210863 section 3: ENTER-DIRECTORY <vol>,F-D-1,,, then @(<vol>:FLOPPY-USER)IN-...). The installer is an XCOM-style
+# program; its prompts come from IN-FORT-XX-K02:RSRC ("Select module", "Press CR to continue", "On which user do want to
+# place the files of the product", "Do you want to delete previous version ..."); the exact dialogue is not known, so the
+# answers are plain CR with long waits. Part 1 also measures the three name forms with the floppy entered (sintranx m18:
+# plain and (FLOPPY-USER) do not reach the floppy; ndmonlib mon_path.c only searches entered directories for (DIR:USER)).
+@	30	ENTER-DIRECTORY 210190K02-XX-01D,F-D-1,,,
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@	30	LIST-FILES IN-FORT,,
+@	30	LIST-FILES (FLOPPY-USER)IN-FORT,,
+@	30	LIST-FILES (210190K02-XX-01D:FLOPPY-USER)IN-FORT,,
+KEYS	20	IN-FORT-XX-K02\r
+SLEEP	20	
+ESC	15	
+KEYS	20	(FLOPPY-USER)IN-FORT-XX-K02\r
+SLEEP	20	
+ESC	15	
+KEYS	30	(210190K02-XX-01D:FLOPPY-USER)IN-FORT-XX-K02\r
+SLEEP	60	
+KEYS	10	\r
+SLEEP	40	
+KEYS	10	\r
+SLEEP	40	
+KEYS	10	\r
+SLEEP	40	
+KEYS	10	\r
+SLEEP	60	
+ESC	15	
+@	30	LIST-FILES FORTRAN-,,
+@	30	LIST-FILES IN-FORT-XX-K02,,
+@	30	WHO-IS-ON
