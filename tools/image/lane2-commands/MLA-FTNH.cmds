@@ -1,0 +1,33 @@
+# MLA-FTNH (application lane, 2026-12-26): BASIC-H00 and FTN-2090H on real SINTRAN, the same steps as sintranx m21
+# (WSL ~/app-keep/sys-reent21-m21). No debugger, MON trace on, keep the screen.
+# SET-UP: fresh base8 copy; put into (SYSTEM) with ndtool, from the archive floppies (md5 each against the catalogue first):
+#   BASIC-H00:BPUN      56737 bytes  md5 0072750c0a2615b7ea3741cc6946ccc7  from REENT-2 (img-5e514877231a, image md5 5e514877231a4616bb9674c9ae837f5a)
+#   FTN-2090H:BPUN      64403 bytes  md5 0c11d02afc850786bec828c5b8c646ca  from REE-1 (img-a74b31966d9d, image md5 a74b31966d9db45c5e97af9e716f1af7)
+#   FTNLIBR-2091F:BRF   36864 bytes  md5 9c1e0a5cf3ad84a7d09960dc8f480d50  from REE-1
+#   APPF2:SYMB          the lane-2 source, the copy in WSL ~/app-keep/l2cg-in/APPF2.SYMB (put as it is, byte for byte)
+# sintranx m21 runs the :BPUN files by name. If real SINTRAN refuses a :BPUN by name, the screen shows it; that is a result too.
+# sintranx m21: BASIC prints 21; FTN-2090H compiles (26 LINES, OCTAL SIZE= 403) and links (FREE: P 014403-177777); PAPPF2H gives
+# "FORTRAN RUN-TIME ERROR 000124 AT ADDRESS 000053 / NOT OPEN FOR SEQUENTIAL READ / ***JOB ABORTED***". In its MON log the second
+# open of APPF2D:DATA (50B) has T=0, and the next 1B on that file answers 124B. Wanted: what real SINTRAN prints for PAPPF2H.
+READY	60	BASIC-H00
+KEYS	10	10 PRINT 3*7\r
+SLEEP	5	
+KEYS	10	20 END\r
+SLEEP	5	
+READY	30	RUN
+@	30	EXIT
+\$	60	FTN-2090H
+\$	120	COMPILE APPF2:SYMB,0,"APPF2H:BRF"
+@	30	EXIT
+Brl:	60	BRF-LINKER-C01
+Brl:	30	PROGRAM-FILE "PAPPF2H"
+Brl:	60	LOAD APPF2H
+Brl:	60	LOAD FTNLIBR-2091F
+@	60	EXIT
+KEYS	20	PAPPF2H\r
+SLEEP	30	
+KEYS	20	RONNY HELLO\r
+SLEEP	20	
+ESC	20	
+@	30	LIST-FILES APPF2,TERMINAL
+@	30	WHO-IS-ON
