@@ -1,6 +1,6 @@
 # The LIST- commands: what ndmonlib builds, where it stops, what lane 2 has shown (2026-12-26)
 
-Desk study by an AI session (NOTIS lane), no run. The sources are listed below.
+Desk study by an AI session (NOTIS lane), with lane-2 results added in the last section. The sources are listed below.
 
 - The command list is ndmonlib `metadata/sintran_commands.txt` (from HELP,,, on SINTRAN III VSX/500 L,
   2026-11-30). It has 27 LIST- commands.
@@ -74,6 +74,9 @@ not a measure of how often it has been measured.
 
 ## The five largest gaps
 
+Gaps 1, 2 and 5 now have real output on lane 2 (boots 191 and 192, the last section). ndmonlib does not have it
+yet.
+
 1. LIST-RT-DESCRIPTION of a started program (running or waiting), and its no-name, partial-name and
    two-parameter forms. Built at the prompt only; nothing through 70B. Row LRTD1.
 2. LIST-TITLE, LIST-SEGMENT and LIST-DEVICE have no row at all, yet installers and tools name them (6, 5 and 4
@@ -84,3 +87,50 @@ not a measure of how often it has been measured.
    empty fields through 317B, an ND-100 program without an output file, entered directories.
 5. LIST-EXECUTION-QUEUE, LIST-SPOOLING-QUEUE and LIST-SPOOLING-FORM have no row (3, 2 and 2 files, the ND-500
    monitor among them). Row LST1.
+
+## Measured on lane 2: boots 191 (LRTD1) and 192 (LST1), 2026-12-26
+
+SINTRAN III VSX/500 L on nd100x, a copy of the base8 pack, user SYSTEM on terminal 1. The transcripts are
+`b191-transcript.txt` and `b192-transcript.txt` in the MON-low lane's keep folder.
+
+### LIST-RT-DESCRIPTION (boot 191)
+
+| Typed | Lane 2 printed | ndmonlib 0ed24ff |
+|---|---|---|
+| `LIST-RT-DESCRIPTION` | asks `RT-PROGRAM (NAME OR ADDRESS (OCT)): `; the name typed there gives the same screen | stops: no name |
+| `LIST-RT-DESCRIPTION XMF` (the start of XMFIDO) | empty line, `ILLEGAL PARAMETER`, empty line | stops: the start of a name |
+| `LIST-RT-DESCRIPTION XMFIDO,X` | the XMFIDO screen; the second parameter is passed over | stops: more than one parameter |
+| `LIST-RT-DES XMFIDO` | the XMFIDO screen | the short form is matched |
+| XMFIDO, BCH01, DUMMY, BAK01, TIMRT, NKSERV (started programs) | the screens below | stops: a program RT has started |
+| SPRT9 (never started, RTOFF) | the PASSIVE screen with RTOFF; INITIAL segment 1 is 411B but ACTUAL is 0B | built; an INITIAL different from ACTUAL not checked in the code |
+
+What the started screens add, as lane 2 printed them:
+
+- A time-queue line before the state line: `IN TIME QUEUE, TIME LEFT:    58 SECS`, `... 1 MINS   19 SECS`,
+  `...     5 BASIC TIME UNITS`, and for TIMRT a second line `               INTERVAL :     1 SECS`.
+- State words in the state line: `ACTIVE`, `PASSIVE`, `I/O-WAIT`, `RTWT`, `INTV`, `TMOUT`.
+- Background programs (BAK01, BCH01): a `BACKGROUND PROGRAM` line first; ` TIMESLICED` at the end of the heading;
+  `  CLASS:   1B` after the INITIAL line; `   LAST STARTED:    32 SECS` after START ADDRESS; CPU time in `SECS`.
+- A `RESERVED   DATAFIELDS  LOGICAL UNIT        FIRST WAITING` table with one line per reserved unit
+  (for example `               72603B    1237B  INPUT      `). NKSERV's two lines have a datafield and no unit.
+- NKSERV shows ACTUAL APIT 11B against INITIAL 7B.
+
+### The commands with no row (boot 192)
+
+| Typed | Lane 2 printed |
+|---|---|
+| `LIST-TITLE` | the title block as printed at start-up (version, configuration, generation, revision, CPU type and number, generated date), then `@` with no empty line |
+| `LIST-SEGMENT`, empty answer | asks `SEGMENT (NAME OR NUMBER (OCT)): `, then `ILLEGAL SEGMENT NUMBER` |
+| `LIST-SEGMENT 1` | `FIRST PAGE:         0B LENGTH:        376B`, `SEGMENT FILE:       0B MASS. ADR:       0B`, `WPM RPM FPM RING1 ` |
+| `LIST-DEVICE`, empty answer | asks `LOGICAL UNIT NUMBER: `, then `INPUT/OUTPUT(0 OR 1): `; the text `LIST-DEVICE TERMINAL` typed at that question gave `ILLEGAL PARAMETER` |
+| `LIST-EXECUTION-QUEUE` | one program name per line (RTRFA, XROUT, 5SWAP, BAK01, ERS3WD, BCH01, DUMMY), then an empty line; it asks nothing |
+| `LIST-SPOOLING-QUEUE`, empty answer | asks `PERIPHERAL FILE NAME: `, then `AMBIGUOUS FILE NAME` |
+| `LIST-SPOOLING-FORM`, empty answer | the same as LIST-SPOOLING-QUEUE |
+| `LIST-DEVICE-FUNCTIONS`, empty answer | asks `COMMAND: `, then `OUTPUT FILE: `; the text `LIST-DEFAULT-SUBSYSTEM` typed there gave `TOO LONG PARAMETER` |
+| `LIST-REMOTE-QUEUE`, empty answer | asks `REMOTE COMPUTER: `, then `AMBIGUOUS FILE NAME` |
+| `LIST-ALL-OPEN-FILES`, empty answer | asks `DIRECTORY NAME: `, then `OUTPUT FILE: `; `LOGOUT` typed there gave `NO SUCH FILE NAME` |
+
+The row gave too few empty answers for LIST-DEVICE, LIST-DEVICE-FUNCTIONS and LIST-ALL-OPEN-FILES, so the next
+command was taken as the answer. So LIST-DEVICE TERMINAL and LIST-DEFAULT-SUBSYSTEM were not measured as commands,
+and what the three print after all their questions is not known. Row `tools/image/lane2-commands/LST2.cmds`
+measures them again.

@@ -1,0 +1,19 @@
+# LST2 (NOTIS lane, 2026-12-26): what LST1 (boot 192) did not reach. SYSTEM on terminal 1, a copy of base8.
+# Every question answered on its own line; terminal 1 is logical unit 1.
+@|[:?] *$	60	LIST-DEVICE TERMINAL
+@|[:?] *$	60	LIST-DEVICE 1,1
+@|[:?] *$	60	LIST-DEVICE 1,0
+@|[:?] *$	60	LIST-DEVICE
+@|[:?] *$	60	1
+@|[:?] *$	60	1
+@|[:?] *$	60	LIST-DEFAULT-SUBSYSTEM
+@|[:?] *$	60	LIST-DEVICE-FUNCTIONS
+@|[:?] *$	60
+@|[:?] *$	60	TERMINAL
+@|[:?] *$	60	LIST-ALL-OPEN-FILES
+@|[:?] *$	60
+@|[:?] *$	60	TERMINAL
+@|[:?] *$	60	LIST-ALL-OPEN-FILES SYSTEM,TERMINAL
+@|[:?] *$	60	LIST-SEGMENT 0
+@|[:?] *$	60	LIST-SEGMENT 1,X
+@|[:?] *$	60	LIST-TITLE X
