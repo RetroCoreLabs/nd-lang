@@ -1,0 +1,26 @@
+# MLB300D (instruction lane, 2026-12-27): did VISI-SERVER-A05 use physical page 0x715 before WERRA got it?
+# Why: boot 311 (MLB300C): WERRA-TEXT-PROC's logical page 0 is physical page 0x715 (normal and alternative table, read
+# with debug_variables 1201/1202), and phys:0x1C5400 words 0-3 = 125002 125001 002526 146547. VISI's page was not read:
+# three pauses during VISI all landed in the idle loop (PIL 0, PCR 051606B). The physical search was too big.
+# Page-table read method: see MLB300C's header (debug_variables 1201 = normal table of the CURRENT level's PCR,
+# 1202 = alternative; physical word address = PPN * 0x400; use only the PPN).
+# Set-up: as MLB300C: fresh base8, MON trace on, only VISI-SERVER-A05 and WERRA-TEXT-PROC on SYSTEM, md5-checked.
+# Reading P0, before VISI is typed (during the first SLEEP 30): read phys:0x1C5400 words 0-3 (needs no PCR).
+# Reading V, VISI's first instruction: arm 002526B (VISI's header word 0), level 1, ONE-SHOT, and skip the hit if the PCR
+#   is 004406B (the other level-1 program that looped at 026242B in boot 295) or 045606B. At the hit: PCR, words 0-3
+#   through the PCR, 1201 and 1202 entry 0 PPNs, and phys:0x1C5400 words 0-3. Remove the stop, continue at once, so VISI
+#   then runs untouched. If 002526B is never hit, say so.
+# Reading E, after VISI's ESC (in the SLEEP 90, before WERRA is typed): read phys:0x1C5400 words 0-3 again.
+# Reading W, WERRA's first instruction: arm 026242B (level 1, PCR 004204B only) during the SLEEP 90. At the hit: 1201
+#   entry 0 PPN, words 0-3 through the PCR and at phys:0x1C5400. Remove, continue, disconnect, note the screen.
+# What it settles: if VISI's page 0 is also 0x715 and reading E already shows the 4 words, SINTRAN gave WERRA VISI's
+# page without clearing it. If VISI's page is not 0x715, something else wrote page 0x715 (the readings P0/E show when).
+@	30	LIST-BATCH-PROCESS
+KEYS	40	VISI-SERVER-A05\r
+SLEEP	60
+ESC	15
+SLEEP	90
+KEYS	40	WERRA-TEXT-PROC\r
+SLEEP	60
+ESC	15
+@	20	WHO-IS-ON
