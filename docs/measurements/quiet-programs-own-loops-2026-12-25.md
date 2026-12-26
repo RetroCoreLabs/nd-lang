@@ -153,7 +153,14 @@ The same programs give different answers on real SINTRAN, depending on when they
     | after VISI's ESC | not read | 044140 054602 006006 146135 |
     | WERRA's first instruction 026242B | 125002 125001 002526 146547 | 0 0 0 0 |
   - So page 0 held zeros when VISI started and VISI's run left the four words in it. WERRA was given the same physical page and found them [measured]. Page 14 changed back to 0 between VISI's end and WERRA's start, so WERRA's load wrote page 14 but not page 0. That the loader writes only the pages WERRA's :PROG image covers, and leaves the others as the last program left them, is a GUESS, NOT VALIDATED. That nothing other than VISI wrote page 0 is NOT VALIDATED either: page 0 was not read after VISI's ESC.
-  - sintranx starts each program with memory it does not share with the program before, so WERRA finds 0 and loops. The difference is real; what to do about it touches the one-CPU-per-program design and is a question for Ronny, not a proposed change.
+  - Boot 323 (MLB300E) [measured, `~/mlow-keep/b323-dbg.txt`, read by me]: the normal page table is the same at VISI's start and WERRA's start (logical page n -> physical 0x715-n, n = 0..63). Words 0-3 of every page, between VISI's ESC and WERRA's first instruction:
+    | Logical pages | Words 0-3 |
+    |---|---|
+    | 0-11, 41-43 | unchanged (page 0: AA02 AA01 0556 CD67 hex = 125002 125001 002526 146547) |
+    | 12, 23-32, 35-37, 40 | changed to other data (page 12 now holds the text ". [WTEXP", page 36 "E ARG. I") |
+    | 13-22, 33, 34, 38, 39 | non-zero, then 0 |
+    | 44-63 | 0 at both points |
+  - This matches WERRA's :PROG header: the image covers 026231B-120676B. 026231B is offset 231B inside page 11, so words 0-3 of page 11 lie before it, and 120676B is in page 40. So the pages written by WERRA's load (12-40) are exactly the pages its image covers, and the pages outside it (0-11 below 026231B, 41-63) keep what VISI left [measured, by the page-by-page compare; the loader code that does it is not read]. Page 0 already held the four words right after VISI's ESC, so the boot-321 gap is closed. with the program before, so WERRA finds 0 and loops. The difference is real; what to do about it touches the one-CPU-per-program design and is a question for Ronny, not a proposed change.
 
 INSTALL-TLX-B01 in boot 108 (run after others, with debugger stops) also gave no @ [measured].
 
