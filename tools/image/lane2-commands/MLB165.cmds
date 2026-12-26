@@ -1,6 +1,7 @@
 # MLB165 (MON lane low, 2026-12-26, for the documentation lane): DUNGEON again (MLB115 / DOCDUN1), now with (GAMES)DINDX:DAT
 # and (GAMES)DTEXT:DAT from the sintranx test root, and DUNGEON:LOG set to the root .xat rights 3135 (read as a decimal
 # JSON number: 6077B = public RW, friend R, own RWACD). The 113B program memory is dumped (DUNGEON's own 113B, at P 117732B).
+# DUMP: ND100X_GUEST_MON_DUMP=113@117732. The hook matches the P that the GMON trace line prints (boot 157: 50@176220 matched GMON P=176220 and dumped); the trace prints 117732 for DUNGEON's 113B, the address after the MON, which sits at 117731B. The dump is taken before the call is answered (nd100x cpu_guest_mon_debug.h), so the 7 clock words are not yet written: it shows the parameter list and the array address. The minute comes from DATCL, typed just before.
 @	30	SET-TERMINAL-TYPE ,93
 @	30	SET-FILE-ACCESS (GAMES)DUNGEON:LOG,RW,R,RWACD
 @	30	FILE-STATISTICS (GAMES)DUNGEON:LOG,TERMINAL
