@@ -1,0 +1,24 @@
+# MLB-DMPR (MON lane low, 2026-12-26): why DUMP-REENTRANT made no SIMULA segment on real SINTRAN (boot 300, MLA-SIM:
+# "@DUMP-REENT SIMULA 0 0 (ND-10058:SYSTEM)N10-SIMULA:BPUN" printed two empty lines and no message; LIST-REENTRANT
+# then had no SIMULA). Set-up as MLA-SIM: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), SYSTEM, MON trace
+# on, floppy unit 0 = ND-10058O (catalogue image NDDISK22, md5 9835fd230b057293aa95307064e70ce3), no other files.
+# The mode file DRC-LOAD-O:MODE types the DUMP-REENT line itself, as in boot 300.
+# Debugger (stops set after ENTER-DIRECTORY, before the MODE line), addresses from the L07 carve, words read with a
+# script from NDInsight segments 003-S3CP.bin and 004-S3RTL.bin (base 030000B):
+#   046421B in the command segment (S3CP): 131112B, JAF to 046533B (the "ERROR DETECTED BY RT-LOADER IN BUILDING
+#     SEGMENT" path) when A = 0 after the RT-loader returns. Read A (the segment, or 0), the registers, PCR, level.
+#   063225B in the RT-loader program (S3RTL): 000600B STZ ,B -200, DUMPR's failure exit; 063163B (124042B, JMP to it)
+#     follows the BPUN read calls at 063161B/063162B (135100B JPL I 100, twice). Read the registers, PCR, level, and
+#     the words at B-200 and B-172 through the PCR of that moment. If it is hit, step back is not possible: note P before
+#     it with the CPU trace ring if it is on.
+#   Both without a condition first (they are only reached by DUMP-REENTRANT); continue at once after reading.
+# NOT VALIDATED: that 063225B is reached at the same virtual address (the RT-loader program's own page table), and which
+# level the RT-loader runs on. If neither stop fires, the silent path is elsewhere; say so.
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@	20	WHO-IS-ON
+SLEEP	30
+@	300	MODE (ND-10058O:SYSTEM)DRC-LOAD-O:MODE,,
+@	30	LIST-REENTRANT
+@	30	LIST-SEGMENT-FILES
+@	30	WHO-IS-ON
