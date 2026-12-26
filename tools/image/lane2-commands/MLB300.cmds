@@ -1,0 +1,30 @@
+# MLB300 (instruction lane, 2026-12-26): where WERRA-TEXT-PROC's word 000002B = 002526B comes from.
+# Why: boot 288 (MLB290) ran VISI-SERVER-A05, ESC, then WERRA, and at WERRA's 120147B word 2 was 002526B (boot 280,
+# WERRA first: 0). WERRA then took another path and gave ERROR 24 AT 120312. Seen while writing this row, not a cause:
+# VISI-SERVER-A05's :PROG header word 0 (its start address) is 002526B; WERRA's header is 026242 026242 026231 120676.
+# Set-up: SYSTEM on a fresh base8 copy, MON trace on. On SYSTEM, from the sintranx test root: VISI-SERVER-A05 (md5
+# b2b90258...) and WERRA-TEXT-PROC (md5 fea745ab...). No other program runs first.
+# For every reading of word 2 below, read it TWICE: (a) through the PCR of that moment (the program's page table), and
+# (b) at the physical address that PCR's page table gives for logical page 0 (read the page-table entry, write down
+# the physical page number, then read phys: word 2 of that page). Then we see whether it is the same physical page.
+# Reading 1, VISI-SERVER-A05 while it runs: during the SLEEP 25 after VISI-SERVER-A05 is typed, pause the machine.
+#   If the paused level-1 PCR is not VISI's own (not the command processor's 045606B), continue and pause again.
+#   Read P, PCR, word 2 (a)+(b), and the 8 words at 145702B through PCR 045606B. Continue.
+# Reading 2, right after ESC: stop at 070416B (the :PROG start path, MON 167B) for WERRA's start: the hit with
+#   A=145702B, PCR 045606B. Read the 8 words at 145702B, and word 2 (b) at VISI's physical page from reading 1. Continue.
+# Reading 3, WERRA's first instruction: stop at 026242B in WERRA's own space (header word 0), level 1. Read A, X, PCR,
+#   word 2 (a)+(b), and the 8 words at 145702B through PCR 045606B.
+# Reading 4: stop at 120147B, read word 2 (a)+(b), step 3 and read P (120153B expected, as boot 288). Then remove
+#   all stops, continue, disconnect. Note the screen result (ERROR 24 expected).
+# ARM: stop 070416B, 026242B and 120147B go in during the SLEEP 90 at the start (070416B is hit at every :PROG start;
+#   skip the VISI-SERVER hit, read only the one before WERRA).
+@	30	LIST-BATCH-PROCESS
+SLEEP	90
+KEYS	40	VISI-SERVER-A05\r
+SLEEP	60
+ESC	15
+SLEEP	10
+KEYS	40	WERRA-TEXT-PROC\r
+SLEEP	60
+ESC	15
+@	20	WHO-IS-ON
