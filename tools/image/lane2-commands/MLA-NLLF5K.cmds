@@ -1,0 +1,70 @@
+# MLA-NLLF5K (app lane, 2026-12-26): Linkage-Loader H02, then FORTRAN-500 K02, in ONE boot. Boot 274 (K02 on boot 271's pack)
+# refused module 3 with "The subsystem LINKAGE-LOADER is not found": the standard-domain definition made by 271's install was
+# not there after a new boot, and 271 left no DOMAIN-USER LINKAGE-LOAD-H02 files (MON lane low). So both installs run here.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), SYSTEM, MON trace on, no debugger, keep the pack and the
+# file list before and after. LANE2_FILES: (SYSTEM)EXCEPT-LIB-D02:NRF taken from floppy 210511D02-XX-01D (image md5
+# a1ffea6503f22440d06217873f3c0039), as in boot 274. Floppy unit 0 = 210319H02-XX-01D (image md5 016307c989e20c2997e68723f0298637);
+# the MOUNT row then mounts LANE2_FLOPPY_NEXT 1 = 210190K02-XX-01D (image md5 7cde7e416ca1ec59c9698dc06896d4a0) in unit 0.
+# Part 1 = MLA-NLL-CLEAN (boot 271), with modules 4 and 5 now prompt-checked, each pattern taken from boots 255/262's
+# screen: "(default:'4')", "Remove floppy", COPYING FINISHED, the ND500-HENT advice, "(default:'5')", then "copy IN-NLL-XX-H02:INST
+# to floppy (default:'N')", answered with RETURN.
+# Part 2 = MLA-F5K4, with its order of questions from the K02 page section 3. The last answer is N to "Do you want to save the
+# installation parameters", as boot 221 typed it (it then printed "Ignore the message NO SUCH FILE NAME!", "<Exit IN-FORT-XX-K02>").
+# Each pattern is looked for only in the text after its own typing (lane2-commands.sh), so an earlier "Press CR" does not match.
+# If K02's module 3 fails again, "(default:'4')" never comes; that row then times out after 600 s and the later rows are out of
+# step. The screen up to that point is still the result.
+# READ: K02 module 3 (is LINKAGE-LOADER found now, and is EXCEPT-LIB-D02 taken for "EXCEPT-LIB-D"), module 4's output and files,
+# and LIST-STANDARD-DOMAINS after part 1.
+# part 1: Linkage-Loader H02
+@	30	SET-TERMINAL-TYPE ,93
+@	60	LIST-FILES (DOMAIN-USER)LINKAGE-LOAD,TERMINAL
+@	60	LIST-FILES (UTILITY)LINKAGE-LOAD,TERMINAL
+@	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:LINK,TERMINAL
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+Press "CR"	600	(210319H02-XX-01D:FLOPPY-USER)IN-NLL-XX-H02
+Press "CR"	120
+Press "CR"	120
+default:'1'	120
+place the domain	120	1
+utility files	120
+default:'2'	300
+previous version	300	2
+current version	120	N
+default:'3'	600	N
+default:'4'	600	3
+Remove floppy	900	
+I  S  H  E  D	120	
+ND500-HENT	120	
+default:'5'	120	
+copy IN-NLL-XX-H02:INST to floppy	300	
+IN:@	60	
+@	60	LIST-FILES (DOMAIN-USER)LINKAGE-LOAD,TERMINAL
+@	60	LIST-FILES (UTILITY)LINKAGE-LOAD,TERMINAL
+@	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:LINK,TERMINAL
+@	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:PSEG,TERMINAL
+@	30	LIST-STANDARD-DOMAINS
+@	30	RELEASE-DIRECTORY 210319H02-XX-01D
+MOUNT	60	0
+# part 2: FORTRAN-500 K02
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+Press "CR" to continue	60	(210190K02-XX-01D:FLOPPY-USER)IN-FORT-XX-K02
+Select module \(default:'1'\)	60
+On which user do want	60
+Give your choice	60
+Select module \(default:'2'\)	60
+delete previous version	60
+delete former revision	60	N
+delete current version	60	N
+Select module \(default:'3'\)	60	N
+Select module \(default:'4'\)	600
+Press "CR" to continue	900
+Press "CR" to continue	300
+Select module \(default:'5'\)	300
+save the installation parameters	60
+IN:@	60	N
+@	30	WHO-IS-ON
+@	30	LIST-REENTRANT
+@	30	LIST-FILES (SYSTEM)IN-FORT,TERMINAL
+@	30	LIST-FILES (SYSTEM)FORTRAN-,TERMINAL
+@	30	LIST-FILES (SYSTEM)X-COM-,TERMINAL
