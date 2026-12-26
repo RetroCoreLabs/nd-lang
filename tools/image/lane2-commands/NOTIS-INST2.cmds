@@ -1,0 +1,48 @@
+# NOTIS-INST2 (NOTIS lane, 2026-12-26): NOTIS-INST1 (boot 217) again, with its two faults fixed.
+# Boot 217 showed: both mode files ran to the end (LIST-REENTRANT: NOTIS-DRAW-B 132B, NOTIS-BG 136B, BG-PROD-EN-C 141B,
+# BG-RAST-C 145B), and DUMP-PROGRAM-REENTRANT took DRAW0-B for DRAW0-B04. Then:
+#  - DRAW0 and BG-UI0 said "Terminal type 000 is unknown": the row never set one. sintranx had type 93 (sue6 MON 16B
+#    answer 135B). So SET-TERMINAL-TYPE ,93 after every log-in.
+#  - TF-MAIN-N09: "Cannot open message file: UE-ERMSG-EN-C" AMBIGUOUS FILE NAME, because base8 has UE-ERMSG-EN-C05 and
+#    the row added C09. The sintranx test root has only C09 (and B00, D00). So C05 is deleted on this pack copy first.
+# Base: a copy of base8, user NOTIS added (3000 pages), SYSTEM, MON trace on. Files: the same 28 as NOTIS-INST1.
+# The typed lines may run ahead of the mode files (the runner sees the mode file's echoed @ lines); boot 217 showed
+# SINTRAN keeps them and runs them in order, so that is harmless. The waits are long so the programs start after.
+@|[:?] *$	30	DELETE-FILE (SYSTEM)UE-ERMSG-EN-C05:ERR
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+@|[:?] *$	600	MODE (NOTIS)DUMP-DRAW-B-100:MODE,,
+@|[:?] *$	900	MODE (NOTIS)BG-100-DUMP-C:MODE,,
+SLEEP	120	
+@|[:?] *$	60	LIST-REENTRANT
+@|[:?] *$	30	LOGOUT
+SLEEP	10	
+KEYS	20	\033
+KEYS	30	SYSTEM\r\r
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+KEYS	20	(NOTIS)DRAW0-B04\r
+SLEEP	30	
+ESC	15
+@|[:?] *$	30	LOGOUT
+SLEEP	10	
+KEYS	20	\033
+KEYS	30	SYSTEM\r\r
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+KEYS	20	(NOTIS)BG-UI0-EN-C04\r
+SLEEP	30	
+ESC	15
+@|[:?] *$	30	LOGOUT
+SLEEP	10	
+KEYS	20	\033
+KEYS	30	SYSTEM\r\r
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+KEYS	20	(NOTIS)TF-MAIN-N09\r
+SLEEP	30	
+ESC	15
+@|[:?] *$	30	LOGOUT
+SLEEP	10	
+KEYS	20	\033
+KEYS	30	SYSTEM\r\r
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+KEYS	20	(NOTIS)IR-START-SW-G03\r
+SLEEP	40	
+ESC	15

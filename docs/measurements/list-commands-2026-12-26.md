@@ -134,3 +134,21 @@ The row gave too few empty answers for LIST-DEVICE, LIST-DEVICE-FUNCTIONS and LI
 command was taken as the answer. So LIST-DEVICE TERMINAL and LIST-DEFAULT-SUBSYSTEM were not measured as commands,
 and what the three print after all their questions is not known. Row `tools/image/lane2-commands/LST2.cmds`
 measures them again.
+
+### Boot 211 (LST2)
+
+| Typed | Lane 2 printed |
+|---|---|
+| `LIST-DEVICE TERMINAL` | empty line, `ILLEGAL PARAMETER` |
+| `LIST-DEVICE 1,1`, `LIST-DEVICE 1,0`, and `LIST-DEVICE` answered `1`, `1` | `RESERVED BY: BAK01` |
+| `LIST-DEFAULT-SUBSYSTEM` | asks `OUTPUT FILE: `; the text `LIST-DEVICE-FUNCTIONS` typed there gave `TOO LONG PARAMETER` |
+| `LIST-ALL-OPEN-FILES`, an empty directory name, output `TERMINAL` | `Term no 1:     (PACK-ONE:SCRATCH)SCRATCH01:DATA;1` |
+| `LIST-ALL-OPEN-FILES SYSTEM,TERMINAL` | nothing, then `@` |
+| `LIST-SEGMENT 0` | `ILLEGAL SEGMENT NUMBER` |
+| `LIST-SEGMENT 1,X` | the same as `LIST-SEGMENT 1`; the second parameter is passed over |
+| `LIST-TITLE X` | the title block; the parameter is passed over |
+
+The row was short of one answer again. LIST-DEFAULT-SUBSYSTEM asks for an output file, so LIST-DEVICE-FUNCTIONS was
+typed as that answer and has still not been run as a command with both of its questions (`COMMAND: `,
+`OUTPUT FILE: `) answered. The two lines after it (an empty line, `TERMINAL`) went to the @ prompt. Not measured
+yet: LIST-DEFAULT-SUBSYSTEM's output, and LIST-DEVICE-FUNCTIONS's output.
