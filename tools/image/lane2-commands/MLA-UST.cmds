@@ -1,0 +1,19 @@
+# MLA-UST (application lane, 2026-12-26): USER-STATISTICS with a pack and user named but no output unit, typed at @,
+# as SYSTEM, first after the start-up job. A copy of base8, MON trace on. UST1.cmds measured the forms WITH an output
+# unit (`USER-STATISTICS,PACK-ONE:SYSTEM,TERMINAL` and others, plan page about line 4368); this form is not measured.
+# sintranx m19 (WSL ~/app-keep/sys-ue19-m19-m19): `USER-STATISTICS PACK-ONE:USER-ENVIRONMENT` gives "USER-STATISTICS:
+# not done: USER-STATISTICS at @ with other than a user name and an output unit: not measured".
+# Wanted: what real SINTRAN prints or asks (an output-file question?), for an existing user (SYSTEM) and for a user
+# base8 does not have (USER-ENVIRONMENT). If it asks a question, the row answers TERMINAL; if it does not ask, the
+# TERMINAL line is taken as a command and its answer shows that.
+@	30	USER-STATISTICS PACK-ONE:SYSTEM
+SLEEP	10
+KEYS	10	TERMINAL\r
+SLEEP	15
+ESC	10
+@	30	USER-STATISTICS PACK-ONE:USER-ENVIRONMENT
+SLEEP	10
+KEYS	10	TERMINAL\r
+SLEEP	15
+ESC	10
+@	30	WHO-IS-ON
