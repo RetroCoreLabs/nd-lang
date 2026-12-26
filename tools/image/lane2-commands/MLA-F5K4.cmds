@@ -1,0 +1,33 @@
+# MLA-F5K4 (app lane, 2026-12-26): FORTRAN-500 K02 installer on real SINTRAN through module 4 (install), no debugger.
+# Boot 227 never ran (no debugger attached, 0 instructions) and boot 237 was a different test, so there is no real record
+# of module 4. A copy of base8, SYSTEM, MON trace on; floppy unit 0 = 210190K02-XX-01D (catalogue nd-210190-k02-d1-7cde7e41,
+# image md5 7cde7e416ca1ec59c9698dc06896d4a0, unpacked image checked against the catalogue 2026-12-26; the same image as
+# boot 177). The catalogue has a second image with the same volume name (nd-210190-k02-d1-f6dc51b1); this row does not use it.
+# Floppy enter line as MLA-C5J3 (worked in boots 169 and 233). The start is the full floppy name.
+# Answers in the order the NDInsight page ND-210190K02 INSTALL-FROM-FLOPPY section 3 gives: modules 1, 2, 3, 4, then
+# module 5 (exit) and N to "save the installation parameters" (that last answer is this row's choice, not measured).
+# The three delete questions are YES/NO: RETURN is refused there, so they get N.
+# Row form (lane2-commands.sh): type TEXT, then wait for PATTERN; so each PATTERN below is the NEXT question.
+# An empty TEXT types RETURN. Wanted: module 3's and module 4's output on base8, the files made, and DESCRIPTION-FILE.
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+Press "CR" to continue	60	(210190K02-XX-01D:FLOPPY-USER)IN-FORT-XX-K02
+Select module \(default:'1'\)	60
+On which user do want	60
+Give your choice	60
+Select module \(default:'2'\)	60
+delete previous version	60
+delete former revision	60	N
+delete current version	60	N
+Select module \(default:'3'\)	60	N
+Select module \(default:'4'\)	600
+Press "CR" to continue	900
+Press "CR" to continue	300
+Select module \(default:'5'\)	300
+save the installation parameters	60
+IN:@	60	N
+@	30	WHO-IS-ON
+@	30	LIST-REENTRANT
+@	30	LIST-FILES (SYSTEM)IN-FORT,TERMINAL
+@	30	LIST-FILES (SYSTEM)FORTRAN-,TERMINAL
+@	30	LIST-FILES (SYSTEM)X-COM-,TERMINAL
