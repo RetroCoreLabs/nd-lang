@@ -110,3 +110,4 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [KERMIT](KERMIT.md) | Kermit file transfer (no manual found) | Start same as SINTRAN; commands not compared |
 | [210733C00-IN](210733C00-IN.md) | installs AD ORDER version C00 | Start same as SINTRAN on an ND-100; **stops on an ND-120** |
 | [210636C00-IN-EN](210636C00-IN-EN.md) | installs AD ORDER version C00 (English) | Start same as SINTRAN on an ND-100 |
+| [MERO](MERO.md) | merges dictionary parts (NOVA*STATUS text retrieval) | Starts, HELP works; nothing merged; not compared |
