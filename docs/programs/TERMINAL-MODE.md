@@ -8,7 +8,8 @@ ndmonlib `src/support/mon_terminal_state.c` (ndmonlib BUGS M96). The manual test
 **What it does:** sets three terminal modes. Its questions, when typed with no parameters, are
 `CAPITAL LETTERS?`, `DELAY AFTER CR?` and `STOP ON FULL PAGE?`; `TERMINAL-MODE,,,YES` sets the third only. What a log-in
 resets is not settled: ndmonlib BUGS M96 cites ND-60.128.5 page 299 for all modes to NO, while the ndmonlib
-log-in code clears only the stop on a full page, as measured on lane 2.
+log-in code clears only the stop on a full page, as measured on lane 2. Lane-2 boot 201 (row DOCTM1) measures all three
+answers before and after a new log-in; its result is not in yet.
 
 ## Stop on a full page
 
