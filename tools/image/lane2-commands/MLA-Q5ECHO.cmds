@@ -5,6 +5,8 @@
 # sintranx runs compile, CR LF and even parity, put as they are; the 7-bit copy in nd500-probes/APPQ5.PLNC is eafb1351).
 # Keep the byte stream of the console as nd100x sends it (transcript.txt / session.log), not a rendered screen.
 # NOT VALIDATED: whether transcript.txt keeps every console byte unchanged; if it does not, take the raw console stream.
+# Change after boot 279: the compiler, the linker and APPQ5 are :DOM files, and typed at @ they gave NO SUCH FILE NAME on
+# real; they are now started with "ND name", as in MLA-C5J3 (MON lane low, boot 279).
 # READ FROM IT:
 #  1. The bytes echoed after "NAME?" for the typed "RONNY HELLO" and its CR, up to the first "A=": in hex. sintranx m22
 #     (WSL ~/app-keep/sys-q522-m22) sends back "RONNY HELLO" and then "A=" with no CR LF for the typed CR.
@@ -13,24 +15,23 @@
 #     with "D APPQ52"). Part B links again with terminal type 2, as the working sintranx run does.
 @	30	SET-TERMINAL-TYPE ,93
 @	30	CREATE-FILE APPQ5D:DATA,0
-\*	60	PLANC-500-G00
+\*	60	ND PLANC-500-G00
 \*	120	COMPILE APPQ5:PLNC,"APPQ5:LIST","APPQ5:NRF"
 IN:@	30	EXIT
 # part A: LINKER-B01 with terminal type 93; types the same lines as part B, then leaves without CLOSE
-KEYS	60	LINKER-B01\r
+KEYS	60	ND LINKER-B01\r
 SLEEP	20
 KEYS	20	OPEN-DOMAIN "APPQX"\r
 SLEEP	20
 ESC	20
-IN:@	30	EXIT
 @	30	DELETE-FILE APPQX:DOM
 # part B: terminal type 2, link and run
 @	30	SET-TERMINAL-TYPE ,2
-NDL	60	LINKER-B01
+NDL	60	ND LINKER-B01
 NDL	60	OPEN-DOMAIN "APPQ5"
 NDL	60	LOAD APPQ5
 NDL	180	CLOSE
 IN:@	30	EXIT
-NAME	60	APPQ5
+NAME	60	ND APPQ5
 IN:@	60	RONNY HELLO
 @	30	WHO-IS-ON
