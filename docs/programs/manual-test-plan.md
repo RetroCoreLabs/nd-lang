@@ -918,7 +918,7 @@ where the contents differ.
    entered). The same form.
 3. `LIST-OPEN-FILES,,`. Real: an empty line and `FILE NUMBER 000100 : (PACK-ONE:SCRATCH)SCRATCH01:DATA;1`
    (215b-lane2-2026-12-17.md). sintranx: two empty lines and `@`, no file. Different: on lane 2 the scratch
-   file was open; whether it is open at log-in or only after use was not checked.
+   file was open; whether it is open at log-in or only after use is measured by lane-2 row DOCLO1 (result to come).
 4. `LIST-RTOPEN-FILES TERMINAL`. Real: either `FILE NUMBER 000100 : (PACK-ONE:SYSTEM)PMA-ERS-BUFFER:DATA;1`
    (PROMAN's file, shortly after the start) or two empty lines and no file line, later in the session
    (ue-installer-commands-lane2-2026-12-21.md). sintranx: two empty lines and `@`. The same as the later case.
@@ -934,7 +934,7 @@ where the contents differ.
    empty line (same page). sintranx: the same, then `@`.
 9. `LIST-SERVERS`, then `TERMINAL`. Real: the heading `    INDEX   START-CODE    PROGRAM    VERSION` and
    the servers NKSERV, NKNAME, PROMAN, EVMESG, BOPCOM, MTSERV (same page). sintranx: the heading, an empty
-   line and `@`, no server. Different: no servers are listed in sintranx.
+   line and `@`, no server. Different, but these are XMSG servers, and XMSG is parked in sintranx: no bug.
 10. `LIST-TERMINATION-HANDLING B`, then RETURN at `OUTPUT FILE:`. Real, with nothing defined: CR LF CR LF
     `NO TERMINATION DEFINED!` CR LF CR LF (termination-handling-lane2-2026-12-20.md). sintranx: the echo of the
     RETURN, two empty lines, `NO TERMINATION DEFINED!`, an empty line and `@`. The same.

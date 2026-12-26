@@ -1,0 +1,14 @@
+# DOCLO1 (documentation lane): is the scratch file open straight after log-in on real SINTRAN III?
+# Lane 2 listed (PACK-ONE:SCRATCH)SCRATCH01:DATA;1 as file 100B after UE-MEMAIN-C03 and ESCAPE
+# (215b-lane2-2026-12-17.md); sintranx m19 lists no file. Also LIST-TIME-QUEUE and LIST-RT-PROGRAMS, which
+# have no lane-2 output yet. Run as SYSTEM on base8. Put on SYSTEM from the sintranx test root:
+# UE-MEMAIN-C03:PROG (from USER-ENVIRONMENT), md5 bcc4a0ebb30b11cf7b6c139ac0b1b270. Keep the whole transcript.
+@	30	LIST-OPEN-FILES,,
+@	30	LIST-TIME-QUEUE
+OUTPUT FILE	30	LIST-RT-PROGRAMS
+@	30	TERMINAL
+type	30	UE-MEMAIN-C03
+SLEEP	5	
+ESC	30	
+@	30	LIST-OPEN-FILES,,
+@	30	WHO-IS-ON
