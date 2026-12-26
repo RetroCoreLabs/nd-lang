@@ -1,0 +1,14 @@
+# MLB220 (MON lane low for the coordinator and the app lane, 2026-12-26): which directory does a short "(FLOPPY-USER)NAME"
+# look in? Boots 171 and 177 (base8) got NO SPACE IN DEFAULT DIRECTORIES from (FLOPPY-USER)INSTALL-ADA-A00 and
+# (FLOPPY-USER)IN-FORT-XX-K02; the floppy-qualified form worked. Measured with ndtool -u: base8 has its own FLOPPY-USER on
+# PACK-ONE with 0 pages reserved, 0 used, 0 free. This row runs on a base8 copy where that FLOPPY-USER got 100 pages
+# (ndtool --quotaadd FLOPPY-USER 100), FORTRAN K02 floppy (md5 7cde7e416ca1ec59c9698dc06896d4a0) in unit 0. If the short
+# form now starts the installer (or answers something other than NO SPACE), the short form found PACK-ONE's user first.
+@	30	ENTER-DIRECTORY 210190K02-XX-01D,F-D-1,,,
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@	30	LIST-FILES (FLOPPY-USER)IN-FORT,,
+KEYS	30	(FLOPPY-USER)IN-FORT-XX-K02\r
+SLEEP	30	
+ESC	15	
+ESC	15	
+@	30	WHO-IS-ON
