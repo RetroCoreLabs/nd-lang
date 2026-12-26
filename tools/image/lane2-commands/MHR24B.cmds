@@ -1,0 +1,41 @@
+# MHR24B (MON lane high, 2026-12-26): which code reads MON 244B's buffer at 034300B-034375B and 045140B/045145B.
+# For Question 67 / ndmonlib BUGS M207. Page: new-planc docs/measurements/244b-colde-trace-2026-12-26.md, section 5.
+# This row only measures; ndmonlib fills no word from it by itself.
+#
+# What boot 308 (MHR24, WSL ~/mlow-keep/b308-dbg.txt) showed:
+#   - INSTALL-GAMES-NO's 244B at 013330B gave T 50B, X 17B, a skip and A 3.
+#   - The read watch on 17B..43B then had 21 hits. Hits 1 and 2 are the program's own code: 012222B reads w1, 012232B
+#     reads byte 9 of the name.
+#   - Hits 3-21 have P 034300B, 034307B, 034317B, 034330B, 034337B, 034347B, 034357B, 034363B, 034375B, 045140B and
+#     045145B. These are past the program's end: its :PROG image is 7936 words, so the last address is 017377B.
+#   - Which code that is, and which words it reads, is NOT VALIDATED. This row measures it.
+#
+# Floppy unit 0: ND-10624A, archive nd-10624-a-d1-6b893e31 (md5 6b893e31892f8a0876e53a717d298a6f), as MHR24.
+# User SYSTEM, fresh base8 copy. RUN WITH: ND100X_GUEST_MON_TRACE=1.
+#
+# DBG (MON lane low's checklist, the way boot 308 caught the call). Connect, attach and continue at once.
+#   1. At the FIRST WHO-IS-ON: an instruction stop at 013330B with the condition T == 40 (decimal; T is 50B).
+#   2. At that stop: read T and X, and the PCR and level. Set a read watch on X .. X+24B in the same page table.
+#      Clear the instruction stop and continue.
+#   3. At EVERY watch hit, record:
+#      - P, the level and the PCR at the hit;
+#      - the instruction word at P-1 (and at P-2 when P-1 is not a memory-reading instruction);
+#      - A, D, T, X, B and L;
+#      - the address that was read, or, when the debugger does not give it, the registers that make it (B or X with the
+#        displacement of the instruction).
+#   4. At the first hit at or above 034000B, also read 40 words before and after that P in the same page table, so
+#      that the code can be matched to a SINTRAN segment or a library.
+#   5. Keep the watch until the program prints "Skal DIGGER legges inn?" (boot 297 printed it after INFO-SPILL), or
+#      for 300 s, then clear it.
+# Result to MON lane high: file b<N>-dbg.txt.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	CREATE-USER GAMES
+@	30	GIVE-USER-SPACE PACK-ONE:GAMES 2000
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	WHO-IS-ON
+SLEEP	20
+@	30	WHO-IS-ON
+# The program line waits up to 900 s for the DIGGER question; ESCAPE then ends the program (boot 297: USER BREAK AT 2176B).
+DIGGER	900	(ND-10624A:FLOPPY-USER)INSTALL-GAMES-NO
+ESC	20
+@	30	WHO-IS-ON
