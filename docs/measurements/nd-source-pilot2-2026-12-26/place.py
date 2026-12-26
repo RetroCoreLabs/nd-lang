@@ -43,35 +43,85 @@ def run(args, stdin_text=None):
     return r.stdout + r.stderr
 
 
-def apply_edits(lines, path):
-    """EDITS: "NAME => TEXT". The declaration of NAME (a ';'-separated part of a prelude line) becomes TEXT."""
-    n = 0
+def read_edits(path):
+    """EDITS: "NAME => TEXT" lines ("#" starts a comment). Returns {name: text}."""
+    out = {}
     for raw in open(path, encoding="latin-1"):
         raw = raw.split("#")[0].rstrip()
-        if "=>" not in raw:
-            continue
-        name, text = (s.strip() for s in raw.split("=>", 1))
-        pat = re.compile(r"(?<![0-9A-Z])" + re.escape(name) + r"(?![0-9A-Z])")
-        for i, line in enumerate(lines):
-            parts = [p.strip() for p in line.split(";")]
-            # a DISP declaration is three parts: DISP v; INTEGER NAME; PSID
-            for j, p in enumerate(parts):
-                if pat.search(p):   # also a "*NAME=v" MAC part (the prelude gives some names only a MAC value)
-                    a, b = j, j + 1
-                    if j > 0 and parts[j - 1].startswith("DISP") and j + 1 < len(parts) and parts[j + 1] == "PSID":
-                        a, b = j - 1, j + 2
-                    elif p.startswith("SUBR") and j + 1 < len(parts) and parts[j + 1] == "RBUS":
-                        b = j + 2
-                    parts[a:b] = [text] if text else []
-                    lines[i] = "; ".join(x for x in parts if x)
-                    n += 1
-                    break
-            else:
-                continue
-            break
-        else:
-            sys.exit("edit: no prelude declaration of " + name)
-    return n
+        if "=>" in raw:
+            name, text = (s.strip() for s in raw.split("=>", 1))
+            out[name] = text
+    return out
+
+
+def unit_lines(km, unit, work, pre_lines):
+    """Steps 1-2: the cleaned unit with its stand-in lines replaced by PRE_LINES (one for one).
+    Returns (prelude lines, the unit's lines after the stand-ins)."""
+    w = lambda n: os.path.join(work, n)
+    clean = run([sys.executable, "-I", os.path.join(P1, "strip.py")],
+                run([sys.executable, "-I", os.path.join(TOOLS, "clean-unit.py"), unit]))
+    open(w("unit.clean.npl"), "w", encoding="latin-1", newline="\n").write(clean)
+    lines = run([sys.executable, "-I", os.path.join(TOOLS, "add-prelude.py"), w("unit.clean.npl")]).split("\n")
+    nstand = len(km.prelude_names(lines))
+    if len(pre_lines) != nstand:
+        raise ValueError("prelude has %d lines, the unit %d stand-in lines" % (len(pre_lines), nstand))
+    return list(pre_lines), lines[nstand:]
+
+
+def version_values(km, symdir):
+    """{name: value} from the version's symbol lists (the base lists win, kernel-match.parse_symbol_lists)."""
+    files = []
+    for nm in LISTS:
+        p = os.path.join(symdir, nm + ".SYMB.TXT")
+        if os.path.exists(p):
+            files.append((nm, open(p, encoding="latin-1").read()))
+    base, extra, _src, _cl = km.parse_symbol_lists(files)
+    values = dict(extra)
+    values.update(base)
+    return values
+
+
+def compile_unit(km, npl, plines, body, work, values):
+    """Step 4: our npl on prelude + body; every plain INTEGER stand-in gets its list value. Returns the MAC text."""
+    w = lambda n: os.path.join(work, n)
+    open(w("prelude.npl"), "w", encoding="latin-1", newline="\n").write("\n".join(plines) + "\n")
+    open(w("unit.npl"), "w", encoding="latin-1", newline="\n").write("\n".join(plines + body))
+    for n in ("unit.mac", "unit.diag", "unit.map"):
+        if os.path.exists(w(n)):
+            os.remove(w(n))
+    # unit.map: the NPL line of every MAC line (npl's fourth file)
+    subprocess.run([npl, w("unit.npl"), w("unit.mac"), w("unit.diag"), w("unit.map")], stdin=subprocess.DEVNULL,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if not os.path.exists(w("unit.mac")):
+        return None
+    text = open(w("unit.mac"), encoding="latin-1").read()
+    ints = []
+    for line in plines:
+        for part in line.split(";"):
+            m = re.match(r"^\s*(?:INTEGER|DOUBLE|REAL) (?:ARRAY )?([0-9A-Z]+)\s*$", part)
+            if m:
+                ints.append(m.group(1))
+    # a plain INTEGER inside "DISP v; INTEGER N; PSID" is a field, not a global: leave those out
+    fields = set(re.findall(r"DISP [0-7]+; (?:INTEGER|DOUBLE|REAL) (?:POINTER )?([0-9A-Z]+); PSID", "\n".join(plines)))
+    ints = [n for n in ints if n not in fields]
+    return km.rewrite_mac(text, ints, values)
+
+
+def assemble(km, mac, text, origin, marks, values, work, tag):
+    """Step 5: ORIGIN/ in front, our mac with every library mark, -u, -L; names left undefined get their list value
+    by -d. Returns (listing path, MAC lines as listed, -d options)."""
+    w = lambda n: os.path.join(work, n)
+    src = w("unit-%s.symb" % tag)
+    open(src, "w", encoding="latin-1", newline="\n").write(origin + "/\n" + text)
+    macargs = [mac] + km.mark_args(marks) + ["-u", "-L", w("listing-%s.txt" % tag), "-o", w("unit-%s.img" % tag), src]
+    out = run(macargs)
+    defs = []
+    for n in re.findall(r"^UNDEFINED: (\S+)", out, re.M):
+        if n in values and n not in marks:   # a mark is a name left undefined on purpose
+            defs += ["-d", "%s=%o" % (n, values[n])]
+    out = run(macargs[:1] + defs + macargs[1:])
+    open(w("mac-%s.out" % tag), "w").write(out)
+    return w("listing-%s.txt" % tag), (origin + "/\n" + text).split("\n"), defs
 
 
 def main():
@@ -83,58 +133,22 @@ def main():
     km = load_kernel_match()
     os.makedirs(o.work, exist_ok=True)
     w = lambda n: os.path.join(o.work, n)
-
-    clean = run([sys.executable, "-I", os.path.join(P1, "strip.py")],
-                run([sys.executable, "-I", os.path.join(TOOLS, "clean-unit.py"), o.unit]))
-    open(w("unit.clean.npl"), "w", encoding="latin-1", newline="\n").write(clean)
-    lines = run([sys.executable, "-I", os.path.join(TOOLS, "add-prelude.py"), w("unit.clean.npl")]).split("\n")
-    nstand = len(km.prelude_names(lines))
-    pre = json.load(open(o.prelude))["units"][o.key]
-    if len(pre["lines"]) != nstand:
-        sys.exit("prelude has %d lines, the unit %d stand-in lines" % (len(pre["lines"]), nstand))
-    plines = list(pre["lines"])
-    nedits = apply_edits(plines, o.edits) if o.edits else 0
-    open(w("prelude.npl"), "w", encoding="latin-1", newline="\n").write("\n".join(plines) + "\n")
-    open(w("unit.npl"), "w", encoding="latin-1", newline="\n").write("\n".join(plines + lines[nstand:]))
-
-    files = []
-    for nm in LISTS:
-        p = os.path.join(o.symdir, nm + ".SYMB.TXT")
-        if os.path.exists(p):
-            files.append((nm, open(p, encoding="latin-1").read()))
-    base, extra, _src, _cl = km.parse_symbol_lists(files)
-    values = dict(extra)
-    values.update(base)
-
-    subprocess.run([o.npl, w("unit.npl"), w("unit.mac"), w("unit.diag")], stdin=subprocess.DEVNULL)
-    text = open(w("unit.mac"), encoding="latin-1").read()
-    ints = []
-    for line in plines:
-        for part in line.split(";"):
-            m = re.match(r"^\s*INTEGER (?:ARRAY )?([0-9A-Z]+)\s*$", part)
-            if m:
-                ints.append(m.group(1))
-    # a plain INTEGER inside "DISP v; INTEGER N; PSID" is a field, not a global: leave those out
-    fields = set(re.findall(r"DISP [0-7]+; INTEGER (?:POINTER )?([0-9A-Z]+); PSID", "\n".join(plines)))
-    ints = [n for n in ints if n not in fields]
-    text = km.rewrite_mac(text, ints, values)
-    open(w("unit.symb"), "w", encoding="latin-1", newline="\n").write(o.origin + "/\n" + text)
-
+    plines, body = unit_lines(km, o.unit, o.work, json.load(open(o.prelude))["units"][o.key]["lines"])
+    nedits = 0
+    if o.edits:
+        edits = read_edits(o.edits)
+        plines, noroom = km.apply_decls(plines, edits)
+        nedits = len(edits)
+    values = version_values(km, o.symdir)
+    text = compile_unit(km, o.npl, plines, body, o.work, values)
     marks = km.parse_marks(open(os.path.join(o.symdir, "LIBRARY-MARKS.SYMB.TXT"), encoding="latin-1").read())
-    macargs = [o.mac] + km.mark_args(marks) + ["-u", "-L", w("listing.txt"), w("unit.symb")]
-    out = run(macargs)
-    undef = re.findall(r"^UNDEFINED: (\S+)", out, re.M)
-    defs = []
-    for n in undef:
-        if n in values and n not in marks:   # a mark is a name left undefined on purpose
-            defs += ["-d", "%s=%o" % (n, values[n])]
-    out = run(macargs[:1] + defs + macargs[1:])
+    lst, _ml, defs = assemble(km, o.mac, text, o.origin, marks, values, o.work, "o")
     open(w("mac-defines.txt"), "w").write(" ".join(defs) + "\n")
-    open(w("mac.out"), "w").write(out)
-    cmp = run([sys.executable, "-I", os.path.join(P1, "cmp.py"), w("listing.txt"), o.bin, o.base])
+    cmp = run([sys.executable, "-I", os.path.join(P1, "cmp.py"), lst, o.bin, o.base])
     open(w("cmp.txt"), "w").write(cmp)
-    print("stand-ins %d, hand edits %d, mac -d after %d, marks %d" % (nstand, nedits, len(defs) // 2, len(marks)))
+    print("stand-ins %d, hand edits %d, mac -d after %d, marks %d" % (len(plines), nedits, len(defs) // 2, len(marks)))
     print(cmp.strip().split("\n")[-1])
 
 
-main()
+if __name__ == "__main__":
+    main()

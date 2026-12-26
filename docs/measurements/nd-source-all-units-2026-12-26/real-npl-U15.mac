@@ -1,0 +1,577 @@
+
+"8LPPU
+
+)9SCLC
+
+ PTABL=*
+ PTABL<PTABL 27
+ )ZERO
+
+
+ 160;30
+ 44;135
+ 135;134
+ 43;133
+ 100;134
+ 0
+ PTABL 20/
+
+
+ LPPUT, COPY  SX DD
+        LDX   (PTABL
+        BSET ZRO 70 DA
+        1BANK
+        LDT ,X
+        2BANK
+        SKP   DT UEQ 0
+        JMP   PCON1
+        SKP   DT UEQ SA
+        JMP   * 3
+        AAX   2
+        JMP   LPPUT 3
+        1BANK
+        LDA   1 ,X
+        2BANK
+ PCON1, SAT   0
+        SAX   -10
+        BSET  ZRO 70 DA
+        SHA   10
+        JAP   *+2
+        AAT   1
+        SHA   ROT 1
+        JNC   *-3
+        BSKP  ZRO 00 DT
+        BSET  ONE 70 DA
+        COPY  SD DX
+        JMP I (TRTPU
+ )FILL
+ )9RCLC
+)9SLPL
+  *"
+
+
+
+
+
+
+  SUBR MPRINT, MOCTUT
+  INTEGER TRTX,LREG,BREG,XREG
+
+  CSBUWINDOW:
+         AD:=DTDFPHPAGE; A:=:D/\1777+"WNDBF*2000":=:B
+         A:=142000; X:="WNDBF+WNDBF+174000"; T:=0; *STDTX
+         EXIT
+
+  MPRINT: *IOF
+         A=:TRTX:=L=:LREG:=B=:BREG:="DT01W"=:B; X=:XREG
+  @LIB OLD
+         CALL CSBUWINDOW
+         X:=0
+         DO
+             T:=TRTX; *LBYT
+         WHILE A><##'
+             CALL CXRBPUT; X+1
+         OD
+  @LIB OLD
+  OUT:   -1=:TMR; X:="WNDBF+WNDBF+174000"; T:=0; *STZTX
+         X:=LREG=:L:=BREG=:B:=XREG
+         *ION; EXIT
+
+  DOUBLE SVVAD
+  MOCTUT: *IOF
+         A=:TRTX:=L=:LREG:=B=:BREG:="DT01W"=:B; X=:XREG
+  @LIB OLD
+         CALL CSBUWINDOW
+         X:=0
+         IF TRTX >< 0 THEN
+             A=:D:=0; AD SHZ 1; K:="0"
+             FOR X:=-6 DO
+                 IF A >< 0 OR K THEN
+                     AD=:SVVAD
+                     A+##0; CALL CXRBPUT
+                     AD:=SVVAD
+                     K:="1"
+                 FI
+                 A:=0; AD SHZ 3
+             OD
+         ELSE
+             ##0; CALL CXRBPUT
+         FI
+  @LIB OLD
+         GO OUT
+  RBUS
+
+  *"8REA1+8REA2
+
+
+
+
+
+  SUBR WPUNCH
+  WPUNCH:
+         0=:TMR
+         T:=HDEV+DST; *IOXT
+         IF BIT 3 THEN
+            TAD:=FFMAX
+            IF A><0 THEN
+               A-1; D=:X+1; IF D=T THEN D:="0" FI; AD=:DBHOLD
+               MIN CFREE; T:=BUFST; *1BANK; LBYT; 2BANK
+               T:=HDEV+DDW; *IOXT
+               T+"DCONT-DDW"; "DACT+DPIN"; *IOXT
+               TTMR=:TMR
+               IF ISTAT><0 THEN
+                  IF BHOLD<MINBHOLD THEN CALL RTACT FI
+               FI
+            FI
+         FI
+         CALL ID10; GO WPUNCH
+  RBUS
+  *"
+
+
+
+
+
+
+
+
+
+  SUBR ENT13
+         DO
+  *"8MPRF
+               CALL MSAMP
+  *"
+               CALL ID13
+  ENT13:       "FREQU+60001"; *IOX DCONT RTCLD
+               ATIME; D+1; A:=A+C; AD=:ATIME
+               *TRA PVL
+               IF A/\170=ALEVB OR =BLEVB THEN
+                 A:=CURPROG-RTSTART=:D:=0; T:=5RTSIZE; *RDIV ST
+                 A*TSLSIZE+GTSLTAB=:X; T:=GLTMBANK; *CPUTI@3 LDDTX
+                 D+1; A:=A+C; *CPUTI@3 STDTX
+  *"8ACC
+                 IF RTACCFLAG >< 0 THEN CALL NACCOUNT FI
+  *"
+               FI
+  NEXT:        CALL RTACT
+  *"8HIST
+               CALL SHISTI
+  *"
+         OD
+  RBUS
+
+  INTEGER ARRAY PCCS=?
+
+
+
+
+
+
+
+
+
+
+  *MGOTA=*
+  SUBR ENT14,RET14,ERR14,EFJOB,YWAIT
+
+  @ICR;
+  INTEGER ARRAY GOTAB:=(MFELL,M1,M2,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,M21,M22,M23,M24,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,M63,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,MONERR,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  XMSGY,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  M310,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,
+                  MFELL,MFELL,MFELL,MFELL,MFELL,MFELL,MONERR,MFELL,
+                  MFELL,MONERR,MONERR,MONERR,MONERR,MONERR,MONERR,MONERR,
+                  MONERR,MONERR,MONERR,MONERR,MONERR,MONERR,MONERR,MONERR,
+                  MONERR,MONERR,MONERR,M373,MFELL,MFELL,M376,M377);
+  @CR;
+
+
+
+
+
+
+
+
+
+  DISP -1; INTEGER SN1; PSID
+
+
+
+
+  M1:    "INBT";   GO IOB14
+  M2:    "OUTBT";  GO IOB14
+  M21:   "M8INB";  GO IOB14
+  M22:   "M8OUTB"; GO IOB14
+  M23:   "B8INB";  GO IOB14
+  M24:   "B8OUT";  GO IOB14
+  M63:   "B4INW";  GO IOB14
+  M310:  "T8INP";  GO IOB14
+  M373:  "BFY4INST"; GO IOB14
+  M376:  "5INB";   GO IOB14
+  M377:  "5OUTB"
+  IOB14: *IRW BLEVB DP
+         A:=1; *IRW BLEVB
+         BLEV; *MST PID
+         GO RET14
+  *)FILL
+
+  *"8SWLG
+
+
+
+  FPFCOUNT:
+         IF CSWLG><0 THEN
+            *MIN I (TFPF2; SKP; MIN I (TFPF1; JMP *+1
+            IF A-RTREF=0 THEN
+               *MIN I (CFPF2; SKP; MIN I (CFPF1; JMP *+1
+            FI
+         FI; EXIT
+  *"
+
+
+
+
+
+
+
+
+
+
+  CLIMCHECK:
+         IF X=0 THEN EXITA FI
+         T:=SEGTBANK; *LOGAD@3 LDDTX
+         IF A>PNUMB OR A+D<=T THEN EXITA FI
+         EXIT
+  *)FILL
+
+  INTEGER SVT14
+
+
+
+
+
+  IPAGFAULT: PNUMB/\1777=:PNUMB
+         IF A=X:=WNDBF THEN
+            IF RTREF.BUFWINDOW =0 THEN CALL ERRFATAL FI
+            A=:D:=142000
+            X:="WNDBF+WNDBF+174000"; T:=0; *STDTX
+  *"8SWLG
+            CALL FPFCOUNT
+  *"
+            GO RET14
+         FI
+         IF A=X:=WND41 THEN
+            IF RTREF.TRMWINDOW=0 THEN CALL ERRFATAL FI
+            A=:D:=142000
+            X:="WND41+WND41+174000"; T:=0; *STDTX
+  *"8SWLG
+            CALL FPFCOUNT
+  *"
+            GO RET14
+         FI
+
+  *"8N500
+         IF A=X:=WNDN5 THEN
+            IF RTREF.N5WINDOW=0 THEN CALL ERRFATAL FI
+            A=:D:=142000
+            X:="WNDN5+WNDN5+174000"; T:=0; *STDTX
+  *"8SWLG 8N500
+            CALL FPFCOUNT
+  *"8N500
+            GO RET14
+         FI
+  *"
+         IF ACTLV=X:=MLEVL THEN CALL ERRFATAL FI
+         IF X:=BACKGROUND=0 THEN
+            IF ACTLV=X:=BLEVL THEN CALL ERRFATAL FI
+            IF PNUMB>>=X:=ARTFPAGE AND A<<=X:=ARTLPAGE THEN
+               T=:SVT14
+               X:=SEGMC; CALL CLIMCHECK; GO PFINSEGMENT
+               X:=SEGMB; CALL CLIMCHECK; GO PFINSEGMENT
+               X:=SEGMA; CALL CLIMCHECK; GO PFINSEGMENT
+               X:=IRTCPIT; A:=PNUMB SH 1=:T
+               X+A; AD:=X.DS0; X:=174000+T; T:=0; *STDTX
+  *"8SWLG
+               IF CSWLG><0 THEN
+                  *MIN I (TPFR2; SKP; MIN I (TPFR1; JMP *+1
+                  IF A=RTREF THEN
+                     *MIN I (CPFR2; SKP; MIN I (CPFR1; JMP *+1
+                  FI
+               FI
+  *"
+               GO RET14
+            FI
+         FI; A:=BLEV; *MCL PID
+         A:=T; GO ACTMON
+
+
+
+
+
+
+  MFELL: T=:A; *IRW MLEVB DX
+         "CALLPROC"
+  ACTMON: *IRW MLEVB DP
+         MLEV; *MST PID; MST PIE
+         GO RET14
+
+
+
+
+
+  PFINSEGMENT: A:=SVT14; GO ACTMON
+
+
+
+
+
+  ABOR:  "PBRTEXT"; GO ACTMON
+  *)FILL
+
+  MONERR: T=:A; CALL 9ERR(#00); GO FAR ABOR
+
+
+
+
+  ENT14: "B14"=:B; GO BEG14
+  RET14:
+  YWAIT: T:=1000=:D; *WAIT; COPY SA DA
+  BEG14: *TRA IIC
+         IF T=D GO NOMONCALL
+         *TRA PGS; TRA STS
+  MONCALL:
+  *"8MPRF
+         CALL PML10
+  *"
+         X:=377; T/\X; T=:14MONNO
+  *"8DIR
+           IF X:=MCLGFLG><0 THEN
+              IF X:=CMCLG=-1 OR X=RTREF THEN
+                 A=:L:=14MONNO SH 1+TNMCALL=:X; T:=MCLGBANK
+                 *LDDTX; RINC DD; COPY SA ADC DA; STDTX
+                 A:=L
+              FI; T:=14MONNO
+           FI
+  *"
+           *1BANK
+           X:=GOTAB(T); *2BANK; JMP ,X; )FILL
+
+
+
+
+
+  NOMONCALL:
+         A=:IBITNO; *TRA STS
+         *TRA PVL
+         A=:D; *EXR SA
+         A=:PERR:=D SH 11 SHZ -14=:ACTLV
+         IF IBITNO>>12 THEN CALL ERRFATAL FI
+  @ICR;
+         A GOSW IIC00,IIC01,IIC02,FAR IIC03,FAR IIC04,FAR IIC05,FAR IIC06,FAR IIC07,
+                FAR IIC10,FAR IIC11,FAR IIC12
+  ;@CR;
+
+  IIC00: A:=16; T:=0; CALL 9ERR(#22)
+         GO RET14
+
+  IIC01: CALL ERRFATAL
+
+
+  IIC02:
+         IF ACTLV=ALEVL OR A=LEVL5 THEN
+            *TRA PGS
+            A=:T/\1777=:PVPAGE SH -6 =:PVPIT
+            IF ACTLV-1 = 0 THEN
+               IF T NBIT 17 THEN
+                 *IRR ALEVB DP; AAA -1; IRW ALEVB DP
+               FI
+            FI
+            IF T BIT 16 THEN
+               IF PVPIT=UPITN OR =UPITA THEN
+                  IF SEGMC><0 THEN
+                     PVPAGE SH 1+174000=:X; T:=0; *LDDTX
+                     IF A NBIT 5WPM THEN
+                        T:=SEGTBANK; X:=SEGMC; *SGSTA@3 LDATX
+                        IF A BIT 5WPM THEN
+                           A:=D SH 2=:PVPHYS
+                           *LOGAD@3 LDDTX
+                           T:=A
+                           IF PVPAGE>=T AND A<D+T THEN
+                              IF ACTLV-LEVL5 = 0 THEN
+                                  CALL P2XMS
+                                  GO FAR TDTLEV
+                                  GO RET14
+                              FI
+                              A:="WREENT"
+                              GO FAR ACTMON
+                           FI
+                        FI
+                     FI
+                  FI
+               FI
+            FI;  CALL 9ERR(#31)
+            GO FAR ABOR
+         FI; GO FAR TDTLEV
+  *)FILL
+
+  *IICPF=*
+  IIC03:
+         IF ACTLV=ALEVL THEN
+            *TRA PGS
+            IF A=:PNUMB NBIT 17 THEN
+               *IRR ALEVB DP; AAA -1; IRW ALEVB DP
+            FI; T:="PPAGEFAULT"; GO FAR IPAGFAULT
+          FI
+         IF A=BLEVL THEN
+            *TRA PGS
+            IF A=:PNUMB NBIT 17 THEN
+               *IRR BLEVB DP; AAA -1; IRW BLEVB DP
+            FI; T:="P2PAGE2FAULT"; GO FAR IPAGFAULT
+         FI
+         IF A=MLEVL THEN
+            *TRA PGS
+            IF A=:PNUMB NBIT 17 THEN
+               *IRR MLEVB DP; AAA -1; IRW MLEVB DP
+            FI; GO FAR IPAGFAULT
+         FI
+         IF A=5 THEN CALL P2XMS; GO FAR TDTLEV; GO RET14 FI
+         GO FAR TDTLEV
+
+  IIC04: IF ACTLV=ALEVL THEN
+            IBITNO; T:=PERR; CALL 9ERR(#24)
+            GO FAR ABOR
+         FI; GO FAR TDTLEV
+
+  IIC05: IF ACTLV=ALEVL THEN
+            *IRR ALEVB 0; BSET ZRO SSZ; IRW ALEVB 0
+            CALL 9ERR(#30)
+            GO FAR ABOR
+         FI; GO FAR TDTLEV
+  *)FILL
+
+  IIC06: IF ACTLV=ALEVL THEN
+            RTREF.ACTPRI/\74000 SHZ -4+"NMPIT+LV14B+ERNG2"
+            X:=PERR; *TRR PCR
+            X.SN1=:D
+            "NMPIT+ADPIT+LV14B+ERNG2"; *TRR PCR
+            IF 177600/\D=161000 THEN T:=177/\D; GO FAR MONCALL FI
+            IBITNO; T:=PERR; CALL 9ERR(#24)
+            GO FAR ABOR
+          FI; GO FAR TDTLEV
+
+  IIC07: T:=ACTLV; A:=PERR; CALL 9ERR(#37)
+         GO RET14
+
+  IIC10: *TRA PES
+         A=:PESERR
+         IF A NBIT 5FATAL THEN
+            *TRA PEA
+  NOFATAL:  A=:PEAERR; T:=PESERR
+            CALL 9ERR(#44); A:=0; *TRR ECCR
+         ELSE
+            *TRA PEA
+  NOCORR:   A=:PEAERR; T:=PESERR; CALL 9ERR(#38)
+            A:=PEAERR; T:=PESERR; CALL MFXMSG
+            IF PESERR BIT 5DMAFAULT THEN CALL ERRFATAL FI
+            IF ACTLV=ALEVL GO FAR ABOR
+            IF ><0 GO FAR TDTLEV
+         FI; GO RET14
+  *)FILL
+
+  IIC11:
+         *TRA PES
+         A=:PESERR=:T; *TRA PEA
+         A=:PEAERR; CALL 9ERR(#39)
+         IF PESERR BIT 5DMAFAULT GO RET14
+         IF ACTLV=ALEVL GO FAR ABOR
+         GO FAR TDTLEV
+
+  IIC12: GO PPWFAIL
+
+
+
+
+
+  INTEGER CBSET(0); *BSET ONE DA
+  TDTLEV: IF ACTLV>=6 AND A<12 THEN
+             A SH 3\/CBSET=:T; A:=0
+             *EXR ST; MCL PID; MCL PIE
+             T:=IBITNO; ACTLV; CALL 9ERR(#04)
+             *TRA PGS
+             GO RET14
+          FI; CALL ERRFATAL
+  *)FILL
+
+
+  ERR14: "B14"=:B; IBITNO; T:=PERR; CALL 9ERR(#40)
+         GO RET14
+
+  *"8BEX1
+
+
+
+
+  EFJOB: "B14" =: B
+         PEAERR; T := PESERR
+         IF T BIT 5FATAL GO FAR NOCORR
+         GO FAR NOFATAL
+
+  *"
+  RBUS
+
+  *"8N500
+
+
+
+
+
+
+
+
+
+
+
+
+
+  SUBR CHFIX
+  SYMBOL FIXCONT=14,FIXABST
+  INTEGER FPHPAG,LPHPAG,MXTA,N5SE
+
+  CHFIX: AD SHZ 6; A=:FPHPAG; X=:N5SE
+         AD SHZ -6; T-1; D+T; A:=A+C
+         AD SHZ 6; A=:LPHPAG
+         IF 5FXBNK=0 AND 5FXTBL=0 THEN EXIT; FI
+         A:=N5SE-1*"MFSIZE*MFANT"+5FXTBL=:X+"MFSIZE*MFANT"=:MXTA
+         DO
+            T:=5FXBNK; *LDDTX
+            IF A BIT FIXABS OR A BIT FIXCONT THEN
+               T:=5FXBNK; *LDDTX 20
+               D-A
+               T:=5FXBNK; *LDATX 40
+               D+A
+               IF T:=FPHPAG>=A AND T:=LPHPAG<=D THEN
+            

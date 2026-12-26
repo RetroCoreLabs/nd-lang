@@ -594,4 +594,73 @@ check("load images: the RT-loader area is file pages 37B.. (disk block 137B), 41
 check("load images: the RT-loader is not keyed as resident common code; the common code keeps its key",
       [k for k in RI if k.startswith("resident ")] == ["resident SINTRAN-DATA_commoncode"])
 
+# The declaration of an outside name from one image word (image_kind): the image instruction has the same operation
+# as ours but another address mode, and the image itself confirms the value. Words from XC-P2-1 (U43) on L07
+# (docs/measurements/nd-source-pilot2-2026-12-26/xc-p2-1-edits.txt); encodings from our mac (STZ 1 = 000001,
+# LDA ,B 1 = 044401, LDA I 1 = 045001, LDA ,X 1 = 046001, JMP 1 = 124001, JPL 1 = 134001).
+NOCELL = lambda a: None
+check("image kind: STZ I *+105 ours, STZ -20,B in the image, value 177760 -> a DISP field",
+      km.image_kind(0o001105, 0o000760, 0o26127, 0o177760, NOCELL) == "disp")
+check("image kind: a B-relative image word whose displacement is not the value's low 8 bits decides nothing",
+      km.image_kind(0o001105, 0o000760, 0o26127, 0o177761, NOCELL) is None)
+CELLS = {0o26330 + 0o112: 0o4241, 0o26463 + 5: 0o33542}
+check("image kind: LDA *+112 ours, LDA I *+112 in the image, the cell holds the value -> a global variable",
+      km.image_kind(0o044112, 0o045112, 0o26330, 0o4241, CELLS.get) == "global")
+check("image kind: the same, but the image cell does not hold the value -> nothing",
+      km.image_kind(0o044112, 0o045112, 0o26330, 0o4242, CELLS.get) is None)
+check("image kind: JMP *+n ours, JMP I *+5 in the image, the cell holds the value -> an entry (SUBR NAME; RBUS)",
+      km.image_kind(0o124012, 0o125005, 0o26463, 0o33542, CELLS.get) == "entry")
+check("image kind: JPL I *+n ours, JPL I 13,B in the image, value 13 -> a DISP pointer",
+      km.image_kind(0o135026, 0o135413, 0o27111, 0o13, NOCELL) == "pointer")
+check("image kind: the same address mode with another displacement (the code moved) decides nothing",
+      km.image_kind(0o050055, 0o050054, 0o26160, 0o430, NOCELL) is None)
+check("image kind: another operation decides nothing",
+      km.image_kind(0o044760, 0o000760, 0o26127, 0o177760, NOCELL) is None)
+check("image kind: a word that is not a memory reference instruction (SAA 24 = 170424) decides nothing",
+      km.image_kind(0o170424, 0o170425, 0o26127, 0o25, NOCELL) is None)
+check("image kind: an X-relative image word decides nothing (the name is not the whole address)",
+      km.image_kind(0o044401, 0o046001, 0o26127, 0o1, NOCELL) is None)
+check("image declaration: the text for each kind, LDD/STD give DOUBLE",
+      km.image_decl("disp", "NCBRK", 0o177760, 0o000760) == "DISP 177760; INTEGER NCBRK; PSID"
+      and km.image_decl("pointer", "DODMA", 0o13, 0o135413) == "DISP 13; INTEGER POINTER DODMA; PSID"
+      and km.image_decl("entry", "WT10", 0o33542, 0o125005) == "SUBR WT10; RBUS"
+      and km.image_decl("global", "CURMA", 0o4241, 0o045112) == "INTEGER CURMA"
+      and km.image_decl("disp", "DW", 0o5, 0o024405) == "DISP 5; DOUBLE DW; PSID")
+# image_kinds: every listed instruction whose MAC operand names exactly one outside name
+IROWS = [(1, 0o26127, [0o001105], ""), (2, 0o26140, [0o001074], ""), (3, 0o26330, [0o044112], ""),
+         (4, 0o26400, [0o044112], ""), (5, 0o26500, [0o001105], "")]
+IMAC = ["STZ I (NCBRK", "STZ I (NCBRK", "LDA (CURMA", "LDA (AB+CD", "STZ I (QQ"]
+IIMG = {0o26127: 0o000760, 0o26140: 0o000760, 0o26330: 0o045112, 0o26442: 0o4241, 0o26400: 0o045112,
+        0o26500: 0o000760}
+IK, ICONF, _IW = km.image_kinds(IROWS, IMAC, {"NCBRK", "CURMA", "AB", "CD", "QQ"},
+                           {"NCBRK": 0o177760, "CURMA": 0o4241, "AB": 1, "CD": 2, "QQ": 0o177760}, IIMG.get)
+check("image kinds: one kind a name from its words; two names in one operand decide nothing",
+      IK.get("NCBRK") == "disp" and IK.get("CURMA") == "global" and "AB" not in IK and "CD" not in IK)
+IK2, ICONF2, _IW2 = km.image_kinds([(1, 0o26500, [0o000105], ""), (2, 0o26600, [0o000105], "")], ["STZ (QQ"] * 2,
+                             {"QQ"}, {"QQ": 0o177760}, {0o26500: 0o001001, 0o26501: 0o177760, 0o26600: 0o000760}.get)
+check("image kinds: a name whose words give two kinds is left out and reported", "QQ" not in IK2 and "QQ" in ICONF2)
+# the operation and address mode of ours from the MAC text: "JMP WT10" with WT10 a SYMBOL 33542 does not fit the
+# 8-bit displacement, so our word is 124000 + 33542 = 157542 (not a JMP word); the image JMP I *+5 still decides
+IK3, _C3, IW3 = km.image_kinds([(1, 0o26463, [0o157542], "")], ["JMP           WT10"], {"WT10"}, {"WT10": 0o33542},
+                               {0o26463: 0o125005, 0o26470: 0o33542}.get)
+check("image kinds: the operation and mode of ours come from the MAC text (JMP WT10, word 157542) -> an entry",
+      IK3.get("WT10") == "entry" and IW3.get("WT10") == 0o125005)
+# a SYMBOL is written as its value: "LDA (4241"; the name is the one outside name of the NPL line with that value
+LN = {1: {"CURMA", "X1"}, 2: {"CURMA", "C2"}}
+IK4, _C4, _W4 = km.image_kinds([(1, 0o26330, [0o044112], "")], ["LDA          (4241"], {"CURMA", "X1"},
+                               {"CURMA": 0o4241, "X1": 7}, {0o26330: 0o045112, 0o26442: 0o4241}.get, LN)
+check("image kinds: a literal operand is the outside name of its NPL line with that value -> a global variable",
+      IK4.get("CURMA") == "global")
+IK5, _C5, _W5 = km.image_kinds([(2, 0o26330, [0o044112], "")], ["", "LDA          (4241"], {"CURMA", "C2"},
+                               {"CURMA": 0o4241, "C2": 0o4241}, {0o26330: 0o045112, 0o26442: 0o4241}.get, LN)
+check("image kinds: two outside names of the line with the literal's value decide nothing", IK5 == {})
+# apply_decls: the declaration of a name in the prelude lines replaced, or added when no line declares it
+PL = ["SYMBOL 58BIT=5; *DODMA=13", "INTEGER NCBRK", "DISP 4; INTEGER PS; PSID; SUBR WT10; RBUS", "SYMBOL WT11=1", ""]
+NPL_, NOT = km.apply_decls(PL, {"DODMA": "DISP 13; INTEGER POINTER DODMA; PSID", "NCBRK": "DISP 177760; INTEGER NCBRK; PSID",
+                                "PS": "INTEGER PS", "WT10": "INTEGER WT10", "NEW": "SUBR NEW; RBUS"})
+check("apply decls: a MAC value part, a whole line, a DISP triple and a SUBR pair replaced; a new name added",
+      NPL_[0] == "SYMBOL 58BIT=5; DISP 13; INTEGER POINTER DODMA; PSID"
+      and NPL_[1] == "DISP 177760; INTEGER NCBRK; PSID" and NPL_[2] == "INTEGER PS; INTEGER WT10"
+      and NPL_[3] == "SYMBOL WT11=1" and "SUBR NEW; RBUS" in NPL_[4] and NOT == [])
+
 sys.exit(1 if FAILS else 0)

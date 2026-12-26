@@ -1,0 +1,1520 @@
+
+MBSYM=*;0
+2BANK=174200
+)FILL
+1BANK=174000
+ID13=33666
+HDEV=177775
+ID10=33537
+DDR=0
+TDBGE=5444
+LAST=177771
+RTACT=13552
+CFREE=20
+ID12=33613
+TDBPU=5357
+DCONT=3
+TMR=177773
+BHOLD=16
+DDW=1
+TTMR=177774
+TRLRE=7
+XXHOM=51
+STDEV=10
+STDRI=177776
+TMSUB=177772
+RSRET=57
+SCWTI=177727
+SETDV=11
+BRRTS=10
+PTN=17
+ROUSP=177757
+BWRTC=11
+PIPRO=21
+PNMAI=23
+BRRDR=0
+NPMAI=24
+NTP=20
+X2DHD=177775
+MXMRE=2
+NDPRO=22
+BWTCR=7
+MCLRG=34
+MTLRG=177720
+BWTTC=13
+LRET=177756
+LRSA=21
+BWTDR=5
+FRETU=177660
+IOTRA=7
+BRTTS=12
+DRIVE=177777
+FINIS=177770
+RTRES=1
+CTRLR=40
+DMRUT=177773
+CERRC=177736
+CFLRG=177745
+CLRG=177745
+HSTAT=10
+2LREG=177605
+BDTMR=177775
+"8MODI+8HMO1+8HMO2+8HMO3+8HMO4+8HMO5+8HMO6
+              XPUT=*
+LDT    I     (MBSYM
+JMP    I     (TDBPU
+EXIT
+)FILL
+"8MODI
+DLINI=177761
+TRFL=177762
+XTERM=177763
+MOWST=177766
+TERSW=177767
+MOSW=177770
+EBSOH=1
+EBSTX=2
+EBETX=3
+EBDLE=20
+EBIUS=37
+EBETB=46
+EBEOT=67
+EBSYN=62
+EBPAD=377
+ASSOH=1
+ASSTX=2
+ASETX=3
+ASEOT=4
+ASACK=6
+ASBEL=7
+ASDLE=20
+ASDC1=21
+ASNAK=25
+ASSYN=26
+ASETB=27
+ASUS=37
+              MODIN=*
+JPL    I     (ID12
+              MODI1=*
+LDT     ,B    HDEV
+AAT           0
+EXR ST
+STA     ,B    LAST
+LDT     ,B    CFREE
+SKP       DT  UEQ
+JMP           MOSWX
+              ,0001=*
+LDT     ,B    MOSW
+RADD  ST  DP
+JMP           MOSW0
+JMP    I     (IBM1
+JMP    I     (IBM2
+JMP           MOSW3
+JMP           MOSW4
+JMP           MOSW4
+JMP    I     (I3271
+JMP           HASP1
+JMP           HASP2
+JMP           HASP3
+JMP    I     (HASP4
+JMP    I     (HASP5
+JMP    I     (HASP6
+JMP    I     (HASP7
+JMP    I     (HASP8
+JMP    I     (HASP9
+              MOSW4=*
+JMP    I     (MODIN
+              MOTER=*
+LDA     ,B    LAST
+              MOSW3=*
+JPL    I     (XPUT
+              MOSWX=*
+JPL    I     (RTACT
+LDA     ,B    TERSW
+SAT           7
+SKP   ST  DA  UEQ
+JMP           ,0002
+SAT           12
+SKP   ST  DA  UEQ
+JMP           ,0002
+SAT           14
+SKP   ST  DA  UEQ
+              ,0002=*
+JMP           MOSWY
+              ,0003=*
+LDT     ,B    HDEV
+AAT           3
+LDA          (2204
+EXR ST
+STZ     ,B    TMR
+SAA           4
+STA     ,B    MOSW
+JMP    I     (MODIN
+              MOSWY=*
+LDT     ,B    HDEV
+AAT           3
+LDA          (2204
+EXR ST
+LDA          (205
+EXR ST
+STZ     ,B    TMR
+STZ     ,B    MOSW
+JMP    I     (MODIN
+)FILL
+              MOSW0=*
+LDT     ,B    TERSW
+RADD  ST  DP
+JMP    I     (GEN0
+JMP    I     (DCT0
+JMP    I     (CDC0
+JMP    I     (GER0
+JMP           IBM0
+JMP           VIP0
+JMP           HASP0
+JMP    I     (NTR0
+JMP    I     (MSV20
+JMP    I     (I3270
+JMP    I     (BTH0
+JMP    I     (SSAAB
+JMP    I     (UTS0
+              HASP0=*
+SAT           62
+SKP   ST  DA  EQL
+JMP           MOSWY
+              ,0004=*
+SAA           7
+STA     ,B    MOSW
+JMP    I     (MODRE
+              HASP1=*
+SAT           62
+SKP   ST  DA  EQL
+JMP    I     (MOSWY
+              ,0005=*
+SAA           10
+STA     ,B    MOSW
+JMP    I     (MODRE
+              HASP2=*
+SAT           62
+SKP   ST  DA  UEQ
+JMP    I     (MODRE
+              ,0006=*
+LDT          (377
+SKP   ST  DA  UEQ
+JMP    I     (MOSWX
+              ,0007=*
+JPL    I     (XPUT
+SAT           20
+SKP   ST  DA  EQL
+JMP           ,0010
+SAA           11
+STA     ,B    MOSW
+JMP           ,0011
+              ,0010=*
+SAT           1
+SKP   ST  DA  EQL
+JMP           ,0012
+SAA           12
+STA     ,B    MOSW
+              ,0012=*
+              ,0011=*
+JMP    I     (MODPI
+              HASP3=*
+JPL    I     (XPUT
+SAT           2
+SKP   ST  DA  EQL
+JMP           ,0013
+SAA           13
+STA     ,B    MOSW
+JMP           ,0014
+              ,0013=*
+JMP           MOSWX
+              ,0014=*
+JMP    I     (MODPI
+              HASP4=*
+JPL    I     (XPUT
+SAT           2
+SKP   ST  DA  EQL
+JMP           ,0015
+SAA           15
+STA     ,B    MOSW
+JMP           ,0016
+              ,0015=*
+JMP           MOSWX
+              ,0016=*
+JMP    I     (MODPI
+              HASP5=*
+JPL    I     (XPUT
+SAT           20
+SKP   ST  DA  EQL
+JMP           ,0017
+MIN     ,B    MOSW
+              ,0017=*
+JMP    I     (MODPI
+              HASP6=*
+JPL    I     (XPUT
+SAT           46
+SKP   ST  DA  EQL
+JMP           ,0020
+SAA           16
+STA     ,B    MOSW
+JMP           ,0021
+              ,0020=*
+SAA           13
+STA     ,B    MOSW
+              ,0021=*
+JMP    I     (MODPI
+              HASP7=*
+JPL    I     (XPUT
+SAT           46
+SKP   ST  DA  EQL
+JMP           ,0022
+MIN     ,B    MOSW
+              ,0022=*
+JMP    I     (MODPI
+              HASP8=*
+JPL    I     (XPUT
+MIN     ,B    MOSW
+JMP    I     (MODPI
+              HASP9=*
+JPL    I     (XPUT
+JMP    I     (MOSWX
+)FILL
+              VIP0=*
+JAZ           ,0023
+SAT           26
+SKP   ST  DA  UEQ
+              ,0023=*
+JMP    I     (MODRE
+              ,0024=*
+JPL    I     (XPUT
+AND          (177
+SAT           3
+SKP   ST  DA  EQL
+JMP           ,0025
+SAT           2
+STT     ,B    MOSW
+JMP    I     (MODPI
+              ,0025=*
+SAT           4
+SKP   ST  DA  UEQ
+JMP    I     (MOSWX
+              ,0026=*
+JMP    I     (MODPI
+              IBM0=*
+LDT     ,B    XTERM
+SKP       DT  EQL
+JMP           ,0027
+SAT           62
+SKP   ST  DA  UEQ
+JMP    I     (MODPI
+              ,0030=*
+JPL    I     (XPUT
+SAT           2
+SKP   ST  DA  EQL
+JMP           ,0031
+STZ     ,B    TRFL
+LDA     ,B    DLINI
+SKP   SA      LST
+JMP           ,0032
+MIN     ,B    TRFL
+              ,0032=*
+STZ     ,B    DLINI
+MIN     ,B    XTERM
+JMP           ,0033
+              ,0031=*
+STZ     ,B    DLINI
+SAT           20
+SKP   ST  DA  EQL
+JMP           ,0034
+MIN     ,B    DLINI
+              ,0034=*
+LDT          (377
+SKP   ST  DA  UEQ
+JMP    I     (MOSWX
+              ,0035=*
+              ,0033=*
+JMP           ,0036
+              ,0027=*
+JPL    I     (XPUT
+SAT           20
+SKP   ST  DA  EQL
+JMP           ,0037
+LDA     ,B    DLINI
+BSET BCM 0 DA
+STA     ,B    DLINI
+JMP           ,0040
+              ,0037=*
+LDT     ,B    TRFL
+SKP       DT  UEQ
+JMP           ,0041
+LDT     ,B    DLINI
+SKP   ST      LST
+JMP           ,0042
+              ,0041=*
+SAT           46
+SKP   ST  DA  UEQ
+JMP           ,0043
+SAT           3
+SKP   ST  DA  UEQ
+JMP           ,0043
+SAT           37
+SKP   ST  DA  EQL
+JMP           ,0044
+              ,0043=*
+STA     ,B    XTERM
+STZ     ,B    DLINI
+SAT           1
+STT     ,B    MOSW
+              ,0044=*
+              ,0042=*
+              ,0040=*
+              ,0036=*
+JMP    I     (MODPI
+)FILL
+              IBM1=*
+JPL    I     (XPUT
+MIN     ,B    MOSW
+JMP    I     (MODPI
+              IBM2=*
+JPL    I     (XPUT
+STZ     ,B    MOSW
+LDA     ,B    XTERM
+SAT           37
+SKP   ST  DA  EQL
+JMP           ,0045
+STZ     ,B    XTERM
+JMP    I     (MODPI
+              ,0045=*
+STZ     ,B    XTERM
+JMP    I     (MOSWX
+)FILL
+              GER0=*
+JAZ           ,0046
+SAT           26
+SKP   ST  DA  UEQ
+JMP           ,0046
+LDT          (377
+SKP   ST  DA  UEQ
+              ,0046=*
+JMP    I     (MODRE
+              ,0047=*
+JPL    I     (XPUT
+AND          (177
+SAT           3
+SKP   ST  DA  EQL
+JMP           ,0050
+SAT           3
+STT     ,B    MOSW
+              ,0050=*
+JMP    I     (MODPI
+              NTR0=*
+JPL    I     (XPUT
+SAT           3
+SKP   ST  DA  EQL
+JMP           ,0051
+SAA           3
+STA     ,B    MOSW
+              ,0051=*
+JMP    I     (MODPI
+)FILL
+              CDC0=*
+JMP           GER0
+              GEN0=*
+JMP           GER0
+              DCT0=*
+JAZ           ,0052
+SAT           26
+SKP   ST  DA  UEQ
+JMP           ,0052
+LDT          (377
+SKP   ST  DA  UEQ
+              ,0052=*
+JMP    I     (MODRE
+              ,0053=*
+JPL    I     (XPUT
+AND          (177
+SAT           3
+SKP   ST  DA  UEQ
+JMP           ,0054
+SAT           4
+SKP   ST  DA  UEQ
+JMP           ,0054
+SAT           6
+SKP   ST  DA  UEQ
+JMP           ,0054
+SAT           25
+SKP   ST  DA  UEQ
+JMP           ,0054
+SAT           7
+SKP   ST  DA  UEQ
+JMP           ,0054
+SAT           21
+SKP   ST  DA  EQL
+JMP           ,0055
+              ,0054=*
+SAA           3
+STA     ,B    MOSW
+              ,0055=*
+JMP    I     (MODPI
+              MSV20=*
+SAT           26
+SKP   ST  DA  UEQ
+JMP           MODRE
+              ,0056=*
+JPL    I     (XPUT
+AND          (177
+SAT           3
+SKP   ST  DA  UEQ
+JMP           ,0057
+SAT           27
+SKP   ST  DA  UEQ
+JMP           ,0057
+SAT           37
+SKP   ST  DA  EQL
+JMP           ,0060
+              ,0057=*
+MIN     ,B    MOSW
+              ,0060=*
+SAT           177
+SKP   ST  DA  UEQ
+JMP    I     (MOSWX
+              ,0061=*
+JMP           MODPI
+              I3270=*
+SAT           62
+SKP   ST  DA  UEQ
+JMP           MODRE
+              ,0062=*
+JPL    I     (XPUT
+SAT           2
+SKP   ST  DA  EQL
+JMP           ,0063
+SAT           6
+STT     ,B    MOSW
+              ,0063=*
+SAT           67
+SKP   ST  DA  UEQ
+JMP    I     (MOSWY
+              ,0064=*
+LDT          (377
+SKP   ST  DA  UEQ
+JMP    I     (MOSWX
+              ,0065=*
+JMP           MODPI
+              I3271=*
+JPL    I     (XPUT
+SAT           3
+SKP   ST  DA  UEQ
+JMP           ,0066
+SAT           46
+SKP   ST  DA  EQL
+JMP           ,0067
+              ,0066=*
+SAT           1
+STT     ,B    MOSW
+              ,0067=*
+JMP           MODPI
+              BTH0=*
+JAZ           MODRE
+              ,0070=*
+LDT          (377
+SKP   ST  DA  UEQ
+JMP    I     (MOSWX
+              ,0071=*
+JPL    I     (XPUT
+AND          (177
+SAT           3
+SKP   ST  DA  UEQ
+JMP           ,0072
+SAT           27
+SKP   ST  DA  EQL
+JMP           ,0073
+              ,0072=*
+SAA           2
+STA     ,B    MOSW
+JMP           MODPI
+              ,0073=*
+SAT           4
+SKP   ST  DA  UEQ
+JMP    I     (MOSWX
+              ,0074=*
+JMP           MODPI
+)FILL
+              SSAAB=*
+SAT           177
+RAND  SA  DT
+COPY  DD  ST
+SKP       DD  UEQ
+JMP           ,0075
+SAT           26
+SKP   ST  DD  UEQ
+              ,0075=*
+JMP           MODRE
+              ,0076=*
+SAT           4
+SKP   ST  DD  UEQ
+JMP           ,0077
+SAT           25
+SKP   ST  DD  UEQ
+              ,0077=*
+JMP    I     (MOSW3
+              ,0100=*
+JPL    I     (XPUT
+AND          (177
+SAT           20
+SKP   ST  DA  UEQ
+JMP           ,0101
+SAT           3
+SKP   ST  DA  EQL
+JMP           ,0102
+              ,0101=*
+SAA           3
+STA     ,B    MOSW
+              ,0102=*
+JMP           MODPI
+              UTS0=*
+JAZ           ,0103
+SAT           26
+SKP   ST  DA  UEQ
+JMP           ,0103
+LDT          (377
+SKP   ST  DA  UEQ
+              ,0103=*
+JMP    I     (MODRE
+              ,0104=*
+JPL    I     (XPUT
+AND          (177
+SAT           3
+SKP   ST  DA  EQL
+JMP           ,0105
+SAA           3
+STA     ,B    MOSW
+              ,0105=*
+JMP           MODPI
+              MODPI=*
+              MODRE=*
+LDA          (205
+LDT     ,B    HDEV
+AAT           3
+EXR ST
+SAA           177776
+STA     ,B    TMR
+JMP    I     (MODIN
+              MODUT=*
+              ,0106=*
+IOF
+LDA     ,B    BHOLD
+JAF           ,0110
+STZ     ,B    TMR
+STZ     ,B    MOWST
+COPY      DT
+JPL    I     (RTACT
+JMP           HIT
+              ,0110=*
+LDT    I     (MBSYM
+JPL    I     (TDBGE
+LDT     ,B    HDEV
+AAT           1
+EXR ST
+LDA     ,B    TTMR
+STA     ,B    TMR
+SAT           5
+              HIT=*
+COPY  DA  ST
+LDT     ,B    HDEV
+AAT           3
+EXR ST;ION
+JPL    I     (ID10
+JMP           ,0106
+              ,0107=*
+)FILL
+)KILL HASP8 VIP0 HASP0 BTH0 HASP1 HASP9 MODPI HASP2
+)KILL HASP3 HASP4 HASP5 HASP6 HASP7 SSAAB ASNAK EBPAD
+)KILL HIT EBSYN ASSYN GER0 NTR0 MSV20 XTERM MODRE
+)KILL CDC0 UTS0 ASDC1 ASACK MOWST TERSW MOSW EBSTX
+)KILL EBETX ASSTX ASETX DCT0 EBETB ASETB EBDLE ASDLE
+)KILL IBM0 IBM1 IBM2 MOTER EBIUS ASUS ASBEL GEN0
+)KILL DLINI TRFL EBSOH ASSOH MOSWX MOSW0 I3270 I3271
+)KILL MOSWY MOSW3 EBEOT ASEOT MOSW4
+)KILL ,0001 ,0002 ,0003 ,0004 ,0005 ,0006 ,0007 ,0010
+)KILL ,0011 ,0012 ,0013 ,0014 ,0015 ,0016 ,0017 ,0020
+)KILL ,0021 ,0022 ,0023 ,0024 ,0025 ,0026 ,0027 ,0030
+)KILL ,0031 ,0032 ,0033 ,0034 ,0035 ,0036 ,0037 ,0040
+)KILL ,0041 ,0042 ,0043 ,0044 ,0045 ,0046 ,0047 ,0050
+)KILL ,0051 ,0052 ,0053 ,0054 ,0055 ,0056 ,0057 ,0060
+)KILL ,0061 ,0062 ,0063 ,0064 ,0065 ,0066 ,0067 ,0070
+)KILL ,0071 ,0072 ,0073 ,0074 ,0075 ,0076 ,0077 ,0100
+)KILL ,0101 ,0102 ,0103 ,0104 ,0105 ,0106 ,0107 ,0110
+"8HMO1+8HMO2+8HMO3+8HMO4+8HMO5+8HMO6
+DLINI=177761
+TRFL=177762
+XTERM=177763
+HOWST=177765
+HERSW=177766
+HDXOK=177767
+MOSW=177770
+TELL=*
+0
+TELL1=*
+0
+BUFSI=20
+TELMA=17
+BUFF=*
+*20/
+EBSOH=1
+EBSTX=2
+EBETX=3
+EBDLE=20
+EBIUS=37
+EBETB=46
+EBEOT=67
+EBSYN=62
+EBPAD=377
+ASSOH=1
+ASSTX=2
+ASETX=3
+ASEOT=4
+ASACK=6
+ASBEL=7
+ASDLE=20
+ASDC1=21
+ASNAK=25
+ASSYN=26
+ASETB=27
+ASUS=37
+              HODIN=*
+JPL    I     (ID13
+              HODI1=*
+LDT     ,B    HDEV
+AAT           10
+EXR ST
+COPY  DT  SA
+BSKP  ONE DA  0
+JMP           ,0001
+AND          (60000
+JAZ           ,0002
+              ,0001=*
+MIN           TELL
+RADD      DP
+LDA           TELL
+AND          (17
+STA           TELL1
+1BANK
+LDX           TELL1
+STT ,X I     (BUFF
+2BANK
+LDA     ,B    HOWST
+JAF           ,0003
+LDA          (304
+AND     ,B    HDXOK
+LDT     ,B    HDEV
+AAT           11
+EXR ST
+JMP    I     (HODIN
+JMP           ,0004
+              ,0003=*
+JMP    I     (MODPI
+              ,0004=*
+              ,0002=*
+LDT     ,B    HDEV
+AAT           0
+EXR ST
+STA     ,B    LAST
+LDT     ,B    CFREE
+SKP       DT  UEQ
+JMP           MOSWX
+              ,0005=*
+LDT     ,B    MOSW
+RADD  ST  DP
+JMP           MOSW0
+JMP    I     (IBM1
+JMP    I     (IBM2
+JMP           MOSW3
+JMP           MOSW4
+JMP           MOSW4
+JMP    I     (I3271
+JMP           HASP1
+JMP           HASP2
+JMP    I     (HASP3
+JMP    I     (HASP4
+JMP    I     (HASP5
+JMP    I     (HASP6
+JMP    I     (HASP7
+JMP    I     (HASP8
+JMP    I     (HASP9
+              MOSW4=*
+LDA          (300
+AND     ,B    HDXOK
+SAT           177775
+AAT           11
+EXR ST
+              MOTER=*
+LDA     ,B    LAST
+              MOSW3=*
+JPL    I     (XPUT
+              MOSWX=*
+JPL    I     (RTACT
+LDA     ,B    HERSW
+SAT           7
+SKP   ST  DA  UEQ
+JMP           ,0006
+SAT           12
+SKP   ST  DA  UEQ
+JMP           ,0006
+SAT           14
+SKP   ST  DA  UEQ
+              ,0006=*
+JMP           MOSWY
+              ,0007=*
+LDT     ,B    HDEV
+AAT           11
+LDA          (300
+EXR ST
+STZ     ,B    TMR
+STZ     ,B    HOWST
+SAA           4
+STA     ,B    MOSW
+JMP    I     (HODIN
+              MOSWY=*
+LDT     ,B    HDEV
+AAT           11
+SAA           100
+EXR ST
+LDA          (307
+EXR ST
+STZ     ,B    TMR
+STZ     ,B    MOSW
+JMP    I     (HODIN
+)FILL
+              MOSW0=*
+LDT     ,B    HERSW
+RADD  ST  DP
+JMP    I     (GEN0
+JMP    I     (DCT0
+JMP    I     (CDC0
+JMP    I     (GER0
+JMP           IBM0
+JMP           VIP0
+JMP           HASP0
+JMP    I     (NTR0
+JMP    I     (MSV20
+JMP    I     (I3270
+JMP    I     (BTH0
+JMP    I     (SSAAB
+JMP    I     (UTS0
+              HASP0=*
+SAT           10
+STT     ,B    MOSW
+JMP           HASP2
+              HASP1=*
+SAT           10
+STT     ,B    MOSW
+JMP           HASP2
+              HASP2=*
+SAT           62
+SKP   ST  DA  UEQ
+JMP    I     (MODRE
+              ,0010=*
+LDT          (377
+SKP   ST  DA  UEQ
+JMP    I     (MOSWX
+              ,0011=*
+JPL    I     (XPUT
+SAT           20
+SKP   ST  DA  EQL
+JMP           ,0012
+SAA           11
+STA     ,B    MOSW
+JMP           ,0013
+              ,0012=*
+SAT           1
+SKP   ST  DA  EQL
+JMP           ,0014
+SAA           12
+STA     ,B    MOSW
+              ,0014=*
+              ,0013=*
+JMP    I     (MODPI
+              HASP3=*
+JPL    I     (XPUT
+SAT           2
+SKP   ST  DA  EQL
+JMP           ,0015
+SAA           13
+STA     ,B    MOSW
+JMP           ,0016
+              ,0015=*
+JMP           MOSWX
+              ,0016=*
+JMP    I     (MODPI
+              HASP4=*
+JPL    I     (XPUT
+SAT           2
+SKP   ST  DA  EQL
+JMP           ,0017
+SAA           15
+STA     ,B    MOSW
+JMP           ,0020
+              ,0017=*
+JMP           MOSWX
+              ,0020=*
+JMP    I     (MODPI
+              HASP5=*
+JPL    I     (XPUT
+SAT           20
+SKP   ST  DA  EQL
+JMP           ,0021
+MIN     ,B    MOSW
+              ,0021=*
+JMP    I     (MODPI
+              HASP6=*
+JPL    I     (XPUT
+SAT           46
+SKP   ST  DA  EQL
+JMP           ,0022
+SAA           16
+STA     ,B    MOSW
+JMP           ,0023
+              ,0022=*
+SAA           13
+STA     ,B    MOSW
+              ,0023=*
+JMP    I     (MODPI
+              HASP7=*
+JPL    I     (XPUT
+SAT           46
+SKP   ST  DA  EQL
+JMP           ,0024
+MIN     ,B    MOSW
+              ,0024=*
+JMP    I     (MODPI
+              HASP8=*
+JPL    I     (XPUT
+MIN     ,B    MOSW
+JMP    I     (MODPI
+              HASP9=*
+JPL    I     (XPUT
+JMP    I     (MOSWX
+)FILL
+              VIP0=*
+JAZ           ,0025
+SAT           26
+SKP   ST  DA  UEQ
+              ,0025=*
+JMP    I     (MODRE
+              ,0026=*
+JPL    I     (XPUT
+AND          (177
+SAT           3
+SKP   ST  DA  EQL
+JMP           ,0027
+SAT           2
+STT     ,B    MOSW
+JMP    I     (MODPI
+              ,0027=*
+SAT           4
+SKP   ST  DA  UEQ
+JMP    I     (MOSWX
+              ,0030=*
+JMP    I     (MODPI
+              IBM0=*
+LDT     ,B    XTERM
+SKP       DT  EQL
+JMP           ,0031
+SAT           62
+SKP   ST  DA  UEQ
+JMP    I     (MODPI
+              ,0032=*
+JPL    I     (XPUT
+SAT           2
+SKP   ST  DA  EQL
+JMP           ,0033
+STZ     ,B    TRFL
+LDA     ,B    DLINI
+SKP   SA      LST
+JMP           ,0034
+MIN     ,B    TRFL
+              ,0034=*
+STZ     ,B    DLINI
+MIN     ,B    XTERM
+JMP           ,0035
+              ,0033=*
+STZ     ,B    DLINI
+SAT           20
+SKP   ST  DA  EQL
+JMP           ,0036
+MIN     ,B    DLINI
+              ,0036=*
+LDT          (377
+SKP   ST  DA  UEQ
+JMP    I     (MOSWX
+              ,0037=*
+              ,0035=*
+JMP           ,0040
+              ,0031=*
+JPL    I     (XPUT
+SAT           20
+SKP   ST  DA  EQL
+JMP           ,0041
+LDA     ,B    DLINI
+BSET BCM 0 DA
+STA     ,B    DLINI
+JMP           ,0042
+              ,0041=*
+LDT     ,B    TRFL
+SKP       DT  UEQ
+JMP           ,0043
+LDT     ,B    DLINI
+SKP   ST      LST
+JMP           ,0044
+              ,0043=*
+SAT           46
+SKP   ST  DA  UEQ
+JMP           ,0045
+SAT           3
+SKP   ST  DA  UEQ
+JMP           ,0045
+SAT           37
+SKP   ST  DA  EQL
+JMP           ,0046
+              ,0045=*
+STA     ,B    XTERM
+STZ     ,B    DLINI
+SAT           1
+STT     ,B    MOSW
+              ,0046=*
+              ,0044=*
+              ,0042=*
+              ,0040=*
+JMP    I     (MODPI
+)FILL
+              IBM1=*
+JPL    I     (XPUT
+MIN     ,B    MOSW
+JMP    I     (MODPI
+              IBM2=*
+JPL    I     (XPUT
+STZ     ,B    MOSW
+LDA     ,B    XTERM
+SAT           37
+SKP   ST  DA  EQL
+JMP           ,0047
+JMP    I     (MODPI
+              ,0047=*
+STZ     ,B    XTERM
+LDA     ,B    HERSW
+SAT           5
+SKP   ST  DA  UEQ
+JMP    I     (MODPI
+              ,0050=*
+JMP    I     (MOSWX
+)FILL
+              GER0=*
+JAZ           ,0051
+SAT           26
+SKP   ST  DA  UEQ
+JMP           ,0051
+LDT          (377
+SKP   ST  DA  UEQ
+              ,0051=*
+JMP    I     (MODRE
+              ,0052=*
+JPL    I     (XPUT
+AND          (177
+SAT           3
+SKP   ST  DA  EQL
+JMP           ,0053
+SAT           3
+STT     ,B    MOSW
+              ,0053=*
+JMP    I     (MODPI
+              NTR0=*
+JPL    I     (XPUT
+SAT           3
+SKP   ST  DA  EQL
+JMP           ,0054
+SAA           3
+STA     ,B    MOSW
+              ,0054=*
+JMP    I     (MODPI
+)FILL
+              CDC0=*
+JMP           GER0
+              GEN0=*
+JMP           GER0
+              DCT0=*
+JAZ           ,0055
+SAT           26
+SKP   ST  DA  UEQ
+JMP           ,0055
+LDT          (377
+SKP   ST  DA  UEQ
+              ,0055=*
+JMP    I     (MODRE
+              ,0056=*
+JPL    I     (XPUT
+AND          (177
+SAT           3
+SKP   ST  DA  UEQ
+JMP           ,0057
+SAT           4
+SKP   ST  DA  UEQ
+JMP           ,0057
+SAT           6
+SKP   ST  DA  UEQ
+JMP           ,0057
+SAT           25
+SKP   ST  DA  UEQ
+JMP           ,0057
+SAT           7
+SKP   ST  DA  UEQ
+JMP           ,0057
+SAT           21
+SKP   ST  DA  EQL
+JMP           ,0060
+              ,0057=*
+SAA           3
+STA     ,B    MOSW
+              ,0060=*
+JMP    I     (MODPI
+              MSV20=*
+SAT           26
+SKP   ST  DA  UEQ
+JMP           MODRE
+              ,0061=*
+JPL    I     (XPUT
+AND          (177
+SAT           3
+SKP   ST  DA  UEQ
+JMP           ,0062
+SAT           27
+SKP   ST  DA  UEQ
+JMP           ,0062
+SAT           37
+SKP   ST  DA  EQL
+JMP           ,0063
+              ,0062=*
+MIN     ,B    MOSW
+              ,0063=*
+SAT           177
+SKP   ST  DA  UEQ
+JMP    I     (MOSWX
+              ,0064=*
+JMP           MODPI
+              I3270=*
+SAT           62
+SKP   ST  DA  UEQ
+JMP           MODRE
+              ,0065=*
+JPL    I     (XPUT
+SAT           2
+SKP   ST  DA  EQL
+JMP           ,0066
+SAT           6
+STT     ,B    MOSW
+              ,0066=*
+SAT           67
+SKP   ST  DA  UEQ
+JMP    I     (MOSWY
+              ,0067=*
+LDT          (377
+SKP   ST  DA  UEQ
+JMP    I     (MOSWX
+              ,0070=*
+JMP           MODPI
+              I3271=*
+JPL    I     (XPUT
+SAT           3
+SKP   ST  DA  UEQ
+JMP           ,0071
+SAT           46
+SKP   ST  DA  EQL
+JMP           ,0072
+              ,0071=*
+SAT           1
+STT     ,B    MOSW
+              ,0072=*
+JMP           MODPI
+              BTH0=*
+JAZ           MODRE
+              ,0073=*
+LDT          (377
+SKP   ST  DA  UEQ
+JMP    I     (MOSWX
+              ,0074=*
+JPL    I     (XPUT
+AND          (177
+SAT           3
+SKP   ST  DA  UEQ
+JMP           ,0075
+SAT           27
+SKP   ST  DA  EQL
+JMP           ,0076
+              ,0075=*
+SAA           2
+STA     ,B    MOSW
+JMP           MODPI
+              ,0076=*
+SAT           4
+SKP   ST  DA  UEQ
+JMP    I     (MOSWX
+              ,0077=*
+JMP           MODPI
+)FILL
+              SSAAB=*
+SAT           177
+RAND  SA  DT
+COPY  DD  ST
+SKP       DD  UEQ
+JMP           ,0100
+SAT           26
+SKP   ST  DD  UEQ
+              ,0100=*
+JMP           MODRE
+              ,0101=*
+SAT           4
+SKP   ST  DD  UEQ
+JMP           ,0102
+SAT           25
+SKP   ST  DD  UEQ
+              ,0102=*
+JMP    I     (MOSW3
+              ,0103=*
+JPL    I     (XPUT
+AND          (177
+SAT           20
+SKP   ST  DA  UEQ
+JMP           ,0104
+SAT           3
+SKP   ST  DA  EQL
+JMP           ,0105
+              ,0104=*
+SAA           3
+STA     ,B    MOSW
+              ,0105=*
+JMP           MODPI
+              UTS0=*
+JAZ           ,0106
+SAT           26
+SKP   ST  DA  UEQ
+JMP           ,0106
+LDT          (377
+SKP   ST  DA  UEQ
+              ,0106=*
+JMP    I     (MODRE
+              ,0107=*
+JPL    I     (XPUT
+AND          (177
+SAT           3
+SKP   ST  DA  EQL
+JMP           ,0110
+SAA           3
+STA     ,B    MOSW
+              ,0110=*
+JMP           MODPI
+              MODPI=*
+              MODRE=*
+LDA          (305
+AND     ,B    HDXOK
+LDT     ,B    HDEV
+AAT           11
+EXR ST
+SAA           177776
+STA     ,B    TMR
+JMP    I     (HODIN
+              MODXX=*
+SAA           1
+LDT     ,B    HDEV
+AAT           7
+EXR ST
+SAA           105
+AAT           4
+EXR ST
+JPL    I     (ID12
+COPY      DA
+LDT     ,B    HDEV
+AAT           7
+EXR ST
+              HODUT=*
+              ,0111=*
+IOF
+LDA     ,B    BHOLD
+JAF           ,0113
+STZ     ,B    TMR
+STZ     ,B    HOWST
+COPY      DT
+JPL    I     (RTACT
+JMP           HIT
+              ,0113=*
+LDT    I     (MBSYM
+JPL    I     (TDBGE
+LDT     ,B    HDEV
+AAT           5
+EXR ST
+LDA     ,B    TTMR
+STA     ,B    TMR
+SAT           107
+              HIT=*
+COPY  DA  ST
+LDT     ,B    HDEV
+AAT           13
+EXR ST;ION
+JPL    I     (ID12
+LDT     ,B    HDEV
+AAT           12
+EXR ST; BSKP ONE 10 DA
+JMP    I     (HODUT
+SAA           1
+LDT     ,B    HDEV
+AAT           7
+EXR ST
+SAA           105
+AAT           4
+EXR ST
+JPL    I     (ID12
+COPY      DA
+LDT     ,B    HDEV
+AAT           7
+EXR ST
+JMP           ,0111
+              ,0112=*
+)FILL
+)KILL HASP8 VIP0 HASP0 BTH0 MODPI HASP1 HASP9 HASP2
+)KILL HASP3 HASP4 HASP5 HASP6 HASP7 SSAAB ASNAK EBPAD
+)KILL HIT EBSYN ASSYN GER0 NTR0 MSV20 XTERM MODRE
+)KILL CDC0 UTS0 BUFSI ASDC1 ASACK HOWST HERSW MOSW
+)KILL EBSTX EBETX ASSTX ASETX DCT0 TELL1 EBETB ASETB
+)KILL TELL EBDLE ASDLE IBM0 TELMA IBM1 IBM2 MOTER
+)KILL EBIUS ASUS ASBEL GEN0 DLINI TRFL BUFF EBSOH
+)KILL ASSOH MOSWX MOSW0 I3270 I3271 MOSWY HDXOK MOSW3
+)KILL EBEOT ASEOT MOSW4
+)KILL ,0001 ,0002 ,0003 ,0004 ,0005 ,0006 ,0007 ,0010
+)KILL ,0011 ,0012 ,0013 ,0014 ,0015 ,0016 ,0017 ,0020
+)KILL ,0021 ,0022 ,0023 ,0024 ,0025 ,0026 ,0027 ,0030
+)KILL ,0031 ,0032 ,0033 ,0034 ,0035 ,0036 ,0037 ,0040
+)KILL ,0041 ,0042 ,0043 ,0044 ,0045 ,0046 ,0047 ,0050
+)KILL ,0051 ,0052 ,0053 ,0054 ,0055 ,0056 ,0057 ,0060
+)KILL ,0061 ,0062 ,0063 ,0064 ,0065 ,0066 ,0067 ,0070
+)KILL ,0071 ,0072 ,0073 ,0074 ,0075 ,0076 ,0077 ,0100
+)KILL ,0101 ,0102 ,0103 ,0104 ,0105 ,0106 ,0107 ,0110
+)KILL ,0111 ,0112 ,0113
+"
+"8HDMA
+9LREG=*;0
+9TREG=*;0
+9AREG=*;0
+9DREG=*;0
+9XREG=*;0
+9TADR=9TREG
+HDHDX=5
+HDRFS=6
+HDMSC=200
+BROCK=10
+BLOVF=13
+HCTRL=177734
+HMOD=177735
+              HDMOD=*
+STX           9XREG
+STF           9TADR
+COPY  SL  DA
+STA           9LREG
+LDA           9TREG
+AND          (77
+SAT           52
+SKP   ST  DA  EQL
+JMP           ,0001
+SAA           120
+JMP           ,0002
+              ,0001=*
+LDA     ,B    HCTRL
+              ,0002=*
+LDT     ,B    HDEV
+AAT           13
+EXR ST
+LDA           9TREG
+AND          (77
+SAT           1
+SKP   ST  DA  EQL
+JMP           ,0003
+LDA           9AREG
+LDT     ,B    HDEV
+AAT           15
+IOF; EXR ST
+LDA           9TREG
+SHA       SHR 12
+AND          (37
+ADD          (2000
+AAT           2
+EXR ST; ION
+              9CONT=*
+JPL    I     (ID12
+LDT     ,B    HDEV
+AAT           12
+EXR ST
+BSKP  ZRO DA  100
+JMP           ,0004
+COPY  DX  SA
+SAA           164
+JMP           9ERRO
+              ,0004=*
+BSKP  ONE DA  130
+JMP           ,0005
+COPY  DX  SA
+LDA          (237
+JMP           9ERRO
+              ,0005=*
+LDA     ,B    HCTRL
+BSKP  ONE DA  50
+JMP           ,0006
+LDA          (200
+LDT     ,B    HDEV
+AAT           13
+EXR ST
+AAT           177777
+EXR ST
+BSKP  ONE DA  60
+JMP           ,0007
+JPL    I     (ID12
+              ,0007=*
+              ,0006=*
+              9OK=*
+LDT           9LREG
+AAT           2
+COPY  DP  ST
+JMP           ,0010
+              ,0003=*
+SAT           55
+SKP   ST  DA  EQL
+JMP           ,0011
+LDA           9AREG
+LDT     ,B    HDEV
+AAT           15
+IOF; EXR ST
+LDA           9TREG
+SHA       SHR 12
+AND          (37
+ADD          (1400
+AAT           2
+EXR ST; ION
+JMP           9CONT
+JMP           ,0012
+              ,0011=*
+SAT           52
+SKP   ST  DA  EQL
+JMP           ,0013
+LDA           9AREG
+LDT     ,B    HDEV
+AAT           15
+IOF; EXR ST
+LDA           9TREG
+SHA       SHR 12
+AND          (37
+ADD          (3400
+AAT           2
+EXR ST; ION
+JPL    I     (ID12
+SAA           100
+LDT     ,B    HDEV
+AAT           11
+EXR ST
+LDT     ,B    HDEV
+AAT           12
+EXR ST
+JMP           9OK
+JMP           ,0014
+              ,0013=*
+SAA           174
+COPY      DX
+JMP           9ERRO
+              ,0014=*
+              ,0012=*
+              ,0010=*
+              9BUSY=*
+LDT           9LREG
+AAT           1
+COPY  DP  ST
+              9ERRO=*
+LDT           9LREG
+COPY  DP  ST
+)FILL
+)KILL HCTRL 9ERRO 9BUSY HDMSC BROCK HDHDX 9TADR 9LREG
+)KILL 9TREG 9AREG 9DREG 9XREG HDRFS 9CONT BLOVF 9OK
+)KILL HMOD
+)KILL ,0001 ,0002 ,0003 ,0004 ,0005 ,0006 ,0007 ,0010
+)KILL ,0011 ,0012 ,0013 ,0014
+9LREG=*;0
+HDHDX=5
+HDRFS=6
+HDMSC=200
+BROCK=10
+CRCER=11
+FORME=12
+BLOVF=13
+HCTRL=177734
+HMOD=177735
+HSPFL=177740
+              HDMID=*
+LDA     ,B    TTMR
+STA     ,B    TMR
+LDA     ,B    HSPFL
+JAZ           ,0001
+BSKP  ZRO DA  100
+JMP           ,0002
+JMP           9BUSY
+              ,0002=*
+BSKP  ONE DA  110
+JMP           ,0003
+COPY  DX  SA
+SAA           170
+JMP           9ERRO
+              ,0003=*
+BSKP  ONE DA  120
+JMP           ,0004
+COPY  DX  SA
+LDA          (236
+JMP           9ERRO
+              ,0004=*
+BSKP  ONE DA  130
+JMP           ,0005
+COPY  DX  SA
+SAA           163
+JMP           9ERRO
+              ,0005=*
+JMP           ,0006
+              ,0001=*
+JMP           9TBUS
+              ,0006=*
+              9OK=*
+LDA     ,B    RTRES
+JAZ           ,0007
+STZ     ,B    HSPFL
+STZ     ,B    TMR
+JPL    I     (RTACT
+              ,0007=*
+              9BUSY=*
+JPL    I     (ID13
+              9TBUS=*
+LDT     ,B    HDEV
+AAT           10
+EXR ST
+BSKP  ONE DA  100
+JMP           9BUSY
+              ,0010=*
+STA     ,B    HSPFL
+JMP    I     (HDMID
+              9ERRO=*
+STA     ,B    CERRC
+BSET  ONE DX  40
+STX     ,B    HSTAT
+JMP           9OK
+)FILL
+)KILL HCTRL 9ERRO 9BUSY HDMSC BROCK HDHDX CRCER 9TBUS
+)KILL FORME 9LREG HDRFS HSPFL BLOVF 9OK HMOD
+)KILL ,0001 ,0002 ,0003 ,0004 ,0005 ,0006 ,0007 ,0010
+"
+"8CRD+8CRD2
+"7NDDI
+%
+)LINE
+%
+

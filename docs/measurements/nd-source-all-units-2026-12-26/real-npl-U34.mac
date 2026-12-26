@@ -1,0 +1,414 @@
+
+GLTMB=*;0
+2ERMS=64
+2RELE=123
+2CLOS=43
+2WFIL=120
+2CLOC=113
+2RFIL=117
+2SBLZ=76
+2NOPE=50
+2RESR=122
+2RTEX=134
+STATX=143304
+LDATX=143300
+STDTX=143306
+LDDTX=143302
+XXHOM=51
+STDRI=177776
+TMSUB=177772
+TRLRE=7
+SCWTI=177727
+SETDV=11
+STDEV=10
+PTN=17
+ROUSP=177757
+RSRET=57
+2BANK=174200
+PIPRO=21
+PNMAI=23
+ACBAS=*;0
+NPMAI=24
+NTP=20
+ACTAB=*;0
+MXMRE=2
+NDPRO=22
+ACCSE=5263
+MCLRG=34
+MTLRG=177720
+XRTPR=146206
+LRET=177756
+LRSA=21
+TYPD=145373
+FRETU=177660
+IOTRA=7
+AFILN=146214
+DRIVE=177777
+FINIS=177770
+NBSRT=*;0
+CTRLR=40
+DMRUT=177773
+IOACT=*;0
+CFLRG=177745
+CLRG=177745
+NBRTP=*;0
+2LREG=177605
+BDTMR=177775
+"8ACC
+SAVTT=*;0
+              AR2RE=*
+STT           SAVTT
+LDT    I     (GLTMB
+LDDTX; LDT SAVTT; EXIT
+              AR2WR=*
+STT           SAVTT
+LDT    I     (GLTMB
+STDTX; LDT SAVTT; EXIT
+              AR3RE=*
+LDT    I     (GLTMB
+LDDTX
+STA           SAVTT
+LDATX 20
+SWAP  SD  DA
+LDT           SAVTT
+EXIT
+              AR3WR=*
+STT           SAVTT
+LDT    I     (GLTMB
+STDTX 10
+LDA           SAVTT
+STATX; EXIT
+)FILL
+)KILL SAVTT
+5ACCO=36
+5RTPR=14
+BACCO=177600
+BRTPR=177636
+DBACC=BACCO
+FILN1=177652
+BLOC1=177653
+FILN2=177654
+BLOC2=177655
+PARA1=177656
+PARA2=177663
+ACPOI=177670
+ENDAC=177671
+IOPOI=177672
+SAERR=177673
+NMBR=177674
+DMAX=177675
+RMAX=177676
+ERFL=177677
+BUNI=177700
+SEC=177701
+MINUT=177702
+HOUR=177703
+DAY=177704
+MNTH=177705
+YEAR=177706
+TPARA=177707
+)FILL
+              RTACR=*
+2BANK
+LDA          (ACBAS
+COPY  DB  SA
+LDA    I     (ACTAB
+SAT           177777
+SKP   ST  DA  EQL
+JMP           ,0001
+MON 2RTEX
+              ,0001=*
+STZ     ,B    SAERR
+STZ     ,B    ERFL
+LDA          (5263
+MON 2RESR
+LDX          (146206
+SAT           3
+LDA          (145373
+MON 2NOPE; JMP I (SEMER
+STA     ,B    FILN1
+COPY  DT  SA
+SAA           14
+MON 2SBLZ
+JMP    I     (CL1FI
+LDX          (146214
+SAT           2
+LDA          (145373
+MON 2NOPE; JMP I (CL1FI
+STA     ,B    FILN2
+COPY  DT  SA
+SAA           36
+MON 2SBLZ
+JMP    I     (CL2FI
+STZ     ,B    BLOC2
+LDA          (PARA2+ACBAS
+MON 2RFIL
+JAZ           ,0002
+JMP    I     (CL2FI
+              ,0002=*
+SAX           0
+LDA ,X  ,B    BACCO
+STA     ,B    NMBR
+STA     ,B    BLOC2
+SAX           1
+LDA ,X  ,B    BACCO
+STA     ,B    DMAX
+SAX           2
+LDA ,X  ,B    BACCO
+STA     ,B    RMAX
+LDA     ,B    NMBR
+LDT     ,B    RMAX
+SKP   SA  DT  LST
+JMP           ,0003
+LDA          (244
+STA     ,B    ERFL
+JMP    I     (FICL
+              ,0003=*
+LDA    I     (NBSRT
+SHA   ZIN     1
+ADD    I     (IOACT
+STA     ,B    IOPOI
+LDA    I     (ACTAB
+STA     ,B    ACPOI
+LDA    I     (NBRTP
+AAA           177777
+MPY          (3
+ADD     ,B    ACPOI
+STA     ,B    ENDAC
+SAA           1
+SAX           10
+STA ,X  ,B    BACCO
+SAX           13
+STZ ,X  ,B    BACCO
+SAX           14
+STZ ,X  ,B    BACCO
+SAX           15
+STZ ,X  ,B    BACCO
+JMP           FILSK
+)FILL
+              FILSK=*
+LDA     ,B    ACPOI
+              MLOOP=*
+LDT     ,B    ENDAC
+SKP   SA  DT  MGRE
+JMP    I     (SUIT6
+              ,0004=*
+COPY  DX  SA
+JPL    I     (AR3RE
+SKP       DT  UEQ
+JMP    I     (NEXT
+              ,0005=*
+STT     ,B    BLOC1
+JAF           ,0006
+SKP       DD  UEQ
+JMP           ,0007
+              ,0006=*
+SAT           1
+JMP           ,0010
+              ,0007=*
+COPY      DT
+              ,0010=*
+SAX           16
+STD ,X  ,B    DBACC
+LDA    I     (IOACT
+SAX           177777
+SKP   SX  DA  UEQ
+JMP           ,0011
+LDX     ,B    IOPOI
+JPL    I     (AR2RE
+JMP           ,0012
+              ,0011=*
+COPY  DA
+COPY  DD
+              ,0012=*
+SKP       DT  EQL
+JMP           ,0013
+SKP       DD  EQL
+JMP           ,0013
+SKP       DA  UEQ
+JMP    I     (NEXT
+              ,0013=*
+SAX           30
+STD ,X  ,B    DBACC
+LDA     ,B    NMBR
+LDT     ,B    RMAX
+SKP   SA  DT  LST
+JMP           ,0014
+LDA          (244
+STA     ,B    ERFL
+JMP    I     (SUIT6
+)FILL
+JMP           ,0015
+              ,0014=*
+LDT     ,B    DMAX
+SKP   SA  DT  LST
+JMP           ,0016
+LDA          (243
+STA     ,B    ERFL
+              ,0016=*
+              ,0015=*
+LDA          (PARA1+ACBAS
+MON 2RFIL; JAF LERR6
+COPY      DX
+              ,0017=*
+SAT           3
+SKP   SX  DT  GRE
+JMP           ,0020
+LDA ,X  ,B    BRTPR
+STA ,X  ,B    BACCO
+AAX           1
+JMP           ,0017
+              ,0020=*
+LDA          (20040
+SAX           4
+              ,0021=*
+SAT           7
+SKP   SX  DT  GRE
+JMP           ,0022
+STA ,X  ,B    BACCO
+AAX           1
+JMP           ,0021
+              ,0022=*
+LDA          (TPARA+ACBAS
+MON 2CLOC
+COPY      DD
+LDA     ,B    YEAR
+SUB          (3554
+AND          (77
+SAD   ROT     4
+ADD     ,B    MNTH
+SAD   ROT     5
+ADD     ,B    DAY
+SAD   ROT     5
+ADD     ,B    HOUR
+SAD   ROT     6
+ADD     ,B    MINUT
+SAD   ROT     6
+ADD     ,B    SEC
+SWAP  SD  DA
+SAX           11
+STA ,X  ,B    BACCO
+COPY  SD  DA
+SAX           12
+STA ,X  ,B    BACCO
+LDX     ,B    ACPOI
+AAX           1
+COPY  DA
+COPY  DD
+JPL    I     (AR2WR
+LDA    I     (IOACT
+SAT           177777
+SKP   ST  DA  UEQ
+JMP           ,0023
+LDX     ,B    IOPOI
+COPY  DA
+COPY  DD
+JPL    I     (AR2WR
+              ,0023=*
+SAT           4
+              ,0024=*
+SAA           13
+SKP   ST  DA  GRE
+JMP           ,0025
+COPY  ST  DX
+LDA ,X  ,B    BRTPR
+AAX           14
+STA ,X  ,B    BACCO
+AAT           1
+JMP           ,0024
+              ,0025=*
+MIN     ,B    BLOC2
+LDA          (PARA2+ACBAS
+MON 2WFIL; JAF LERR6
+MIN     ,B    NMBR
+              NEXT=*
+LDA     ,B    IOPOI
+AAA           2
+STA     ,B    IOPOI
+LDA     ,B    ACPOI
+AAA           3
+STA     ,B    ACPOI
+SAX           32
+STZ ,X  ,B    BACCO
+SAX           33
+STZ ,X  ,B    BACCO
+SAX           34
+STZ ,X  ,B    BACCO
+SAX           35
+STZ ,X  ,B    BACCO
+JMP    I     (MLOOP
+)FILL
+              LERR6=*
+STA     ,B    SAERR
+              SUIT6=*
+LDA     ,B    NMBR
+SAX           0
+STA ,X  ,B    BACCO
+LDA     ,B    DMAX
+SAX           1
+STA ,X  ,B    BACCO
+LDA     ,B    RMAX
+SAX           2
+STA ,X  ,B    BACCO
+STZ     ,B    BLOC2
+LDA          (PARA2+ACBAS
+MON 2WFIL; JAF CL2FI
+LDA     ,B    SAERR
+JAF           CL2FI
+              ,0026=*
+              FICL=*
+LDT     ,B    FILN2
+MON 2CLOS; JAF CL2FI
+LDT     ,B    FILN1
+MON 2CLOS; JAF CL1FI
+LDA          (5263
+MON 2RELE
+LDA     ,B    ERFL
+JAZ           ,0027
+MON 2ERMS
+              ,0027=*
+MON 2RTEX
+XERSA=*
+0
+              CL2FI=*
+STA     ,B    SAERR
+LDT     ,B    FILN2
+MON 2CLOS; JMP *+1
+JMP           CLOFI
+              CL1FI=*
+STA     ,B    SAERR
+              CLOFI=*
+LDT     ,B    FILN1
+MON 2CLOS; JMP *+1
+JMP           RESEM
+              SEMER=*
+STA     ,B    SAERR
+              RESEM=*
+LDA          (5263
+MON 2RELE
+LDA     ,B    SAERR
+SAT           147
+SKP   ST  DA  EQL
+JMP           ,0030
+LDA           XERSA
+SKP   ST  DA  UEQ
+JMP           ,0030
+LDA     ,B    SAERR
+STA           XERSA
+MON 2ERMS;
+              ,0030=*
+MON 2RTEX
+)FILL
+)KILL 5RTPR BRTPR NEXT DMAX RMAX PARA1 DAY PARA2
+)KILL YEAR ENDAC TPARA SAERR NMBR LERR6 BLOC1 XERSA
+)KILL BLOC2 DBACC FILSK FICL 5ACCO BACCO MNTH SUIT6
+)KILL HOUR SEMER SEC MINUT RESEM FILN1 BUNI CL1FI
+)KILL CL2FI CLOFI FILN2 ERFL MLOOP ACPOI IOPOI
+)KILL ,0001 ,0002 ,0003 ,0004 ,0005 ,0006 ,0007 ,0010
+)KILL ,0011 ,0012 ,0013 ,0014 ,0015 ,0016 ,0017 ,0020
+)KILL ,0021 ,0022 ,0023 ,0024 ,0025 ,0026 ,0027 ,0030
+"
+%
+)LINE
+%
+

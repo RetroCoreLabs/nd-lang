@@ -1047,6 +1047,164 @@ def uses_prelude(lines, values, marks, uses, open_as="default", missing=None, de
 QPTR_KINDS = {"none", "unused"}
 
 
+
+# ---------------------------------------------------------------------------------------------
+# The declaration of an outside name from the image words
+# ---------------------------------------------------------------------------------------------
+
+# ND-100 memory reference instructions: operation in bits 15-11, X bit 10, I bit 9, B bit 8, a signed 8-bit
+# displacement in bits 7-0 (ND-100 Reference Manual ND-06.014.2A, memory reference instructions). The operation
+# words are the ones our mac writes for "OP 1" less 1 (assembled 2026-12-26, all 23 below).
+MRI_OPS = {0o000000: "STZ", 0o004000: "STA", 0o010000: "STT", 0o014000: "STX", 0o020000: "STD", 0o024000: "LDD",
+           0o030000: "STF", 0o034000: "LDF", 0o040000: "MIN", 0o044000: "LDA", 0o050000: "LDT", 0o054000: "LDX",
+           0o060000: "ADD", 0o064000: "SUB", 0o070000: "AND", 0o074000: "ORA", 0o100000: "FAD", 0o104000: "FSB",
+           0o110000: "FMU", 0o114000: "FDV", 0o120000: "MPY", 0o124000: "JMP", 0o134000: "JPL"}
+MRI_X, MRI_I, MRI_B = 0o2000, 0o1000, 0o400
+# the operations that load or store 2 or 3 words (LDD/STD a double word, LDF/STF the 48-bit float)
+MRI_WIDE = {0o020000: "DOUBLE", 0o024000: "DOUBLE", 0o030000: "REAL", 0o034000: "REAL"}
+
+
+def _mri(w):
+    op = w & 0o174000
+    return (op, w & (MRI_X | MRI_I | MRI_B), w & 0o377) if op in MRI_OPS else None
+
+
+def image_kind(ours, image, addr, value, cell):
+    """The declaration one image word asks for, or None. OURS: our instruction word at ADDR; IMAGE: the image word
+    there; VALUE: the outside name's list value; CELL(a): the image word at address a (None when not in the image).
+    Only when both are the same memory reference operation and the address modes (X, I, B) differ; the image word
+    itself must then confirm the value:
+      disp     image ",B" direct, its displacement = the value's low 8 bits: a B-relative variable, "DISP v" (ND-60.047.03
+               3.1.2: DISP variables are B-relative addressed);
+      pointer  image "I ,B" with that displacement: a DISP INTEGER POINTER (a CALL or GO through it is JPL I v,B);
+      entry    image "I" P-relative JMP/JPL and the cell it goes through holds the value: GO/CALL to an entry declared
+               "SUBR NAME; RBUS" (uses_prelude: GO to a declared entry is JMP I (NAME, measured QK07..QK11);
+      global   image "I" P-relative of any other operation and the cell holds the value: a global variable whose
+               address is the value (its MAC word NAME=*;0 becomes NAME=v, rewrite_mac).
+    An X-relative image word decides nothing (X adds a register, the name is not the whole address).
+    Measured on XC-P2-1 (U43, L07): NCBRK, CURMA, WT10..WT13, DODMA, the seven hand decisions of pilot 2."""
+    a, b = _mri(ours), _mri(image)
+    if a is None or b is None or a[0] != b[0] or a[1] == b[1] or b[1] & MRI_X:
+        return None
+    mode, disp = b[1], b[2]
+    if mode & MRI_B:
+        if disp != value & 0o377:
+            return None
+        return "pointer" if mode & MRI_I else "disp"
+    if mode == MRI_I:
+        target = (addr + (disp - 0o400 if disp & 0o200 else disp)) & 0xFFFF
+        if cell(target) != value:
+            return None
+        return "entry" if b[0] in (0o124000, 0o134000) else "global"
+    return None
+
+
+def image_decl(kind, name, value, image):
+    """The prelude text for an image_kind KIND; the type of a disp field from the image operation (MRI_WIDE)."""
+    typ = MRI_WIDE.get(image & 0o174000, "INTEGER")
+    if kind == "disp":
+        return "DISP %o; %s %s; PSID" % (value, typ, name)
+    if kind == "pointer":
+        return "DISP %o; INTEGER POINTER %s; PSID" % (value, name)
+    if kind == "entry":
+        return "SUBR %s; RBUS" % name
+    return "%s %s" % (typ, name)
+
+
+MAC_NAME = re.compile(r"(?<![0-9A-Z])[0-9A-Z]*[A-Z][0-9A-Z]*(?![0-9A-Z])")
+
+
+MRI_BY_NAME = {v: k for k, v in MRI_OPS.items()}
+MAC_LITERAL = re.compile(r"^\(([0-7]+)$")
+
+
+def mac_instruction(text):
+    """The memory reference word our MAC line TEXT asks for, from the text (operation, I, ,X, ,B; displacement 0),
+    or None. Our assembled word cannot be used when the operand does not fit the displacement: "JMP WT10" with WT10
+    a SYMBOL 33542 is 157542, the value added over the operation bits."""
+    toks = text.split()
+    if not toks or toks[0] not in MRI_BY_NAME:
+        return None
+    w = MRI_BY_NAME[toks[0]]
+    for tk in toks[1:]:
+        if tk == "I":
+            w |= MRI_I
+        elif tk.startswith(",X"):
+            w |= MRI_X
+        elif tk.startswith(",B"):
+            w |= MRI_B
+    return w
+
+
+def image_kinds(rows, mac_lines, names, values, getw, line_names=None):
+    """The image_kind of every outside name, from our listing. ROWS: parse_listing rows (MAC line, address, words,
+    symbol); MAC_LINES: the MAC text the listing numbers; NAMES: the outside names; VALUES: their list values;
+    GETW(a): the image word at a. A row counts when its MAC line is a memory reference instruction (mac_instruction:
+    ours is read from the text) whose operand names exactly one outside name. A literal operand "(v" (a SYMBOL is
+    written as its value) counts when LINE_NAMES ({MAC line: outside names on its NPL line}) has exactly one name of
+    value v. Returns ({name: kind}, {name: [kinds]}, {name: image word}): a name whose rows give more than one kind is
+    left out of the first and put in the second."""
+    seen = {}
+    for macline, addr, words, _sym in rows:
+        if not words or not 0 < macline <= len(mac_lines):
+            continue
+        text = mac_lines[macline - 1]
+        ours = mac_instruction(text)
+        parts = text.split(None, 1)
+        if ours is None or len(parts) < 2:
+            continue
+        ops = [tk for tk in parts[1].split() if tk != "I"]
+        hit = [n for n in MAC_NAME.findall(" ".join(ops)) if n in names and n in values]
+        if not hit and len(ops) == 1 and line_names and MAC_LITERAL.match(ops[0]):
+            v = int(MAC_LITERAL.match(ops[0]).group(1), 8)
+            hit = [n for n in sorted(line_names.get(macline, ())) if n in names and values.get(n) == v]
+        if len(set(hit)) != 1:
+            continue
+        img = getw(addr)
+        if img is None:
+            continue
+        k = image_kind(ours, img, addr, values[hit[0]], getw)
+        if k:
+            seen.setdefault(hit[0], []).append((k, img))
+    kinds, conflicts, iwords = {}, {}, {}
+    for nm, ks in seen.items():
+        if len({k for k, _ in ks}) == 1:
+            kinds[nm] = ks[0][0]
+            iwords[nm] = ks[0][1]
+        else:
+            conflicts[nm] = sorted({k for k, _ in ks})
+    return kinds, conflicts, iwords
+
+
+def apply_decls(lines, decls):
+    """The prelude LINES with the declaration of each name in DECLS ({name: text}) replaced by text: the
+    ";"-separated part that names it, with "DISP v; ...; PSID" around it and "SUBR NAME; RBUS" taken whole; also a
+    "*NAME=v" MAC part. A name no line declares is added (_add_line). An empty text removes the declaration.
+    Returns (lines, [names that found no room])."""
+    out = list(lines)
+    noroom = []
+    for name, text in decls.items():
+        pat = re.compile(r"(?<![0-9A-Z])" + re.escape(name) + r"(?![0-9A-Z])")
+        for i, line in enumerate(out):
+            parts = [p.strip() for p in line.split(";")]
+            for j, p in enumerate(parts):
+                if pat.search(p):
+                    a, b = j, j + 1
+                    if j > 0 and parts[j - 1].startswith("DISP") and j + 1 < len(parts) and parts[j + 1] == "PSID":
+                        a, b = j - 1, j + 2
+                    elif p.startswith("SUBR") and j + 1 < len(parts) and parts[j + 1] == "RBUS":
+                        b = j + 2
+                    parts[a:b] = [text] if text else []
+                    out[i] = "; ".join(x for x in parts if x)
+                    break
+            else:
+                continue
+            break
+        else:
+            if text and not _add_line(out, len(out), text):
+                noroom.append(name)
+    return out, noroom
+
 def parse_mac_words(text):
     """The names of the permanent symbols in the JSON of mac --grammar (instructions, register and skip
     fields, MAC's own words)."""
