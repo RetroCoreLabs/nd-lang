@@ -1,0 +1,28 @@
+# MLB300E (instruction lane, 2026-12-27): which of the pages WERRA shares with VISI does WERRA's load rewrite?
+# Why: boot 321 (MLB300D): VISI-SERVER-A05 and WERRA-TEXT-PROC got the same physical pages (page 0 = 0x723, whole page
+# table equal). Page 0 words 0-3: 0 at VISI's start, 125002 125001 002526 146547 at WERRA's start; page 14 held VISI's
+# data after VISI's ESC and 0 at WERRA's start. Open: was page 0 already holding the 4 words right after VISI's ESC, and
+# does the load rewrite exactly the pages WERRA's :PROG image covers?
+# WERRA's :PROG header (read with od from the sintranx test root copy): 026242 026242 026231 120676, so the image
+# covers 026231B-120676B = logical pages 11-40 (one page = 2000B words). The guess to test: pages 11-40 are rewritten,
+# pages 0-10 and 41-63 keep what VISI left. GUESS, NOT VALIDATED until this row.
+# Page-table read method: see MLB300C's header (debug_variables 1201 = normal table of the current level's PCR; physical
+# word address = PPN * 0x400; use only the PPN).
+# Set-up: as MLB300D: fresh base8, MON trace on, only VISI-SERVER-A05 and WERRA-TEXT-PROC on SYSTEM, md5-checked.
+# Reading V, VISI's first instruction: stop at 002526B, level 1, ONE-SHOT, skip PCR 004406B and 045606B. Read the full
+#   1201 table (all 64 PPNs). Remove the stop, continue at once.
+# Reading E, right after VISI's ESC (in the SLEEP 90, before WERRA is typed; a pause, no PCR needed): for EACH of the 64
+#   PPNs from reading V, read phys: words 0-3 of that page (PPN * 0x400). Page 0 first.
+# Reading W, WERRA's first instruction: arm 026242B (level 1, PCR 004204B only) during the SLEEP 90. At the hit, at once:
+#   read the full 1201 table, then phys: words 0-3 of each of the 64 pages again. Remove, continue, disconnect, note the
+#   screen.
+# Report: per logical page, whether the PPN is the same as VISI's, and whether words 0-3 changed between E and W.
+@	30	LIST-BATCH-PROCESS
+KEYS	40	VISI-SERVER-A05\r
+SLEEP	60
+ESC	15
+SLEEP	90
+KEYS	40	WERRA-TEXT-PROC\r
+SLEEP	60
+ESC	15
+@	20	WHO-IS-ON
