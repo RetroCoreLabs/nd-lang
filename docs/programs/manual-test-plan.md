@@ -1082,3 +1082,48 @@ to `(SYSTEM)LRP:PROG`. Real results from boot 209 (base8).
 - sintranx m23: steps 1 and 2 stop by name (`LOAD-REENTRANT-SEGMENT: not done: ... without its file or segment
   name`), so the answers become new commands; steps 3 and 4 stop by name (`LIST-SEGMENT: not done: ... SINTRAN's own
   segment table, not kept here`). Different. The test is rerun when Q127 is decided.
+
+**Test 140. INST-BASY-I05 with no floppy, both answers.** As SYSTEM, no floppy entered. The install page is
+[Backup-System I05 from floppy](https://retrocorelabs.github.io/NDInsight/Installation/Software/ND-210337/ND-210337I05/INSTALL-FROM-FLOPPY/). Real results from boots 98 and 136 (base8).
+1. `INST-BASY-I05`. Real: `<< Installation of Backup-System  version I >>`, `Wait.....`, three `Undefined variable
+   referenced` lines (floppy_2S, floppy_3S, mode_file), `Checking resources on user SYSTEM....`, `OK!`, and the
+   question `>> User SYSTEM, UTILITY and BPUN will be checked (Y/N): `.
+2. Type `N`. Real: two more `Undefined variable referenced` lines, then `>> BACKUP-SERV-:PROG copied to (default:
+   UTILITY) : `.
+3. Press ESC. Real: `>> You have typed ESCAPE, and the program will be aborted.`, three more lines, two `Undefined
+   variable referenced` lines, `>> with the command: @(210337:FLOPPY-USER)INST-BASY-`, an empty line, `@`.
+4. Run it again and type `Y` at the first question. Real: `--> Wait approx. 1 - 2 min.`, then the question of step 2;
+   ESC gives the text of step 3.
+5. `SET-FIL-ACC (BPUN)BACKUP-E:BPUN RWD,RWD,RWD`, then `LIST-FILES (BPUN)BACKUP,TERMINAL`. Real: `NO SUCH FILE NAME`,
+   then nothing before `@`.
+- sintranx m23: steps 1 to 4 the same, every byte. Step 5 gives `NO SPACE IN DEFAULT DIRECTORIES` twice. Different.
+  The test root has a user BPUN with 0 pages and base8 has none; whether that is the cause is not validated.
+
+**Test 141. INSTALL-ADA-A00 up to its user check.** As SYSTEM, no user ADA-COMMON. The install page is
+[ND-Ada A00 from floppy](https://retrocorelabs.github.io/NDInsight/Installation/Software/ND-10745/ND-10745A00/INSTALL-FROM-FLOPPY/). Real text from boot 214 (base8, started from
+the floppy by its full name, ADA-COMMON made first).
+1. `INSTALL-ADA-A00`. Real: `IMPORTANT NOTE:` and its ten lines, then `Type "CR" to continue, or "ABORT" to abort
+   the installation : `.
+2. Press RETURN. Real: `*    INSTALLATION OF ND-ADA VERSION A00  ` with the date and time, then `Checking ADA-COMMON
+   is correctly set up`. With no ADA-COMMON the install page records `There is no user ADA-COMMON` and `@`.
+- sintranx m23: step 1 the same, every byte; step 2 the banner, the check line, `There is no user ADA-COMMON`, `@`.
+  Same.
+
+**Test 142. INSTALL-UNIQ with no floppy.** As SYSTEM, no floppy entered. The page is
+[INSTALL-UNIQ](https://retrocorelabs.github.io/NDInsight/Installation/Software/ND-210729/ND-210729C06/INSTALL-UNIQ/). Real results from boot 98 (base8).
+1. `INSTALL-UNIQ`. Real: `Illegal user name`, four more error lines from the installer's command language, the
+   DIALOG-SYS box, the list of entered directories (`DIR INDEX 0 : DISC-75MB-1 UNIT 0 : PACK-ONE`), and
+   `Directory name /Main directory/ : `.
+2. Press ESC. Real: `>> ESCAPE <<`, `Exit from INSTALL before ending`, `You will need to run INSTALL:PROG again to
+   complete process`, `@`.
+- sintranx m23: the same, every byte. Same.
+
+**Test 143. UE-INST-C07 with no floppy.** As SYSTEM. The install page is
+[NOTIS-WP N08 UE error messages](https://retrocorelabs.github.io/NDInsight/Installation/Software/ND-10079/ND-210079N08/INSTALL-FROM-FLOPPY/). Real results from boots 161,
+178 and 222 (base8, floppy 210079N08-SW-02D entered); real SINTRAN without the floppy is not measured.
+1. `UE-INST-C07`, then RETURN. Real (floppy entered): the banner `Installation of UE-ERMSG files from floppy` with
+   the date, the warning text, two `Undefined variable referenced` lines, `Copying the UE-ERMSG-SW-C file.....`, the
+   closing text, `@`.
+- sintranx m23, no floppy: the banner and warning text the same, every byte, then `The correct directory is not
+  entered.`, an `Undefined variable referenced` line for `@RELEASE-DIRECTORY <cpu>`, `DIRECTORY NAME: `, `@`. Not like
+  for like; run it again with the floppy when sintranx can enter one.

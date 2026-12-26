@@ -125,3 +125,7 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [LIST-SEGMENT](LIST-SEGMENT.md) | command: where a segment lies | Stops by name for a segment; waits on Q127 |
 | [TERMINAL-MODE](TERMINAL-MODE.md) | command: terminal modes, stop on a full page | Stop on a full page works; ESCAPE at a stop differs |
 | [LIST-COMMANDS](LIST-COMMANDS.md) | the LIST- commands | Most agree in form; LIST-OPEN-FILES differs |
+| [INST-BASY-I05](https://retrocorelabs.github.io/NDInsight/Installation/Software/ND-210337/ND-210337I05/INSTALL-FROM-FLOPPY/) | installer: Backup-System I05 | Start and both questions SAME; SET-FIL-ACC on (BPUN) after it differs |
+| [INSTALL-ADA-A00](https://retrocorelabs.github.io/NDInsight/Installation/Software/ND-10745/ND-10745A00/INSTALL-FROM-FLOPPY/) | installer: ND-Ada A00 | SAME up to the ADA-COMMON check |
+| [INSTALL-UNIQ](https://retrocorelabs.github.io/NDInsight/Installation/Software/ND-210729/ND-210729C06/INSTALL-UNIQ/) | installer: UNIQUE C06 | SAME up to the first question (no floppy) |
+| [UE-INST-C07](https://retrocorelabs.github.io/NDInsight/Installation/Software/ND-10079/ND-210079N08/INSTALL-FROM-FLOPPY/) | installer: NOTIS-WP UE error messages | Banner SAME; without the floppy not like for like |
