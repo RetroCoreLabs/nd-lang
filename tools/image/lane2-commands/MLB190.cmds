@@ -1,0 +1,6 @@
+# MLB190 (MON lane low, 2026-12-26): LOAD-REENTRANT-SEGMENT by a user other than SYSTEM (the manual: "Permitted only
+# for user SYSTEM"; the message is not known, ndmonlib stops by name). Run: base8, ND_WORK_USER=LANE2, LANE2_FILES
+# (LANE2)LRP:PROG = the test root SYSTEM/CLEAR-DEVICE.PROG and (LANE2)LRA:BPUN = the DRA probe.
+(\*|:|[?]|@) *$	120	LOAD-REENTRANT-SEGMENT (LANE2)LRP LRSG
+(\*|:|[?]|@) *$	120	LOAD-REENTRANT-SEGMENT (LANE2)LRA:BPUN LRSH
+(\*|:|[?]|@) *$	60	LIST-REENTRANT

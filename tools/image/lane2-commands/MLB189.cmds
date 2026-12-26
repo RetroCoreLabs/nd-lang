@@ -1,0 +1,20 @@
+# MLB189 (MON lane low, 2026-12-26, for the coordinator: LOAD-REENTRANT-SEGMENT, Ronny's priority "so BPUN files can be
+# loaded reentrant"). The manual (ND-60.128.5) says the file is "the :PROG file to be loaded onto a segment"; no lane-2
+# run has typed it with a :BPUN. Run: base8, SYSTEM, LANE2_FILES (SYSTEM)LRA:BPUN = the DRA probe of
+# nd100-probes/make-dump-reentrant-bpun.py (only a :BPUN has the name LRA) and (SYSTEM)LRP:PROG = the test root
+# SYSTEM/CLEAR-DEVICE.PROG. The pack is kept; read its segments afterwards with ndtool --segments -v.
+# Cases, each unmeasured in ndmonlib (mon_command_line.c run_load_reentrant / segment_checks stop by name): an explicit
+# :BPUN; a name that is only a :BPUN; a good :PROG (control); the same segment name again; a missing file; no segment
+# name; no parameters (the questions); a segment name of 17 characters; three parameters.
+(\*|:|[?]|@) *$	120	LOAD-REENTRANT-SEGMENT (SYSTEM)LRA:BPUN LRSA
+(\*|:|[?]|@) *$	120	LOAD-REENTRANT-SEGMENT (SYSTEM)LRA LRSB
+(\*|:|[?]|@) *$	120	LOAD-REENTRANT-SEGMENT (SYSTEM)LRP LRSC
+(\*|:|[?]|@) *$	120	LOAD-REENTRANT-SEGMENT (SYSTEM)LRP LRSC
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (SYSTEM)NOSUCHQQ LRSD
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (SYSTEM)LRP
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT
+(\*|:|[?]|@) *$	60	(SYSTEM)LRP
+(\*|:|[?]|@) *$	60	LRSE
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (SYSTEM)LRP ABCDEFGHIJKLMNOPQ
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (SYSTEM)LRP LRSF X
+(\*|:|[?]|@) *$	60	LIST-REENTRANT
