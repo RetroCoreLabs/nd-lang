@@ -845,6 +845,17 @@ OUT OF columns and the terminal numbers depend on the machine.
 6. `TERMINAL-STATUS ,5`, wait 12 seconds, press ESCAPE. Real: the same list printed again every 5
    seconds (three lists in 12 seconds), then `@` after ESCAPE.
 
+What sintranx a5404df printed (three terminals and the console logged in as SYSTEM, numbers 36, 37, 38 and
+670; the test typed on 37):
+1. The same: `TERMINAL NUMBER:`, `INTERVAL(SEC.):`, the header, one line per terminal with LAST COMMAND empty
+   for all, an empty line and `@`. OUT OF is 0 for all.
+2. `TERMINAL-STATUS 1,`: the header only, as there is no terminal 1. Not compared; use the number of the
+   terminal typed on.
+3. The same: the header only, then `@`.
+4. The same: all terminals; the typing terminal's LAST COMMAND is `TERMINAL-STATUS ,`.
+5. The same: an empty line, `ILLEGAL PARAMETER`, an empty line and `@`.
+6. The same: three lists in 12 seconds, then `@` after ESCAPE.
+
 ## DIRECTORY-STATISTICS (command, no page)
 
 What real SINTRAN III printed (base8; directory PACK-ONE on DISC-75MB-1 unit 0; floppies
@@ -873,6 +884,19 @@ disc; sintranx's test root has other numbers.
    empty lines, every byte stored with even parity. For `QQNONE` the file holds only the two empty lines.
    (On real SINTRAN III `COPY-FILE TERMINAL,<file>` answers `NOT MASS STORAGE FILE`, so the file was
    read off the disc pack afterwards.)
+
+What sintranx a5404df printed (its PACK-ONE is 100000 pages, no floppy entered):
+1. The same form: `DIRECTORY NAME:`, `OUTPUT FILE:`, two empty lines, the four lines
+   (`59723 PAGES UNRESERVED AND 74717 PAGES UNUSED OUT OF 100000 PAGES`, maximum area 74717) and `@`.
+2. The same as step 1.
+3. The same: an empty line, `NO SUCH LOGICAL UNIT` and `@`.
+4. PACK-ONE only, as no floppy was entered.
+5. Different: `@` straight after the command, without the two empty lines.
+6. Not run: no floppies in the test root.
+7. The same: an empty line, `TOO LONG PARAMETER` and `@`.
+8. The screen is the same (only `@`). The file holds the same text, starting with two empty lines, but
+   without parity: carriage return is stored as 015, where even parity gives 215. Different. The
+   `QQNONE` case into a file was not run.
 
 ## LOAD-REENTRANT-SEGMENT and DUMP-REENTRANT (commands, no page)
 
