@@ -15,6 +15,7 @@
 # NOTE for the reading: sintranx ran 7 of these as their own user (round 65); here all run as SYSTEM by full name, so
 # a program that reads files of its own user may answer differently. MAKEDRL-F02 and UEER-RENAME-D00 ran as SYSTEM on
 # sintranx too. Compare each with a sintranx run as SYSTEM, not with round 65 alone.
+# UE-FUNC-NO-B01 is last: on sintranx it keeps the terminal through ESC, so a program after it would be read as its input.
 .	60	(NOTIS)BG-RAST-C04
 SLEEP	20	
 ESC	20	
@@ -43,11 +44,11 @@ ESC	20
 SLEEP	20	
 ESC	20	
 @	30	WHO-IS-ON
-.	60	(USER-ENVIRONMENT)UE-FUNC-NO-B01
+.	60	UEER-RENAME-D00
 SLEEP	20	
 ESC	20	
 @	30	WHO-IS-ON
-.	60	UEER-RENAME-D00
+.	60	(USER-ENVIRONMENT)UE-FUNC-NO-B01
 SLEEP	20	
 ESC	20	
 @	30	WHO-IS-ON
