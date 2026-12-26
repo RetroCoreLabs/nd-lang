@@ -1,0 +1,21 @@
+# MLB-DMPR2 (MON lane low, 2026-12-27): rerun of MLB-DMPR (boot 319) with the stops moved to where DUMP-REENTRANT starts.
+# Boot 319 result: "@DUMP-REENT SIMULA 0 0 (ND-10058:SYSTEM)N10-SIMULA:BPUN" printed three empty lines, the row timed
+# out, and neither 046421B nor 063225B was hit. So the command left before the RT-loader call at 046420B.
+# Seen in the 319 transcript: the floppy directory is ND-10058O (LIST-DIRECTORIES-ENTERED), but the mode file names
+# (ND-10058:SYSTEM). NOT VALIDATED: that this is why it stops.
+# Debugger stops, all in the command segment S3CP (base 030000B). Words read from NDInsight segments/003-S3CP.bin:
+#   046114B entry (REEDU, 146141B): proves the stops are at the right virtual address. Read PCR and level.
+#   046273B (135076B JPL I to 004414B): reached after the parameters are read.
+#   046313B (131403B JAF): right after the JPL I 035351B at 046312B. Read A and D.
+#   046405B (044605B): the path toward the RT-loader call.
+#   046420B (135126B JPL I to 071356B): the RT-loader call.
+# At each stop read P, A, D, T, X, PCR and level, then continue at once. The last stop that is hit shows where the
+# command leaves. None of them is conditioned. Other code at the same virtual address may stop too, so check PCR.
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@	20	WHO-IS-ON
+SLEEP	30
+@	300	MODE (ND-10058O:SYSTEM)DRC-LOAD-O:MODE,,
+@	30	LIST-REENTRANT
+@	30	LIST-SEGMENT-FILES
+@	30	WHO-IS-ON
