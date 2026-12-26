@@ -1081,6 +1081,15 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       file (`W "PEDOUT"`, asks whether to update the default name, "2 lines written (29 bytes)"). No sintranx stop.
       After the write the cursor is in the text; getting back to the `PED:` line needs the HOME key, whose code is
       not known here, so EXIT and the read-back were not reached (runs sped1, sped2).
+    - PED, finished (run sped3): HOME (1DH) brings back `PED:`; `E` is taken as EXIT ("EXIT ND Program Editor")
+      and PED ends; QED then reads PEDOUT back (14 words, both lines). PED works end to end. Key codes from
+      RetroTerm `TDV2200KeyRegistry.cs`, which cites keyboard-spec.md 6.8.3 and the TDV-2200/9 User's Guide
+      ND-30.003.04 (a manual, not a measurement).
+    - DRAW0, further (run sdr2): D then L gives Draw/Lines and "Indicate the starting point and the corners";
+      DRAW then sends US ESC SUB (1FH 1BH 1AH) to the terminal and, after SPACE, prints "Sorry! The cursor
+      position was not found". The terminal in sintranx sends no cursor position back. Reading, NOT VALIDATED:
+      ESC SUB asks the terminal for its graphics cross-hair (as on a Tektronix 4010), which the terminal itself
+      answers. That is the terminal library (RetroTermWeb), not a MON call. Not routed to a MON lane.
 
 
 - **Question 116: what should happen to the broken SYSTEM/FMAC-1920C.PROG in the test root? (application lane, 25 Dec)**

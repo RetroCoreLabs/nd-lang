@@ -51,6 +51,13 @@ SYSTEM with the user named), from the same files the test root holds:
 If all four give END OF FILE on real SINTRAN, the 17 rows are the same as real. MON lane low has queued this row
 as boot 164 (`tools/image/lane2-commands/MLB164.cmds`).
 
+**Measured (boot 164, real SINTRAN III VSX/500 L, as SYSTEM, MON lane low; transcript read by the core lane):**
+LOAD-BINARY of each of the four printed `END OF FILE`, then `@`, and nothing else. After each one, ESCAPE and
+WHO-IS-ON showed only `1 SYSTEM` and `670 SYSTEM`, so no program was left running. Transcript in WSL:
+`~/mlow-keep/b164-transcript.txt`. So all four shapes (63 leading zero bytes, all zero bytes, 127 zero bytes,
+data from byte 2) give END OF FILE on real SINTRAN too, as they do in sintranx, and the 17 END OF FILE rows are
+the same as real.
+
 ## The rest of the move from 121 to 102 "starts"
 
 Round 44's stored results (`~/ts44-work`) are no longer on disk, so round 44 could not be compared with round 64
