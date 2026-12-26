@@ -11,6 +11,7 @@ real task done gets its own page instead.
 
 | Program | What it prints when started |
 |---|---|
+| `(USER-ENVIRONMENT)UE-PSERVER-C03` | `UE P.SERVER: ISAM error in: UP Isopf: Open User Profile Database`, `Error string: 99`, `000056B: No such file name`, then `ERROR 00 AT 146252; ILLEGAL MONITOR CALL` and `105`: it calls MON 105B (stop an RT program), which a program started from a terminal may not use |
 | `(NOTIS)WP-MAIN-N09` | `You must log in via USER-ENVIRONMENT` |
 | `(NOTIS)WP-PRINT-N09` | `SPRINT not started.` |
 | `(NOTIS)ID-SERVICE-B03` | `NOTIS-ID Service Program. Version B03 JUNE 17, 1987`, then a note that the User Environment error messages do not work |
@@ -30,6 +31,8 @@ real task done gets its own page instead.
 
 | Program | What it prints when started |
 |---|---|
+| `(SYSTEM)ACC-CONV-203904A` | asks `WAS PREVIOUS VERSION USED A-,B- OR C(81.11.13)-VERSION? (A/B/C)`; to `C` it prints `NO SUCH FILE NAME` and `ISAM ERROR AT POINT : 2.1.1  ERRORCODE 99`, then `@`. Which file it opens was not logged |
+| `(SYSTEM)AD-PROD-C00` | `NO ROUTINEERROR HANDLER, ERRETURN=000056B`. It opens `AD-SETUP:DATA` and then `PROD-` (default type `ERR`); both give 56B (NO SUCH FILE NAME) |
 | `(GAMES)MAKE-DUNGEON` | `Klarte ikke } }pne TEKST-FIL:DUN` ("could not open TEKST-FIL:DUN") |
 | `(OTS-CRS-SOURC-1)IDB-SIMULATOR` | `Error when opening PICASSO database`, `File = PICASSO-DABAS:DATA`, `NO SUCH FILE NAME`, then it ends. With an empty `PICASSO-DABAS:DATA` made by `DATABASE-GENERAT` (manual test 32) it asks `Select new tag:`; a name that is not in the database gives `*** Tag not in database ***`, and `EXIT` gives `---- Exit from IDB service program ----` and `@`. A database with tags in it was not tried. |
 | `(OTS-CRS-SOURC-1)CODPRO` | asks for a description source file (default `(OTS-CRS-SOURC-1)PD-COND-TAB:SYMB`) and a description data file (default `(OTS-CRS-SOURC-1)COMPO-DESC-DATA:DATA`) |
@@ -114,6 +117,9 @@ ESCAPE gives `USER BREAK AT` with the address shown, where there is one.
 
 | Program | What happens |
 |---|---|
+| `(ND-OPERATIONS)VISI-SERVER-A05` | nothing; it waits in MON 267B (a time-out wait) |
+| `(OTS-CRS-SOURC-1)WERRA-TEXT-PROC` | nothing; one monitor call (34B) and then no more in 8 seconds |
+| `(UTILITY)ZST0001B` | nothing; it waits for input (MON 1B) with no prompt |
 | `(NOTIS)WP-EDITOR-N09` | waits; `USER BREAK AT      54B` |
 | `(NOTIS)WP-CMD-N09` | waits; `USER BREAK AT      22B` |
 | `(NOTIS)DRAW2-B04` | waits; `USER BREAK AT      23B` |

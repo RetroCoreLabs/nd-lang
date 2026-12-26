@@ -793,3 +793,11 @@ Type `EXIT`: `Exit NDP Compiler`, a `Time used` line, then `@`.
 **Test 124. Watchdog Manager HELP and EXIT.** As SYSTEM, type `ER-S3WD-MANA-D01`: you should see
 `ERS/SINTRAN III Watchdog Manager  Version D01 March 22, 1990` and `WD-MAN:`. Type `HELP`, then RETURN at
 `Command name /All/:`: the list from `CC` to `STOP-SINTRAN-WATCHDOG`. Type `EXIT`: back at `@`.
+
+## FIL-EXTR-2232B - [page](FIL-EXTR-2232B.md)
+
+**Test 125. File extract to the terminal.** As SYSTEM, type `FIL-EXTR-2232B`: you should see
+`- NORD FILE EXTRACT UTILITY COMMAND,   VER. 25 OCT 78 -` and `INPUT FILE:`. Type `AIP-RESOLVER:SYMB`,
+then press RETURN at `OUTPUT FILE:`, `EXTRACT SPECIFICATIONS:` and `OUTPUT RECORD LAYOUT SPECIFICATIONS:`.
+You should see the 15 lines of the file, `INPUT RECORDS:    15,  OUTPUT RECORDS:    15`,
+`*** JOB COMPLETED ***` and `@`.

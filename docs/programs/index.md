@@ -115,3 +115,4 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [S3CFG-COPY](S3CFG-COPY.md) | SINTRAN III configuration (screen program) | Menu and two tables shown; no way out found; not compared |
 | [NDP-COMPILER-E](NDP-COMPILER-E.md) | the NDP Table Compiler (User Environment) | Starts, HELP and EXIT work; nothing compiled; not compared |
 | [ER-S3WD-MANA-D01](ER-S3WD-MANA-D01.md) | the SINTRAN III Watchdog Manager (ERS) | Starts, HELP and EXIT work; no watchdog command tried; not compared |
+| [FIL-EXTR-2232B](FIL-EXTR-2232B.md) | copies the records of a file to another file or the terminal | Copies a text file to the terminal; specifications not tried; not compared |
