@@ -885,19 +885,20 @@ disc; sintranx's test root has other numbers.
    (On real SINTRAN III `COPY-FILE TERMINAL,<file>` answers `NOT MASS STORAGE FILE`, so the file was
    read off the disc pack afterwards.)
 
-What sintranx a5404df printed (its PACK-ONE is 100000 pages, no floppy entered):
+What sintranx printed (a5404df, and step 5 and the QQNONE file on the next build with ndmonlib a33bd92; its
+PACK-ONE is 100000 pages, no floppy entered):
 1. The same form: `DIRECTORY NAME:`, `OUTPUT FILE:`, two empty lines, the four lines
    (`59723 PAGES UNRESERVED AND 74717 PAGES UNUSED OUT OF 100000 PAGES`, maximum area 74717) and `@`.
 2. The same as step 1.
 3. The same: an empty line, `NO SUCH LOGICAL UNIT` and `@`.
 4. PACK-ONE only, as no floppy was entered.
-5. Different: `@` straight after the command, without the two empty lines.
+5. The same: two empty lines and `@` (a5404df gave `@` straight away; fixed in ndmonlib a33bd92).
 6. Not run: no floppies in the test root.
 7. The same: an empty line, `TOO LONG PARAMETER` and `@`.
 8. The screen is the same (only `@`). The file holds the same text, starting with two empty lines. sintranx
    keeps the file as plain bytes on the host (carriage return stored as 0Dh) with `"ndfs.parity": true` in
    its side file, so the parity is added when SINTRAN reads it; the parity itself was not read back through
-   SINTRAN. The `QQNONE` case into a file was not run.
+   SINTRAN. For `QQNONE` the file holds only the two empty lines (`0d0a 0d0a`), as on real SINTRAN III.
 
 ## LOAD-REENTRANT-SEGMENT and DUMP-REENTRANT (commands, no page)
 
@@ -978,3 +979,58 @@ On real SINTRAN III (boot 197) LIST-TIME-QUEUE lists nine RT programs, one per l
 BPTMP, PROMAN, XMFIDO, BOPCOM, NKNAME, NKSERV), then an empty line and `@`; LIST-RT-PROGRAMS asks
 `OUTPUT FILE:` and its list is not measured yet. In sintranx, LIST-TIME-QUEUE prints two empty lines and `@`, and
 LIST-RT-PROGRAMS asks `OUTPUT FILE:`.
+
+## Five programs that start and end at once (programs, no page)
+
+Real SINTRAN III is lane 2 (SINTRAN III VSX/500 L on nd100x). The records:
+- ZSB0001, PC-FT-B00 and XIN0001U-A00: `docs/measurements/ue-installer-commands-lane2-2026-12-21.md` section 5.34,
+  one boot each, as SYSTEM, typed as `(UTILITY)NAME`: the name, 15 s, HELP, 4 s, ESCAPE, 20 s.
+- FONTLOAD: `docs/measurements/escape-user-break-lane2-2026-12-20.md`, as SYSTEM: the name, 25 s, ESCAPE, 20 s,
+  ESCAPE.
+- BM-FILERE-B02: the same page as ZSB0001, the round 46 table, one boot, as the row's user, typed as `ND NAME`.
+
+Each step below gives what that record shows and what sintranx printed with the same typing. Anything seen on only
+one of the two is marked NOT VALIDATED.
+
+**Test 133. ZSB0001.** As SYSTEM, type `(UTILITY)ZSB0001`, wait 15 s.
+- Real: ` ZSB0001> Error in read`, `END OF FILE`, `USER BREAK AT    3616B`, `@`. HELP then gets `COMMAND:`.
+- sintranx (as SYSTEM and as UTILITY): an empty line, `END OF FILE`, an empty line, `USER BREAK AT    3616B`, an
+  empty line and `@`. HELP gets `COMMAND:`. The line ` ZSB0001> Error in read` is not on the typing terminal. In
+  the round 66 run it went to another terminal. Where it goes on real SINTRAN, and whether real SINTRAN has the same
+  empty lines, is NOT VALIDATED: the record keeps the screen without empty lines.
+- The program opens `ZSB0001:DATA` (MON 50B) before it ends. Whether real SINTRAN opens the same file is NOT
+  VALIDATED: lane 2 has no MON log.
+
+**Test 134. PC-FT-B00.** As SYSTEM, type `(UTILITY)PC-FT-B00`.
+- Real: `NO ROUTINEERROR HANDLER, ERRETURN=041677B`, `@`. HELP gets `COMMAND:`.
+- sintranx (as SYSTEM and as UTILITY): the same two lines. HELP gets `COMMAND:`. The same.
+
+**Test 135. FONTLOAD.** As SYSTEM, type `FONTLOAD`, wait 25 s, press ESCAPE.
+- Real: nothing after the name; at ESCAPE `USER BREAK AT    2176B` and `@`. A second ESCAPE gives `@`.
+- sintranx: nothing after the name, and the program waits for a line. In this run HELP was typed before ESCAPE: the
+  program took it as its line and printed `NO SUCH FILE NAME`, then the Swedish note on starting the Xerox printer
+  and `Sl} p} RETURN f|r att forts{tta.` ("press RETURN to go on"). ESCAPE then gave `USER BREAK AT   32100B` and
+  `@`.
+- Different: the address after USER BREAK AT (2176B on real SINTRAN, 32100B on sintranx). The address is the
+  subject of `docs/measurements/escape-user-break-lane2-2026-12-20.md`. What real SINTRAN prints after a typed line
+  is NOT VALIDATED: the record types no line.
+
+**Test 136. XIN0001U-A00.** As SYSTEM, type `(UTILITY)XIN0001U-A00`, wait 15 s.
+- Real: `Available terminal types are:` and the list (`2: Teletype ASR 33`, `3: Tandberg TDV 2115`, `6: DEC VT100 (80
+  columns)`, `53: Tandberg TDV 2...`); HELP gets the same list again; ESCAPE gives `USER BREAK AT   72477B` and `@`.
+- sintranx (as SYSTEM and as UTILITY): terminal set-up bytes, then ` Fel     39 i ReadFile : No such user name in
+  main directory` and `@`. HELP gets `COMMAND:`. ESCAPE gets nothing.
+- Different: real SINTRAN shows the terminal-type list, sintranx stops on a ReadFile error ("Fel" is Swedish for
+  "error"). Which user name the program looks for is NOT VALIDATED.
+
+**Test 137. BM-FILERE-B02.** Type `ND (BACKUP-MANAGER)BM-FILERE-B02` as SYSTEM, and `BM-FILERE-B02` as
+BACKUP-MANAGER.
+- Real (round 46 record): `FREE SEGMENT NOT FOUND` for its segment file. The record keeps no more of the screen;
+  it was typed as the row's user, BACKUP-MANAGER (the table's heading).
+- sintranx as SYSTEM with `ND (BACKUP-MANAGER)BM-FILERE-B02`: two empty lines, `NOT READ ACCESS`, an empty line and
+  `@`.
+- sintranx as BACKUP-MANAGER with `BM-FILERE-B02`: screen set-up, `You have to be logged in as user SYSTEM on the
+  local computer to run this program.`, `EXIT Backup Manager FileRestore` and `@`.
+- Different: real SINTRAN stops at loading (FREE SEGMENT NOT FOUND); sintranx loads it and the program refuses the
+  user. Whether real SINTRAN still says FREE SEGMENT NOT FOUND on today's base pack is NOT VALIDATED: the record is
+  from round 46.
