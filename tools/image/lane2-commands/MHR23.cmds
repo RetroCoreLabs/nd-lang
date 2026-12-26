@@ -27,7 +27,65 @@
 @	30	WHO-IS-ON
 SLEEP	20
 @	30	WHO-IS-ON
-KEYS	120	(210518C03-SW-01D:FLOPPY-USER)UE-INSTALL-C01\r
-SLEEP	180
-ESC	30
+# Set-up as MLB169C (the app lane's row whose boot 243 reached the floppy call: its GMON trace has 244B T=000050
+# X=000667 as the fifth 244B call): add user USER-ENVIRONMENT (0 pages) to the base8 copy with ndtool before the boot.
+# Boots 285 and 296: the banner ("... Type "return" to continue") came only after more than 180 s; ESC there loops on
+# "Do you really want to escape...?". So wait for it with a long timeout, answer CR, then MLB169C's keys in order.
+# No ESC until the end.
+# The program line waits up to 600 s for the banner's "to continue" (the runner types TEXT, then waits for REGEX).
+to continue	600	(210518C03-SW-01D:FLOPPY-USER)UE-INSTALL-C01
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	N\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	@GIVE-USER-SPACE PACK-ONE:USER-ENVIRONMENT 1230\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+ESC	15	
+@	30	LIST-TERMINATION-HANDLING
 @	30	WHO-IS-ON

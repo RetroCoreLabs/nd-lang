@@ -33,8 +33,8 @@
 @	30	WHO-IS-ON
 SLEEP	20
 @	30	WHO-IS-ON
-KEYS	120	(ND-10624A:FLOPPY-USER)INSTALL-GAMES-NO\r
-SLEEP	180
-ESC	30
+# Boot 291 ran this installer to its end with no keys (copy messages, "Ferdig!! - Disketten er frigjort", then @). So the
+# row waits up to 900 s for @ and types no ESC.
+@	900	(ND-10624A:FLOPPY-USER)INSTALL-GAMES-NO
 @	60	LIST-FILES (ND-10624A:FLOPPY-USER)INSTALL,TERMINAL
 @	30	WHO-IS-ON

@@ -33,10 +33,10 @@
 @	30	WHO-IS-ON
 SLEEP	20
 @	30	WHO-IS-ON
-KEYS	120	(210193C02-EN-01D:FLOPPY-USER)INST-RG-100-C02\r
+# The program line waits up to 600 s for nrg1's first question ("ABORT (A) >", after "Initializing ... 60 seconds").
+ABORT	600	(210193C02-EN-01D:FLOPPY-USER)INST-RG-100-C02
 # The answers are the NOTIS lane's real run nrg1 (WSL ~/notis-lane/l2/nrg1/transcript.txt, a pack with user NOTIS),
 # which installed to the end; its trace has the 244B calls this row wants (P=074100 T=000050 X=000667 first).
-SLEEP	30
 KEYS	20	\r
 SLEEP	20
 KEYS	20	EN\r
