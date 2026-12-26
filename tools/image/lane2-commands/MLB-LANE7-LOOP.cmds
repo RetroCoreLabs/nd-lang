@@ -1,0 +1,31 @@
+# MLB-LANE7-LOOP (lane 7, 2026-12-26): the 4 page-table loop rows (MON 34B, 312B, 33B on sintranx) that MON lane high
+# listed as never measured with the MON trace on real SINTRAN. Earlier lane-2 runs (lane-c-round13-2026-12-14.md,
+# WSL ~/lc13-work/<name>) have the screen only: 0 MON trace lines. BG5.cmds ran INST-BG-500-C02 without the trace.
+# Read for each program: how many 34B/312B/33B rounds, the in-registers of round 1 and of a later round (A D T X B L),
+# any other MON call, the screen, and the USER BREAK line after ESC.
+# A fresh copy of base8, ND_WORK_USER=SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1). Keep the screen.
+# Put these files from the sintranx test root (WSL ~/ts62-work/root-src/<user>/<name>.<type>) on the pack under the same
+# user (make the user if missing). Bytes and md5:
+#   (UTILITY)COS-FA-SERV-E04:PROG     231424  05ad00917fb35c363340234cf3725f5d
+#   (UTILITY)COS-FA-SERV-E04:MODE        158  f5bdd1c6589bab7928e51ab12a1d8688
+#   (SYSTEM)INST-BG-500-C02:PROG      194560  d5e41cc17244c7398fd5151bc31b7267
+#   (UTILITY)OWS-MAIN-B00:PROG        399360  7cdeb0fc531a42f0f82b31460ad48b88
+#   (BPUN-FILES)DB-SEGMENT-D:BPUN     112172  6f676358750c4c6174c8ac4fa2c79d32
+# DB-SEGMENT-D is a :BPUN file, so it is started with LOAD-BINARY. All run as SYSTEM by full name; the earlier runs used
+# their own users. Run order may matter (NOT VALIDATED note from the instruction lane): report in this order.
+.	60	(UTILITY)COS-FA-SERV-E04
+SLEEP	20
+ESC	20
+@	30	WHO-IS-ON
+.	60	INST-BG-500-C02
+SLEEP	20
+ESC	20
+@	30	WHO-IS-ON
+.	60	(UTILITY)OWS-MAIN-B00
+SLEEP	20
+ESC	20
+@	30	WHO-IS-ON
+.	60	LOAD-BINARY (BPUN-FILES)DB-SEGMENT-D
+SLEEP	20
+ESC	20
+@	30	WHO-IS-ON
