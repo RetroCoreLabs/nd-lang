@@ -775,3 +775,9 @@ ends with `END`. Type `EXIT`: you should see `ILLEGAL COMMAND`. Press ESCAPE: ba
 **Test 121. PC-LINK menu, help and exit.** As SYSTEM, type `PC-LINK`: you should see
 `This is ND-100 PC-LINK` and `Enter option number:`. Press `1`: you should see the help text and
 `Press any key to exit help`. Press a key: the menu again. Press `0`: `Goodbye from ND-100 PC-LINK` and `@`.
+
+## S3CFG-COPY - [page](S3CFG-COPY.md)
+
+**Test 122. S3CFG-COPY shows the background figures.** As SYSTEM, type `SET-TERMINAL-TYPE ,93`, then
+`S3CFG-COPY`: you should see the `SINTRAN III configuration` box with `BACKGROUND ... EXIT` and `CONFIG:`.
+Press RETURN: you should see the table that starts `Number of TADs`. Leaving the program has no known way yet.
