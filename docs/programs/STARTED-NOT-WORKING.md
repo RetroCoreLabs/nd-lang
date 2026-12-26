@@ -37,6 +37,9 @@ real task done gets its own page instead.
 | `(OTS-CRS-SOURC-1)PICDISP-01` .. `PICDISP-22` (01 to 09, 11, 12, 22) | `PICDnn:  Open error of TAG-NAMES-nn:TAGN` and `NO SUCH FILE NAME`; PICDISP-04 printed nothing |
 | `(UTILITY)XIN0001U-A00` | `Fel     39 i ReadFile : No such user name in main directory` |
 | `(UTILITY)OEB-FIRE1-A00` | `NO SUCH SEGMENT NAME` |
+| `(SYSTEM)PG-BATCH-1-K66` | `NO SUCH SEGMENT NAME` |
+| `(NT-START)STIN-CONFIG` | `SINTRAN III EXCEPTION: (56B) NO SUCH FILE NAME`, `IN LINE 177 RETURN ADDRESS 26261B UNIT 30 DEVICE 36B`, `*** JOB ABORTED ***` |
+| `(ND-OPERATIONS)OEC-SERVER-A00` | `OE - SERVER: Error in: Make free(IS75B)-pool on user ND-OPERATIONS`, `No space in default directories`, then `Does not find System Name`, an ISAM error on database `ISTRT` (`Error string: 95`) and `OEC - Server is stopped` |
 | `(NOTIS)BG-UI0-EN-C04` | `Cannot find the BG-PRINTERS file on your user or on user SYSTEM` |
 | `(NOTIS)NOTIS-BG-SW-B02` | `< NOTIS-BG VERSION B02 85-12-15 >` and the question `DIAGRAM FILE NAME :` |
 | `(ND-OPERATIONS)FILE-MAN-NO-C00` | `Errorcode:   59`, `Error in texts` |
@@ -83,6 +86,7 @@ real task done gets its own page instead.
 
 | Program | What it prints when started |
 |---|---|
+| `(SYSTEM)P-BACKUP-SERV-I` | `*E* ... DMA-SERVER (050011) Illegal execution mode`, then `(050103) Stopping, Prerelease : 08C JUNE 9, 1987` |
 | `(USER-ENVIRONMENT)UE-ST-LAMU-C01` | `ERROR 00 AT     15; ILLEGAL MONITOR CALL` and `342`. The cause is not known yet. |
 | `(SYSTEM)ACCOUN-SERV-PROG` | `ERROR 24 AT  67402; PRIVILEGED INSTRUCTION` |
 | `(SYSTEM)FILE-MAN-EN-C00` | `ERROR 24 AT   1404; PRIVILEGED INSTRUCTION` |
