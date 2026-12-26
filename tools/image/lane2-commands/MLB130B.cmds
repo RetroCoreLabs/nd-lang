@@ -1,0 +1,31 @@
+# MLB130B (instruction lane, 2026-12-26): rerun of MLB130 (boot 188), which hit 070416B and 000046B but never 120151B.
+# DBG: (1) WERRA 120147B: A, X, PCR, word 000002B (normal page table), step 3, P. (2) S3CP 070416B: 8 words at A (145702B) via PCR 045606B, and the word word 0 points at. (3) TF-UTIL 000046B one-shot: D-space 000026B-000053B (22 words).
+# Set-up: SYSTEM on a fresh base8 copy. WERRA-TEXT-PROC (md5 fea745ab20012bddb3b248ad8786f437) and TF-UTIL-N09
+# (md5 35f41f4c6b8d6521a2ef2823d1f45dfa) put on SYSTEM from the sintranx test root. MON trace on.
+# Order: WERRA-TEXT-PROC is the FIRST program after the start-up job, then WERRA-TEXT-PROC again straight after it,
+# then TF-UTIL-N09. No other program runs before them: the two WERRA runs show whether the result depends on run order.
+# Stop 1, WERRA-TEXT-PROC, own space, level 1: 120147B. That is the return address of its MON 34B (lane-2 boot 123
+# MON trace, P=120147). Use WERRA's own PCR (expected like TF-UTIL's 004404B), NOT the command processor's 045606B.
+# Read A, X, the PCR, and word 000002B through the normal page table. Then step 3 instructions (RADD, LDA 3,X, BSKP)
+# and read P: 120152B means bit 2 of word 2 was 0 (the jump-to-self loop, as sintranx); 120153B means it was 1.
+# Read it on both WERRA runs and note which run each hit is.
+# Stop 2, S3CP 070416B (the MON 167B on the :PROG start path): A should be 145702B (PAREE). Read the 8 words at A in
+# D-space through that hit's PCR (045606B in boot 188), then the word that word 0 points at (the segment number MON
+# 167B is given). Note which program's start each hit is: it is hit at every :PROG start.
+# Stop 3, TF-UTIL-N09, own space: 000046B, ONE-SHOT (remove it after the first hit; in boot 188 it hit on every
+# continue). Read D-space 000026B-000053B, 22 words, so U20 (000052B, RSEGM) and U21 are included. Then disconnect.
+# ARM: the stops are set when "WHO-IS-ON" (the row below) shows as typed; the SLEEP gives time to set them.
+@	30	WHO-IS-ON
+SLEEP	90
+KEYS	40	WERRA-TEXT-PROC\r
+SLEEP	60
+ESC	15
+@	20	WHO-IS-ON
+KEYS	40	WERRA-TEXT-PROC\r
+SLEEP	60
+ESC	15
+@	20	WHO-IS-ON
+KEYS	40	TF-UTIL-N09\r
+SLEEP	90
+ESC	15
+@	20	WHO-IS-ON
