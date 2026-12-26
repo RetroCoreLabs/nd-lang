@@ -1,0 +1,34 @@
+# NOTIS-PROGS1 (NOTIS lane, 2026-12-26, for MON lane low to number and run): seven NOTIS programs and editors on real
+# SINTRAN, to compare with sintranx m18 runs snp1..snp8 (WSL ~/notis-lane/sx/). A copy of base8, SYSTEM, MON trace.
+# Files needed, from ~/sintranx-test/root (put them on the same users there, md5 to be checked by the runner):
+#   SYSTEM: QED-1644L:PROG, PED-ENG-J:PROG
+#   NOTIS:  NOTIS-BG-SW-B02:PROG, DRAW0-B04:PROG, TF-MAIN-N09:PROG, BG-UI0-EN-C04:PROG, IR-START-SW-G03:PROG
+#   (DRAW0 and BG-UI0 may load DRAW1-3 / BG-PR*, BG-UI1-2 from NOTIS; copy those too if base8 lacks them.)
+# Wanted per program: its first screen, and the MON calls up to where it waits. sintranx m18 gave:
+#   QED "QED 4.3" and *; NOTIS-BG the DIAGRAM FILE NAME prompt; DRAW0 the DRAW: menu (sintranx answers the TD720
+#   graphics query, lane 2 does not - see Question on NOTIS-DRAW); TF-MAIN-N09 "Failed to read Conversation Language
+#   from User Environment" then "Drawer name:"; BG-UI0 "Cannot find the BG-PRINTERS file ..."; IR-START-SW-G03 NOTHING
+#   for 20 s, then ESC gave USER BREAK AT 23B (the one most worth seeing); PED its PED: screen.
+# PED catches ESC (in sintranx it did not return to @), so it runs last.
+@	30	(SYSTEM)QED-1644L
+SLEEP	20
+ESC	15
+KEYS	20	(NOTIS)NOTIS-BG-SW-B02\r
+SLEEP	25
+ESC	15
+KEYS	20	(NOTIS)DRAW0-B04\r
+SLEEP	25
+ESC	15
+KEYS	20	(NOTIS)TF-MAIN-N09\r
+SLEEP	25
+ESC	15
+KEYS	20	(NOTIS)BG-UI0-EN-C04\r
+SLEEP	25
+ESC	15
+KEYS	20	(NOTIS)IR-START-SW-G03\r
+SLEEP	40
+ESC	15
+@	30	WHO-IS-ON
+KEYS	20	(SYSTEM)PED-ENG-J\r
+SLEEP	25
+ESC	15

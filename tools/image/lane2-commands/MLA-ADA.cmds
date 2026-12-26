@@ -5,12 +5,27 @@
 # LINKAGE-LOADER:DOM and DESCRIPTION-FILE:DESC (no user named) both give 56B; it prints "DESCRIPTION FILE ERROR:
 # DESCRIPTION-FILE" and exits. Wanted: where real SINTRAN finds DESCRIPTION-FILE with a floppy entered, first under the
 # installer, then with a plain ND (no installer). ADA-COMMON is not made here (as in the sintranx run).
+# Added by MON lane low, 2026-12-26 (coordinator): after the installer, the lookups with the floppy entered: LIST-FILES of
+# INSTALL-,, plain, (FLOPPY-USER) and (10745A00-XX-01D:FLOPPY-USER); FILE-STATISTICS of (FLOPPY-USER)DESCRIPTION-FILE;
+# the abbreviation IN-ADA-A00 and (FLOPPY-USER)INSTALL-ADA-A00 typed as commands (each left with ESC).
 @	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
 @	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
 KEYS	30	INSTALL-ADA-A00\r
 SLEEP	40	
 KEYS	20	\r
 SLEEP	90	
+ESC	15	
+@	30	WHO-IS-ON
+@	30	LIST-FILES INSTALL-,,
+@	30	LIST-FILES (FLOPPY-USER)INSTALL-,,
+@	30	LIST-FILES (10745A00-XX-01D:FLOPPY-USER)INSTALL-,,
+@	30	FILE-STATISTICS (FLOPPY-USER)DESCRIPTION-FILE:DESC,TERMINAL
+KEYS	30	IN-ADA-A00\r
+SLEEP	20	
+ESC	15	
+@	30	WHO-IS-ON
+KEYS	30	(FLOPPY-USER)INSTALL-ADA-A00\r
+SLEEP	20	
 ESC	15	
 @	30	WHO-IS-ON
 KEYS	20	ND\r
