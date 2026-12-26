@@ -1,0 +1,25 @@
+# DOCPS1 (documentation lane): does a key typed at a full-page stop stay as input on real SINTRAN III?
+# Run as SYSTEM on base8. sintranx m19 keeps it: keys typed at a stop are later read as command input
+# (ndmonlib BUGS M96). Method: at the first stop of LIST-FILES type W, at the later stops a space, then
+# HO-IS-ON and RETURN after the listing. If W was kept, WHO-IS-ON runs; if it was thrown away, the
+# command is HO-IS-ON. Keep the whole transcript; the count of lines between the BELs is wanted too.
+@	30	TERMINAL-MODE,,,YES
+FILE	30	LIST-FILES ,,TERMINAL
+SLEEP	5	
+KEYS	5	W
+KEYS	3	 
+KEYS	3	 
+KEYS	3	 
+KEYS	3	 
+KEYS	3	 
+KEYS	3	 
+KEYS	3	 
+KEYS	3	 
+KEYS	3	 
+KEYS	3	 
+KEYS	3	 
+KEYS	3	 
+SLEEP	10	
+IN:@	30	HO-IS-ON
+@	30	TERMINAL-MODE,,,NO
+@	30	WHO-IS-ON

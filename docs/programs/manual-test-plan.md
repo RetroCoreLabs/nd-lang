@@ -820,7 +820,7 @@ then `Initialization finished!`, `Be sure to save your core image...` and `@`.
 **Test 128. Output stops after 20 lines.** As SYSTEM, type `TERMINAL-MODE,,,YES` (the third answer is
 STOP ON FULL PAGE). Then type `LIST-FILES ,,TERMINAL`: after 20 lines (`FILE 0` to `FILE 18` and the
 command line) the terminal beeps and the output stops. Press the space bar, or send a NUL: the next 20
-lines come, then a beep and a stop again. Do the same with a program: `FIL-EXTR-2232B`, input file
+lines come, then a beep and a stop again. `HELP` (press RETURN at `COMMAND:` and type `TERMINAL` at `OUTPUT FILE:`) stops in the same way, the first page ending at `RT:       SET`. Do the same with a program: `FIL-EXTR-2232B`, input file
 `(ADV-ENG)ADV-HOVED:SYMB`, then RETURN three times; the file stops every 20 lines in the same way, and
 ESCAPE at a stop ends it with `USER BREAK AT` and `@`. Type `TERMINAL-MODE,,,NO` and run
 `LIST-FILES ,,TERMINAL` again: the whole list comes without a stop.
