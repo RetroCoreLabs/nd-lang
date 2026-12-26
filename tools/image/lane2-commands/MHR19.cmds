@@ -1,0 +1,30 @@
+# MHR19 (MON lane high, 2026-12-26): who writes the address USER BREAK AT prints, for an ESCAPE in a MON 1 wait
+# (probe MR1E, MON 1 at 5B, lane 2 printed 5B) and in a MON 104 wait (probe TAH, MON 104 at 5B, lane 2 printed 6B).
+# For ndmonlib BUGS M194; the carve is docs/measurements/user-break-address-carve-2026-12-26.md.
+# Low priority: it settles only the 1B half; Q123 does not wait on it.
+# Pack and programs: the same as the qmr1e run (laneB-keep/qmr1e) and boot TA1 (PMR1E and PTAH, from
+#   tools/image/nd100-probes/MR1E.MAC and TAH.MAC). User SYSTEM.
+# RUN WITH: ND100X_GUEST_MON_TRACE=1.
+# DBG (MON lane low's debugger checklist): connect, attach and continue at once. Set the stops only after the
+#   log-in, when the first WHO-IS-ON below shows as typed. At every stop: quick reads only, then continue at once.
+#   Stops, all on level 4 (the level INBT runs on; 025-S3IRPIT, base 032000):
+#     032471 (INBT's entry), 032531 (IRR 10 DP), 032575 (IRR 10 DP before the store into word 25).
+#     At each: P, A, T, X, B of level 4, and level 1's P (IRR 10 DP equivalent: read level 1's register block).
+#   Write watch: the terminal's input datafield word 25 (the field ESCER copies into ESCBL word 0; TTIFIELD is
+#     144032, read the datafield address from it after the log-in), armed when PMR1E is typed, kept to the end.
+#     At each write: P, level, the value written.
+#   Expected for the answer: whether level 1's P that INBT reads is 5B (on the MON) or 6B (after it), and which
+#     instruction writes the 5B that lane 2 prints. For PTAH: who writes the 6B.
+# Results to MON lane high, file b<N>-dbg.txt.
+@	30	WHO-IS-ON
+SLEEP	10
+KEYS	5	PMR1E\r
+SLEEP	20
+KEYS	5	\033
+SLEEP	10
+@	30	WHO-IS-ON
+KEYS	5	PTAH\r
+SLEEP	10
+KEYS	5	\033
+SLEEP	10
+@	30	WHO-IS-ON
