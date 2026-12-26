@@ -100,7 +100,32 @@ Names from SYMBOL-1-LIST L07. There is **no write of the saved P** (`ZPREG`) in 
 into the time queue and leaves through RETRT with its P where the monitor call left it, the word after the
 MON (the same word ERROR 12 names for a bad time unit, ndmonlib 104B YAML). So the 104B half of the rule is
 now read in the code: a sleeping program's P is the word after the MON, and MESCAPE stores it as it stands
-(033374-033376). 267B was not read.
+(033374-033376).
+
+## MON 267B (TimeOut) read, 2026-12-26 [V]
+
+267B runs on level 1 in page table 10 (call-table page, row 267), so in 025-S3IRPIT, at 040713, straight after
+HOLD and built the same way:
+
+| Address | Word | What it does |
+|---|---|---|
+| 040713 | `JPL I 25` | through 040740 = 000370 **GET2**: the two parameters |
+| 040714-040715 | `LDT ,B 20`, `LDA ,B 21` | T, A := the two words (the other order from HOLD) |
+| 040716 | `JPL I 23` | through 040741 = 041235 **CLCON** |
+| 040717-040723 | `LDD I 23` (040742 = 004136 **ATIME**), add, `LDX I 21` (040743 = 004007 **RTREF**), `STD ,X 4` | the wake time into the caller's RT description words 4-5 |
+| 040724 | `JPL I 20` | through 040744 = 011144 **FTIMQ** |
+| 040725-040730 | `LDA ,X 1`, `BSET ZRO 130 DA`, `BSET ONE 120 DA`, `STA ,X 1` | status bit 11 cleared, **bit 10 set** (HOLD clears 11 only) |
+| 040731-040732 | `BSKP ONE 160 DA`, `JMP 4` | status bit 14 clear -> 040736 |
+| 040733-040735 | `SAA -1`, `STA ,B 12`, `JMP 2` | bit 14 set: the result word := -1 (the manual's "scheduled for repeated"), then to 040737 |
+| 040736 | `JPL I 7` | through 040745 = 011100 **TTIMQ**: into the time queue |
+| 040737 | `JMP I 7` | through 040746 = 010323 **RETRT**: the normal return to the program |
+
+Like HOLD, 267B **never writes the saved P**. The program waits in the time queue with its P on the word after
+the MON, and MESCAPE stores that P as it stands. This matches VISI-SERVER-A05 on lane 2 (MON 267 at 075275B,
+USER BREAK AT 75276B). What status bit 10 does (a typed byte ending the wait, as ndmonlib's 267B models from
+MONTO) was not followed [OPEN].
+
+So both halves of Q123's 104B/267B case now rest on code: the address SINTRAN prints is the word after the MON.
 
 ## MON 104B / 267B: the wait is on the monitor level, P stays after the MON [I]
 
