@@ -1,0 +1,23 @@
+# MLA-R3F (application lane, 2026-12-26): the four round-26 rank-3 programs, each typed by full name as SYSTEM, to
+# compare with sintranx m19. A copy of base8, SYSTEM, MON trace on. The files come from the test root: LANE2_FILES
+# (TCP-IP)FTPRT-D02:PROG, (TCP-IP)PO-PWRFAIL-D02:PROG, (USER-ENVIRONMENT)UE-FUNC-NO-B01:PROG and
+# (USER-ENVIRONMENT)UE-PMAN-NO-B00:PROG, each put on its own user (the users are made by the boot if base8 lacks them).
+# Run order (the instruction lane's warning: a result may depend on what ran before): the programs run in the order
+# below in one boot, FTPRT-D02 first after the start-up job; each is followed by ESC and WHO-IS-ON, so what ran
+# before each is the rows above it.
+# sintranx m19, each first after its own log-in (WSL ~/app-keep/sys-r3f-*-m19): FTPRT-D02 back at @ after 240 calls
+# (one 56B); PO-PWRFAIL-D02 NO SUCH FILE NAME after 180 calls (56B twice); UE-FUNC-NO-B01 back at @ after 5 calls;
+# UE-PMAN-NO-B00 back at @ after 60 calls. Wanted: the screen and the MON trace of each on real SINTRAN.
+@	30	WHO-IS-ON
+@	60	(TCP-IP)FTPRT-D02:PROG
+ESC	15
+@	30	WHO-IS-ON
+@	60	(TCP-IP)PO-PWRFAIL-D02:PROG
+ESC	15
+@	30	WHO-IS-ON
+@	60	(USER-ENVIRONMENT)UE-FUNC-NO-B01:PROG
+ESC	15
+@	30	WHO-IS-ON
+@	60	(USER-ENVIRONMENT)UE-PMAN-NO-B00:PROG
+ESC	15
+@	30	WHO-IS-ON
