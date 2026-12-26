@@ -1,0 +1,9 @@
+# MLB170 (MON lane low, 2026-12-26, for the NOTIS lane): LIST-TERMINATION-HANDLING with three parameters, the
+# UE installer's own form ",B,," (sintranx: "more than two parameters: not measured"), at @ as SYSTEM and inside a MODE
+# file. base8, SYSTEM, MON trace. LTH:MODE on SYSTEM: two lines, @LIST-TERMINATION-HANDLING,B,, and
+# @LIST-TERMINATION-HANDLING, CR LF ends.
+@	30	LIST-TERMINATION-HANDLING
+@	30	LIST-TERMINATION-HANDLING,B,,
+@	30	LIST-TERMINATION-HANDLING B,TERMINAL
+@	60	MODE LTH:MODE,TERMINAL
+@	30	WHO-IS-ON
