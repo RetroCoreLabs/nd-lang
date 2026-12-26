@@ -1,0 +1,37 @@
+# MHR15 (MON lane high, 2026-12-26): the open cases of DIRECTORY-STATISTICS and TERMINAL-STATUS typed at the @ prompt
+# (ndmonlib BUGS M140, M155, M174). A fresh base8 copy, ND_WORK_USER=SYSTEM, MON trace on; floppy unit 0
+# 210691D04-XX-01D (archive md5 73abcb7e), unit 1 211093A00-EN-01D (md5 1beee8d4), as MHR10.
+# Part 1: what DIRECTORY-STATISTICS writes into an output file (boots 103 and 151 never read it back: COPY-FILE is
+# destination first). Each file is copied to the terminal; read the bytes from OUT-DIR/back too (parity bits).
+@	60	CREATE-FILE (SYSTEM)MHDS-A:TEMP,0
+@	60	CREATE-FILE (SYSTEM)MHDS-B:TEMP,0
+@	60	CREATE-FILE (SYSTEM)MHDS-C:TEMP,0
+@	60	DIRECTORY-STATISTICS ,(SYSTEM)MHDS-A:TEMP
+@	60	COPY-FILE TERMINAL,(SYSTEM)MHDS-A:TEMP
+@	60	DIRECTORY-STATISTICS QQNONE,(SYSTEM)MHDS-B:TEMP
+@	60	COPY-FILE TERMINAL,(SYSTEM)MHDS-B:TEMP
+@	60	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	60	ENTER-DIRECTORY,,FLOPPY-DISC-1,1
+@	60	DIRECTORY-STATISTICS 2,(SYSTEM)MHDS-C:TEMP
+@	60	COPY-FILE TERMINAL,(SYSTEM)MHDS-C:TEMP
+# Part 2: the questions at the prompt (no parameters), an answer with a comma, a name for the terminal other than
+# TERMINAL, the line printer.
+(:|@) *$	60	DIRECTORY-STATISTICS
+(:|@) *$	30	PACK-ONE
+(:|@) *$	30	TERMINAL
+@	60	DIRECTORY-STATISTICS PACK-ONE,TERM
+@	60	DIRECTORY-STATISTICS PACK-ONE,LINE-PRINTER
+# Part 3: TERMINAL-STATUS at the @ prompt: the questions with empty answers, then by number (own 1, 670 the ND-500
+# monitor's batch, 46 nobody), then an interval of 5 s left with ESCAPE after about 12 s.
+(:|@) *$	60	TERMINAL-STATUS
+(:|@) *$	30	
+(:|@) *$	30	
+@	60	TERMINAL-STATUS 1,
+@	60	TERMINAL-STATUS 670,
+@	60	TERMINAL-STATUS 46,
+@	60	TERMINAL-STATUS ,
+@	60	TERMINAL-STATUS X,
+.	10	TERMINAL-STATUS ,5
+SLEEP	12	
+KEYS	10	\033
+@	60	WHO-IS-ON
