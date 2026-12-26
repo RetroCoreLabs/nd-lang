@@ -53,7 +53,8 @@
 #   NDTOOL         the ndtool binary   (default: ndtool)
 #   ND_WORK_USER   the work user       (default: LANE2)
 #   LANE2_FILES    files to put, space separated HOSTFILE=USER/NAME:TYPE, put as they are; a file of
-#                  type :C with a line that does not end in CR LF stops the run
+#                  type :C with a line that does not end in CR LF stops the run; a file of type :MAC
+#                  must be a plain 7-bit source and is put through lane2-mac-text.sh
 #   LANE2_TELNET_PORT  a private TCP port for the second terminal (machine.ini [runtime] telnet);
 #                  never a port another machine or program uses
 #   LANE2_MON_LOG  N: nd100x logs the first N ND-500 monitor calls of each CPU with their arguments
@@ -125,7 +126,16 @@ for spec in $LANE2_FILES; do
         *:C) grep -q -v "$(printf '\r')\$" "${spec%%=*}" \
                  && die "${spec%%=*}: a C source needs CR LF line ends (a line without CR was found)" ;;
     esac
-    "$NDTOOL" --put "${spec%%=*}" "${spec#*=}" "$OUT/ND5000.IMG" < /dev/null > "$OUT/put.log" 2>&1 \
+    host="${spec%%=*}"
+    # A MAC source is put as SINTRAN III keeps text (lane2-mac-text.sh: )9BEG ... )LINE, CR LF, even
+    # parity); put as plain LF text, MAC prints "ILL. CHARACTER" on every line (boot 272).
+    case "${spec#*=}" in
+        *:MAC) mkdir -p "$OUT/mac"
+               bash "$HERE/lane2-mac-text.sh" "$host" "$OUT/mac/$(basename "$host")" \
+                   || die "could not make the MAC text of $host"
+               host="$OUT/mac/$(basename "$host")" ;;
+    esac
+    "$NDTOOL" --put "$host" "${spec#*=}" "$OUT/ND5000.IMG" < /dev/null > "$OUT/put.log" 2>&1 \
         || die "ndtool could not put ${spec#*=}: $(tail -1 "$OUT/put.log")"
 done
 

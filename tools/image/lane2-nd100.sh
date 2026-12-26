@@ -94,9 +94,7 @@ for src in "$@"; do
     [ -f "$src" ] || die "no such probe: $src"
     name="$(basename "$src" .MAC)"
     mkdir -p "$OUT/$name"
-    { echo ')9BEG'; tr -d '\r' < "$src"; echo ')9END'; echo ')9EOF'; echo ')LINE'; } | sed 's/$/\r/' | tr -d '\200-\377' \
-        | python3 -c 'import sys; sys.stdout.buffer.write(bytes(c | ((bin(c).count("1") & 1) << 7) for c in sys.stdin.buffer.read()))' \
-        > "$OUT/$name/$name.MAC" || die "python3 could not set the parity of $name"
+    bash "$HERE/lane2-mac-text.sh" "$src" "$OUT/$name/$name.MAC" || die "could not make the MAC text of $name"
     "$NDTOOL" --put "$OUT/$name/$name.MAC" "SYSTEM/$name:MAC" "$OUT/ND5000.IMG" < /dev/null > "$OUT/put.log" 2>&1 \
         || die "ndtool could not put $name:MAC: $(tail -1 "$OUT/put.log")"
     NAMES+=("$name")
