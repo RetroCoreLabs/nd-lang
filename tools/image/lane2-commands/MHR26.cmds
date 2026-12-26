@@ -1,0 +1,47 @@
+# MHR26 (MON lane high, 2026-12-26): how SINTRAN III hands out a reentrant segment's FIRST PAGE and MASS. ADR (for
+# Ronny's Question 127, the segment list for LOAD-REENTRANT-SEGMENT). Measurement only; nothing is built from it alone.
+# What is already measured (boot 209, WSL ~/mlow-keep/b209-session.log, base8, SYSTEM, LRP:PROG = sintranx-test
+# CLEAR-DEVICE.PROG md5 8b60f520):
+#   @LOAD-REENTRANT-SEGMENT (SYSTEM)LRP      -> "SEGMENT NAME: " (answered LRSI), then an empty line and @
+#   @LOAD-REENTRANT-SEGMENT                  -> "FILE NAME:" then "SEGMENT NAME: "
+#   @LIST-SEGMENT LRSI -> FIRST PAGE: 110B LENGTH: 7B / SEGMENT FILE: 0B MASS. ADR: 17763B; LRSJ the same, MASS. ADR 17772B.
+# This row: base8 copy, SYSTEM, no files put (three SYSTEM :PROG files base8 already has, of 1, 15 and 44 pages in
+# boot 271's file list: PMR50Z, FMAC-1408D, BRF-LINKER-C01). RUN WITH: ND100X_GUEST_MON_TRACE=1. No debugger.
+# NOT VALIDATED: that LOAD-REENTRANT-SEGMENT takes these files (boot 209 took CLEAR-DEVICE); CLEAR-REENTRANT-SEGMENT's
+# dialogue (the L07 command table lists it with parameters, entry 046610B; its prompts are not read): it is typed bare,
+# and the screen shows what it asks; the row answers the segment name ZRB to the first prompt.
+# Read on the screen: FIRST PAGE, LENGTH, SEGMENT FILE and MASS. ADR of each segment after each step, and LIST-REENTRANT.
+@	30	SET-TERMINAL-TYPE ,93
+@	60	LIST-REENTRANT
+# ---- 1: three segments of different lengths, one after the other ----------------------------------------------------
+SEGMENT NAME	60	LOAD-REENTRANT-SEGMENT (SYSTEM)PMR50Z
+@	60	ZRA
+@	30	LIST-SEGMENT ZRA
+SEGMENT NAME	60	LOAD-REENTRANT-SEGMENT (SYSTEM)FMAC-1408D
+@	60	ZRB
+@	30	LIST-SEGMENT ZRA
+@	30	LIST-SEGMENT ZRB
+SEGMENT NAME	60	LOAD-REENTRANT-SEGMENT (SYSTEM)BRF-LINKER-C01
+@	60	ZRC
+@	30	LIST-SEGMENT ZRA
+@	30	LIST-SEGMENT ZRB
+@	30	LIST-SEGMENT ZRC
+# ---- 2: take the middle one away -----------------------------------------------------------------------------------
+KEYS	30	CLEAR-REENTRANT-SEGMENT\r
+SLEEP	5
+KEYS	30	ZRB\r
+SLEEP	10
+@	30	LIST-SEGMENT ZRB
+@	30	LIST-SEGMENT ZRC
+# ---- 3: a fourth (the 1-page file again): does it take ZRB's freed place? ------------------------------------------
+SEGMENT NAME	60	LOAD-REENTRANT-SEGMENT (SYSTEM)PMR50Z
+@	60	ZRD
+@	30	LIST-SEGMENT ZRA
+@	30	LIST-SEGMENT ZRC
+@	30	LIST-SEGMENT ZRD
+# ---- 4: the same name loaded twice (refused or replaced?) ------------------------------------------------------------
+SEGMENT NAME	60	LOAD-REENTRANT-SEGMENT (SYSTEM)FMAC-1408D
+@	60	ZRA
+@	30	LIST-SEGMENT ZRA
+@	60	LIST-REENTRANT
+@	30	WHO-IS-ON
