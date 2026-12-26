@@ -1,0 +1,52 @@
+# NOTIS-INST1 (NOTIS lane, 2026-12-26, coordinator's choice (a) after boot 175): install NOTIS-DRAW B04 and NOTIS-BG C04
+# onto a copy of base8 the way the products' own mode files do it, then run DRAW0, BG-UI0 and TF-MAIN each first
+# after a fresh log-in, and IR-START-SW-G03 last. SYSTEM on terminal 1, MON trace on, no debugger.
+# MON lane low: please keep the file list before and after (the install-docs lane builds a NOTIS install page from it).
+# No floppy: the floppy catalogue has no NOTIS-DRAW or NOTIS-BG C04 disk. The source is the installed set in
+# ~/sintranx-test/root, as NDInsight Installation/Software/NOTIS-BG-DRAW-TPE-MANUAL-COPY-STEPS.md sections 2 and 3 list it.
+# The install commands are those mode files themselves (read from the test root): DUMP-DRAW-B-100:MODE makes NDR0B-NDR3B
+# (DUMP-PROGRAM-REENTRANT NOTIS-DRAW-B (NOTIS)DRAW0-B NDR0B, LOAD-REENTRANT-SEGMENT DRAW1-3); BG-100-DUMP-C:MODE makes
+# BGEN0C-2C, PREN0C-3C, BGRASTC. Boot 175 showed DRAW0 and BG-UI0 refused with NO SUCH SEGMENT NAME after MON 322B
+# returned 177777: these segments were missing.
+# Files to put, from ~/sintranx-test/root, same user, as they are (md5 checked by the runner):
+#   NOTIS: DRAW0-B04:PROG DRAW1-B04:PROG DRAW2-B04:PROG DRAW3-B04:PROG DRAW-XX-B04:INIT DRAW-PRINTER-B04:SYMB
+#          DRAW-FONT-B:FONT DRAW-NDP-EN-B04:NDPF DRAW-DEMO-EN-B04:NDSF DUMP-DRAW-B-100:MODE
+#          BG-100-DUMP-C:MODE BG-100-FONTS-C04:DATA BG-RAST-C04:PROG BG-PR0-EN-C04:PROG BG-PR1-EN-C04:PROG
+#          BG-PR2-EN-C04:PROG BG-PR3-EN-C04:PROG BG-UI0-EN-C04:PROG BG-UI1-EN-C04:PROG BG-UI2-EN-C04:PROG BG-148-EN-C04:NDPF
+#          TF-MAIN-N09:PROG NOTIS-NTX-WP:INIT NOTIS-NTX-WP:NEW IR-START-SW-G03:PROG
+#   SYSTEM: DRAW-PDRIVER-B04:PROG UE-ERMSG-EN-C09:ERR UE-ERMSG-EN-D00:ERR
+#   (NOTIS needs about 1500 pages, the copy-steps page says.)
+# The mode files name the programs without revision (DRAW0-B, BG-UI0-EN-C): whether SINTRAN matches DRAW0-B04 is
+# part of what this run shows. Each mode file answers its own RT-LOADER questions.
+@|[:?] *$	60	LIST-FILES (NOTIS),,
+@|[:?] *$	600	MODE (NOTIS)DUMP-DRAW-B-100:MODE,,
+@|[:?] *$	900	MODE (NOTIS)BG-100-DUMP-C:MODE,,
+@|[:?] *$	60	LIST-REENTRANT
+@|[:?] *$	30	LOGOUT
+SLEEP	10	
+KEYS	20	\033
+KEYS	30	SYSTEM\r\r
+KEYS	20	(NOTIS)DRAW0-B04\r
+SLEEP	25	
+ESC	15
+@|[:?] *$	30	LOGOUT
+SLEEP	10	
+KEYS	20	\033
+KEYS	30	SYSTEM\r\r
+KEYS	20	(NOTIS)BG-UI0-EN-C04\r
+SLEEP	25	
+ESC	15
+@|[:?] *$	30	LOGOUT
+SLEEP	10	
+KEYS	20	\033
+KEYS	30	SYSTEM\r\r
+KEYS	20	(NOTIS)TF-MAIN-N09\r
+SLEEP	25	
+ESC	15
+@|[:?] *$	30	LOGOUT
+SLEEP	10	
+KEYS	20	\033
+KEYS	30	SYSTEM\r\r
+KEYS	20	(NOTIS)IR-START-SW-G03\r
+SLEEP	40	
+ESC	15
