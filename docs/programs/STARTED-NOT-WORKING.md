@@ -80,6 +80,8 @@ real task done gets its own page instead.
 
 | Program | What it prints when started |
 |---|---|
+| `(SYSTEM)BEREGNING` | screen codes for a screen terminal, then the form `PROGRAM BEREGNING` with the field `OPPGI INNSATT-NR:` |
+| `(SYSTEM)COB-GEN-C00`, `(SYSTEM)PLANC-GEN-A00` | screen codes for a screen terminal, then a form drawn with line characters |
 | `(ND-OPERATIONS)OE-REGIST-A00` | an `OE-REGIS` banner and a list of the operations it can do |
 | `(ND-OPERATIONS)OEF-FUNCT-A00` | a menu: `Velg den funksjonen du |nsker. Trykk SLUTT for } g} ut av programmet.` ("Choose the function you want. Press SLUTT to leave.") |
 | `(USER-ENVIRONMENT)UE-FUNC-C03`, `UE-PMAN-MAIN-C03` | start drawing a screen form, then go back to `@` |
@@ -90,6 +92,9 @@ real task done gets its own page instead.
 
 | Program | What it prints when started |
 |---|---|
+| `(NO-GA)KALENDER` | `ERROR 24 AT 140351; PRIVILEGED INSTRUCTION` |
+| `(SYSTEM)CPU-TYPE` | `NOT OPEN FOR SEQUENTIAL WRITE` |
+| `(OTS-CRS-SOURC-1)MELD-CONF-BITMSK` | `SINTRAN III EXCEPTION: (47B) NO SUCH USER NAME IN MAIN DIRECTORY`, `IN LINE 53 RETURN ADDRESS 24B UNIT 10 DEVICE 12B`, `*** JOB ABORTED ***` |
 | `(SYSTEM)P-BACKUP-SERV-I` | `*E* ... DMA-SERVER (050011) Illegal execution mode`, then `(050103) Stopping, Prerelease : 08C JUNE 9, 1987` |
 | `(USER-ENVIRONMENT)UE-ST-LAMU-C01` | `ERROR 00 AT     15; ILLEGAL MONITOR CALL` and `342`. The cause is not known yet. |
 | `(SYSTEM)ACCOUN-SERV-PROG` | `ERROR 24 AT  67402; PRIVILEGED INSTRUCTION` |
@@ -113,11 +118,28 @@ real task done gets its own page instead.
 | `(UTILITY)BACKUP-SERV-I05` | `*E* ... DMA-SERVER (050011) Illegal execution mode`, then `*I* ... DMA-SERVER (050102) Stopping, Version : C01` |
 | `(BPUN-FILES)TPE-MON-100-B01` (with `LOAD-BINARY`) | starts with `TPE Monitor, ND-100 series - Version: B01 - 1988-10-07` and `TPE>`. `EXIT` stops it: `[STOP] ReleaseResource (123B) from an ND-100 program: a bad device number or IOFlag was not measured`, `at P=054563`. This is the same stop as [TPE-MON-100-B00](TPE-MON-100-B00.md). |
 
+**Asks a question that was not answered.** These print a question and wait; no answer was tried.
+
+| Program | What it prints when started |
+|---|---|
+| `(UTILITY)REMOTE2-B02` | `Vilken maskin ska du till ?` ("which machine are you going to?") |
+| `(MAG-TAPE)MINTAN` | the box `MAG-TAPE VERIFICATION PROGRAM FOR PERTEC,TANDBERG AND STC TAPE-DRIVES`, `ISSUED AUG. 1982`, then `MAG-TAPE CONTROLLER           (1 OR 2):` |
+| `(SYSTEM)DITAP` | `DESTINATION FILE:` |
+| `(SYSTEM)INIT-DATA` | `FILENAVN ?` ("file name?") |
+| `(CVS)DACBM` | `INPUT ?` |
+| `(SYSTEM)FILE-TEST-32` | `-- PATCH-FILE   TEST PROGRAM     VER.H 171182 --` and `MODE TO USE (CONSISTENS/OUTPUT):`, the same as FILE-TEST-48 |
+| `(SYSTEM)LOOK-AT-IDB` | `IDB service program`, then asks for the machine name (`Default name = C1`, list KARK, MC, C1 to C5) |
+| `(SYSTEM)MATCH-IDB` | `--IDB cross reference preparation program V-18/04-90`, says it needs the SCOPS database system running on the main computer (`@RT DBADM`), then asks for the machine name (`Default name = C4`) |
+| `(N500-USER-TEST)X-TEST` | `Give no. of b.t.u. delay between XMSG-calls:` (an XMSG test; XMSG is parked) |
+
 **Prints nothing, or ends at once.** These print nothing for 8 seconds, or go straight back to `@`.
 ESCAPE gives `USER BREAK AT` with the address shown, where there is one.
 
 | Program | What happens |
 |---|---|
+| `(GAMES)YATZY` | nothing |
+| `(SYSTEM)FLOTE`, `(SYSTEM)K2`, `(SYSTEM)SNPCAL` | `WARNING; NO SUCH PAGE IN DATA BANK, PROGRAM STARTS AS 1-BANK`, then nothing |
+| `(CVS)MON321` | goes straight back to `@` |
 | `(ND-OPERATIONS)VISI-SERVER-A05` | nothing; it waits in MON 267B (a time-out wait) |
 | `(OTS-CRS-SOURC-1)WERRA-TEXT-PROC` | nothing; one monitor call (34B) and then no more in 8 seconds |
 | `(UTILITY)ZST0001B` | nothing; it waits for input (MON 1B) with no prompt |
