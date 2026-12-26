@@ -1068,3 +1068,17 @@ BACKUP-MANAGER.
    over the start of that line. The plan page says real SINTRAN echoes the line; the exact bytes it sends at the end
    are NOT VALIDATED: the 22 December transcript is gone, and lane-2 row MLA-Q5ECHO (boot 279) records them.
 - Steps 1 to 4 were not compared with real SINTRAN for this program: the real record keeps only the run's output.
+
+## LOAD-REENTRANT-SEGMENT and LIST-SEGMENT dialogue - [LOAD-REENTRANT-SEGMENT](LOAD-REENTRANT-SEGMENT.md), [LIST-SEGMENT](LIST-SEGMENT.md)
+
+**Test 139. Load two segments by dialogue and list them. Waits on Q127.** As SYSTEM, copy `(SYSTEM)CLEAR-DEVICE:PROG`
+to `(SYSTEM)LRP:PROG`. Real results from boot 209 (base8).
+1. `LOAD-REENTRANT-SEGMENT (SYSTEM)LRP`. Real: `SEGMENT NAME: `; type `LRSI`: an empty line and `@`.
+2. `LOAD-REENTRANT-SEGMENT`. Real: `FILE NAME:`; type `(SYSTEM)LRP`: `SEGMENT NAME: `; type `LRSJ`: an empty line, `@`.
+3. `LIST-SEGMENT LRSI`. Real: an empty line, `FIRST PAGE:       110B LENGTH:          7B`, `SEGMENT FILE:       0B
+   MASS. ADR:   17763B`, `WPM RPM FPM `, `DEMAND REE-SUB OK`, an empty line, `@`.
+4. `LIST-SEGMENT LRSJ`. Real: the same, with `MASS. ADR:   17772B`.
+5. `LIST-REENTRANT`. Real: the same lines as before the test; LRSI and LRSJ are not listed.
+- sintranx m23: steps 1 and 2 stop by name (`LOAD-REENTRANT-SEGMENT: not done: ... without its file or segment
+  name`), so the answers become new commands; steps 3 and 4 stop by name (`LIST-SEGMENT: not done: ... SINTRAN's own
+  segment table, not kept here`). Different. The test is rerun when Q127 is decided.
