@@ -5288,6 +5288,7 @@ partly by the way of counting. Details: Round 12 below.
 ## Questions for Ronny
 
 **Q117 (new, 25 Dec night): which of these missing or broken files should be added to the test root?** The application lane ran Phase 3 items on sintranx m17 (and m16) in private root copies. Each item below stops only because the root lacks a file or a user; the program asks for it by name and gets 56B (NO SUCH FILE NAME) or a user error. Nothing is copied yet; the root is unchanged.
+   **Q117 note (26 Dec 23:00, lane 7, read only):** the test root and base8 differ a lot: 33 users against 9, 189 SYSTEM files only in the root and 101 only on base8, and page counts in USERS.JSON that do not match the files (12 users with 0 pages reserved but files, NOTIS 0 reserved and 7236 used). Several of these states may not exist on a real machine (NOT VALIDATED; MLB-FLU0 checks one). BACKUP-SYSTEM is not missing: both have (UTILITY)BACKUP-SYS-I05:PROG. Page: docs/measurements/test-root-vs-base8-2026-12-26.md.
 - ORDER: NTX-EN-J:INIT-TEXT, NTX-EN-J:TAB, DATA-SEM-DATA, (SYSTEM)TABFIL-NAMES:SYMB, (SYSTEM)FORMAT-NAMES:SYMB, and a user it looks up ("NO SUCH USER NAME IN MAIN DIRECTORY").
 - AD-PRODUCTION: AD-SETUP:DATA and PROD-ERR.
 - NOTIS-TF: (NOTIS)NOTIS-NTX-WP:INIT-TEXT. Its drawers and folders are NOTIS-DS objects, so it also needs NOTIS-DS installed (INSTALL-DS-D, which today stops at 317B).
