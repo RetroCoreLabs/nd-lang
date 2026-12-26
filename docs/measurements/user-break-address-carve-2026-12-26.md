@@ -78,6 +78,30 @@ has MESCA=033156 (026-S3IMPIT), but what is at 033156 (`BSET ZRO SSPTM`, `LDA 14
 `JPL I 134` -> 033320) does not read as the routine of Figure 4.4 in the first 40 words, so 033156 may be
 only the RT-program entry and the monitor routine may be elsewhere [OPEN].
 
+## HOLD read in the right image, 2026-12-26 [V]
+
+HOLD runs on level 1 in page table 10 (NDInsight `SINTRAN/OS/35-MON-CALL-LEVEL-AND-PAGE-TABLE.md`, row 104), and
+page table 10 is **025-S3IRPIT**. The NDInsight folder `re/mon-analysis/104B-SuspendProgram` reads 040645 in
+026-S3IMPIT, the wrong image: there 040645 is a ladder of `LDA`/`JMP` that ends in `EXIT`, not HOLD. In
+025-S3IRPIT (base 032000):
+
+| Address | Word | What it does |
+|---|---|---|
+| 040645 | 135036 `JPL I 36` | through 040703 = 000370 **GET2**: the two parameters |
+| 040646-040651 | `LDA ,B 21`, `LDT ,B 20`, `SKP IF DT UEQ 0`, `JMP 20` | A, T := the two words; T = 0 -> 040671 |
+| 040652 | `JPL I 32` | through 040704 = 041235 **CLCON** (the count in basic units) |
+| 040653-040657 | `LDD I 32` (040705 = 004136 **ATIME**), add, `LDX I 30`, `STD ,X 4` | the wake time, now + count, into the RT description words 4-5 |
+| 040660 | `JPL I 27` | through 040707 = 011144 **FTIMQ** (out of the time queue) |
+| 040661-040663 | `LDA ,X 1`, `BSET ZRO 130 DA`, `STA ,X 1` | status bit 11 cleared |
+| 040664-040667 | `BSKP ZRO 160 DA`; `JPL I 22` (040710 = 011100 **TTIMQ**, into the time queue); `JMP I 22` (040711 = 010323 **RETRT**) | into the time queue, then the normal return to the program |
+| 040671-040702 | the T = 0 path: word 0 of the block not 0 -> FTIMQ; status bits 11, 12, 14 cleared; `JMP I 10` (040712 = 010341 **RET**) | |
+
+Names from SYMBOL-1-LIST L07. There is **no write of the saved P** (`ZPREG`) in HOLD: the program goes
+into the time queue and leaves through RETRT with its P where the monitor call left it, the word after the
+MON (the same word ERROR 12 names for a bad time unit, ndmonlib 104B YAML). So the 104B half of the rule is
+now read in the code: a sleeping program's P is the word after the MON, and MESCAPE stores it as it stands
+(033374-033376). 267B was not read.
+
 ## MON 104B / 267B: the wait is on the monitor level, P stays after the MON [I]
 
 `MCTAB[104B]` = HOLD 040645B (026-S3IMPIT, `re/mon-analysis/104B-SuspendProgram/README.md`, byte-verified
