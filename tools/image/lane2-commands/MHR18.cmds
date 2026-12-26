@@ -1,0 +1,53 @@
+# MHR18 (MON lane high, 2026-12-26): the 9 programs that end with no text on sintranx (round 62 sort section 3.4, round
+# 65 kind "prints nothing"). Each is run once from @, then ESC and WHO-IS-ON, so a program that does not end leaves a mark.
+# A fresh copy of base8, ND_WORK_USER=SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1). Keep the screen.
+# Put these files from the sintranx test root (WSL ~/ts62-work/root-src/<user>/<name>.PROG) on the pack under the same
+# user (make the user if missing). Bytes and md5:
+#   (NOTIS)BG-RAST-C04:PROG               235520  e86871a02fe697c48ef32e20b70310e3
+#   (SYSTEM)MAKEDRL-F02:PROG               40960  8247e474c619b9cb806694d7a88756ef
+#   (OTS-CRS-SOURC-1)PICDISP-04:PROG      262144  671773b5c356ff46f3f5d668f801b4be
+#   (X25-NETWORK)X25-CLEAR-C00:PROG       133120  fc0d97639058ecaef5bc587d598cadee
+#   (USER-ENVIRONMENT)UE-MEMAIN-NO-B01:PROG 248776 ea598a76ef74eb7b57117cf791b87bea
+#   (USER-ENVIRONMENT)UE-RUN-NO-B02:PROG  228464  2f7ce78197f496454e6553f798385775
+#   (USER-ENVIRONMENT)UE-PMAN-NO-B00:PROG 208896  55f70497de3507e304508c4ea98aa1df
+#   (USER-ENVIRONMENT)UE-FUNC-NO-B01:PROG 169936  e4848637f437b3e50a3f0655d605d906
+#   (SYSTEM)UEER-RENAME-D00:PROG           40960  45293a5c87f44be1385a450d62341256
+# NOTE for the reading: sintranx ran 7 of these as their own user (round 65); here all run as SYSTEM by full name, so
+# a program that reads files of its own user may answer differently. MAKEDRL-F02 and UEER-RENAME-D00 ran as SYSTEM on
+# sintranx too. Compare each with a sintranx run as SYSTEM, not with round 65 alone.
+.	60	(NOTIS)BG-RAST-C04
+SLEEP	20	
+ESC	20	
+@	30	WHO-IS-ON
+.	60	MAKEDRL-F02
+SLEEP	20	
+ESC	20	
+@	30	WHO-IS-ON
+.	60	(OTS-CRS-SOURC-1)PICDISP-04
+SLEEP	20	
+ESC	20	
+@	30	WHO-IS-ON
+.	60	(X25-NETWORK)X25-CLEAR-C00
+SLEEP	20	
+ESC	20	
+@	30	WHO-IS-ON
+.	60	(USER-ENVIRONMENT)UE-MEMAIN-NO-B01
+SLEEP	20	
+ESC	20	
+@	30	WHO-IS-ON
+.	60	(USER-ENVIRONMENT)UE-RUN-NO-B02
+SLEEP	20	
+ESC	20	
+@	30	WHO-IS-ON
+.	60	(USER-ENVIRONMENT)UE-PMAN-NO-B00
+SLEEP	20	
+ESC	20	
+@	30	WHO-IS-ON
+.	60	(USER-ENVIRONMENT)UE-FUNC-NO-B01
+SLEEP	20	
+ESC	20	
+@	30	WHO-IS-ON
+.	60	UEER-RENAME-D00
+SLEEP	20	
+ESC	20	
+@	30	WHO-IS-ON
