@@ -297,3 +297,66 @@ The bases 170377 and 170407 are given by 2-3 names whose other uses sit on 17040
 from the shifted code there, not from a real second base. Each name takes the base most of its uses give, so these two
 decide no name unless that name has more uses on them. U14's B14 base (005055) is not among the bases found; why: not
 looked into.
+
+## Base from the image's own load (2026-12-26, late evening)
+
+Question: the BASE rule above took a base when 2 names gave it and *some* L07 list symbol had its value. With thousands
+of symbols that second check is weak: it let 170377 and 170407 through in U30 and did not find U14's B14 (005055).
+ND's source loads a base into the register before it uses it (`"SBFIELD"=:B`, `X := "B14"`). Does the image show that
+load, and can it be the evidence?
+
+### What the image does (measured)
+
+On the L07 resident image over U30's addresses (041000-056400) every P-relative direct word whose cell holds 170400:
+
+| Form | Where | Count |
+|---|---|---|
+| `LDA (170400` and the next word `COPY SA DB` (146153) | 042671, 044503, 044507, 044570, 044574, 044771, 056251 | 7 |
+| `LDX (170400` | 044553, 044745 | 2 |
+| `JMP` through a cell holding 170400 | 052775, 053007 | 2 (not a load) |
+
+U14: `LDX (5055` at 054527, 4 words before `STA ,X 200` (PERR) at 054533. No `LDX I` through a cell and no
+`COPY SA DX` was seen, so neither is taken. Of U30's 406 uses on 170400 (one round), 189 have the load before them with
+no EXIT (146142) between, 156 only with EXITs between, 61 none found (B set elsewhere; not looked into).
+
+### The rule now (tools/npl/kernel-match.py)
+
+- `literal_load(getw, addr)`: (operation, value) of a P-relative direct word and the word in its cell.
+- `base_loaded(getw, addr, base, word)`: going back from the use to the start of its routine (an EXIT word, or the end
+  of the image), the image loads BASE into the use's register: `,B` = `LDA (base` with `COPY SA DB` as the next word,
+  `,X` = `LDX (base`.
+- `base_decls`: a base counts when **(1)** at least one of its uses has `base_loaded`, and **(2)** a list symbol that
+  is none of its names has its value. Both checks of every candidate base (2 or more names, or loaded) are returned
+  and written into `result-L07.json` (`base_checks` per round). The 2-name minimum no longer decides: a loaded base
+  of one name counts (U14's PERR).
+- The uses carry their address and image reader (`listing_base_uses`, `refused_base_uses`).
+- Unit tests: 9 new checks and 5 changed ones in `tools/npl/test_kernel_match.py`, seen failing first
+  (`AttributeError: module 'kernel_match' has no attribute 'base_loaded'`), then 135 of 135 passing; ctest
+  `npl_kernel_match_unit` passed.
+
+### All 45 units, before and after
+
+Both runs with the same Release build of the working tree (fresh build folder), the "before" run with kernel-match of
+commit 2b564dc1f; it gives the totals of the section above exactly. Only the units that changed are listed.
+
+| Unit | File | Equal/compared before | After | Change | Errors before | After | Rule decls before | After |
+|---|---|---|---|---|---|---|---|---|
+| U14 | MP-P2-1 | 1343/1675 | 1349/1676 | +6 | 11 | 4 | 15 | 18 |
+| U21 | MP-P2-PERF-CODE | 2708/3738 | 2841/3744 | +133 | 4 | 0 | 3 | 4 |
+| U30 | PH-P2-OPPSTART | 2611/4924 | 2612/4924 | +1 | 45 | 45 | 143 | 143 |
+| U38 | RP-P2-MSYSU | 132/209 | 142/210 | +10 | 20 | 17 | 1 | 2 |
+| other 41 | | unchanged | unchanged | +0 | | unchanged | | unchanged |
+| **All** | | **38997/56225** | **39147/56233** | **+150** | 524 | 510 | | |
+
+### What happened to the three bases
+
+| Base | Before | Load in the image | List symbols with that value | Now |
+|---|---|---|---|---|
+| 170400 (U30) | base, 105 names | yes (table above) | SBFIE, XSBFI, CFPHY | base, 106 names |
+| 170377 (U30) | base, 3 names | **none** | GPART | **not a base**. EDFPH moved to 170400 (`DISP 177663`) |
+| 170407 (U30) | base, 2 names | **none** | AETAD, CBLST | **not a base**. GPART has no declaration now |
+| 005055 (U14) | not found (1 name per round, below the 2-name minimum) | `LDX (5055` | B14 | **base**: PERR, IBITN, PEAER get `DISP 177600/177602/177604` |
+| 144200 (U21, U38) | not found (1 name) | yes | BFIEL, GPEXI, YBFIE | base: TTIFI `DISP 177632`, PASST `DISP 177637` |
+
+170377 and 170407 each had a list symbol of that value: the old symbol check alone passed them. Only the load check
+stops them. U14's other names (ACTLV, PESER) gave no use on 005055 in our listing; why not: not looked into.

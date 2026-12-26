@@ -1404,6 +1404,15 @@ def image_kinds(rows, mac_lines, names, values, getw, line_names=None):
 # ---------------------------------------------------------------------------------------------
 
 BASE_MIN_NAMES = 2   # a base given by one name only is not evidence (single uses scatter, the README's "other units")
+# The image's own load of a base into the register its uses go through (measured in the L07 resident image, U30 and
+# U14, docs/measurements/nd-source-all-units-2026-12-26.md "base from the image's own load"):
+#   ,B uses: LDA (v then COPY SA DB as the next word (ND's "SBFIELD"=:B; 042671, 044503, 044507 ... in U30);
+#   ,X uses: LDX (v (ND's X := "B14"; 054527 in U14, 4 words before STA ,X PERR).
+# "(v" is a P-relative direct load whose cell holds v. Other forms (LDX I of a cell, COPY SA DX) were not seen and are
+# not taken. The routine of a use ends, going back, at an EXIT (146142, the word RBUS and RETURN write).
+COPY_SA_DB = 0o146153
+EXIT_WORD = 0o146142
+OP_LDA, OP_LDX = 0o044000, 0o054000
 
 
 def _sext8(d):
@@ -1423,23 +1432,60 @@ def image_base(word, value):
     return (value - _sext8(b[2])) & 0xFFFF, "pointer" if mode & MRI_I else "disp"
 
 
+def literal_load(getw, addr):
+    """(operation, value) of a P-relative direct memory reference word at ADDR, VALUE the word in the cell it
+    addresses ("LDA (v" written by MAC as a word of the literal pool), or None. GETW(a): the image word at a."""
+    w = getw(addr)
+    m = _mri(w) if w is not None else None
+    if m is None or m[1] != 0:
+        return None
+    v = getw((addr + _sext8(m[2])) & 0xFFFF)
+    return None if v is None else (m[0], v)
+
+
+def base_loaded(getw, addr, base, word):
+    """True when the image, going back from the use WORD at ADDR to the start of its routine (an EXIT word, or the
+    end of the image), loads BASE into the register the use goes through: ",B" LDA (base then COPY SA DB, ",X"
+    LDX (base. GETW(a): the image word at a."""
+    b = _mri(word)
+    if b is None or not b[1] & (MRI_B | MRI_X):
+        return False
+    via_b = bool(b[1] & MRI_B)
+    a = (addr - 1) & 0xFFFF
+    while True:
+        w = getw(a)
+        if w is None or w == EXIT_WORD:
+            return False
+        got = literal_load(getw, a)
+        if got is not None and got[1] == base:
+            if via_b and got[0] == OP_LDA and getw((a + 1) & 0xFFFF) == COPY_SA_DB:
+                return True
+            if not via_b and got[0] == OP_LDX:
+                return True
+        a = (a - 1) & 0xFFFF
+        if a == addr:
+            return False
+
+
 def listing_base_uses(rows, mac_lines, names, values, getw, line_names=None):
     """The uses of outside names whose value does not fit a DISP, from our listing (name_rows, the same arguments):
-    [(name, image word)] for every row where the image word is the same memory reference operation as ours."""
+    [(name, address, image word, GETW)] for every row where the image word is the same memory reference operation as
+    ours (GETW goes with each use: base_loaded reads the image before it)."""
     out = []
-    for name, _addr, ours, img in name_rows(rows, mac_lines, names, values, getw, line_names):
+    for name, addr, ours, img in name_rows(rows, mac_lines, names, values, getw, line_names):
         if disp_fits(values[name]):
             continue
         a, b = _mri(ours), _mri(img)
         if a is not None and b is not None and a[0] == b[0]:
-            out.append((name, img))
+            out.append((name, addr, img, getw))
     return out
 
 
 def refused_base_uses(records, src_lines, values, at):
     """The same for the statements our npl refused (refused_decls's RECORDS, SRC_LINES, VALUES, AT): every outside
     name of the refused statement whose value does not fit a DISP and that stands after a period or is stored to
-    (refused_form "field" / "store"), with every image word where the statement's code sits: [(name, image word)].
+    (refused_form "field" / "store"), with every image word where the statement's code sits:
+    [(name, address, image word, GETW)], GETW the image reader AT gives with the words.
     Words that are not this name's use give bases that scatter; base_decls keeps only a base many names agree on."""
     out = []
     for r in records:
@@ -1452,22 +1498,29 @@ def refused_base_uses(records, src_lines, values, at):
         for n in dict.fromkeys(canon5(x) for x in SRC_NAME.findall(source)):
             if n not in values or disp_fits(values[n]) or refused_form(source, n) not in ("field", "store"):
                 continue
-            out.extend((n, w) for _a, w in got_at[0] if w is not None)
+            getw = got_at[1] if len(got_at) > 1 else None
+            out.extend((n, a, w, getw) for a, w in got_at[0] if w is not None)
     return out
 
 
 def base_decls(uses, values):
-    """The declarations of base-field names. USES: [(name, image word)] (listing_base_uses, refused_base_uses);
-    VALUES: the list values. A base (image_base) counts when at least BASE_MIN_NAMES names give it and a list symbol
-    that is none of those names has it as its value (SBFIE=170400, B14=005055, BFIEL=144200). Each name takes the
-    counted base most of its uses give (a tie between two: no declaration). Its kind and width: those of its uses on
-    that base, all the same (image_decl with d = value - base); otherwise it is a conflict.
-    Returns ({name: text}, {name: [texts]}, {base: [names]})."""
+    """The declarations of base-field names. USES: [(name, address, image word, GETW)] (listing_base_uses,
+    refused_base_uses); VALUES: the list values. Each use gives a base (image_base). A base counts when two checks
+    hold: (1) the image loads it into the register of at least one of its uses, in that use's routine before it
+    (base_loaded); (2) a list symbol that is none of its names has it as its value (SBFIE=170400, B14=005055,
+    BFIEL=144200). Each name takes the counted base most of its uses give (a tie between two: no declaration). Its
+    kind and width: those of its uses on that base, all the same (image_decl with d = value - base); otherwise it is
+    a conflict.
+    Returns ({name: text}, {name: [texts]}, {base: [names]}, {candidate base: (loaded, [list symbols])}); a candidate
+    is a base given by at least BASE_MIN_NAMES names (the rule before the load check) or loaded."""
     per = {}
-    for n, w in uses:
+    loaded = set()
+    for n, a, w, g in uses:
         got = image_base(w, values[n])
         if got:
             per.setdefault(n, []).append((got[0], got[1], w))
+            if got[0] not in loaded and g is not None and base_loaded(g, a, got[0], w):
+                loaded.add(got[0])
     by_base = {}
     for n, us in per.items():
         for b, _k, _w in us:
@@ -1475,7 +1528,11 @@ def base_decls(uses, values):
     at_value = {}
     for n, v in values.items():
         at_value.setdefault(v & 0xFFFF, set()).add(n)
-    bases = {b: ns for b, ns in by_base.items() if len(ns) >= BASE_MIN_NAMES and at_value.get(b, set()) - ns}
+    checks = {}
+    for b, ns in by_base.items():
+        if len(ns) >= BASE_MIN_NAMES or b in loaded:
+            checks[b] = (b in loaded, sorted(at_value.get(b, set()) - ns))
+    bases = {b: by_base[b] for b, (ld, syms) in checks.items() if ld and syms}
     decls, conflicts = {}, {}
     for n, us in per.items():
         count = {}
@@ -1494,7 +1551,7 @@ def base_decls(uses, values):
             decls[n] = next(iter(texts))
         else:
             conflicts[n] = sorted(texts)
-    return decls, conflicts, {b: sorted(ns) for b, ns in bases.items()}
+    return decls, conflicts, {b: sorted(ns) for b, ns in bases.items()}, checks
 
 
 def apply_decls(lines, decls):

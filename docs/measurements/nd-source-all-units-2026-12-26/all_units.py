@@ -211,8 +211,9 @@ def run_unit(o, key, unit, pre_lines, kinds, values, marks, images, work):
             for nm, t in rdecls.items():
                 decls.setdefault(nm, set()).add(t)
             buses.extend(km.refused_base_uses(recs, src, values, lambda r: ats.get(id(r))))
-        # the base-field rule (kernel-match.base_decls): a base many names of the unit agree on, a list symbol's value
-        bdecls, bconf, bbases = km.base_decls(buses, values)
+        # the base-field rule (kernel-match.base_decls): a base the image loads into the register of its uses
+        # (base_loaded) and a list symbol's value; both checks of every candidate base go into the round
+        bdecls, bconf, bbases, bchecks = km.base_decls(buses, values)
         conflicts.update(bconf)
         for nm, t in bdecls.items():
             decls.setdefault(nm, set()).add(t)
@@ -225,7 +226,9 @@ def run_unit(o, key, unit, pre_lines, kinds, values, marks, images, work):
             if not any(t == p.strip() or t in line for line in plines for p in line.split(";")):
                 new[nm] = t
         res["rounds"].append({"groups": out, "new_decls": new, "undefined": sorted(undefined), "npl_errors": nerr,
-                              "bases": {"%06o" % b: ns for b, ns in bbases.items()}})
+                              "bases": {"%06o" % b: ns for b, ns in bbases.items()},
+                              "base_checks": {"%06o" % b: {"loaded": ld, "symbols": sy}
+                                              for b, (ld, sy) in bchecks.items()}})
         res["conflicts"].update(conflicts)
         if not new:
             break

@@ -727,24 +727,51 @@ check("image base: STA ,X 200 of 4655 is base 5055", km.image_base(0o006200, 0o4
 check("image base: LDA I ,B is a pointer", km.image_base(0o045410, 0o170410) == (0o170400, "pointer"))
 check("image base: ,X I and P-relative give nothing",
       km.image_base(0o047010, 0o170410) is None and km.image_base(0o044010, 0o170410) is None)
-BU = [("CINDA", 0o044743), ("CINDA", 0o004743), ("XIOBU", 0o044401), ("PERR", 0o006200), ("ACTLV", 0o046201),
-      ("IPTR", 0o045410), ("LONE", 0o044410), ("NOSYM", 0o044410), ("NOSY2", 0o044411)]
-BD, BC, BB = km.base_decls(BU, BV)
-check("base decls: the names of one base get DISP value-base, a pointer DISP d INTEGER POINTER",
+# the image's own load of the base (base_loaded): LDA (v then COPY SA DB for ,B (U30: 042671, 044503 ... in the
+# resident image), LDX (v for ,X (U14: LDX (B14 at 054527, 4 words before STA ,X PERR); P-relative cells hold v
+LIMG = {0o100: 0o044010, 0o101: 0o146153, 0o110: 0o170400,          # LDA (170400; COPY SA DB
+        0o200: 0o054010, 0o210: 0o005055,                            # LDX (5055
+        0o300: 0o044010, 0o301: 0o000000, 0o310: 0o170400,          # LDA (170400, no COPY after it
+        0o400: 0o054010, 0o401: 0o146142, 0o410: 0o005055}          # LDX (5055; EXIT
+for _a in range(0o102, 0o110):
+    LIMG.setdefault(_a, 0o000000)
+for _a in list(range(0o201, 0o210)) + list(range(0o302, 0o310)) + list(range(0o402, 0o410)):
+    LIMG.setdefault(_a, 0o000000)
+LG = LIMG.get
+check("base loaded: LDA (v then COPY SA DB before a ,B use", km.base_loaded(LG, 0o105, 0o170400, 0o044743))
+check("base loaded: LDX (v before a ,X use", km.base_loaded(LG, 0o205, 0o5055, 0o006200))
+check("base loaded: the register of the use counts (LDX (v is no B load)", not km.base_loaded(LG, 0o205, 0o5055, 0o044743))
+check("base loaded: LDA (v with no COPY SA DB is no B load", not km.base_loaded(LG, 0o305, 0o170400, 0o044743))
+check("base loaded: an EXIT between the load and the use ends the routine", not km.base_loaded(LG, 0o405, 0o5055, 0o006200))
+check("base loaded: another value in the cell is no load", not km.base_loaded(LG, 0o105, 0o170377, 0o044743))
+BU = [("CINDA", 0o105, 0o044743, LG), ("CINDA", 0o106, 0o004743, LG), ("XIOBU", 0o107, 0o044401, LG),
+      ("PERR", 0o205, 0o006200, LG), ("ACTLV", 0o206, 0o046201, LG), ("IPTR", 0o104, 0o045410, LG),
+      ("LONE", 0o306, 0o044410, LG), ("NOSYM", 0o307, 0o044410, LG), ("NOSY2", 0o307, 0o044411, LG)]
+BD, BC, BB, BK = km.base_decls(BU, BV)
+check("base decls: the names of a loaded base get DISP value-base, a pointer DISP d INTEGER POINTER",
       BD == {"CINDA": "DISP 177743; INTEGER CINDA; PSID", "XIOBU": "DISP 1; INTEGER XIOBU; PSID",
              "IPTR": "DISP 10; INTEGER POINTER IPTR; PSID", "PERR": "DISP 177600; INTEGER PERR; PSID",
              "ACTLV": "DISP 177601; INTEGER ACTLV; PSID"} and BC == {})
-check("base decls: a base of one name only, or with no list symbol of its value, is no evidence",
-      0o160000 not in BB and 0o150000 not in BB and "LONE" not in BD and "NOSYM" not in BD)
-BD2, BC2, _BB2 = km.base_decls(BU + [("XIOBU", 0o045401)], BV)
+check("base decls: a base the image does not load is no evidence, even given by 2 names with a list symbol",
+      0o150000 not in BB and 0o160000 not in BB and "LONE" not in BD and "NOSYM" not in BD and "NOSY2" not in BD)
+check("base decls: both checks reported for every candidate base",
+      BK[0o170400] == (True, ["SBFIE"]) and BK[0o5055] == (True, ["B14"]) and BK[0o150000] == (False, []))
+BV1 = dict(BV, NOSYM=0o5054)
+BD1, _BC1, BB1, _BK1 = km.base_decls([("PERR", 0o205, 0o006200, LG)], BV1)
+check("base decls: one name on a loaded base with a list symbol is enough (U14 PERR on B14)",
+      BD1 == {"PERR": "DISP 177600; INTEGER PERR; PSID"} and BB1 == {0o5055: ["PERR"]})
+BD3, _BC3, BB3, BK3 = km.base_decls([("PERR", 0o205, 0o006200, LG)], {"PERR": 0o4655})
+check("base decls: a loaded base no list symbol has is not taken", BD3 == {} and BB3 == {} and BK3[0o5055] == (True, []))
+BD2, BC2, _BB2, _BK2 = km.base_decls(BU + [("XIOBU", 0o107, 0o045401, LG)], BV)
 check("base decls: a name used both direct and through I on its base is a conflict", "XIOBU" in BC2 and "XIOBU" not in BD2)
 BL = km.listing_base_uses([(1, 0o100, [0o044000], ""), (2, 0o101, [0o044000], ""), (3, 0o102, [0o044000], "")],
                           ["LDA          CINDA", "STA          XIOBU", "LDA          SMALL"],
                           {"CINDA", "XIOBU", "SMALL"}, BV, {0o100: 0o044743, 0o101: 0o044401, 0o102: 0o044412}.get)
-check("listing base uses: same operation only, values that fit a DISP left out", BL == [("CINDA", 0o044743)])
+check("listing base uses: same operation only, values that fit a DISP left out",
+      [u[:3] for u in BL] == [("CINDA", 0o100, 0o044743)])
 BR = km.refused_base_uses([{"line": 1, "classic": "ERROR IN EXPR.", "element": "PERR"}], ["X:=B14; A=:X.PERR"], BV,
-                          lambda r: ([(0o200, 0o044012), (0o201, 0o006200)], None))
-check("refused base uses: a name after a period gets every word of its statement",
-      BR == [("PERR", 0o044012), ("PERR", 0o006200)])
+                          lambda r: ([(0o200, 0o044012), (0o201, 0o006200)], LG))
+check("refused base uses: a name after a period gets every word of its statement, with its address and image",
+      BR == [("PERR", 0o200, 0o044012, LG), ("PERR", 0o201, 0o006200, LG)])
 
 sys.exit(1 if FAILS else 0)
