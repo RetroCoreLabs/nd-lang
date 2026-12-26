@@ -1072,7 +1072,15 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       real SINTRAN does with a quoted name before the type is not measured, so it was sent to MON lane low. An
       empty file made with CREATE-FILE gets the program's own "PLOT-TYPE IS MISSING !!" (runs sbg2, sbg3).
     - DRAW0-B04: reaches its menu (Draw Library Manipulate Pen Font Archive View Services NOTIS / Lines Arrow
-      Text Box). Making an item needs the TD720 graphics keys, which were not tried (run sdr1).
+      Text Box). Making an item needs the TD720 graphics keys, which were not tried (run sdr1). The handbook
+      (NDInsight `Reference-Manuals/Notis/ND-63.045.1 SW NOTIS-DRAW Handbok.md`) gives the method: the first letter
+      of the main command and then of the sub-command, the arrow keys to move the cross, SPACE to click, then
+      Archive/Store to save. The byte codes the TDV arrow, HELP and END keys send were not found in the local
+      docs, so no item was made.
+    - PED-ENG-J: reads a file made by QED ("2 lines read (29 bytes)", both lines shown) and writes it to a new
+      file (`W "PEDOUT"`, asks whether to update the default name, "2 lines written (29 bytes)"). No sintranx stop.
+      After the write the cursor is in the text; getting back to the `PED:` line needs the HOME key, whose code is
+      not known here, so EXIT and the read-back were not reached (runs sped1, sped2).
 
 
 - **Question 116: what should happen to the broken SYSTEM/FMAC-1920C.PROG in the test root? (application lane, 25 Dec)**
