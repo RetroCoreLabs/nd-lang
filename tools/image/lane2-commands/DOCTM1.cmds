@@ -1,0 +1,21 @@
+# DOCTM1 (documentation lane): what does a log-in reset of TERMINAL-MODE? ndmonlib BUGS M96 cites ND-60.128.5
+# page 299 (all modes to NO); ndmonlib log-in code clears only STOP ON FULL PAGE. Run as SYSTEM on base8.
+# Effects checked: CAPITAL LETTERS = the echo of a command typed in small letters; STOP ON FULL PAGE = a BEL and
+# a stop after 20 lines of LIST-FILES; DELAY AFTER CR = the bytes after each CR (keep session.log: the delay
+# shows as extra bytes or time after CR, not measured before). The same three checks before and after a new log-in.
+@	30	TERMINAL-MODE,YES,YES,YES
+@	30	who-is-on
+FILE	30	LIST-FILES ,,TERMINAL
+SLEEP	5	
+ESC	30	
+ESC	30	
+--EXIT--	30	LOGOUT
+KEYS	5	\033
+KEYS	15	SYSTEM\r\r
+SLEEP	10	
+@	30	who-is-on
+FILE	30	LIST-FILES ,,TERMINAL
+SLEEP	5	
+ESC	30	
+ESC	30	
+@	30	TERMINAL-MODE,NO,NO,NO
