@@ -1,0 +1,39 @@
+# MHR27 (MON lane high, 2026-12-26): the floppy's device-name entry and its per-unit table, read on real SINTRAN, so
+# that MON 244B's words 1 and 4 have a measured source and not only the L07 carve.
+# For Question 67 / ndmonlib BUGS M207. Page: new-planc docs/measurements/244b-colde-trace-2026-12-26.md.
+# This row only measures; ndmonlib fills no word from it by itself.
+# Floppy unit 0: 210518C03-SW-01D, archive nd-210518-c03-d1-a1fe302f (md5 a1fe302fe2d656c4cc367fca0d72c6d8), as MHR23.
+# User SYSTEM, fresh base8 copy. RUN WITH: ND100X_GUEST_MON_TRACE=1.
+#
+# Probe MHNE read the entry only through MON 245B (14 words, words 0-15B). It did no memory read, so this row uses the
+# debugger chain (MON lane low's checklist) instead. Connect, attach and continue at once.
+# The addresses are from the L07 carve. They are NOT VALIDATED on the machine, and that is what this row measures.
+#   - FLOPPY-DISC-1's entry is in segment 101-S3DNAM (load base 164000B) at 166352B. The ND-500 lane read it live as
+#     D:166352B; use the same address form.
+#   - The per-unit table is at 177623B in the same segment.
+#   - The five arrays it points at (117732B SX1D, 117735B SX2D, 117740B SX3D, 117701B SX7D, 117743B SX4D) are in
+#     resident SINTRAN-DATA. Read them through SINTRAN's own page table, as for any resident word.
+#   If the word at 166352B is not 043114B ("FL"), the address form is wrong: say so in the result, and do not
+#   guess another.
+#
+# DBG READ A, at the first WHO-IS-ON below (before ENTER-DIRECTORY):
+#   1. 166352B .. 166375B (22 words: the whole entry, words 0-17B, and 4 words after it).
+#   2. 177620B .. 177630B (the per-unit table at 177623B, 5 words, with 3 words before and 1 after).
+#   3. 117701B .. 117755B (all five arrays; SX6D follows at 117751B).
+# DBG STOP D, set at the same moment as READ A: an instruction stop at 132533B in segment 006-S3FS, the file system
+#   (COLDE: "RADD CLD SD DA" just before "SHA ZIN 1 / ORA ,B 2 / STA ,B 2"). At the stop:
+#   - read A, D, T, X and B, and the words at B+2, B+23B, B+33B and B+34B;
+#   - then a second instruction stop at 133030B (LDA ,B 2 before word 2 is built): read B+2, B+20B, B+21B, B+26B, B+27B;
+#   - clear both stops and continue.
+#   If 132533B never stops during ENTER-DIRECTORY, say so: that is a result too (the path was not taken).
+# DBG READ B, at the second WHO-IS-ON (after ENTER-DIRECTORY): the same three ranges as READ A.
+# Result to MON lane high: file b<N>-dbg.txt with READ A, STOP D and READ B, each value with its address.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	WHO-IS-ON
+SLEEP	20
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED
+SLEEP	10
+@	30	WHO-IS-ON
+SLEEP	20
+@	30	LIST-DIRECTORIES-ENTERED
