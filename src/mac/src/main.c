@@ -30,7 +30,7 @@ static void usage(const char *argv0)
         "               MAC feature - a mac-c aid for mapping source to core.\n"
         "  -B FILE      write the assembled text as a BRF object, the relocatable\n"
         "               output of the real MAC (see docs/npl/brf-output.md)\n"
-        "  -o FILE      write the assembled image (MACIMG format)\n"
+        "  -o FILE      write the assembled image (MACIM2 format)\n"
         "  -c FILE      write a CDC-disc overlay image (see docs/TSS-ARCHITECTURE.md\n"
         "               in the TSS repository, section 5, Overlay subsystem). Requires\n"
         "               an overlay/OVERX build so OVDK/VORS/RQR/VOR are defined.\n"

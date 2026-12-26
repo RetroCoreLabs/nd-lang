@@ -20,18 +20,38 @@ bool mac_write_image(mac_state *st, const char *path)
     {
         return false;
     }
+    /* The count is 32 bits ("MACIM2"): a text that fills all 65,536 words
+     * has a count that does not fit the 16-bit field of the first form
+     * ("MACIMG"), where it was written as 0 and read back as empty (B46). */
     uint16_t base = (st->hi_used >= st->lo_used) ? st->lo_used : 0;
-    uint16_t count = (st->hi_used >= st->lo_used)
-                         ? (uint16_t)(st->hi_used - st->lo_used + 1)
-                         : 0;
-    fwrite("MACIMG", 1, 6, f);
+    uint32_t count = (st->hi_used >= st->lo_used)
+                         ? ((uint32_t)st->hi_used - st->lo_used + 1u)
+                         : 0u;
+    fwrite(MAC_IMAGE_MAGIC_32, 1, MAC_IMAGE_MAGIC_LEN, f);
     put_be16(f, base);
-    put_be16(f, count);
-    for (uint16_t i = 0; i < count; i++)
+    put_be16(f, (uint16_t)(count >> 16u));
+    put_be16(f, (uint16_t)(count & 0xFFFFu));
+    for (uint32_t i = 0; i < count; i++)
     {
-        put_be16(f, st->mem[base + i]);
+        put_be16(f, st->mem[(uint16_t)(base + i)]);
     }
-    fclose(f);
+    return fclose(f) == 0;
+}
+
+/* helper: read n big-endian bytes (n <= 4) into *out; false at end of file */
+static bool get_be(FILE *f, int n, uint32_t *out)
+{
+    uint32_t v = 0;
+    for (int i = 0; i < n; i++)
+    {
+        const int c = fgetc(f);
+        if (c < 0)
+        {
+            return false;
+        }
+        v = (v << 8u) | (uint32_t)c;
+    }
+    *out = v;
     return true;
 }
 
@@ -306,30 +326,39 @@ bool mac_read_image(mac_state *st, const char *path)
     {
         return false;
     }
-    char magic[6];
-    if (fread(magic, 1, 6, f) != 6 || memcmp(magic, "MACIMG", 6) != 0)
+    /* Both forms are read: "MACIM2" (32-bit count, written now) and the
+     * first form "MACIMG" (16-bit count), so older files still load. */
+    char magic[MAC_IMAGE_MAGIC_LEN];
+    int count_bytes = 0;
+    if (fread(magic, 1, sizeof magic, f) == sizeof magic)
+    {
+        if (memcmp(magic, MAC_IMAGE_MAGIC_32, sizeof magic) == 0)
+        {
+            count_bytes = 4;
+        }
+        else if (memcmp(magic, MAC_IMAGE_MAGIC_16, sizeof magic) == 0)
+        {
+            count_bytes = 2;
+        }
+    }
+    uint32_t base = 0;
+    uint32_t count = 0;
+    if (count_bytes == 0 || !get_be(f, 2, &base) || !get_be(f, count_bytes, &count) ||
+        count > MAC_MEM_WORDS)
     {
         fclose(f);
         return false;
     }
-    int bhi = fgetc(f), blo = fgetc(f), chi = fgetc(f), clo = fgetc(f);
-    if (clo < 0)
+    for (uint32_t i = 0; i < count; i++)
     {
-        fclose(f);
-        return false;
-    }
-    uint16_t base = (uint16_t)((bhi << 8) | blo);
-    uint16_t count = (uint16_t)((chi << 8) | clo);
-    for (uint16_t i = 0; i < count; i++)
-    {
-        int hi = fgetc(f), lo = fgetc(f);
-        if (lo < 0)
+        uint32_t w = 0;
+        if (!get_be(f, 2, &w))
         {
             fclose(f);
             return false;
         }
         uint16_t a = (uint16_t)(base + i);
-        st->mem[a] = (uint16_t)((hi << 8) | lo);
+        st->mem[a] = (uint16_t)w;
         st->used[a] = 1;
         if (a < st->lo_used) st->lo_used = a;
         if (a > st->hi_used) st->hi_used = a;

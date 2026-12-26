@@ -463,9 +463,19 @@ bool sym_is_defined(mac_state *st, const char *name);
  *  (164361); pass 0 for "no autostart" exactly like the archived tape.   */
 bool mac_write_bpun(mac_state *st, const char *path, uint16_t entry);
 
+/** Image file magic, 6 ASCII bytes. Our own format, not an ND one. */
+#define MAC_IMAGE_MAGIC_LEN 6
+/** Form written now: base(2), count(4), then count words. */
+#define MAC_IMAGE_MAGIC_32 "MACIM2"
+/** First form, still read: base(2), count(2), then count words. Its count
+ *  cannot hold 65,536, so a full segment came out empty (B46). */
+#define MAC_IMAGE_MAGIC_16 "MACIMG"
+
 /** Write the used range to a simple, self-describing image file:
- *  6-byte ASCII magic "MACIMG", then base(2), count(2), then count
- *  big-endian words. Round-trips exactly with mac_read_image. */
+ *  magic MAC_IMAGE_MAGIC_32, then base(2), count(4), then count
+ *  big-endian words; all fields big-endian. Round-trips exactly with
+ *  mac_read_image, up to all 65,536 words.
+ *  @return true when the file was written and closed without error. */
 bool mac_write_image(mac_state *st, const char *path);
 
 /** Write a BPUN tape for an explicit address range to an already-open
@@ -503,7 +513,8 @@ bool mac_write_cdc_disc(mac_state *st, const char *path);
 uint32_t cdc_dkadr(uint16_t logical_sector);
 
 /** Load an image written by mac_write_image back into memory at its base,
- *  marking those words used and updating lo/hi. Returns false on bad magic
+ *  marking those words used and updating lo/hi. Reads both MAC_IMAGE_MAGIC_32
+ *  and MAC_IMAGE_MAGIC_16 files. Returns false on bad magic, a count over 65,536,
  *  or I/O error. */
 bool mac_read_image(mac_state *st, const char *path);
 

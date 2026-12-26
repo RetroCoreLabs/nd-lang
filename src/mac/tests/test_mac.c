@@ -1576,6 +1576,62 @@ static void test_bpun_commands(void)
 /* ---------------------------------------------------------------------- */
 /* 10. save / load round trip                                              */
 /* ---------------------------------------------------------------------- */
+/* B46: an image that fills all 65,536 words must read back whole. The old
+ * header counted words in 16 bits, so 65,536 was written as 0 and the file
+ * read back as empty. */
+static void test_full_image(void)
+{
+    printf("[10b] image of all 65,536 words round trip (B46)\n");
+    mac_state st;
+    fresh(&st);
+    for (uint32_t a = 0; a < MAC_MEM_WORDS; a++)
+    {
+        st.mem[a] = (uint16_t)((a * 7u) ^ 0x5A5Au);
+        st.used[a] = 1;
+    }
+    st.lo_used = 0;
+    st.hi_used = 0xFFFF;
+
+    const char *img = "mac_test_full.bin";
+    check_true("full image written          ", mac_write_image(&st, img));
+    mac_state ld;
+    fresh(&ld);
+    check_true("full image read             ", mac_read_image(&ld, img));
+    check_int("full image base             ", ld.lo_used, 0);
+    check_int("full image top              ", ld.hi_used, 0xFFFF);
+    bool identical = true;
+    for (uint32_t a = 0; a < MAC_MEM_WORDS; a++)
+    {
+        if (ld.mem[a] != st.mem[a] || ld.used[a] == 0)
+        {
+            identical = false;
+            printf("  FAIL word %06o: got %06o want %06o\n", a, ld.mem[a], st.mem[a]);
+            break;
+        }
+    }
+    check_true("full image words identical  ", identical);
+    remove(img);
+
+    /* the first form ("MACIMG", 2-byte count) is still read */
+    static const uint8_t old_form[] = {'M', 'A', 'C', 'I', 'M', 'G', 0x02, 0x00,
+                                       0x00, 0x02, 0x00, 0x01, 0x80, 0x02};
+    FILE *f = fopen("mac_test_old.bin", "wb");
+    check_true("old-form file made          ", f != NULL);
+    if (f != NULL)
+    {
+        (void)fwrite(old_form, 1, sizeof old_form, f);
+        (void)fclose(f);
+        fresh(&ld);
+        check_true("old-form image read         ", mac_read_image(&ld, "mac_test_old.bin"));
+        check_int("old-form base               ", ld.lo_used, 01000);
+        check_int("old-form top                ", ld.hi_used, 01001);
+        check_int("old-form word 1             ", ld.mem[01001], 0100002);
+        remove("mac_test_old.bin");
+    }
+    drop_state(&ld);
+    drop_state(&st);
+}
+
 static void test_save_load(void)
 {
     printf("[10] image save/load round trip and BPUN tape emission\n");
@@ -2966,6 +3022,7 @@ int main(void)
     test_9assm_streams();
     test_bpun_commands();
     test_save_load();
+    test_full_image();
     test_file_assembly();
     test_overlay_pipeline();
     test_undefined_opcode_guard();
