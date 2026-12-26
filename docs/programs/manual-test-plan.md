@@ -898,8 +898,9 @@ numbers depend on the machine.
    line and `@`; `ndtool --segments` afterwards lists `132 DS1D` (56 pages). sintranx m19 with the test
    root's `(NOTIS)DS-SEG1-D04`: `LOAD-REENTRANT-SEGMENT: not done: LOAD-REENTRANT-SEGMENT to segment name
    DS1D, which a segment has (not measured)`: the test root already has a segment DS1D.
-5. Real SINTRAN III result for a name already used, and the run of the new boots 189 and 190: (to be
-   filled in when they report).
+5. A name already used: real SINTRAN III (boot 189) answers `SEGMENT NAME ALREADY DEFINED` and
+   `ERROR DETECTED BY RT-LOADER IN BUILDING SEGMENT`. sintranx m19 stops by name (step 4). Different. The other
+   cases of boots 189 and 190 are on the page [LOAD-REENTRANT-SEGMENT](LOAD-REENTRANT-SEGMENT.md).
 
 ## LIST- commands (commands, no page)
 

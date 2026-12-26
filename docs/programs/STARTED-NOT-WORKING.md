@@ -92,8 +92,8 @@ real task done gets its own page instead.
 
 | Program | What it prints when started |
 |---|---|
-| `(NO-GA)KALENDER` | `ERROR 24 AT 140351; PRIVILEGED INSTRUCTION` |
-| `(SYSTEM)CPU-TYPE` | `NOT OPEN FOR SEQUENTIAL WRITE` |
+| `(NO-GA)KALENDER` | `ERROR 24 AT 140351; PRIVILEGED INSTRUCTION`. Real SINTRAN III (boot 168, base8) printed the same line |
+| `(SYSTEM)CPU-TYPE` | `NOT OPEN FOR SEQUENTIAL WRITE`. Real SINTRAN III (boot 168, base8) printed the same line |
 | `(OTS-CRS-SOURC-1)MELD-CONF-BITMSK` | `SINTRAN III EXCEPTION: (47B) NO SUCH USER NAME IN MAIN DIRECTORY`, `IN LINE 53 RETURN ADDRESS 24B UNIT 10 DEVICE 12B`, `*** JOB ABORTED ***` |
 | `(SYSTEM)P-BACKUP-SERV-I` | `*E* ... DMA-SERVER (050011) Illegal execution mode`, then `(050103) Stopping, Prerelease : 08C JUNE 9, 1987` |
 | `(USER-ENVIRONMENT)UE-ST-LAMU-C01` | `ERROR 00 AT     15; ILLEGAL MONITOR CALL` and `342`. The cause is not known yet. |
