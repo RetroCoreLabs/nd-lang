@@ -1,0 +1,23 @@
+# MLA-SIM (app lane, 2026-12-26): TPH SIMULA O (floppy ND-10058O) on real SINTRAN: install by the floppy's own
+# DRC-LOAD-O:MODE, then compile and run a four-line program. No real record of the compiler exists (only SIMDEBUG-O ran on
+# lane 2, 2026-12-23). SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), SYSTEM, MON trace on, no debugger,
+# keep the pack and the file list before and after. Floppy unit 0 = ND-10058O (catalogue image NDDISK22, md5
+# 9835fd230b057293aa95307064e70ce3). LANE2_FILES: WSL ~/app-keep/simrow/HELLO.SYMB=SYSTEM/HELLO:SYMB (md5
+# 119ad7d917e1c7bc5f80dba85337fb9d; 7-bit, CR LF: BEGIN / OUTTEXT("HELLO FROM SIMULA"); / OUTIMAGE; / END;).
+# sintranx m23 (WSL ~/app-keep/sys-sim23-m23), the same steps:
+#  - the floppy enters as DIR INDEX 40 "ND-10058O"; the mode file's (ND-10058:SYSTEM) names are taken as short forms;
+#  - the install copies the files and makes the reentrant SIMULA (start 0B, restart 0B);
+#  - "SIM" prints "TPH SIMULA 4.135" and ">". After "SETOPT V" it prints a copyright text ending "...constitutes a violation
+#    of copyright. You are kindly requested to contact: ...";
+#  - "COMPILE HELLO" prints "LOADING PROGRAM" then "GETERR WITH NO EMERGENCY OBJECT (Data area shortage)" and returns to @.
+# READ: what real prints after SETOPT V (is the copyright text there too?) and after COMPILE HELLO (does HELLO FROM SIMULA
+# come?), and the MON calls of the SIMULA run: above all 222B GetAddressArea (sintranx answers A=200B) and 143B.
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@	300	MODE (ND-10058O:SYSTEM)DRC-LOAD-O:MODE,,
+@	30	LIST-REENTRANT
+@	30	LIST-FILES (SYSTEM)SIM,TERMINAL
+>	60	SIM
+>	60	SETOPT V
+IN:@	120	COMPILE HELLO
+@	30	WHO-IS-ON
