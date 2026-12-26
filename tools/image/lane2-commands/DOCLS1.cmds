@@ -1,0 +1,27 @@
+# DOCLS1 (documentation lane): LIST- commands that have no clean real record yet. Boot 192 typed the next command
+# into the open questions, so LIST-DEFAULT-SUBSYSTEM and LIST-DEVICE-FUNCTIONS were never answered properly, and
+# boot 71's LIST-MASS-STORAGE-UNITS was answered by the runner's recovery. A copy of base8 (md5
+# 76b596e9e24c9029ed741b1387aa7eae), ND_WORK_USER=SYSTEM, no floppy, no debugger. Each question gets one answer and the
+# run waits for @ before the next command.
+KEYS	10	LIST-DEFAULT-SUBSYSTEM\r
+SLEEP	5	
+KEYS	10	TERMINAL\r
+SLEEP	5	
+KEYS	10	LIST-DEVICE-FUNCTIONS\r
+SLEEP	5	
+KEYS	10	\r
+SLEEP	5	
+KEYS	10	TERMINAL\r
+SLEEP	5	
+KEYS	10	LIST-DEVICE-FUNCTIONS 1\r
+SLEEP	5	
+KEYS	10	TERMINAL\r
+SLEEP	5	
+KEYS	10	LIST-MASS-STORAGE-UNITS\r
+SLEEP	5	
+KEYS	10	TERMINAL\r
+SLEEP	10	
+@	20	LIST-EXECUTION-QUEUE
+@	20	LIST-TIME-QUEUE
+@	20	LIST-ALL-OPEN-FILES ,TERMINAL
+@	20	WHO-IS-ON
