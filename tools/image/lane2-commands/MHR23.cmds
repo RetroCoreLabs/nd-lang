@@ -3,15 +3,20 @@
 # Floppy unit 0: 210518C03-SW-01D, archive nd-210518-c03-d1-a1fe302f (md5 a1fe302fe2d656c4cc367fca0d72c6d8), as MLB169.
 # User SYSTEM, base8 copy. RUN WITH: ND100X_GUEST_MON_TRACE=1.
 # MON 244 at 074101B (return 074102B), read with nd100-dis from UE-INSTALL-C.PROG md5 9c31928bb2c7180b05f2ec621a823275,
-#   which sintranx runs uec3-m21 and sue6 called with T 50B. NOT VALIDATED: whether the floppy's UE-INSTALL-C01:PROG is
-#   the same code. Step 1 checks it.
+#   which sintranx runs uec3-m21 and sue6 called with T 50B. The floppy's own UE-INSTALL-C01:PROG (md5 07f6c28e, taken off
+#   the floppy image with ndtool, 2026-12-26) has MON 244 at 074101B too (nd100-dis). Boot 285's trace P=074102 is the
+#   address after the MON, as the GMON trace gives it.
 # DBG (MON lane low's debugger checklist): connect, attach and continue at once. Set the stop only after the log-in,
-#   when the second WHO-IS-ON below shows as typed. The stop is in the background program: level 1, with the program's
+#   when the second WHO-IS-ON below shows as typed, and BEFORE the program line is typed (boot 285: UE-INSTALL-C01's
+#   244B calls came within seconds of its start). The stop is in the background program: level 1, with the program's
 #   own page table (take the PCR from level 1 once the program runs).
 #   1. Instruction stop at 074101B. At the stop, FIRST read that word: it must be 153244B. If it is not, the floppy's
 #      program is other code: clear the stop, continue and report the word.
-#   2. At the stop read T and X (T should be 50B). Set a READ watch on X .. X+24B (the 21 words) in the same page
-#      table, clear the instruction stop, continue.
+#   2. Keep the instruction stop for EVERY call. At each stop read T and X, set a READ watch on X .. X+24B (the 21
+#      words; X differs per call: 716B with T 0 in boot 285, 667B with T 50B on sintranx) in the same page table, and
+#      continue. Each call's watch stays until step 3's end. T 0 is the main pack (A 1, as boot 285 and MONWE gave);
+#      T 50B is the entered floppy (A 3 in probe APPGB). Boot 285 shows only T 0 calls before its stop was set: the
+#      call wanted here is the one with T 50B, if the installer makes it.
 #   3. At every read of the buffer: P, the word number (address - X), the value. Continue at once. Keep the watch
 #      until the installer prints its next line after the floppy check, or 120 s, then clear it.
 #   Also record A and the 21 words at the first watch hit (what 244B gave on real SINTRAN).
