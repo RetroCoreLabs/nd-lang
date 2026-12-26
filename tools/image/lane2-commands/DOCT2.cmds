@@ -1,0 +1,11 @@
+# DOCT2 (documentation lane): NEW-SYSTEM on real SINTRAN III, for its program page. A fresh base8 copy (md5
+# 76b596e9e24c9029ed741b1387aa7eae), SYSTEM, no debugger, no floppy, one boot for this program only.
+# LANE2_FILES: the test root's SYSTEM/NEW-SYSTEM.PROG=SYSTEM/NEW-SYSTEM:PROG (md5 19c9f89ea0c34923bcf1aef7e225616e), put as it is.
+# The same typing as the round rows: the name, 15 s, HELP, 4 s, ESC, 20 s. Keep the whole transcript and session.log.
+KEYS	15	NEW-SYSTEM\r
+SLEEP	15	
+KEYS	4	HELP\r
+SLEEP	4	
+ESC	20	
+SLEEP	20	
+@ *$	30	WHO-IS-ON

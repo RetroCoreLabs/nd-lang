@@ -1,0 +1,11 @@
+# DOCT1 (documentation lane): ER-S3WD-LOG-D01 on real SINTRAN III, for its program page. A fresh base8 copy (md5
+# 76b596e9e24c9029ed741b1387aa7eae), SYSTEM, no debugger, no floppy, one boot for this program only.
+# LANE2_FILES: the test root's SYSTEM/ER-S3WD-LOG-D01.PROG=SYSTEM/ER-S3WD-LOG-D01:PROG (md5 2abb38c37db66c0422c733c55b82870e), put as it is.
+# The same typing as the round rows: the name, 15 s, HELP, 4 s, ESC, 20 s. Keep the whole transcript and session.log.
+KEYS	15	ER-S3WD-LOG-D01\r
+SLEEP	15	
+KEYS	4	HELP\r
+SLEEP	4	
+ESC	20	
+SLEEP	20	
+@ *$	30	WHO-IS-ON

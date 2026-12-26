@@ -1,0 +1,11 @@
+# DOCT4 (documentation lane): OR-MAIN-EN-C00 on real SINTRAN III, for its program page. A fresh base8 copy (md5
+# 76b596e9e24c9029ed741b1387aa7eae), SYSTEM, no debugger, no floppy, one boot for this program only.
+# LANE2_FILES: the test root's SYSTEM/OR-MAIN-EN-C00.PROG=SYSTEM/OR-MAIN-EN-C00:PROG (md5 dc676ed2d52195bb81f8d5b3ad9f0d52), put as it is.
+# The same typing as the round rows: the name, 15 s, HELP, 4 s, ESC, 20 s. Keep the whole transcript and session.log.
+KEYS	15	OR-MAIN-EN-C00\r
+SLEEP	15	
+KEYS	4	HELP\r
+SLEEP	4	
+ESC	20	
+SLEEP	20	
+@ *$	30	WHO-IS-ON
