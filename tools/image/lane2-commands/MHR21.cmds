@@ -1,0 +1,29 @@
+# MHR21 (MON lane high, 2026-12-26): MONTO with ESCAPE in place of the typed line, no debugger.
+# Question (ndmonlib BUGS M68): what does real SINTRAN do when ESCAPE is typed during an armed MON 267B TimeOut
+# wait (307B TerminalNoWait on for device 1 input, then a MON 1 that misses, then 267B (764B,1) = 10 s)?
+# ndmonlib today ends the program with USER BREAK. Lane 2 may instead end the wait as if a byte came in. This row
+# measures it.
+# Pack: a base8 copy. Put (SYSTEM)MONTO:MAC from tools/image/nd100-probes. User SYSTEM. RUN WITH: ND100X_GUEST_MON_TRACE=1.
+# MONTO is built in the boot (FMAC-1408D ASSM, then BRF-LINKER-C01 PROGRAM-FILE + LOAD), as MHR20 does.
+# Timing, NOT VALIDATED: cases 1-4 together are taken to last about 3 s (1 unit, 62B units, 0, 1 unit of type 2),
+# so ESC sent 7 s after the start should land inside case 5's 10 s wait. Check the transcript: ESC must come after
+# "5" is on the screen and before case 5's answer line. If it landed outside case 5, the row must be run again with
+# another SLEEP.
+# Results to MON lane high: the full transcript from "PMONTO" to the next @, and the MON trace lines for 307B, 1B and
+# 267B in case 5 and whatever follows the ESC.
+@	60	FMAC-1408D
+KEYS	5	ASSM MONTO:MAC,,"MONTO:BRF"\r
+SLEEP	30
+KEYS	5	TSS\r
+@	60	BRF-LINKER-C01
+KEYS	5	PROGRAM-FILE "PMONTO"\r
+SLEEP	5
+KEYS	5	LOAD MONTO\r
+SLEEP	10
+KEYS	5	EXIT\r
+SLEEP	5
+KEYS	5	PMONTO\r
+SLEEP	7
+KEYS	5	\033
+SLEEP	20
+@	30	LIST-OPEN-FILES,,
