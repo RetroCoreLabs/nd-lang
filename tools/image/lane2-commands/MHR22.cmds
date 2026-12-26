@@ -12,6 +12,10 @@
 # Each step has its own dump, so the step that changes the entry shows itself. (3) HELLO:NRF is on base8 SYSTEM
 # (boot 271 file list, object 76B).
 # Results to MON lane high: the full transcript, and the MON trace lines of every 215B call.
+# Boot 278 (2026-12-26): "LINKAGE-LOADER" typed bare at @ gave NO SUCH FILE NAME, so no ZLA was made and every later
+# step failed. The Linkage-Loader is a standard domain and starts with "ND LINKAGE-LOADER", as in MHR5 (boot 149), so
+# the three start lines now say that. Also NOT VALIDATED: that LOAD-SEGMENT HELLO finds an ND-500 object (boot 278
+# never got that far). If it gives an error, read it in the transcript.
 @	30	SET-TERMINAL-TYPE ,93
 IMAGE	60	FMAC-1408D
 .	30	"M5MACIMG:DATA"
@@ -24,7 +28,7 @@ IN:@	60	EXIT
 # ---- 1: before anything: the dump of 134B-165B is the empty-slot reference --------------------------------------
 @	90	PMONWI
 # ---- 2: make domain ZLA with one segment ZLA from HELLO:NRF (writes ZLA:PSEG/:DSEG/:LINK) ------------------------
-Nll: *$	90	LINKAGE-LOADER
+Nll: *$	90	ND LINKAGE-LOADER
 Nll: *$	60	SET-DOMAIN "ZLA"
 Nll: *$	60	OPEN-SEGMENT "ZLA" P
 Nll: *$	120	LOAD-SEGMENT HELLO
@@ -35,7 +39,7 @@ Nll: *$	60	LIST-ENTRIES-UNDEFINED
 @	30	FILE-STATISTICS ZLA:LINK,TERMINAL
 @	90	PMONWI
 # ---- 3: a second domain ZLB that links to segment ZLA (may read ZLA:LINK) --------------------------------------
-Nll: *$	90	LINKAGE-LOADER
+Nll: *$	90	ND LINKAGE-LOADER
 Nll: *$	60	SET-DOMAIN "ZLB"
 Nll: *$	60	LINK-SEGMENT ZLA
 Nll: *$	60	LIST-SEGMENT
@@ -49,7 +53,7 @@ ESC	30
 @	30	FILE-STATISTICS ZLA:LINK,TERMINAL
 @	90	PMONWI
 # ---- 5: open ZLA again in the Linkage-Loader without changing it ------------------------------------------------
-Nll: *$	90	LINKAGE-LOADER
+Nll: *$	90	ND LINKAGE-LOADER
 Nll: *$	60	SET-DOMAIN ZLA
 Nll: *$	60	LIST-SEGMENT
 @	120	EXIT
