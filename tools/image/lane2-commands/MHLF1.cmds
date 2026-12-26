@@ -1,0 +1,15 @@
+# MHLF1 (MON lane high, 2026-12-26): LIST-FILES at @ as SYSTEM, forms ndmonlib still stops on. base8, SYSTEM, MON
+# trace on, no debugger. Run it first after the start-up job. Keep the pack after the run: MHLF1:DATA, MHLF2:DATA and
+# MHLF3:DATA are read back from it with ndtool.
+# - a version to an output file (ndmonlib: "LIST-FILES of a version to an output file"): a version that is not there
+#   (;2) and the one that is (;1);
+# - a third parameter that is not empty, and four parameters ("more than three parameters");
+# - a new output file in quotes (the listing's bytes in the file).
+@	20	CREATE-FILE MHLF0:DATA,0
+@	10	LIST-FILES MHLF0:DATA;2,"MHLF1:DATA"
+@	10	LIST-FILES MHLF0:DATA;1,"MHLF2:DATA"
+@	10	LIST-FILES MHLF0,TERMINAL,X
+@	10	LIST-FILES MHLF0,TERMINAL,X,Y
+@	10	LIST-FILES MHLF0,"MHLF3:DATA"
+@	10	LIST-FILES MHLF,TERMINAL
+@	30	WHO-IS-ON
