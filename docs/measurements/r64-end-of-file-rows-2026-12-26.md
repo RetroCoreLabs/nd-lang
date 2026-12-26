@@ -78,6 +78,37 @@ And these 2 came in:
 | PED-ENG-J:BPUN | BPUN-FILES | stops on a file | starts | the PED editor's full screen (`Line: 1-21 Column: 1-80 Region: MAIN`) |
 | BM-FILERE-B02:DOM | BACKUP-MANAGER | SINTRAN error | starts | `You have to be logged in as user SYSTEM on the local computer to run this program.`, then `EXIT Backup Manager FileRestore` and `@` |
 
-Why each of the 4 moved, and in which round, is not measured here. For INSTALL-DS-D only the round is known (lane
-7). Whether real SINTRAN gives the same `NO SUCH FILE NAME` in UE-MEMAIN-C03 and STAR-TREK on the same files has
-not been checked by the core lane.
+INSTALL-DS-D is settled already, in the "Round 60 against round 44" part of test-system-layout-2026-12-13.md
+(MON lane high): the round never enters floppy 210691D, and lane 2 without the floppy gives the same lines.
+
+### UE-MEMAIN-C03, STAR-TREK and NC-A06: where and why
+
+On disk the stored rounds go back to round 58 only: `~/ts58-work`, `~/ts60-work`, `~/ts62-work` (rounds 61 to 64).
+Round 58 already had UE-MEMAIN-C03 and STAR-TREK as "stops on a file", and lane 7 puts both moves at round 57,
+from stored results that are now deleted. NC-A06 moved between round 58 ("starts", its `NC:` prompt) and round
+60. Round 64's MON logs are kept whole (`~/ts62-work/mon-logs/g5897-07/` and `g5897-02/`), and they show the
+calls below.
+
+**STAR-TREK (GAMES): same as real, by its own code path.** Call #4, 16B GetTerminalType, returns 135B (type 93).
+Call #5, 50B OpenFile `DDB093:VTM`, returns error 56B. Call #6, 64B WarningMessage with 56B, prints `NO SUCH FILE
+NAME`. Call #7, 50B OpenFile `DDB999:VTM`, succeeds, and the program goes on to its terminal-type list. The test
+root's GAMES holds `DDB999-G02:VTM` and no `DDB093` file of any kind. So the move came with the terminal type
+becoming 93 (round 57) and is the program's own fall-back. That a real SINTRAN on a pack with no DDB093 file answers 50B
+the same way is a reading, NOT VALIDATED. This exact row has not been run on lane 2. That is lane 7's Question 44 (terminal type 93).
+
+**UE-MEMAIN-C03 (USER-ENVIRONMENT): same as real for this root.** Call #59, 50B OpenFile
+`(USER-ENVIRONMENT)UE-ME-EN-C'`, type `NDPF`, returns error 56B. The program prints `UE Menu Editor. Error in: Open
+NDPF file`, `Status code: 46D` (56B is 46 in decimal) and `NO SUCH FILE NAME`. The test root's USER-ENVIRONMENT
+holds no `UE-ME-EN` file (searched by name in `~/ts62-work/root-src`). The core lane's floppy check of 2026-12-24
+found only `UE-ME-EN-C02:NDPF` (floppy 210518C02-EN-01D), and no C03 version on any floppy Ronny has. So 56B is the
+right answer for this root. Why round 56 and before printed terminal types first cannot be read now (lane 7: round
+56's log was cut). The file belongs to the UE install (Question 68).
+
+**NC-A06 (SYSTEM): not a regression; an honest stop where a made-up 0 used to be.** Round 64's log has two calls:
+#1, 11B GetBasicTime, ok; #2, 114B GetTimeUsed, which stops by name: `the host gives no instructions-a-second of
+this machine's CPU`. The cause is nd500x 30bd09b (2026-12-23 19:35, "ND-500 CPU time counts for the program's own
+session (114B gave sintranx's ND-500 programs 0)"). Before it, 114B answered 0 and the program went on to its `NC:`
+prompt (round 58). Since then 114B needs the ND-500's rate (`mon_cpu_rate_set`). nd500x takes the rate from
+`cpu-instructions-per-second` in its config and has no default. sintranx sets none, which is sintranx BUGS S28,
+"CPU time of ND-500 programs: no rate (owner question)". So the row waits on S28's question to Ronny: where the
+ND-500 instructions-a-second figure comes from.
