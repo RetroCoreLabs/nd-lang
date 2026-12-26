@@ -1,0 +1,36 @@
+% MRGD - ND-100 probe (MON lane high, 2026-12-26, row MHR20): MON 125B from a background program with a
+% parameter never measured: device 1, input part (flag 0); only 2240B both parts and 2241B output were measured (MFRA-MFRC).
+% SINTRAN's class routine BMCAL (026-S3IMPIT 032247B) refuses a class-1 call from a background program on
+% ring 0 or 1 before the worker runs (docs/measurements/illegal-monitor-call-bmcal-carve-2026-12-26.md).
+% Expected: "S" alone, then ERROR 00 AT <the word after the MON>; ILLEGAL MONITOR CALL and "125".
+% "E" means the call came back at P+1, "F" at P+2. Subroutines as RTSA.
+START,  JPL     NL
+        SAA     123
+        JPL     OUT
+        LDA     KPAR
+        MON     125
+        JMP     BACK1
+        SAA     106
+        JPL     OUT
+        MON     0
+KPAR,   PAR
+PAR,    DEV
+        IOFL
+DEV,    1
+IOFL,   0
+BACK1,  SAA     105
+        JPL     OUT
+        MON     0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+)FILL

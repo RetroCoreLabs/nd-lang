@@ -1,0 +1,75 @@
+# MHR20 (MON lane high, 2026-12-26): the BMCAL ring rule, no debugger. SINTRAN's class routine BMCAL (026-S3IMPIT
+# 032247B) refuses every class-1 call (100B, 105B, 124B, 125B, 133B, 142B) from a background program on ring 0 or 1
+# before the call's own routine runs (docs/measurements/illegal-monitor-call-bmcal-carve-2026-12-26.md). Each probe
+# below makes one call with a parameter never measured. Expected for each: "S", CR LF, "  ERROR 00 AT <the word after
+# the MON>; ILLEGAL MONITOR CALL", "    <number>", @. Anything else ("E", "F", another error) means the rule is wrong.
+# Pack: a base8 copy. Put (SYSTEM)MRGA:MAC .. MRGE:MAC from tools/image/nd100-probes. User SYSTEM.
+# Each probe is assembled and linked in the boot, as MHR19B does (FMAC-1408D ASSM, then BRF-LINKER-C01
+# PROGRAM-FILE + LOAD), then run once. RUN WITH: ND100X_GUEST_MON_TRACE=1.
+#   MRGA 105B RTProgram 1 (not 0, not an RT description)
+#   MRGB 100B RTProgram 1 (not an RT description)
+#   MRGC 124B device 1, output part, RT program 0
+#   MRGD 125B device 1, input part
+#   MRGE 133B T = 5
+# Results to MON lane high: the transcript, and the error device's report if it is kept.
+@	60	FMAC-1408D
+KEYS	5	ASSM MRGA:MAC,,"MRGA:BRF"\r
+SLEEP	30
+KEYS	5	TSS\r
+@	60	BRF-LINKER-C01
+KEYS	5	PROGRAM-FILE "PMRGA"\r
+SLEEP	5
+KEYS	5	LOAD MRGA\r
+SLEEP	10
+KEYS	5	EXIT\r
+@	60	FMAC-1408D
+KEYS	5	ASSM MRGB:MAC,,"MRGB:BRF"\r
+SLEEP	30
+KEYS	5	TSS\r
+@	60	BRF-LINKER-C01
+KEYS	5	PROGRAM-FILE "PMRGB"\r
+SLEEP	5
+KEYS	5	LOAD MRGB\r
+SLEEP	10
+KEYS	5	EXIT\r
+@	60	FMAC-1408D
+KEYS	5	ASSM MRGC:MAC,,"MRGC:BRF"\r
+SLEEP	30
+KEYS	5	TSS\r
+@	60	BRF-LINKER-C01
+KEYS	5	PROGRAM-FILE "PMRGC"\r
+SLEEP	5
+KEYS	5	LOAD MRGC\r
+SLEEP	10
+KEYS	5	EXIT\r
+@	60	FMAC-1408D
+KEYS	5	ASSM MRGD:MAC,,"MRGD:BRF"\r
+SLEEP	30
+KEYS	5	TSS\r
+@	60	BRF-LINKER-C01
+KEYS	5	PROGRAM-FILE "PMRGD"\r
+SLEEP	5
+KEYS	5	LOAD MRGD\r
+SLEEP	10
+KEYS	5	EXIT\r
+@	60	FMAC-1408D
+KEYS	5	ASSM MRGE:MAC,,"MRGE:BRF"\r
+SLEEP	30
+KEYS	5	TSS\r
+@	60	BRF-LINKER-C01
+KEYS	5	PROGRAM-FILE "PMRGE"\r
+SLEEP	5
+KEYS	5	LOAD MRGE\r
+SLEEP	10
+KEYS	5	EXIT\r
+@	60	LIST-FILES P,TERMINAL
+@	60	PMRGA
+@	30	WHO-IS-ON
+@	60	PMRGB
+@	30	WHO-IS-ON
+@	60	PMRGC
+@	30	WHO-IS-ON
+@	60	PMRGD
+@	30	WHO-IS-ON
+@	60	PMRGE
+@	30	WHO-IS-ON
