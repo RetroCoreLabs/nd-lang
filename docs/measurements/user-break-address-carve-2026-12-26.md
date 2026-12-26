@@ -111,9 +111,42 @@ It is the mechanism (where the program's P is when the break comes), not a +1 by
 So the fix does not fit in ndmonlib alone. nd100x would have to take the address (or "after the call")
 from ndmonlib at a user break: a new field on the shared call record, read by nd100x's halt path.
 
+## MESCAPE's save, read 2026-12-26 (026-S3IMPIT)
+
+The ESCAPE routine (commoncode 007170-007206) activates MESCA 033156 [V, TERMINAL-ESCAPE carve].
+
+| Address | Word | What it does | Tag |
+|---|---|---|---|
+| 033156 | 174000 `BSET ZRO SSPTM` | alternative page table off | V |
+| 033157-033160 | `LDA 140`, `STA I -27` | A := word 033317 = **002170 (ESCOP)**, stored in 033344 | V |
+| 033161-033162 | `STZ I -27` twice | 033343 := 0, 033345 := 0 | V (the targets by P-relative arithmetic) |
+| 033163-033164 | `BSET ONE SSPTM`, `JPL I 134` | alternative page table on; call through 033320 | V; the routine behind it not read [OPEN] |
+| 033373 | 146173 `RADD CLD SX DB` | B := X (the datafield) | V |
+| 033374 | 153612 `IRR 10 DP` | **A := level 1's P** | V |
+| 033375 | 050074 `LDT 74` | T := word 033471 = **000025** | V |
+| 033376 | 135074 `JPL I 74` | through 033472 = 004515 **XSTDF**: **word 25 := level 1's P** | V |
+| 033377-033403 | `LDA -34` (033343); not 0 -> 033404; else `LDA -35` (033344 = ESCOP), `IRW 10 DP` | **level 1's P := ESCOP 002170** | V |
+| 033404-033407 | `LDA 67`, `IRW 10 DP`, `LDA -42`, `IRW 10 DX` | the other case: level 1's P and X from 033473 and 033344 | V for the words; what 033343 not 0 means [OPEN] |
+
+So MESCAPE, too, stores level 1's P into word 25 as it stands, with **no subtract**, and then sends level
+1 to ESCOP. The 1 that comes off for 1B is therefore not on this path [V for the instructions read]. Which
+of 033346-033372 decides that a program is in an INBT/OUTBT transfer (Figure 4.4's other branch) was not
+traced [OPEN].
+
+That leaves two readings, and the static carve cannot tell them apart:
+- (a) level 1's P at the MON trap is the **word after the MON** (ND-100 hardware), and the print for 1B
+  comes from a word-25 store made elsewhere with P - 1;
+- (b) for the level-4 fast path, level 1's P is **on the MON** while INBT runs, and 032530-032533 is the
+  error return (P + 1); the byte return is then P + 2 on a path not read.
+Both are GUESS, NOT VALIDATED. INBT's two `IRR 10 DP` sites (032531, 032575) are read; which one is the
+byte return, which the error return and which the wait is [I] from the order only.
+
 ## Next
 
-1. Find and read the monitor routine MESCAPE (Figure 4.4), to see where the 1 comes off for an I/O wait.
+1. Lane 2 decides it (MON lane low): probe MR1E (MON 1 at 5B) and probe TAH (MON 104 at 5B), each with a
+   write watch on the terminal's input datafield word 25 from the call to the ESCAPE, and a stop at INBT
+   032531 and 032575 on level 4. Read for each write: P, level, the value. Also level 1's P at INBT's
+   entry 032471. That shows which P INBT sees (the MON or the word after it) and who writes the 5B.
 2. Read the rest of HOLD (after 040663) for a `ZPREG` write.
-3. Lane 2, if 1 stays open: a write watch on input datafield word 25 of the terminal during a 1B wait,
-   then ESCAPE, and read who writes it last and with what.
+3. Q123 (the field between ndmonlib and nd100x) does not depend on 1: either reading gives "the word after
+   the MON" for 104B/267B, and the 1B answer stays as nd100x prints it today.
