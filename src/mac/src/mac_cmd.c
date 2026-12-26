@@ -9,10 +9,49 @@
 /* commands ')CMD'                                                         */
 /* ---------------------------------------------------------------------- */
 
+/* At a )FILL: the literals of a name that was undefined at each use and is
+ * still undefined now become one cell, the cell of the first such use; the
+ * references to the others are moved to it. A name defined by now keeps a
+ * cell per use. Real FMAC-1408D, tests/mac/literal: LP01 (3 x (QX, QX
+ * defined before the )FILL: 3 cells; 2 x (QY, QY defined after it: 1 cell
+ * with both references), LP02, LP06, LP08. A cell made with )9LITR on is
+ * never merged.                                                            */
+static void literal_merge_undefined(mac_state *st)
+{
+    for (int i = 0; i < st->nlits; i++)
+    {
+        mac_literal *L = &st->lits[i];
+        if (L->placed || L->resolved || L->own || sym_intern(st, L->sym)->defined)
+        {
+            continue;
+        }
+        for (int j = 0; j < i; j++)
+        {
+            const mac_literal *K = &st->lits[j];
+            if (K->placed || K->resolved || K->own || K->extra != L->extra || K->rel != L->rel ||
+                strcmp(K->sym, L->sym) != 0)
+            {
+                continue;
+            }
+            /* j is the first cell of this name (an earlier one would have taken j already) */
+            for (litref *q = g_litrefs; q != NULL; q = q->next)
+            {
+                if (q->lit_index == i)
+                {
+                    q->lit_index = j;
+                }
+            }
+            L->placed = true; /* no cell of its own: cmd_fill skips it */
+            break;
+        }
+    }
+}
+
 /* )FILL - dump the pending literal pool at the current location, then
  * resolve every P-relative reference to the cells just placed.            */
 void cmd_fill(mac_state *st)
 {
+    literal_merge_undefined(st);
     for (int i = 0; i < st->nlits; i++)
     {
         mac_literal *L = &st->lits[i];

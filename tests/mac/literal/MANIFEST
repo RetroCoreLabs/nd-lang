@@ -1,0 +1,17 @@
+# Literals (NAME and the )FILL pool: MAC texts and the BRF the real MAC (FMAC-1408D) made of each, ND-100 oracle lane,
+# 2026-12-26: ORACLE_MAC=2 tools/oracle/run-probes-npl.sh tests/mac/literal/LP*.mac. NAME.log is the console of the
+# )9ASSM run, NAME.groups the BRF groups in octal (docs/measurements/nd-source-shifts-2026-12-26/brfgroups.py).
+# Second column: the diagnostics the real MAC printed. Read by mac_brf_literal.
+# LP01 (NAME, NAME defined before the )FILL and one still undefined at it; LP02 both defined before the )FILL;
+# LP03 a number three times; LP04 uses after the definition; LP05 two )FILLs, defined between them;
+# LP06 uses before and after the definition, (NAME+1; LP07 no )FILL; LP08 NAME=5 defined before the )FILL;
+# LP09 a use between two )FILLs.
+LP01 0
+LP02 0
+LP03 0
+LP04 0
+LP05 0
+LP06 0
+LP07 0
+LP08 0
+LP09 0

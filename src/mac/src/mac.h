@@ -186,6 +186,7 @@ typedef struct
     uint16_t extra;       /**< constant part added to the symbol           */
     uint16_t cell;        /**< assigned memory address once dumped         */
     bool     placed;
+    bool     own;         /**< made with )9LITR on: never merged at )FILL    */
     int      rel;         /**< MAC_REL_* of the cell's value (BRF output)   */
     uint8_t  off;         /**< the area offset of its address term (BRF)    */
 } mac_literal;

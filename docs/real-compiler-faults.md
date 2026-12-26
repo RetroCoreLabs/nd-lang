@@ -2310,6 +2310,24 @@ docs/measurements/npl-segment-006-S3FS-2026-12-21/probes-round24) with the macro
   `kill_after_last_use` writes `*)KILL` lines for them after the RBUS that follows their last use, when the text fills
   the table; the real NPL passes such a line on (tests/npl/probes NK01, NK02).
 
+## MAC: a literal of a name defined after its use gets a cell per use; still undefined at the )FILL, one cell (LP01..LP09, 2026-12-26)
+
+- **Probes:** tests/mac/literal LP01..LP09 (MAC text, BRF, console log and the BRF groups in octal of each), the real
+  FMAC-1408D on the ND-100 oracle lane, 0 diagnostics each.
+- **Real MAC:** the uses of `(NAME` made while NAME is not defined each get a cell of their own when NAME is defined
+  before the `)FILL` (LP02: 3 x `JPL I (QX`, 2 x `JMP I (QY`, both defined before the `)FILL`: 5 cells, in the order
+  of the uses; LP08: `QZ=5` before the `)FILL`, 3 uses, 3 cells holding 5). When NAME is still undefined at the
+  `)FILL`, all those uses share one cell, at the place of the first use's cell (LP01: QY defined after the `)FILL`, 1
+  cell with both references, between the QX cells; LP05, LP09). A literal whose value is known at the use shares a
+  cell as before: a number (LP03), a name defined earlier (LP04), `(QX+1` after QX's definition (LP06); such a use
+  never shares the cell of an earlier use made before the definition (LP06: 2 uses before, 2 after: 3 cells). A
+  second `)FILL` starts a new pool (LP05). With no `)FILL` at all the real MAC writes no pool (LP07).
+- **Odd:** the manual does not say a cell may be shared or not depending on where the name is defined. Seen in L07
+  065-S3SIPIT (U12 of docs/measurements/nd-source-shifts-2026-12-26): CHSEN, defined before the `)FILL`, has 3
+  cells; ERRET, defined after it, has 1.
+- **Ours:** copied (src/mac/src/mac_expr.c literal_intern makes a cell per use of an undefined name; mac_cmd.c
+  literal_merge_undefined makes the cells of a name still undefined at the `)FILL` one). Before, ours always shared.
+
 ## NPL: ILL. OPERATION on a load names the last name read, not the operand or the register (IN01..IN52, 2026-12-26)
 
 - **Probes** (tests/npl/probes IN01..IN52): `R:=operand` for R in A B T X D, the operand a quoted BASE name, a quoted

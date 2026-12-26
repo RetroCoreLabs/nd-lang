@@ -37,3 +37,6 @@ add_test(NAME mac_brf_origin COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/mac
 # Displacement range, the local symbol table and )KILL of a permanent symbol: 63 MAC texts, the BRF and the diagnostic count of the real MAC
 # (tests/mac/range/MANIFEST).
 add_test(NAME mac_brf_range COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/mac/range 63 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+# Literals and the )FILL pool (a cell per use, or one shared cell): 9 MAC texts and the BRF of the real MAC
+# (tests/mac/literal/MANIFEST).
+add_test(NAME mac_brf_literal COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/mac/literal 9 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})

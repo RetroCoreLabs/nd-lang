@@ -304,9 +304,11 @@ uint16_t eval_expr(mac_state *st, const char *expr, mac_sym **undef_sym,
  * must be masked to 8 bits BEFORE the mode bits are added, else the sign
  * extension corrupts the mode field (ND-60.096.01 sec 2.6, example 1947). */
 
-/* Intern a literal '(EXPR': dedup identical literals (same value, same
- * relocation) to one cell (the real
- * MAC default; !9LITR duplication mode is not implemented). Returns index. */
+/* Intern a literal '(EXPR': a value known at the use shares the cell of an
+ * identical literal (same value, same relocation) not yet dumped (the real
+ * MAC default; )9LITR gives every use its own cell). A literal of a name not
+ * yet defined gets a cell per use; the )FILL makes the cells of a name still
+ * undefined there into one (real FMAC-1408D, tests/mac/literal). Returns index. */
 int literal_intern(mac_state *st, const char *inner)
 {
     /* resolve inner expression; if it is a defined value, store value; if a
@@ -334,11 +336,8 @@ int literal_intern(mac_state *st, const char *inner)
         {
             return i;
         }
-        if (u != NULL && !L->resolved && L->extra == v &&
-            strcmp(L->sym, u->name) == 0)
-        {
-            return i;
-        }
+        /* A use whose name is still undefined gets a cell of its own here. Whether it keeps it is decided at the
+         * )FILL: the cells of a name still undefined there are made one (literal_merge_undefined, mac_cmd.c). */
     }
     if (st->nlits >= MAC_MAX_LITERALS)
     {
@@ -347,6 +346,7 @@ int literal_intern(mac_state *st, const char *inner)
     }
     mac_literal *L = &st->lits[st->nlits];
     memset(L, 0, sizeof(*L));
+    L->own = st->dup_literals; /* )9LITR on at the use: the )FILL never merges this cell */
     if (u == NULL)
     {
         L->resolved = true;

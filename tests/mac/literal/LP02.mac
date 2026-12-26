@@ -1,0 +1,20 @@
+
+              CC=*
+JPL    I     (QX
+JMP    I     (QY
+JPL    I     (QX
+JMP    I     (QY
+JPL    I     (QX
+EXIT
+              QX=*
+SAA           1
+EXIT
+              QY=*
+SAA           2
+EXIT
+)FILL
+)KILL QY
+%
+)LINE
+%
+
