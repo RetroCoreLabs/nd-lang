@@ -814,3 +814,13 @@ list from `SET-DELAY-TIME <n*20 mS.>` to `ALARM-PRINTOUT <on/off>`, then `=>`. T
 Type `(ADV-ENG)ADV-DATA:SYMB`, then `KEY`, `WIZARD` and `1` (the last three are not echoed). You should see
 `Table space used:` with ten lines from `11607 of 11700 words of messages` to `37 of    50 magic messages`,
 then `Initialization finished!`, `Be sure to save your core image...` and `@`.
+
+## TERMINAL-MODE: stop on a full page (no page)
+
+**Test 128. Output stops after 20 lines.** As SYSTEM, type `TERMINAL-MODE,,,YES` (the third answer is
+STOP ON FULL PAGE). Then type `LIST-FILES ,,TERMINAL`: after 20 lines (`FILE 0` to `FILE 18` and the
+command line) the terminal beeps and the output stops. Press the space bar, or send a NUL: the next 20
+lines come, then a beep and a stop again. Do the same with a program: `FIL-EXTR-2232B`, input file
+`(ADV-ENG)ADV-HOVED:SYMB`, then RETURN three times; the file stops every 20 lines in the same way, and
+ESCAPE at a stop ends it with `USER BREAK AT` and `@`. Type `TERMINAL-MODE,,,NO` and run
+`LIST-FILES ,,TERMINAL` again: the whole list comes without a stop.
