@@ -1,0 +1,37 @@
+# MLA-ILK (application lane, 2026-12-26): the ND Linker installer IN-LINK-XX-B01 on real SINTRAN, from its own floppy, to
+# measure its 215B GetObjectEntry on (DOMAIN-USER)LINKAGE-LOAD-H02:LINK. A copy of base8, SYSTEM, MON trace on (with the
+# 215B buffer words if the trace can show them); floppy unit 0 = 211224B01-XX-01D (catalogue nd-211224-b01-d1-1097cc3b,
+# image md5 1097cc3b230ef5b97582962d842e361d).
+# sintranx m19 (WSL ~/app-keep/sys-inl3-m19): intro, menu, module 1 with its defaults (DOMAIN-USER, UTILITY), then module 3
+# prints "BACKUP-SYSTEM is not found", the page and object-entry checks, and stops at 215B, directory/user 000006B object
+# 5B, (DOMAIN-USER)LINKAGE-LOAD-H02:LINK, at P=074261 A=000656 T=000006 X=000005: the open-count word of a :LINK file is
+# not measured. Wanted: the 32B words real SINTRAN gives back for that entry (above all its open count), and what module 3
+# prints next. Whether base8 holds (DOMAIN-USER)LINKAGE-LOAD-H02:LINK is NOT VALIDATED; the FILE-STATISTICS line shows it.
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@	30	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:LINK
+KEYS	20	IN-LINK-XX-B01\r
+SLEEP	40
+KEYS	10	\r
+SLEEP	10
+KEYS	10	\r
+SLEEP	10
+KEYS	10	\r
+SLEEP	40
+KEYS	10	\r
+SLEEP	20
+KEYS	10	\r
+SLEEP	10
+KEYS	10	\r
+SLEEP	20
+KEYS	10	3\r
+SLEEP	90
+KEYS	10	\r
+SLEEP	30
+KEYS	10	\r
+SLEEP	30
+KEYS	10	5\r
+SLEEP	30
+ESC	15
+@	30	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:LINK
+@	30	WHO-IS-ON

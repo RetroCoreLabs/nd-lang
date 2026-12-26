@@ -873,3 +873,30 @@ disc; sintranx's test root has other numbers.
    empty lines, every byte stored with even parity. For `QQNONE` the file holds only the two empty lines.
    (On real SINTRAN III `COPY-FILE TERMINAL,<file>` answers `NOT MASS STORAGE FILE`, so the file was
    read off the disc pack afterwards.)
+
+## LOAD-REENTRANT-SEGMENT and DUMP-REENTRANT (commands, no page)
+
+What real SINTRAN III printed comes from lane 2 (SINTRAN III VSX/500 L on nd100x, the base pack ND5000.IMG):
+nd-lang `docs/measurements/reentrant-segments-2026-12-04.md` (LOAD-REENTRANT-SEGMENT) and
+`docs/measurements/dump-reentrant-bpun-lane2-2026-12-13.md` (DUMP-REENTRANT from a :BPUN). Segment
+numbers depend on the machine.
+
+**Test 131. Make subsystems and segments from files.** As SYSTEM:
+1. `DUMP-REENTRANT BSB 0 0 (SYSTEM)BACKUP-SYSTEM-B` (a :BPUN). Real (the same file, named
+   BACKUP-SYSTEM-B there): an empty line and `@`; LIST-REENTRANT then has a new line with start `0B`,
+   restart `0B`, a new segment number and the name; the segment is 64 pages. sintranx m19: `@`, and
+   LIST-REENTRANT shows `              0B      0B    213B   BSB`. The listing agrees; whether sintranx prints the empty line before `@` and whether its segment is 64 pages were not checked.
+2. `DUMP-REENTRANT DRQ` (no other parameters). Real: `START ADDRESS (OCT): `, `RESTART ADDRESS (OCT): `,
+   `FILE NAME:` (no question for a segment name), then `@`; LIST-REENTRANT shows `0B 0B` and the name.
+   sintranx m19: `DUMP-REENTRANT: not done: DUMP-REENTRANT with a parameter missing (its questions are not
+   built)` and `@`. Different.
+3. `DUMP-REENTRANT DR2 5 6 (SYSTEM)RONNY DRS2` (with a segment name). Real (with the probe file DRA):
+   `@`, listed `5B 6B` and the name. sintranx m19 with `(SYSTEM)RONNY:BPUN` from the test root:
+   `DUMP-REENTRANT: not done: a :BPUN that ends inside its block or before its checksum (not measured)`.
+   Not the same file, so not compared; RONNY:BPUN was not checked on real SINTRAN III.
+4. `LOAD-REENTRANT-SEGMENT (SYSTEM)DS-SEG1-D04 DS1D`. Real (on a pack where DS1D did not exist): an empty
+   line and `@`; `ndtool --segments` afterwards lists `132 DS1D` (56 pages). sintranx m19 with the test
+   root's `(NOTIS)DS-SEG1-D04`: `LOAD-REENTRANT-SEGMENT: not done: LOAD-REENTRANT-SEGMENT to segment name
+   DS1D, which a segment has (not measured)`: the test root already has a segment DS1D.
+5. Real SINTRAN III result for a name already used, and the run of the new boots 189 and 190: (to be
+   filled in when they report).
