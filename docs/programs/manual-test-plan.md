@@ -824,3 +824,52 @@ lines come, then a beep and a stop again. `HELP` (press RETURN at `COMMAND:` and
 `(ADV-ENG)ADV-HOVED:SYMB`, then RETURN three times; the file stops every 20 lines in the same way, and
 ESCAPE at a stop ends it with `USER BREAK AT` and `@`. Type `TERMINAL-MODE,,,NO` and run
 `LIST-FILES ,,TERMINAL` again: the whole list comes without a stop.
+
+## TERMINAL-STATUS (command, no page)
+
+Each step says what real SINTRAN III printed (base8, two terminals logged in as SYSTEM: logical
+numbers 1 and 670), so the sintranx screen can be compared line by line. The numbers in the CPU-MIN and
+OUT OF columns and the terminal numbers depend on the machine.
+
+**Test 129. TERMINAL-STATUS at the @ prompt.** As SYSTEM:
+1. `TERMINAL-STATUS` with no parameters. Real: `TERMINAL NUMBER:`; RETURN; `INTERVAL(SEC.):`; RETURN;
+   an empty line, the header ` LOG.NO  USER            MODE    CPU-MIN OUT OF  LAST COMMAND`, one line
+   per logged-in terminal (`      1 SYSTEM           COMMAND      0     1  ` and
+   `    670 SYSTEM           COMMAND      0     2  `), an empty line and `@`.
+2. `TERMINAL-STATUS 1,`. Real: the header and only terminal 1, whose LAST COMMAND is
+   `TERMINAL-STATUS 1,`.
+3. `TERMINAL-STATUS 46,` (a terminal with nobody on it). Real: the header only, then `@`.
+4. `TERMINAL-STATUS ,`. Real: the header and both terminals; terminal 1's LAST COMMAND is
+   `TERMINAL-STATUS ,`.
+5. `TERMINAL-STATUS X,`. Real: an empty line, `ILLEGAL PARAMETER`, an empty line and `@`.
+6. `TERMINAL-STATUS ,5`, wait 12 seconds, press ESCAPE. Real: the same list printed again every 5
+   seconds (three lists in 12 seconds), then `@` after ESCAPE.
+
+## DIRECTORY-STATISTICS (command, no page)
+
+What real SINTRAN III printed (base8; directory PACK-ONE on DISC-75MB-1 unit 0; floppies
+210691D04-XX-01D on FLOPPY-DISC-1 unit 0 and 211093A00-EN-01D on unit 1). The page numbers depend on the
+disc; sintranx's test root has other numbers.
+
+**Test 130. DIRECTORY-STATISTICS at the @ prompt.** As SYSTEM:
+1. `DIRECTORY-STATISTICS` with no parameters. Real: `DIRECTORY NAME:`; type `PACK-ONE`;
+   `OUTPUT FILE:`; type `TERMINAL`; two empty lines, then
+   `DIR INDEX 0 : DISC-75MB-1 UNIT 0 : PACK-ONE`, `      (MAIN AND DEFAULT DIRECTORY)`,
+   `      4986 PAGES UNRESERVED AND 19273 PAGES UNUSED OUT OF 36945 PAGES`,
+   `      MAXIMUM UNUSED CONTIGUOUS AREA ON DIRECTORY 11756 PAGES` and `@`.
+2. `DIRECTORY-STATISTICS PACK-ONE,TERM`. Real: the same as step 1 (TERM is taken as TERMINAL).
+3. `DIRECTORY-STATISTICS PACK-ONE,LINE-PRINTER`. Real: an empty line, `NO SUCH LOGICAL UNIT` and `@`.
+4. `DIRECTORY-STATISTICS ,TERMINAL` (no directory name). Real: every directory entered, PACK-ONE first
+   and then each floppy (`DIR INDEX 40 : FLOPPY-DISC-1 UNIT 0 : 210691D04-XX-01D`).
+5. `DIRECTORY-STATISTICS QQNONE,TERMINAL` (a name that matches nothing). Real: two empty lines and `@`.
+6. With two floppies entered, `DIRECTORY-STATISTICS 2,TERMINAL` and `DIRECTORY-STATISTICS 21,TERMINAL`.
+   Real: both floppies (INDEX 40 and 41); `DIRECTORY-STATISTICS 211093,TERMINAL` gives only INDEX 41
+   (`1 PAGES UNRESERVED AND 2 PAGES UNUSED OUT OF 616 PAGES`, `MAXIMUM ... 2 PAGES`). A part of the name
+   is enough.
+7. A name that is too long: `DIRECTORY-STATISTICS 210691D04-XX-01DX,TERMINAL`. Real: an empty line,
+   `TOO LONG PARAMETER` and `@`.
+8. Output to a file: `CREATE-FILE (SYSTEM)MHDS-A:TEMP,0`, then `DIRECTORY-STATISTICS ,(SYSTEM)MHDS-A:TEMP`.
+   Real: only `@` on the screen. The file holds the same text as the terminal output, starting with two
+   empty lines, every byte stored with even parity. For `QQNONE` the file holds only the two empty lines.
+   (On real SINTRAN III `COPY-FILE TERMINAL,<file>` answers `NOT MASS STORAGE FILE`, so the file was
+   read off the disc pack afterwards.)
