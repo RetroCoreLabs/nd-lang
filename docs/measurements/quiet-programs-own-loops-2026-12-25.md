@@ -85,6 +85,13 @@ WERRA-TEXT-PROC, run by name as SYSTEM:
 - Why the test skips on lane 2 [NOT VALIDATED]. `LDA 3,X` reads word 000002 with X = 177777, and A, D and B do not enter that read. So the cause should be the word itself, which is in a page the program never loads. That is a GUESS, NOT VALIDATED.
   - Boot 130 stops at 120151 and reads A (the word as loaded) to settle it.
 
+An earlier lane-2 boot gives the sintranx answer for WERRA-TEXT-PROC:
+
+- Boot 72 ran WERRA-TEXT-PROC as the first program after the start-up job ended. After 30 s, ESCAPE gave `USER BREAK AT 120152B` and then @ [measured, `~/mlow-keep/b72-transcript.txt` lines 47-52].
+- 120152 is the jump-to-self that sintranx loops on. So run first, real SINTRAN does the same as sintranx: **SAME** [measured].
+- In boot 123, WERRA-TEXT-PROC ran after other programs (VISI-SERVER-A05 and others) and gave the ERROR 24 [measured].
+- So real SINTRAN's result depends on what ran before. GUESS, NOT VALIDATED: word 000002 is in a page the program never loads, so it holds what an earlier program left there. If so, sintranx's 0 is the answer of a fresh machine, and the difference only shows after other programs. Boot 130 reads the word.
+
 TF-UTIL-N09, WP-RES-N09, WP-SPOL-N09, run by name as SYSTEM:
 
 - Lane 2 prints nothing, and ESCAPE brings no @ back in the 25 s [measured].
@@ -106,6 +113,31 @@ TF-UTIL-N09, WP-RES-N09, WP-SPOL-N09, run by name as SYSTEM:
   - Nothing came back: no `USER BREAK`, no @, and `WHO-IS-ON` was not echoed.
   - The MON log has 53923 calls, still the 34B/33B/27B/323B loop up to the end of the run. No other call came after the ESCAPE.
   - Why ESCAPE does not stop the loop on either machine [NOT VALIDATED]. GUESS: the program switches to the alternative page table (33B) and sets the PTM bit every round, and SINTRAN may hold the break back while that state is on. Not read in the code.
+
+## 2c. Run order changes real SINTRAN's answer [NOT VALIDATED]
+
+The lane-2 runner's ESCAPE does reach a running program [measured]. In 23 kept transcripts (`~/mlow-keep/b*-transcript.txt`), the runner's ESCAPE row during a running program gives `USER BREAK AT ...` and then @. Examples:
+
+| Boot | Program | Result |
+|---|---|---|
+| 66 | DB-GRAFS | `USER BREAK AT 145000B` |
+| 72 | WERRA-TEXT-PROC | `USER BREAK AT 120152B` |
+| 97 | FLOTE | `USER BREAK AT 101625B` |
+| 64 | FMAC-1920C | `USER BREAK AT 20074B` |
+| 65 | FILE-EXTRACT | `USER BREAK AT 143671B` |
+
+The same programs give different answers on real SINTRAN, depending on when they run [measured]:
+
+| Program | Run first after the start-up job | Run after other programs or probes |
+|---|---|---|
+| DB-GRAFS | boot 66: USER BREAK and @ | boots 90 and 91: no USER BREAK, no @ |
+| WERRA-TEXT-PROC | boot 72: USER BREAK AT 120152B | boot 123: ERROR 24 AT 120312 |
+
+INSTALL-TLX-B01 in boot 108 (run after others, with debugger stops) also gave no @ [measured].
+
+- So on lane 2 a program's result seems to depend on what ran before it in the same boot. This is a GUESS, NOT VALIDATED. One guess at the cause: memory a program never loads still holds what an earlier program left there.
+- Boot 194 tests it directly: DB-GRAFS first after the start-up job with no debugger, then DB-GRAFS again in the same boot.
+- Until then, a row that compares with sintranx should run its program first after the start-up job, or say what ran before it.
 
 ## 3. How @ starts a name: RECOVER first looks in the reentrant table
 
