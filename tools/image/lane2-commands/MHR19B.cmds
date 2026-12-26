@@ -1,0 +1,45 @@
+# MHR19B (MON lane low, 2026-12-26): MHR19 with PTAH built first in the same boot, as the qmr1e run built PMR1E
+# (FMAC-1408D ASSM, then BRF-LINKER-C01 PROGRAM-FILE + LOAD). (SYSTEM)TAH:MAC from tools/image/nd100-probes/TAH.MAC and
+# (SYSTEM)PMR1E:PROG from WSL ~/laneB-keep/qmr1e/MR1E/PMR1E.PROG are put on a base8 copy. The debugger steps are MHR19's:
+# set the stops only after the build, when the first WHO-IS-ON after it shows as typed.
+#   MHR19: MHR19 (MON lane high, 2026-12-26): who writes the address USER BREAK AT prints, for an ESCAPE in a MON 1 wait
+#   MHR19: (probe MR1E, MON 1 at 5B, lane 2 printed 5B) and in a MON 104 wait (probe TAH, MON 104 at 5B, lane 2 printed 6B).
+#   MHR19: For ndmonlib BUGS M194; the carve is docs/measurements/user-break-address-carve-2026-12-26.md.
+#   MHR19: Low priority: it settles only the 1B half; Q123 does not wait on it.
+#   MHR19: Pack and programs: the same as the qmr1e run (laneB-keep/qmr1e) and boot TA1 (PMR1E and PTAH, from
+#   MHR19:   tools/image/nd100-probes/MR1E.MAC and TAH.MAC). User SYSTEM.
+#   MHR19: RUN WITH: ND100X_GUEST_MON_TRACE=1.
+#   MHR19: DBG (MON lane low's debugger checklist): connect, attach and continue at once. Set the stops only after the
+#   MHR19:   log-in, when the first WHO-IS-ON below shows as typed. At every stop: quick reads only, then continue at once.
+#   MHR19:   Stops, all on level 4 (the level INBT runs on; 025-S3IRPIT, base 032000):
+#   MHR19:     032471 (INBT's entry), 032531 (IRR 10 DP), 032575 (IRR 10 DP before the store into word 25).
+#   MHR19:     At each: P, A, T, X, B of level 4, and level 1's P (IRR 10 DP equivalent: read level 1's register block).
+#   MHR19:   Write watch: the terminal's input datafield word 25 (the field ESCER copies into ESCBL word 0; TTIFIELD is
+#   MHR19:     144032, read the datafield address from it after the log-in), armed when PMR1E is typed, kept to the end.
+#   MHR19:     At each write: P, level, the value written.
+#   MHR19:   Expected for the answer: whether level 1's P that INBT reads is 5B (on the MON) or 6B (after it), and which
+#   MHR19:     instruction writes the 5B that lane 2 prints. For PTAH: who writes the 6B.
+#   MHR19: Results to MON lane high, file b<N>-dbg.txt.
+@	60	FMAC-1408D
+KEYS	5	ASSM TAH:MAC,,"TAH:BRF"\r
+SLEEP	30
+KEYS	5	TSS\r
+@	60	BRF-LINKER-C01
+KEYS	5	PROGRAM-FILE "PTAH"\r
+SLEEP	5
+KEYS	5	LOAD TAH\r
+SLEEP	10
+KEYS	5	EXIT\r
+@	60	LIST-FILES P,TERMINAL
+@	30	WHO-IS-ON
+SLEEP	10
+KEYS	5	PMR1E\r
+SLEEP	20
+KEYS	5	\033
+SLEEP	10
+@	30	WHO-IS-ON
+KEYS	5	PTAH\r
+SLEEP	10
+KEYS	5	\033
+SLEEP	10
+@	30	WHO-IS-ON
