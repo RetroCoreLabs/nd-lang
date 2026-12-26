@@ -5235,6 +5235,7 @@ partly by the way of counting. Details: Round 12 below.
 - AD-PRODUCTION: AD-SETUP:DATA and PROD-ERR.
 - NOTIS-TF: (NOTIS)NOTIS-NTX-WP:INIT-TEXT. Its drawers and folders are NOTIS-DS objects, so it also needs NOTIS-DS installed (INSTALL-DS-D, which today stops at 317B).
 - CONVERT-DOM-A03: the files of user DOMAIN-USER have no side files (.xat), so they get the owner's default rights and NOT READ ACCESS (111B); the floppy gives them 3777B. Asked in full as Question 115.
+- PLANC-500-G00 (ND-500 lane, sintranx m18, as SYSTEM): "DESCRIPTION FILE ERROR: (DOMAIN-USER)DESCRIPTION-FILE / NOT READ ACCESS". The root's DOMAIN-USER/DESCRIPTION-FILE.DESC has no side file (.xat), so it gets DOMAIN-USER's default 1023 (1777B: own and friend RWACD, public none), and SYSTEM, not the owner, gets the public tier. On FORTRAN500.IMG (ndtool --stat, read only) the file has 2077B: public R, friend R, own RWACD; real SINTRAN (boot 17) opened it as SYSTEM. Needs a side file with 2077B. Whether DOMAIN-USER's default 1023 matches the real pack is not checked (ndtool -u does not show a user's default). Part of Question 115.
 - FMAC-1920C: the root copy is damaged. Asked in full as Question 116.
 - MCALL500: its names file is not in the root.
 - E-FORTRAN-100: (SYSTEM)FORTRAN-100-E00:PROG, the compiler's second part, is not in the root; the listing is printed, then NO SUCH FILE NAME (with it added in a private copy on 2026-12-24 the whole chain ran).

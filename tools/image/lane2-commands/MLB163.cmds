@@ -1,0 +1,10 @@
+# MLB163 (MON lane low, 2026-12-26, for the coordinator): SYSTEM on another user's file (file-access-2026-12-01.md left it
+# as inference). Pack: the G50V build pack (base8 + user LANE2), work user SYSTEM, MON trace. (LANE2)G50VA:DATA and
+# (LANE2)G50VB:DATA put on LANE2 (3 bytes ABC CR LF each). The row sets their access as SYSTEM, lists them, runs G50V.
+@	30	SET-FILE-ACCESS (LANE2)G50VA:DATA,N,N,RWACD
+@	30	SET-FILE-ACCESS (LANE2)G50VB:DATA,R,N,RWACD
+@	30	LIST-FILES (LANE2)G50V,,
+@	30	FILE-STATISTICS (LANE2)G50VA:DATA,TERMINAL
+@	30	FILE-STATISTICS (LANE2)G50VB:DATA,TERMINAL
+@ *$	120	ND (LANE2)G50V
+@	30	WHO-IS-ON

@@ -1,0 +1,16 @@
+# MLB164 (MON lane low, 2026-12-26, for the core lane; page docs/measurements/r64-end-of-file-rows-2026-12-26.md): LOAD-BINARY
+# of one file of each unmeasured shape, as boot 132 did it: a fresh copy of base8, SYSTEM, MON trace, the files from the
+# sintranx test root put on SYSTEM: ENCOS-SER-B1-B01:BPUN (63 zero bytes), FS:BPUN (all zero), CONFIGURATIO-C08:BPUN
+# (127 zero bytes), RTC:BPUN (data at byte 2).
+@	120	LOAD-BINARY ENCOS-SER-B1-B01
+ESC	15
+@	30	WHO-IS-ON
+@	120	LOAD-BINARY FS
+ESC	15
+@	30	WHO-IS-ON
+@	120	LOAD-BINARY CONFIGURATIO-C08
+ESC	15
+@	30	WHO-IS-ON
+@	120	LOAD-BINARY RTC
+ESC	15
+@	30	WHO-IS-ON
