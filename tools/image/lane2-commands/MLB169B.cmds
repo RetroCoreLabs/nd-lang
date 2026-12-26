@@ -1,11 +1,11 @@
 # MLB169B (app lane, 2026-12-26): MLB169 again with two set-up fixes from boot 169 (WSL ~/mlow-keep/b169-session.log, lines 128-176).
 # 1. Boot 169 asked "Unknown terminal type ... Terminal type:" at once and every later key went to that question. sintranx sue6
-#    never asked it. So this row sets the type first with SET-TERMINAL-TYPE ,53 (53 = Tandberg-TDV2200/9-ND NOTIS, from the
-#    installer's own list). Which type sintranx gives the terminal in sue6 is NOT VALIDATED; 53 is chosen as the ND NOTIS terminal.
+#    never asked it: there MON 16B GetTerminalType returned A=000135B (93 decimal, "Tandberg TDV 2200/9S ND-NOTIS"). So this row
+#    sets the same type first with SET-TERMINAL-TYPE ,93. That real SINTRAN reads this number as decimal is NOT VALIDATED; the boot shows it (no "Unknown terminal type" if the type took).
 # 2. Boot 169's GIVE-USER-SPACE PACK-ONE:USER-ENVIRONMENT 340 gave NO SUCH USER NAME: base8 has no user USER-ENVIRONMENT.
 #    SET-UP FOR THE QUEUE: add user USER-ENVIRONMENT (0 pages) to the base8 copy with ndtool before the boot.
 # The keys after the program line are the sue6 keys, in the same order as MLB169.
-@	30	SET-TERMINAL-TYPE ,53
+@	30	SET-TERMINAL-TYPE ,93
 @	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
 KEYS	60	(210518C03-SW-01D:FLOPPY-USER)UE-INSTALL-C01\r
 SLEEP	30	
