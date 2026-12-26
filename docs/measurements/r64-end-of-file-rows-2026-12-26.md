@@ -93,8 +93,9 @@ INSTALL-DS-D is settled already, in the "Round 60 against round 44" part of test
 On disk the stored rounds go back to round 58 only: `~/ts58-work`, `~/ts60-work`, `~/ts62-work` (rounds 61 to 64).
 Round 58 already had UE-MEMAIN-C03 and STAR-TREK as "stops on a file", and lane 7 puts both moves at round 57,
 from stored results that are now deleted. NC-A06 moved between round 58 ("starts", its `NC:` prompt) and round
-60. Round 64's MON logs are kept whole (`~/ts62-work/mon-logs/g5897-07/` and `g5897-02/`), and they show the
-calls below.
+60. Round 64's MON logs showed the calls below. They were read from `~/ts62-work/mon-logs/g5897-07/` and
+`g5897-02/`, but every round writes the same folder names, so since rounds 65 and 66 those folders hold round
+66's logs, not round 64's. Round 64's own logs are no longer kept.
 
 **STAR-TREK (GAMES): same as real, by its own code path.** Call #4, 16B GetTerminalType, returns 135B (type 93).
 Call #5, 50B OpenFile `DDB093:VTM`, returns error 56B. Call #6, 64B WarningMessage with 56B, prints `NO SUCH FILE
