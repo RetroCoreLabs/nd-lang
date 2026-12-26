@@ -20,16 +20,14 @@
 #   MHR19:   Expected for the answer: whether level 1's P that INBT reads is 5B (on the MON) or 6B (after it), and which
 #   MHR19:     instruction writes the 5B that lane 2 prints. For PTAH: who writes the 6B.
 #   MHR19: Results to MON lane high, file b<N>-dbg.txt.
-@	60	FMAC-1408D
-KEYS	5	ASSM TAH:MAC,,"TAH:BRF"\r
-SLEEP	30
-KEYS	5	TSS\r
-@	60	BRF-LINKER-C01
-KEYS	5	PROGRAM-FILE "PTAH"\r
-SLEEP	5
-KEYS	5	LOAD TAH\r
-SLEEP	10
-KEYS	5	EXIT\r
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM TAH:MAC,,"TAH:BRF"
+@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PTAH"
+Brl: 	120	LOAD TAH
+@	60	EXIT
 @	60	LIST-FILES P,TERMINAL
 @	30	WHO-IS-ON
 SLEEP	10
