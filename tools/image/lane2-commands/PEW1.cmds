@@ -1,0 +1,21 @@
+# PEW1 (MON lane low, 2026-12-26): the byte count of a file a program writes with MON 2 and never closes.
+# Boot 254 (FORTRAN-500 K02 install): (SYSTEM)IN-FORT-XX-K02:LOGG was opened once (50B, file 102B), written
+# 1035 times (2B, all skip), never closed by 43B, and FILE-STATISTICS gave 0 bytes, 1 page; sintranx m22
+# gives 10,285 bytes for the same calls. Probe nd100-probes/PEW.MAC (PEB plus 100 writes of 'A').
+# Needs LANE2_FILES: tools/image/nd100-probes/PEW.MAC=SYSTEM/PEW:MAC (the runner gives it parity and CR).
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM PEW:MAC,,"PEW:BRF"
+@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PPEW"
+Brl: 	120	LOAD PEW
+@	60	EXIT
+@	30	FILE-STATISTICS PEWF:DATA,,
+@	30	LIST-OPEN-FILES,,
+@	60	PPEW
+@	30	LIST-OPEN-FILES,,
+@	30	FILE-STATISTICS PEWF:DATA,,
+@	30	CLOSE-FILE -1
+@	30	FILE-STATISTICS PEWF:DATA,,
+@	30	WHO-IS-ON
