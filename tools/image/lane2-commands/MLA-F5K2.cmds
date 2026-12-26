@@ -1,0 +1,26 @@
+# MLA-F5K2 (application lane, 2026-12-26): boot 177 (MLA-F5K) again, with the installer's questions answered in order.
+# Boot 177 typed its later lines into the YES/NO question "Do you want to save the installation parameters". A copy of
+# base8, SYSTEM, MON trace on; floppy unit 0 = 210190K02-XX-01D (image md5 7cde7e416ca1ec59c9698dc06896d4a0). The start
+# is the full floppy name (boot 177: the short (FLOPPY-USER) form gives NO SPACE IN DEFAULT DIRECTORIES on base8).
+# The answers are the ones the NDInsight page ND-210190K02 INSTALL-FROM-FLOPPY section 3 gives for the real run, up to
+# module 3 (check environment). Module 3's result on base8 is what this row measures (base8 has no Linkage-Loader
+# reentrant, as far as known; NOT VALIDATED). After module 3 the row takes module 5 (exit) and answers N to "save the
+# installation parameters": that answer is this row's choice, not measured before. An empty TEXT types RETURN.
+# Row form (lane2-commands.sh): type TEXT, then wait for PATTERN; so each PATTERN below is the NEXT question.
+@	30	ENTER-DIRECTORY 210190K02-XX-01D,F-D-1,,,
+@	30	LIST-REENTRANT
+Press "CR" to continue	60	(210190K02-XX-01D:FLOPPY-USER)IN-FORT-XX-K02
+Select module (default:'1')	60	
+On which user do want	60	
+Give your choice	60	
+Select module (default:'2')	60	
+delete previous version	60	
+delete former revision	60	N
+delete current version	60	N
+Select module (default:'3')	60	N
+Select module	300	
+save the installation parameters	60	5
+IN:@	60	N
+@	30	WHO-IS-ON
+@	30	LIST-FILES IN-FORT,,
+@	30	LIST-FILES FORTRAN-,,
