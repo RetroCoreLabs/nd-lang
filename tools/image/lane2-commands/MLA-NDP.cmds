@@ -1,0 +1,17 @@
+# MLA-NDP (app lane, 2026-12-26): NDP-COMPILER-E (NDP Table Compiler 5.3) started on real SINTRAN, to HELP level.
+# No real run of it exists in ~/mlow-keep (boot 248 only copied it). base8 has no NDP-COMPILER-E (boot 271's file list), so:
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), SYSTEM, MON trace on, no debugger, no floppy.
+# LANE2_FILES: WSL ~/app-keep/ndprow/NDP-COMPILER-E.PROG=USER-ENVIRONMENT/NDP-COMPILER-E:PROG (md5 c1952f10921d70aea994b88180fa7395,
+# the test root's copy).
+# sintranx m24 (WSL ~/app-keep/sys-ndp24-m24): banner "NDP Table Compiler - Version 5.3 AUGUST 1, 1986", prompt NDP:, "6" gives
+# "No such command", HELP lists 9 commands, EXIT prints "Exit NDP Compiler". One call errs: #29 MON 257B OpenFileInfo, in
+# A=000112B (type "ERR") D=000044B T=000317B X=000114B (name "UE-ERMSG-EN-C"), out "P+1, error 255B". The test root's SYSTEM has
+# UE-ERMSG-EN-B00, -C09 and -D00:ERR; base8's SYSTEM has UE-ERMSG-EN-C05:ERR (boot 271 file list).
+# READ: the screen at each step, and the 257B call with its answer (A, skip or P+1), for MON lane high.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	LIST-FILES (SYSTEM)UE-ERMSG,TERMINAL
+NDP:	60	(USER-ENVIRONMENT)NDP-COMPILER-E
+NDP:	30	6
+NDP:	30	HELP
+IN:@	30	EXIT
+@	30	WHO-IS-ON
