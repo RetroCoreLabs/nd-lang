@@ -977,7 +977,9 @@ where the contents differ.
 Not in this test: LIST-FILES (test 128), LIST-REENTRANT (test 131), and LIST-TIME-QUEUE and LIST-RT-PROGRAMS.
 On real SINTRAN III (boot 197) LIST-TIME-QUEUE lists nine RT programs, one per line (RTSLI, TIMRT, MTSERV,
 BPTMP, PROMAN, XMFIDO, BOPCOM, NKNAME, NKSERV), then an empty line and `@`; LIST-RT-PROGRAMS asks
-`OUTPUT FILE:` and its list is not measured yet. In sintranx, LIST-TIME-QUEUE prints two empty lines and `@`, and
+`OUTPUT FILE:`. `LIST-RT-PROGRAMS TERMINAL` (boot 231) prints a header line
+(`NAME  RT-DESC  PRIOR STATUS    P-REG  T.LEFT  INTERV   ACTUAL SEGM`), an empty line, 110 lines, one per RT
+program with its state (READY, PASSIVE, IO-WAIT), and `@`. In sintranx, LIST-TIME-QUEUE prints two empty lines and `@`, and
 LIST-RT-PROGRAMS asks `OUTPUT FILE:`.
 
 ## Five programs that start and end at once (programs, no page)

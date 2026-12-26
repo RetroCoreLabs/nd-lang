@@ -24,13 +24,12 @@ processes, initial commands, servers and so on. Several ask `OUTPUT FILE:` when 
 | `LIST-TERMINATION-HANDLING B` | `OUTPUT FILE:`, then `NO TERMINATION DEFINED!` when nothing is defined (termination-handling-lane2-2026-12-20.md) | the same |
 | `LIST-FRIENDS ,,` | `FRIEND 0 : RT`, `ACCESS : READ, WRITE, APPEND, COMMON` on a pack with a friend | `@` only; not compared (no friend in the test root) |
 | `LIST-TIME-QUEUE` | RTSLI, TIMRT, MTSERV, BPTMP, PROMAN, XMFIDO, BOPCOM, NKNAME, NKSERV, one per line, an empty line, `@` (boot 197) | two empty lines, `@` |
-| `LIST-RT-PROGRAMS` | `OUTPUT FILE:`; the list itself not measured yet | `OUTPUT FILE:` |
+| `LIST-RT-PROGRAMS` | `OUTPUT FILE:`. With `LIST-RT-PROGRAMS TERMINAL` (boot 231): the header `NAME  RT-DESC  PRIOR STATUS    P-REG  T.LEFT  INTERV   ACTUAL SEGM`, an empty line, one line per RT program (110 lines, from `DUMMY  12071B      0 READY    40442B` to `XTRACE`; some end in `RTOFF`), then `@` | `OUTPUT FILE:` |
 | `LIST-RT-DESCRIPTION` | passive screen and after-end form (rt-commands-lane2-2026-12-06.md); a running program not measured | built at the prompt for a program RT never started |
 
 ## Open
 
 - LIST-OPEN-FILES and the scratch file: ndmonlib BUGS M231. The scratch file is open from log-in on real SINTRAN III.
-- The LIST-RT-PROGRAMS list: lane-2 row DOCLO2.
 - LIST-RT-DESCRIPTION of a started program: ndmonlib BUGS M74 (also M77, M78, M161, M164); boot 191 (row LRTD1).
 - Ten LIST- commands have no row in ndmonlib at all (LIST-TITLE, LIST-SEGMENT, LIST-DEVICE, LIST-EXECUTION-QUEUE,
   LIST-SPOOLING-QUEUE, LIST-SPOOLING-FORM, LIST-REMOTE-QUEUE, LIST-DEVICE-FUNCTIONS, LIST-DEFAULT-SUBSYSTEM,
