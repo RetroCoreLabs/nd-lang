@@ -8,6 +8,11 @@
 #   LINKAGE-LOAD-H02:DSEG  2184977 bytes  md5 f6124632d45459af12fd0c9f12c2e797
 # SYSTEM, MON trace (with the 215B words if the trace shows them), no debugger, keep the pack. Floppy unit 0 = 210319H02-XX-01D
 # (image md5 016307c989e20c2997e68723f0298637). The order of questions is the sintranx order; if real asks others, the screen shows it.
+# Change after boot 245: that boot typed ESCAPE at "Remove floppy 210319H--01D ... Press CR to continue" after module 4's copy,
+# and the installer aborted. Now: RETURN at the menu (default 4), wait for "Remove floppy", then four plain RETURNs 60 s apart
+# for whatever follows (after a CR it is not seen yet; after ESCAPE boot 245 showed the YES/NO "copy IN-NLL-XX-H02:INST to
+# floppy number 1? (default:'N')" and the menu, where 5 = exit). ESCAPE only at the end. 215B words: the MON trace does not
+# name files, so the run also needs the trace to show the file of each 215B call (MON lane low, boot 245).
 @	30	SET-TERMINAL-TYPE ,93
 @	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:LINK,TERMINAL
 @	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
@@ -22,9 +27,16 @@ previous version	300	2
 current version	120	N
 default:'3'	600	N
 KEYS	20	3\r
-SLEEP	600	
+SLEEP	600
+Remove floppy	900
 KEYS	20	\r
-SLEEP	60	
-ESC	20	
+SLEEP	60
+KEYS	20	\r
+SLEEP	60
+KEYS	20	\r
+SLEEP	60
+KEYS	20	\r
+SLEEP	60
+ESC	20
 @	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:LINK,TERMINAL
 @	30	WHO-IS-ON
