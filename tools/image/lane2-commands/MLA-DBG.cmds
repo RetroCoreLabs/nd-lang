@@ -1,0 +1,20 @@
+# MLA-DBG (application lane, 2026-12-26): the ND-100 Symbolic Debugger F01 used as SINTRAN K's HENT-MODE file uses
+# it: as a reentrant subsystem. Run: ND_WORK_USER=SYSTEM; LANE2_FILES the test root's (BPUN-FILES)DEBUGGER-F01:BPUN
+# put as (SYSTEM)DEBUGGER-F01:BPUN (as DRB.cmds puts its probes).
+# Source of the form: SYSTEM/HENT-MODE-C3.MODE on c3-k-bd-files.img: `@DUMP-REENTRANT DEBUGGER-100 0 1
+# (BPUN-FILES)DEBUGGER-F01:BPUN`.
+# sintranx m19: the DUMP-REENTRANT works (LIST-REENTRANT shows DEBUGGER-100, start 0B, restart 1B, segment 213B), but
+# DEBUGGER-100 makes one call, 205B Debug (all registers 0, skip return), then `ERROR 14 AT 7; OUTSIDE SEGMENT
+# BOUNDS`, `PAGE NO.: 100` - the same two lines plain DEBUGGER:PROG gives on lane 2 (214b-205b-lane2-2026-12-17.md).
+# Wanted: what real SINTRAN prints for DEBUGGER-100 started this way (a prompt, or the same ERROR 14), and its
+# answers to HELP and EXIT.
+(\*|:|[?]|@) *$	90	DUMP-REENTRANT DEBUGGER-100 0 1 (SYSTEM)DEBUGGER-F01:BPUN
+(\*|:|[?]|@) *$	30	LIST-REENTRANT
+(\*|:|[?]|@) *$	60	DEBUGGER-100
+SLEEP	10
+KEYS	20	HELP\r
+SLEEP	10
+KEYS	20	EXIT\r
+SLEEP	10
+ESC	15
+(\*|:|[?]|@) *$	30	WHO-IS-ON
