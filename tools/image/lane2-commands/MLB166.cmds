@@ -1,6 +1,6 @@
 # MLB166 (MON lane low, 2026-12-26, for the documentation lane): DUNGEON again (MLB115 / DOCDUN1), now with (GAMES)DINDX:DAT
 # and (GAMES)DTEXT:DAT from the sintranx test root, and DUNGEON:LOG set to the root .xat rights 3135 (read as a decimal
-# JSON number: 6077B = public RW, friend R, own RWACD). The 113B program memory is dumped (DUNGEON 113B at P 170544B).
+# JSON number: 6077B = public RW, friend R, own RWACD). The 113B program memory is dumped (DUNGEON's own 113B, at P 117732B).
 # MLB166 waits 120 s more before DUNGEON, so the clock minute differs from MLB165.
 @	30	SET-TERMINAL-TYPE ,93
 @	30	SET-FILE-ACCESS (GAMES)DUNGEON:LOG,RW,R,RWACD
