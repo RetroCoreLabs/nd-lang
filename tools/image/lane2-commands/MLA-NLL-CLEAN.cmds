@@ -1,0 +1,41 @@
+# MLA-NLL-CLEAN (app lane, 2026-12-26): MLA-NLL with NO set-up files. Boots 255 and 262 (MLA-NLL) had the three
+# (DOMAIN-USER)LINKAGE-LOAD-H02 :LINK/:PSEG/:DSEG files put on the pack by the boot's own set-up (images.txt; dated at the
+# set-up time), so what install module 4 really writes, and whether module 3's environment check needs those files, is not
+# measured. SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae) and nothing else put on the pack. Keep the pack
+# and the file list before and after (as in boots 255/262). SYSTEM, MON trace on (the file of each 215B call if the trace can
+# show it), no debugger. Floppy unit 0 = 210319H02-XX-01D (image md5 016307c989e20c2997e68723f0298637, as boots 255/262).
+# The answers are the ones that worked in boots 255 and 262. On a pack with no previous Linkage-Loader domain, module 2's
+# delete questions may differ (NOT VALIDATED); the waits are long enough that the screen will show any other question.
+# Extra listings before and after: DOMAIN-USER and UTILITY LINKAGE-LOAD files, and FILE-STATISTICS of :LINK.
+@	30	SET-TERMINAL-TYPE ,93
+@	60	LIST-FILES (DOMAIN-USER)LINKAGE-LOAD,TERMINAL
+@	60	LIST-FILES (UTILITY)LINKAGE-LOAD,TERMINAL
+@	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:LINK,TERMINAL
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+Press "CR"	600	(210319H02-XX-01D:FLOPPY-USER)IN-NLL-XX-H02
+Press "CR"	120
+Press "CR"	120
+default:'1'	120
+place the domain	120	1
+utility files	120
+default:'2'	300
+previous version	300	2
+current version	120	N
+default:'3'	600	N
+KEYS	20	3\r
+SLEEP	600
+Remove floppy	900
+KEYS	20	\r
+SLEEP	60
+KEYS	20	\r
+SLEEP	60
+KEYS	20	\r
+SLEEP	60
+KEYS	20	\r
+SLEEP	60
+ESC	20
+@	60	LIST-FILES (DOMAIN-USER)LINKAGE-LOAD,TERMINAL
+@	60	LIST-FILES (UTILITY)LINKAGE-LOAD,TERMINAL
+@	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:LINK,TERMINAL
+@	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:PSEG,TERMINAL
+@	30	WHO-IS-ON
