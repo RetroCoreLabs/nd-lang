@@ -1,0 +1,9 @@
+# MLB108B (MON lane low, 2026-12-26, for the instruction lane): MLB108 again, stop at 002411B (JPL I -131).
+# DBG: at 002411B read A D X, word 002260B, words 000100B-000101B; step 1, read P; only if P is not 000000B run 20 more with the ring.
+# DBG also (lane 7): turn the CPU ring on at 002400B and read it at 002411B, and again from 002411B up to the next MON call.
+@	30	WHO-IS-ON
+SLEEP	90	
+KEYS	60	INSTALL-TLX-B01\r
+SLEEP	60	
+ESC	20	
+@	30	WHO-IS-ON
