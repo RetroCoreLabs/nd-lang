@@ -1,0 +1,22 @@
+# DOCBP0 (documentation lane, for MON lane high): settles the INST-BASY-I05 follow-up difference (manual test 140 step 5).
+# Boot 136 (base8, no user BPUN, only BPUN-FILES): SET-FIL-ACC (BPUN)BACKUP-E:BPUN RWD,RWD,RWD gave NO SUCH FILE NAME and
+# LIST-FILES (BPUN)BACKUP,TERMINAL listed nothing. sintranx m23 on the test root (user BPUN, 0 pages, holding one file,
+# MCOPY-HP-1650G:BPUN) gave NO SPACE IN DEFAULT DIRECTORIES for both. Wanted: what real SINTRAN says for a user with no
+# free pages, empty and with one file (plan M239: 0 pages with files).
+# PACK: a copy of base8 (md5 76b596e9e24c9029ed741b1387aa7eae), then, with ndtool (tried on a copy and checked with -u):
+#   ndtool --useradd ZQBP0 0 PACK
+#   ndtool --useradd BPUN 0 PACK
+#   ndtool --put <test root>/BPUN/MCOPY-HP-1650G.BPUN BPUN/MCOPY-HP-1650G:BPUN PACK   (file md5 280200c8b87a128d9f28a31380dfafd9)
+# ndtool -u then shows: BPUN 1 files Reserved 6 Used 6 Free 0; ZQBP0 0 files Reserved 0 Used 0 Free 0.
+# ndtool raises BPUN's reserve to 6 to hold the file and --quotadel refuses to take it back to 0, so a user with a file and
+# 0 reserved pages cannot be made on a real pack this way; Free 0 is the nearest. ND_WORK_USER=SYSTEM, MON trace, no floppy.
+# Part 1: the empty 0-page user, the two boot 136 commands with its name.
+@	20	SET-FIL-ACC (ZQBP0)BACKUP-E:BPUN RWD,RWD,RWD
+@	20	LIST-FILES (ZQBP0)BACKUP,TERMINAL
+@	20	LIST-FILES (ZQBP0),,
+# Part 2: BPUN with one file and no free pages, the two boot 136 commands exactly, then its own file.
+@	20	SET-FIL-ACC (BPUN)BACKUP-E:BPUN RWD,RWD,RWD
+@	20	LIST-FILES (BPUN)BACKUP,TERMINAL
+@	20	LIST-FILES (BPUN),,
+@	20	FILE-STATISTICS (BPUN)MCOPY-HP-1650G:BPUN,TERMINAL
+@	20	WHO-IS-ON
