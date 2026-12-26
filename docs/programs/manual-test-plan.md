@@ -1021,7 +1021,13 @@ one of the two is marked NOT VALIDATED.
 - sintranx (as SYSTEM and as UTILITY): terminal set-up bytes, then ` Fel     39 i ReadFile : No such user name in
   main directory` and `@`. HELP gets `COMMAND:`. ESCAPE gets nothing.
 - Different: real SINTRAN shows the terminal-type list, sintranx stops on a ReadFile error ("Fel" is Swedish for
-  "error"). Which user name the program looks for is NOT VALIDATED.
+  "error").
+- Why, from the sintranx MON log: the program first opens `DDBTABLES-E:VTM`, which the test root holds as
+  `(SYSTEM)DDBTABLES-E:VTM`, so it takes the terminal type from it. It then opens `(SUPERVISOR)XIN0001L:DATA` and
+  gets error 47B (39), "No such user name in main directory". User SUPERVISOR is on neither base8 (`ndtool -u`: nine
+  users) nor the test root. base8 has `DDBTABLES-C11`, `-D11`, `-E11` and `-G06`, not `DDBTABLES-E`, which would
+  explain why real SINTRAN asks for the terminal type instead and never reaches the SUPERVISOR open. That reason is
+  NOT VALIDATED: lane 2 has no MON log of this run.
 
 **Test 137. BM-FILERE-B02.** Type `ND (BACKUP-MANAGER)BM-FILERE-B02` as SYSTEM, and `BM-FILERE-B02` as
 BACKUP-MANAGER.
@@ -1034,3 +1040,5 @@ BACKUP-MANAGER.
 - Different: real SINTRAN stops at loading (FREE SEGMENT NOT FOUND); sintranx loads it and the program refuses the
   user. Whether real SINTRAN still says FREE SEGMENT NOT FOUND on today's base pack is NOT VALIDATED: the record is
   from round 46.
+  A fresh lane-2 run is row `tools/image/lane2-commands/DOCBM1.cmds` (as BACKUP-MANAGER, with the :DOM and its
+  :SEG put).

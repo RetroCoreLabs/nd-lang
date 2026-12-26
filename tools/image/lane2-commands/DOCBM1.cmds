@@ -1,0 +1,12 @@
+# DOCBM1 (documentation lane): BM-FILERE-B02 on today's base8 (md5 76b596e9e24c9029ed741b1387aa7eae), to replace the
+# round 46 record ("FREE SEGMENT NOT FOUND"). No debugger. ND_WORK_USER=BACKUP-MANAGER, with these two files put
+# from the sintranx test root, as they are:
+#   BACKUP-MANAGER/BM-FILERE-B02:DOM     md5 7832b69024f844ba5d1cb42a79f864d0
+#   BACKUP-MANAGER/BM-FILERE-XX-B02:SEG  md5 5e3f3bb66ad9af3ab9111c91d5408bf5
+# The same typing as the other rows: ND NAME, wait, HELP, ESC. Then LIST-FILES of the user, to see the files are
+# there. Keep the whole transcript and session.log.
+@ *$	60	ND BM-FILERE-B02
+SLEEP	5	
+[:?>] *$|@ *$	15	HELP
+ESC	20	
+@ *$	15	LIST-FILES (BACKUP-MANAGER),,TERMINAL
