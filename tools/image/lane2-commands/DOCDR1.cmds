@@ -1,0 +1,10 @@
+# DOCDR1 (documentation lane): DUMP-REENTRANT of a :BPUN that sintranx refuses.
+# RONNY:BPUN is not on base8 (ndtool -t lists no RONNY:BPUN). Put it on SYSTEM from the sintranx test root:
+# (SYSTEM)RONNY:BPUN md5 937f5109c16c6550de14f7f48db5c376. Run as SYSTEM on base8 with ND100X_GUEST_MON_TRACE=1.
+# Keep the disc afterwards (the new segment is wanted: ndtool --segments -v and --export-segment DRS2).
+# sintranx m19: "DUMP-REENTRANT: not done: a :BPUN that ends inside its block or before its checksum (not measured)".
+@	30	LIST-REENTRANT
+@	60	DUMP-REENTRANT DR2 5 6 (SYSTEM)RONNY DRS2
+@	30	LIST-REENTRANT
+@	30	DR2
+@	30	WHO-IS-ON
