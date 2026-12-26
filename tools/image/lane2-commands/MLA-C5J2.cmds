@@ -7,10 +7,11 @@
 # "ND (210177J02-XX-01D:FLOPPY-USER)COBOL-500-J02" answers "NO SPACE IN DEFAULT DIRECTORIES". Wanted: what real SINTRAN does.
 # Boot 182 change: "ENTER-DIRECTORY 210177J02-XX-01D,FLOPPY-DISC-1,0," gave OUTSIDE DEVICE LIMITS on base8, so the floppy
 # was never entered; this row uses boot 177's form "ENTER-DIRECTORY <name>,F-D-1,,,", which entered the K02 floppy.
-# Also seen in boot 182: ND-500-MONITOR typed at @ gave NO SUCH FILE NAME on base8 (why: not read here).
+# Also boot 182: ND-500-MONITOR typed at @ gave NO SUCH FILE NAME on base8; past base8 boots enter the monitor with "ND",
+# so this row types ND (MON lane low; whether ND alone gives the monitor prompt on base8 is not read in a transcript).
 @	30	ENTER-DIRECTORY 210177J02-XX-01D,F-D-1,,,
 @	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
-KEYS	20	ND-500-MONITOR\r
+KEYS	20	ND\r
 SLEEP	15	
 KEYS	10	LIST-DOMAINS\r
 SLEEP	15	
@@ -21,7 +22,7 @@ SLEEP	20
 KEYS	10	EXIT\r
 SLEEP	10	
 ESC	15	
-KEYS	20	ND-500-MONITOR\r
+KEYS	20	ND\r
 SLEEP	15	
 KEYS	20	LINKAGE-LOADER\r
 SLEEP	15	
