@@ -20,12 +20,36 @@
 #   Also record A and the 21 words at the first watch hit (what 244B gave on real SINTRAN).
 # Result to MON lane high: file b<N>-dbg.txt, the list of (P, word number) in order.
 @	30	SET-TERMINAL-TYPE ,93
+# Boot 292: base8 has no user NOTIS (ndtool -u on base8.img: 9 users, no NOTIS), and INST-RG-100-C02 stopped with
+# "The user NOTIS does not exist ... give it the required number of pages (see PD sheet)" before any 244B. The
+# installer's own screen in nrg1 names what it needs: "User SYSTEM with room for 10 new files and 213 free pages" (base8
+# SYSTEM has 7556 free) and "User NOTIS with room for 7 new files and 351 free pages". So NOTIS is made with 400 pages
+# (351 rounded up; the form other rows used on base8 for TCP-IP). Boot 217's pack (base8n) is not kept on disk, so its
+# NOTIS page count could not be read.
+@	30	CREATE-USER NOTIS
+@	30	GIVE-USER-SPACE PACK-ONE:NOTIS 400
 @	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
 @	30	LIST-DIRECTORIES-ENTERED
 @	30	WHO-IS-ON
 SLEEP	20
 @	30	WHO-IS-ON
 KEYS	120	(210193C02-EN-01D:FLOPPY-USER)INST-RG-100-C02\r
-SLEEP	180
+# The answers are the NOTIS lane's real run nrg1 (WSL ~/notis-lane/l2/nrg1/transcript.txt, a pack with user NOTIS),
+# which installed to the end; its trace has the 244B calls this row wants (P=074100 T=000050 X=000667 first).
+SLEEP	30
+KEYS	20	\r
+SLEEP	20
+KEYS	20	EN\r
+SLEEP	20
+KEYS	20	C\r
+SLEEP	60
+KEYS	20	\r
+SLEEP	60
+KEYS	20	\r
+SLEEP	30
+KEYS	20	\r
+SLEEP	90
+KEYS	20	\r
+SLEEP	60
 ESC	30
 @	30	WHO-IS-ON
