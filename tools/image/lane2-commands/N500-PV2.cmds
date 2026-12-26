@@ -1,0 +1,28 @@
+# N500-PV2 (ND-500 lane, 2026-12-26): N500-PV (boot 158) again, with the ND-500 monitor-call log on, for the
+# physical address 3300000B in the trap record.
+# Pack: a copy of ~/nd-planc-image/ND-PLANC.IMG, as MLB79 and boot 158. User SYSTEM.
+# RUN WITH: LANE2_MON_LOG=100000 (the runner adds "[runtime] log = mms:info"; nd100x then logs the trap-stop message,
+#   "trap-stop 44B on msg 0x... for X5CPU ..." and "parked on trap 44B ... mms=...", nd500x src/ndbus/ndbus_servicer.c
+#   answer_trap_stop_locked), and ND100X_GUEST_MON_TRACE=1.
+# DBG: debugger on, armed when the WHO-IS-ON before ND MCALL500 shows as typed. Stops at 146256B only for the 12B call
+#   (the 10th 60B after the ND, list at A=000463 in boot 158). At it, BEFORE the call: the 64 words of the MON60
+#   buffer (the ND-100 physical address in the message field ABUFA, halfword 140B of the process's message) and the
+#   message's halfwords 0-77B. At its skip return 146260B: the same two areas again, and the 64 words at list word 2
+#   (306B in boot 158). Connect, attach and continue together. Results to lane 8 (ND-500 lane), file b<N>-dbg.txt.
+# Question: where the words 9-10 of the record (3300000B in boot 158) come from: the message's halfwords 23-24
+#   (octal) left over from earlier use, the MON60 buffer, or something else. nd500x never writes them (ndbus_servicer.c
+#   1666-1669). Rows as N500-PV; the programs run in the same order as boots 79 and 158.
+@	30	SET-TERMINAL-TYPE ,2
+@	30	COPY-FILE "MCALL500:PLNC",(PLANC)MCALL500:PLNC
+@	60	ND (DOMAIN-USER)PLANC-500-G00
+:	300	COMPILE MCALL500,"MCALL500:LIST","MCALL500"
+:	60	EXIT
+@	60	ND (DOMAIN-USER)LINKER-B01
+:	60	OPEN-DOMAIN "MCALL500"
+:	60	LOAD MCALL500
+:	120	CLOSE
+:	60	EXIT
+@	30	WHO-IS-ON
+SLEEP	20	
+@	600	ND MCALL500
+@	120	WHO-IS-ON
