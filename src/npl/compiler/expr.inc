@@ -403,11 +403,26 @@ static void err_op(C *c, const char *elem, Tok *at)
 
 /* ILL. OPERATION for an operation the register R cannot do: the element is the last name the statement read, the register
  * itself when it is the only one (A:= is -A-; V/ and A:=V/ are -V-, measured: VO01 VO03 VO04 VO05 VO07) */
+static void err_op_last(C *c, int R, const char *nm, Tok *at)
+{
+    err_op(c, nm[0] ? nm : c->num_start ? "" : REGNAME[R], at);
+}
+
 static void err_op_r(C *c, int R, Tok *at)
 {
     char nm[8];
     last_name_read(c, nm);
-    err_op(c, nm[0] ? nm : c->num_start ? "" : REGNAME[R], at);
+    err_op_last(c, R, nm, at);
+}
+
+/* as err_op_r, with a quote counting as the last name its reader looked up. R:=operand that R cannot load names the last
+ * name the statement read: a quoted BASE, INTEGER, DISP field or SYMBOL (B:="SBF" -SBF-, D:="SY" -SY-), a flag word
+ * (A:=Q -Q-), the register itself when no other name was read (D:=5 -D-) (measured: probes IN01..IN45) */
+static void err_op_rq(C *c, int R, Tok *at)
+{
+    char nm[8];
+    last_name_read_q(c, nm);
+    err_op_last(c, R, nm, at);
 }
 
 /* a name after a period that is not a displacement: ERROR IN EXPR. (measured: U02 L.S0) */
@@ -1143,7 +1158,7 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                 }
                 if (do_load(c, R, &o) < 0)
                 {
-                    err_op(c, (o.sym >= 0 && o.kind != O_CHAIN) ? o.name : REGNAME[R], at);
+                    err_op_rq(c, R, at);
                     return;
                 }
                 continue;

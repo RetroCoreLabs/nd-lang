@@ -8965,7 +8965,7 @@ measured on the real ND-500 VTM in sintranx:
   'C' 377B 'D' nothing, 10032B (lgA); 'E' 7 'F' and 'G' 37B nothing, 10032B (lgB). Both cases fail with
   the VTWRIT before this round (at byte 67), which refused such a record with status 5.
 
-## P43 - npl: `A:=Q` with Q unknown names `-A-`; the real NPL-1896D names `-Q-` (OPEN, found 2026-12-12)
+## P43 - npl: `A:=Q` with Q unknown names `-A-`; the real NPL-1896D names `-Q-` (CLOSED 2026-12-26, found 2026-12-12)
 
 What: for the source `SUBR S` / `A:=Q` / `RBUS` ours prints `3 IN S ERROR, ILL. OPERATION  -A-`; the real NPL-1896D
 prints `3 IN S ERROR, ILL. OPERATION  -Q-`. With a longer unknown name both agree: `A:=UNDEF` gives `-UNDEF-` and
@@ -8974,8 +8974,10 @@ prints `3 IN S ERROR, ILL. OPERATION  -Q-`. With a longer unknown name both agre
 
 Measured 2026-12-12: the three sources through `tools/oracle/npl-oracle.sh --batch` (nd100x, SINTRAN from a copy of
 BIGDISK0-K-100.IMG, the real NPL on the pack), and through `npl` of this tree. Cause in `src/npl/compiler` not looked for yet.
-Next: a probe set with every one-letter name (and the register names) on the right of `:=`, then the fix and the probes
-into `tests/npl`.
+Closed 2026-12-26: Q is a flag word (like K Z O M), not unknown, and the load refused named the register instead of
+the last name read. Same cause as `B:="SBF"` naming -B- (real: -SBF-). Fixed as one rule, err_op_rq in
+src/npl/compiler/expr.inc; probes tests/npl/probes IN01..IN52 (an unknown one-letter name, A:=W, was already right).
+Rule in docs/real-compiler-faults.md "ILL. OPERATION on a load names the last name read".
 
 ## W1 - .snx programs: the stand-in host of the gate serves monitor calls 0B and 2B only (OPEN, 2026-12-04)
 

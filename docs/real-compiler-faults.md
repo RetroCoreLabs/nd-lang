@@ -2309,3 +2309,13 @@ docs/measurements/npl-segment-006-S3FS-2026-12-21/probes-round24) with the macro
 - **What a text does about it:** names declared outside every SUBR are in no KILL list the NPL writes. disk-reverse.py
   `kill_after_last_use` writes `*)KILL` lines for them after the RBUS that follows their last use, when the text fills
   the table; the real NPL passes such a line on (tests/npl/probes NK01, NK02).
+
+## NPL: ILL. OPERATION on a load names the last name read, not the operand or the register (IN01..IN52, 2026-12-26)
+
+- **Probes** (tests/npl/probes IN01..IN52): `R:=operand` for R in A B T X D, the operand a quoted BASE name, a quoted
+  INTEGER, a quoted BASE field, a quoted DISP field, a quoted SYMBOL, a number, a variable, a flag word and unknown names.
+- **Real NPL-1896D:** when the register cannot load the operand (B and D cannot load an address, D cannot load a
+  number), the element is the last name the statement read. Inside a quote that is the last name of the quote:
+  `B:="SBF"` -SBF-, `B:="SBF+1"` -SBF-, `B:="1+IV"` -IV-, `D:="SY"` -SY- (SY a SYMBOL). A flag word is a name too:
+  `A:=Q`, `A:=K`, `A:=Z`, `A:=O`, `A:=M` name the flag. With no name after the register it is the register: `D:=5` -D-.
+- **Ours:** copied (src/npl/compiler/expr.inc err_op_rq).
