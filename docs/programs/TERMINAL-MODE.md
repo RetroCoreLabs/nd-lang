@@ -27,8 +27,11 @@ the next 20 lines; a NUL is thrown away and does not reach the program.
 
 - ESCAPE at a stop inside a command (LIST-FILES, HELP) does not end the command in sintranx; it gives the next 20
   lines. Real SINTRAN III printed 5 more lines and then `@`.
-- A key typed at a stop stays as input in sintranx and is read later as a command. Real SINTRAN III: boot 193
-  (row DOCPS1).
+- A key typed at a stop stays as input, on real SINTRAN III too (boot 193, row DOCPS1, base8): the W typed at
+  the first stop and the 12 spaces typed at the later stops came back at the next prompt as
+  `@W            HO-IS-ON` (answered `AMBIGUOUS COMMAND`). Real SINTRAN III also stopped after 20 line feeds each
+  time, 6 BELs in that listing. sintranx keeps typed keys in the same way; whether it keeps the spaces exactly
+  so was not run.
 - A NUL cannot be sent as text through the sintranx MCP send tool (it ends the text); the NUL key works. The core
   lane is adding a bytes field.
 - Form feed: built as the driver code says; not measured.
