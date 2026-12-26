@@ -1,0 +1,30 @@
+# MLA-NLL (application lane, 2026-12-26): the Linkage-Loader H02 installer IN-NLL-XX-H02 on real SINTRAN, from its own floppy,
+# answered as on sintranx (m19 WSL ~/app-keep/sys-nll19-m19; m21 chain ~/app-keep/sys-chnll-m21). On sintranx module 3 stops at
+# 215B GetObjectEntry of (DOMAIN-USER)LINKAGE-LOAD-H02:LINK, P=074261: the open-count word of a :LINK file is not measured.
+# Boot 242 showed base8 has NO (DOMAIN-USER)LINKAGE-LOAD-H02 files, while the sintranx test root has three. So SET-UP:
+# fresh base8 copy, then put into (DOMAIN-USER) with ndtool the test root files (read 2026-12-26 in ~/sintranx-test/root/DOMAIN-USER):
+#   LINKAGE-LOAD-H02:LINK  0 bytes        md5 d41d8cd98f00b204e9800998ecf8427e
+#   LINKAGE-LOAD-H02:PSEG  123989 bytes   md5 3105e530df69fede93af2da61c513d55
+#   LINKAGE-LOAD-H02:DSEG  2184977 bytes  md5 f6124632d45459af12fd0c9f12c2e797
+# SYSTEM, MON trace (with the 215B words if the trace shows them), no debugger, keep the pack. Floppy unit 0 = 210319H02-XX-01D
+# (image md5 016307c989e20c2997e68723f0298637). The order of questions is the sintranx order; if real asks others, the screen shows it.
+@	30	SET-TERMINAL-TYPE ,93
+@	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:LINK,TERMINAL
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+Press "CR"	600	(210319H02-XX-01D:FLOPPY-USER)IN-NLL-XX-H02
+Press "CR"	120	
+Press "CR"	120	
+default:'1'	120	
+place the domain	120	1
+utility files	120	
+default:'2'	300	
+previous version	300	2
+current version	120	N
+default:'3'	600	N
+KEYS	20	3\r
+SLEEP	600	
+KEYS	20	\r
+SLEEP	60	
+ESC	20	
+@	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:LINK,TERMINAL
+@	30	WHO-IS-ON
