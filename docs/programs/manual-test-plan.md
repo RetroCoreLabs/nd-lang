@@ -588,7 +588,7 @@ behaves the same there. See `../measurements/dungeon-opening-hours-check.md`. Wh
 monitor-call log shows in a failing run: the game opens `(GAMES)TIDER:DUN` (the first open answers
 error 113B, the second works), reads it, asks for the time of day (MON 113B), and then prints the
 figure. The four hour rows in this copy of the table hold NUL bytes, not the digits 0 and 1. As
-SYSTEM it then opens `(GAMES)DUNGEON:LOG` (rights 3135B, owner GAMES) for write and append, and gets
+SYSTEM it then opens `(GAMES)DUNGEON:LOG` (rights 6077B, owner GAMES: the side file stores 3135 as a decimal number; public R and W, no A) for write and append, and gets
 error 110B. What real SINTRAN III answers to these calls, and whether it lets the game start, has
 not been measured yet; a command file for a run on real SINTRAN III is written for it (`tools/image/lane2-commands/DOCDUN1.cmds`).
 
@@ -763,3 +763,9 @@ then this text changes to what the program should print.
 `> Loading Control Store` and `> Loading Swapper`, then `The Performance Monitor (OEP) has been stopped:`,
 `Status : No space in default directories` and `Press any key to continue`.
 
+
+## MERO - [page](MERO.md)
+
+**Test 120. MERO starts and HELP works.** As SYSTEM, type `MERO`: you should see the NOVA*STATUS box
+and ` COMMAND: `. Type `HELP`: you should see `THIS PROGRAM MERGES DICTIONARY PARTS.` and the list that
+ends with `END`. Type `EXIT`: you should see `ILLEGAL COMMAND`. Press ESCAPE: back at `@`.

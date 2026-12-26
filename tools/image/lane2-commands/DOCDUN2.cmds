@@ -1,0 +1,25 @@
+# DOCDUN2 (documentation lane): manual test 90 (DUNGEON), DOCDUN1 fixed. In boot 115 (DOCDUN1) (GAMES)DINDX:DAT was
+# not on the pack and (GAMES)DUNGEON:LOG had the default rights, so it was not a fair run. A fresh copy of base8,
+# user SYSTEM, MON trace on. Put on the pack from the sintranx test root, as they are there (user GAMES):
+# DUNGEON:PROG, TIDER:DUN, DINDX:DAT and DUNGEON:LOG, with DUNGEON:LOG set to rights 3135B (owner GAMES).
+# Check the md5 of each file against the test root before the boot. The row lists the files and the log's rights
+# first, so the screen shows they are right. DUNGEON is run twice, about a minute apart, because its hours check
+# reads the hour table by the MINUTE word of MON 113B (docs/measurements/dungeon-opening-hours-check.md).
+# DATCL is typed around each run so the screen shows the clock; that DATCL prints the time is NOT VALIDATED.
+# Wanted from the trace: the 7 words MON 113B writes at return 117732B (a memory dump there, if the run can do it).
+@	30	SET-TERMINAL-TYPE ,93
+OUTPUT FILE:	20	LIST-FILES (GAMES)
+IN:@	20	
+@	30	FILE-STATISTICS (GAMES)DUNGEON:LOG
+@	30	FILE-STATISTICS (GAMES)DINDX:DAT
+@	20	DATCL
+KEYS	60	(GAMES)DUNGEON\r
+SLEEP	30	
+ESC	20	
+@	20	DATCL
+SLEEP	60	
+@	20	DATCL
+KEYS	60	(GAMES)DUNGEON\r
+SLEEP	30	
+ESC	20	
+@	20	DATCL

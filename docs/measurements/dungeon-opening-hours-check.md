@@ -79,6 +79,20 @@ The routine does this, in order:
   the table. Nothing found here points to a wrong 113B answer in sintranx. **Not validated** on
   a real machine: no DUNGEON run with a known minute has been compared.
 
+## On real SINTRAN III (boot 115, not a clean run)
+
+DUNGEON was run once on real SINTRAN III (VSX/500 L on the nd100x emulator), command file `DOCDUN1`.
+That pack had no `(GAMES)DINDX:DAT`, and `(GAMES)DUNGEON:LOG` had the default rights, not 3135B.
+
+- The trace shows DUNGEON's MON 113B call (return address 117732B), and then the game goes straight
+  on to output from 103157B. The screen shows `I can't open "DINDX.DAT".` and then the grey-figure
+  text that ends `INITIALIZATION FAILURE`, not the black-armour "You shall not pass" text. So on
+  that run the hours check said "open", and the game failed later, at the missing DINDX file.
+- The seven words that 113B returned are not in the trace (it logs registers only), so the minute
+  of that run is not known. The rule above can therefore not be checked against this run.
+- A fixed command file, `DOCDUN2`, puts DINDX:DAT on the pack, sets the log's rights, lists both
+  before the run, and runs DUNGEON twice about a minute apart.
+
 ## Still open
 
 - Run DUNGEON with the sintranx clock pinned to a chosen minute, twice per minute. That shows
