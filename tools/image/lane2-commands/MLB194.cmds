@@ -1,0 +1,11 @@
+# MLB194 (MON lane low, 2026-12-26, for the instruction lane and the coordinator): run-order test, NO debugger. A fresh copy of base8,
+# user BPUN-FILES. DB-GRAFS is the FIRST program after the start-up job, then the same again in the same boot. For each run: the USER
+# BREAK line (or none), whether @ comes back, and whether ESC (033) is in the raw console log while the program ran.
+KEYS	20	LOAD-BINARY DB-GRAFS\r
+SLEEP	30	
+ESC	20	
+@	30	WHO-IS-ON
+KEYS	20	LOAD-BINARY DB-GRAFS\r
+SLEEP	30	
+ESC	20	
+@	30	WHO-IS-ON
