@@ -8,8 +8,11 @@ ndmonlib `src/support/mon_terminal_state.c` (ndmonlib BUGS M96). The manual test
 **What it does:** sets three terminal modes. Its questions, when typed with no parameters, are
 `CAPITAL LETTERS?`, `DELAY AFTER CR?` and `STOP ON FULL PAGE?`; `TERMINAL-MODE,,,YES` sets the third only. What a log-in
 resets is not settled: ndmonlib BUGS M96 cites ND-60.128.5 page 299 for all modes to NO, while the ndmonlib
-log-in code clears only the stop on a full page, as measured on lane 2. Lane-2 boot 201 (row DOCTM1) measures all three
-answers before and after a new log-in; its result is not in yet.
+log-in code clears only the stop on a full page. On real SINTRAN III (boot 201, row DOCTM1) a new log-in sets the stop
+on a full page back to NO: before it, `LIST-FILES ,,TERMINAL` stopped with a BEL after 20 lines; after it, the same
+listing ran to the end with no BEL. For capital letters that boot says nothing: `who-is-on` typed in small letters
+came back as `WHO-IS-ON` both before and after the new log-in, and there was no run with the mode set to NO, so it is
+not known whether SINTRAN shows capitals anyway. Delay after CR is not measured.
 
 ## Stop on a full page
 
