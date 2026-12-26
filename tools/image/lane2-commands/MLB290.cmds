@@ -1,0 +1,43 @@
+# MLB290 (instruction lane, 2026-12-26): boot 123's run order, then WERRA-TEXT-PROC with a debugger stop.
+# Why: boot 123 gave "ERROR 24 AT 120312; PRIVILEGED INSTRUCTION" for WERRA-TEXT-PROC, while WERRA run first
+# (boots 72, 188, 230, 280) gave USER BREAK AT 120152B, as sintranx does. Boot 280 read word 000002B = 0 at 120147B on a
+# clean run. This row repeats boot 123's keystrokes in the same order and reads word 2 there.
+# Order, copied from the boot 123 transcript (~/mlow-keep/b123-transcript.txt) and session log:
+#   LIST-BATCH-PROCESS; LIST-FILES DDBTABLES-E:VTM, output file UE-RENAME-A01 (NO SUCH FILE NAME), ESC;
+#   the same with UEER-RENAME-D00, ESC; the same with XBU0001R, ESC; VISI-SERVER-A05, 25 s, ESC (USER BREAK AT 75276B);
+#   WERRA-TEXT-PROC (the ERROR 24 run), 25 s, ESC.
+# Boot 123 printed PROMAN "Nucleus not started" after the first ESC; note whether it comes again.
+# Set-up: SYSTEM on a fresh base8 copy, MON trace on. Files on SYSTEM from the sintranx test root, same md5 as
+# ~/mlow-keep/b123-md5.txt: UE-RENAME-A01 551c6a0b, UEER-RENAME-D00 45293a5c, XBU0001R f11e78a3, VISI-SERVER-A05
+# b2b90258, WERRA-TEXT-PROC fea745ab, DDBTABLES-E:VTM 67bd2e8c. (TF-UTIL and the WP programs ran after WERRA in boot
+# 123 and are left out: they cannot change what WERRA did.)
+# DBG, armed at the WERRA-TEXT-PROC line only (no stops before it, so the earlier programs run as in boot 123):
+# Stop 1, WERRA's own space, level 1: 120147B (return of its MON 34B). Read A, X, PCR, and word 000002B through the
+#   normal page table. Step 3 and read P (120152B = bit 2 of word 2 was 0, 120153B = it was 1).
+# Stop 2, WERRA's own space: 120311B (the IOT that gave the ERROR 24). Read A, X, B, PCR and word 000002B again.
+# If stop 1 is never hit, say so: that is a finding too. Then remove both stops, continue, disconnect.
+# ARM: set the stops during the SLEEP 90 just before the WERRA-TEXT-PROC line.
+@	30	LIST-BATCH-PROCESS
+KEYS	20	LIST-FILES DDBTABLES-E:VTM\r
+SLEEP	20
+KEYS	20	UE-RENAME-A01\r
+SLEEP	25
+ESC	15
+KEYS	20	LIST-FILES DDBTABLES-E:VTM\r
+SLEEP	20
+KEYS	20	UEER-RENAME-D00\r
+SLEEP	25
+ESC	15
+KEYS	20	LIST-FILES DDBTABLES-E:VTM\r
+SLEEP	20
+KEYS	20	XBU0001R\r
+SLEEP	25
+ESC	15
+KEYS	40	VISI-SERVER-A05\r
+SLEEP	25
+ESC	15
+SLEEP	90
+KEYS	40	WERRA-TEXT-PROC\r
+SLEEP	60
+ESC	15
+@	20	WHO-IS-ON

@@ -136,6 +136,8 @@ The same programs give different answers on real SINTRAN, depending on when they
 | DB-GRAFS | boot 66: USER BREAK and @ | boots 90 and 91: no USER BREAK, no @ |
 | WERRA-TEXT-PROC | boot 72: USER BREAK AT 120152B | boot 123: ERROR 24 AT 120312 |
 
+**WERRA-TEXT-PROC status: same as real on a clean run; after other programs not measured.** Row `tools/image/lane2-commands/MLB290.cmds` repeats boot 123's order and reads word 2 at 120147B and 120311B.
+
 INSTALL-TLX-B01 in boot 108 (run after others, with debugger stops) also gave no @ [measured].
 
 - So on lane 2 a program's result seems to depend on what ran before it in the same boot. This is a GUESS, NOT VALIDATED. One guess at the cause: memory a program never loads still holds what an earlier program left there.
