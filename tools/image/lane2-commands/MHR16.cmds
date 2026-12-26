@@ -1,0 +1,64 @@
+# MHR16 (MON lane high, 2026-12-26): the remaining unmeasured TERMINAL-STATUS and DIRECTORY-STATISTICS cases on base8
+# (ndmonlib BUGS M140, M155, M174). A fresh base8 copy, ND_WORK_USER=SYSTEM, MON trace on, LANE2_TELNET_PORT (a free
+# port of its own), LANE2_FILES on SYSTEM: nd100-probes/MTS1.MAC=SYSTEM/MTS1:MAC, nd100-probes/MONZN.MAC=SYSTEM/MONZN:MAC,
+# nd100-probes/M317S.MAC=SYSTEM/M317S:MAC, lane2-commands/MHBJ.BATC=SYSTEM/MHBJ:BATC (even parity, as HLDB1), and
+# the ND-500 probe nd500-probes/M5TD.PLNC as M5TD:DOM (lane2-probes.sh, as MHR8).
+# A: another terminal's program inside a call that waits (not 122B): terminal 2 (39) runs PMONZN, whose case 2 is a
+#    10 s 267B wait; PMTS1 (70B TERMINAL-STATUS,,,,) on terminal 1 during it, three times.
+# B: a batch job in @HOLD 200,2 with more than a minute of log-on time (PMTS1 at about 30 s and 90 s), then the same
+#    job running PMONZN (a 267B wait in a batch job: USER or RTWT).
+# C: both commands from an ND-500 program through 70B and 317B (M5TD), and from an ND-100 program through 317B (PM317S).
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM MTS1:MAC,,"MTS1:BRF"
+IN:@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PMTS1"
+Brl: 	120	LOAD MTS1
+IN:@	60	EXIT
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM MONZN:MAC,,"MONZN:BRF"
+IN:@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PMONZN"
+Brl: 	120	LOAD MONZN
+IN:@	60	EXIT
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM M317S:MAC,,"M317S:BRF"
+IN:@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM317S"
+Brl: 	120	LOAD M317S
+IN:@	60	EXIT
+(\*|:|[?]|@|>|/) *$	60	SET-AVAILABLE
+2:KEYS	10	\r
+SLEEP	5	
+2:KEYS	15	\033
+2:KEYS	20	SYSTEM\r\r
+2:KEYS	10	PMONZN\r
+SLEEP	2	
+(\*|:|[?]|@|>|/) *$	60	PMTS1
+SLEEP	2	
+(\*|:|[?]|@|>|/) *$	60	PMTS1
+SLEEP	3	
+(\*|:|[?]|@|>|/) *$	60	PMTS1
+SLEEP	15	
+(\*|:|[?]|@|>|/) *$	60	PMTS1
+(\*|:|[?]|@|>|/) *$	60	CREATE-FILE MHBJ:OUT,0
+(\*|:|[?]|@|>|/) *$	60	APPEND-BATCH 1,MHBJ:BATC,MHBJ:OUT
+SLEEP	30	
+(\*|:|[?]|@|>|/) *$	60	PMTS1
+SLEEP	60	
+(\*|:|[?]|@|>|/) *$	60	PMTS1
+SLEEP	120	
+(\*|:|[?]|@|>|/) *$	60	PMTS1
+SLEEP	3	
+(\*|:|[?]|@|>|/) *$	60	PMTS1
+SLEEP	20	
+(\*|:|[?]|@|>|/) *$	60	PMTS1
+(\*|:|[?]|@|>|/) *$	60	COPY-FILE TERMINAL,MHBJ:OUT
+@ *$	120	ND M5TD
+(\*|:|[?]|@|>|/) *$	60	PM317S
+(\*|:|[?]|@|>|/) *$	60	LIST-BATCH-PROCESS

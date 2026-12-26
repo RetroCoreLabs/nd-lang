@@ -1,0 +1,144 @@
+% M317S - ND-100 probe (2026-12-26, MON lane high, ndmonlib BUGS M140/M155/M174): MON 317B from an ND-100 program as
+% SYSTEM with DIRECTORY-STATISTICS and TERMINAL-STATUS (ndmonlib builds both only through 70B). Made from M317L.MAC.
+% Each case: CR LF "N:", then " N" (P+1) or " S" (skip) and A D T X after the call; the command's own output between.
+%  1 DIRECTORY-STATISTICS ,TERMINAL   2 DIRECTORY-STATISTICS PACK-ONE,TERMINAL
+%  3 TERMINAL-STATUS ,,,,             4 TERMINAL-STATUS 1,,,
+START,  LDA     (QTAB
+        STA     QTP
+        SAA     1
+        STA     CN
+QLP,    LDA I   QTP
+        JAZ     DONE
+        JPL I   (C317
+        MIN     QTP
+        MIN     CN
+        JMP     QLP
+DONE,   JPL I   (NL
+        SAA     102
+        JPL I   (OUT
+        SAA     101
+        JPL I   (OUT
+        SAA     103
+        JPL I   (OUT
+        SAA     113
+        JPL I   (OUT
+        JPL I   (NL
+        MON     0
+QTP,     0
+)FILL
+QTAB,   T1
+        T2
+        T3
+        T4
+        0
+T1,     'DIRECTORY-STATISTICS ,TERMINAL'''
+T2,     'DIRECTORY-STATISTICS PACK-ONE,TERMINAL'''
+T3,     'TERMINAL-STATUS ,,,,'''
+T4,     'TERMINAL-STATUS 1,,,'''
+% C317: 317B with A the text, D T X 1 2 3
+C317,   STA     KA
+        COPY    SL DA
+        STA     R7
+        JPL I   (HEAD
+        SAA     1
+        COPY    SA DD
+        LDA     KA
+        SAT     2
+        SAX     3
+        MON     317
+        JMP     *+3
+        JPL I   (SKPR
+        JMP I   R7
+        JPL I   (NRMR
+        JMP I   R7
+R7,     0
+KA,     0
+% HEAD: CR LF, the case number, ":"
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        JMP I   HRET
+% NRMR / SKPR: " N" or " S" and A D T X as they were at the return
+NRMR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     116
+        JMP     SHW
+SKPR,   STD     RA
+        STT     RT
+        STX     RX
+        SAA     123
+SHW,    STA     NS
+        COPY    SL DA
+        STA     SRT
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   SRT
+CN,     0
+HRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+SRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

@@ -1,0 +1,64 @@
+MODULE mM5TD
+% M5TD (MON lane high, 2026-12-26, ndmonlib BUGS M140/M155/M174): DIRECTORY-STATISTICS and TERMINAL-STATUS from an
+% ND-500 program, through 70B (cases 1-4) and through 317B (cases 5-8). Not measured before: ndmonlib builds both
+% only for an ND-100 program through 70B. Made from M317L.PLNC. Per case: what the command prints, then the case
+% number, N (normal) or R (ON ROUTINEERROR ran) and ERRCODE.
+INTEGER ARRAY : stack(0:400)
+INTEGER : mr, mec
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (BYTES) : u317(p0)
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(317B, p0)
+ENDROUTINE
+ROUTINE VOID,VOID (BYTES) : u70(p0)
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  0 =: mr
+  0 =: mec
+  MONITOR_CALL(70B, p0)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : rep(c)
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'I4',c)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O6',mec)
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+OUTPUT(1,'A6','BEFORE')
+OUTPUT(1,'A2',crlf)
+u70('DIRECTORY-STATISTICS ,TERMINAL''')
+rep(1)
+u70('DIRECTORY-STATISTICS PACK-ONE,TERMINAL''')
+rep(2)
+u70('TERMINAL-STATUS ,,,,''')
+rep(3)
+u70('TERMINAL-STATUS 1,,,''')
+rep(4)
+u317('DIRECTORY-STATISTICS ,TERMINAL''')
+rep(5)
+u317('DIRECTORY-STATISTICS PACK-ONE,TERMINAL''')
+rep(6)
+u317('TERMINAL-STATUS ,,,,''')
+rep(7)
+u317('TERMINAL-STATUS 1,,,''')
+rep(8)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE
