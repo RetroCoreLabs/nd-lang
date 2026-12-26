@@ -1,0 +1,11 @@
+# DOCDEV1 (documentation lane): two programs whose sintranx result cannot be judged without real SINTRAN III.
+# Run as SYSTEM on base8 with ND100X_GUEST_MON_TRACE=1. Put on SYSTEM from the sintranx test root:
+# DEVTEST:PROG (from NT-NETADM) md5 3a36eb70332fffe3c1dc9d46d46b23c9,
+# START-OSEBERG:PROG (from RT) md5 f8faa9ef42c258835354ac6abafb3597.
+# sintranx m19: DEVTEST prints "DEVICE 201B:           -32608" and the same value for 202B to 207B, then @.
+# START-OSEBERG prints "***" and waits in MON 1B InByte. Keep the screen so the values can be compared.
+@	30	DEVTEST
+\*\*\*	30	START-OSEBERG
+SLEEP	30	
+ESC	30	
+@	30	WHO-IS-ON
