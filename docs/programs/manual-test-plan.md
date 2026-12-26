@@ -807,3 +807,10 @@ You should see the 15 lines of the file, `INPUT RECORDS:    15,  OUTPUT RECORDS:
 **Test 126. PICDISP service program HELP and EXIT.** As SYSTEM, type `SERVICE-PICDISP`: you should see the
 box `PICDISP SERVICE PROGRAM` and `Enter machine name:`. Type `C4`: you should see `=>`. Type `HELP`: the
 list from `SET-DELAY-TIME <n*20 mS.>` to `ALARM-PRINTOUT <on/off>`, then `=>`. Type `EXIT`: back at `@`.
+
+## ADVENTURE-RAW - [page](ADVENTURE-RAW.md)
+
+**Test 127. Adventure database build.** As SYSTEM, type `(ADV-ENG)ADVENTURE-RAW`: you should see `?`.
+Type `(ADV-ENG)ADV-DATA:SYMB`, then `KEY`, `WIZARD` and `1` (the last three are not echoed). You should see
+`Table space used:` with ten lines from `11607 of 11700 words of messages` to `37 of    50 magic messages`,
+then `Initialization finished!`, `Be sure to save your core image...` and `@`.

@@ -117,3 +117,4 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [ER-S3WD-MANA-D01](ER-S3WD-MANA-D01.md) | the SINTRAN III Watchdog Manager (ERS) | Starts, HELP and EXIT work; no watchdog command tried; not compared |
 | [FIL-EXTR-2232B](FIL-EXTR-2232B.md) | copies the records of a file to another file or the terminal | Copies a text file to the terminal; specifications not tried; not compared |
 | [SERVICE-PICDISP](SERVICE-PICDISP.md) | sends settings to a PICDISP display program | Starts, HELP and EXIT work; no message sent; not compared |
+| [ADVENTURE-RAW](ADVENTURE-RAW.md) | builds the cave adventure's tables from its text database | Reads the database and prints the table summary; core image not saved; not compared |

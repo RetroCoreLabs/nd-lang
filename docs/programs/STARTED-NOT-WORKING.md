@@ -90,7 +90,6 @@ real task done gets its own page instead.
 
 | Program | What it prints when started |
 |---|---|
-| `(ADV-ENG)ADVENTURE-RAW` | `?`, which asks for the database file name (source ADV-INIT:SYMB). With `ADV-DATA:SYMB` (logged in as SYSTEM): `NO SUCH FILE NAME`. With `(ADV-ENG)ADV-DATA:SYMB`: MON 50B opens it (file 101B), but no read from that file follows in the MON log and nothing is printed; the first line typed afterwards gives `Adventure error number 000412 (reserved for charlatans) at address 023122` and `*** Game aborted ***`. The cause is not known |
 | `(SYSTEM)P-BACKUP-SERV-I` | `*E* ... DMA-SERVER (050011) Illegal execution mode`, then `(050103) Stopping, Prerelease : 08C JUNE 9, 1987` |
 | `(USER-ENVIRONMENT)UE-ST-LAMU-C01` | `ERROR 00 AT     15; ILLEGAL MONITOR CALL` and `342`. The cause is not known yet. |
 | `(SYSTEM)ACCOUN-SERV-PROG` | `ERROR 24 AT  67402; PRIVILEGED INSTRUCTION` |
