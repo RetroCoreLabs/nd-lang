@@ -48,5 +48,36 @@ SYSTEM with the user named), from the same files the test root holds:
 - `CONFIGURATIO-C08` (127 zero bytes);
 - `RTC` (data at byte 2).
 
-If all four give END OF FILE on real SINTRAN, the 17 rows are the same as real. They then account for 17 of
-the 19 fewer "starts" (121 in round 44, 102 in round 64). The other 2 rows have not been compared yet.
+If all four give END OF FILE on real SINTRAN, the 17 rows are the same as real. MON lane low has queued this row
+as boot 164 (`tools/image/lane2-commands/MLB164.cmds`).
+
+## The rest of the move from 121 to 102 "starts"
+
+Round 44's stored results (`~/ts44-work`) are no longer on disk, so round 44 could not be compared with round 64
+row by row. Instead:
+
+- Lane 7's comparison of round 44 with round 60 (test-system-layout-2026-12-13.md, "Round 60 against round 44")
+  lists every row that moved.
+- A row-by-row comparison of round 60 (`~/ts60-work/res-r60-1.json`, `-2.json`, `-1b.json`) with round 64 shows
+  no row entering or leaving "starts". Round 64 has 102 "starts", the same as round 60.
+
+So the move is the round-44-to-60 one: 21 rows left "starts" and 2 came in, 121 - 21 + 2 = 102. Besides the 17 rows
+above, these 4 left:
+
+| Row | User | Round 44 | Round 64 | What it does now |
+|---|---|---|---|---|
+| INSTALL-DS-D:PROG | SYSTEM | starts | stops on a file | It copies DS-XCOM:PROG from `(210691D:F-U)`, gets `DIRECTORY NOT ENTERED` and two `NO SUCH FILE NAME`, then `@`. The floppy directory 210691D is not entered in the test root. Lane 7 traced the move to between rounds 45 and 48. |
+| UE-MEMAIN-C03:PROG | USER-ENVIRONMENT | starts | stops on a file | `UE Menu Editor. Error in: Open NDPF file`, `Status code: 46D`, `NO SUCH FILE NAME`, then `Press any key to continue`. |
+| STAR-TREK:PROG | GAMES | starts | stops on a file | `NO SUCH FILE NAME` first, then its list of terminal types; the game itself goes on. |
+| NC-A06:DOM | SYSTEM | starts | a part not built | `[STOP] MON halt: GetTimeUsed (114B): the host gives no instructions-a-second of this machine's CPU`. |
+
+And these 2 came in:
+
+| Row | User | Round 44 | Round 64 | What it does now |
+|---|---|---|---|---|
+| PED-ENG-J:BPUN | BPUN-FILES | stops on a file | starts | the PED editor's full screen (`Line: 1-21 Column: 1-80 Region: MAIN`) |
+| BM-FILERE-B02:DOM | BACKUP-MANAGER | SINTRAN error | starts | `You have to be logged in as user SYSTEM on the local computer to run this program.`, then `EXIT Backup Manager FileRestore` and `@` |
+
+Why each of the 4 moved, and in which round, is not measured here. For INSTALL-DS-D only the round is known (lane
+7). Whether real SINTRAN gives the same `NO SUCH FILE NAME` in UE-MEMAIN-C03 and STAR-TREK on the same files has
+not been checked by the core lane.
