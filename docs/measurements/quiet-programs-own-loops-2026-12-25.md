@@ -160,7 +160,8 @@ The same programs give different answers on real SINTRAN, depending on when they
     | 12, 23-32, 35-37, 40 | changed to other data (page 12 now holds the text ". [WTEXP", page 36 "E ARG. I") |
     | 13-22, 33, 34, 38, 39 | non-zero, then 0 |
     | 44-63 | 0 at both points |
-  - This matches WERRA's :PROG header: the image covers 026231B-120676B. 026231B is offset 231B inside page 11, so words 0-3 of page 11 lie before it, and 120676B is in page 40. So the pages written by WERRA's load (12-40) are exactly the pages its image covers, and the pages outside it (0-11 below 026231B, 41-63) keep what VISI left [measured, by the page-by-page compare; the loader code that does it is not read]. Page 0 already held the four words right after VISI's ESC, so the boot-321 gap is closed. with the program before, so WERRA finds 0 and loops. The difference is real; what to do about it touches the one-CPU-per-program design and is a question for Ronny, not a proposed change.
+  - This matches WERRA's :PROG header: the image covers 026231B-120676B. 026231B is offset 231B inside page 11, so words 0-3 of page 11 lie before it, and 120676B is in page 40. So the pages written by WERRA's load (12-40) are exactly the pages its image covers, and the pages outside it (0-11 below 026231B, 41-63) keep what VISI left [measured, by the page-by-page compare; the loader code that does it is not read]. Page 0 already held the four words right after VISI's ESC, so the boot-321 gap is closed.
+  - sintranx starts each program with memory it does not share with the program before, so WERRA finds 0 and loops. The difference is real; what to do about it touches the one-CPU-per-program design and is a question for Ronny, not a proposed change.
 
 INSTALL-TLX-B01 in boot 108 (run after others, with debugger stops) also gave no @ [measured].
 
