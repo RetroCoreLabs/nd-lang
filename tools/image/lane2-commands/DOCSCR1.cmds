@@ -1,0 +1,17 @@
+# DOCSCR1 (documentation lane): BREAKOUT and FILE-HANDLER-C00 at terminal type 93, to see what real SINTRAN III sends
+# them and whether they draw the same. Run as SYSTEM on base8 with ND100X_GUEST_MON_TRACE=1; keep the raw terminal
+# bytes (a byte trace) if the run can, since both programs draw with control codes. Put on SYSTEM from the sintranx
+# test root: BREAKOUT:PROG (under NO-GA there) and FILE-HANDLER-C00:PROG, md5 BREAKOUT e5c25d7809e6f5a006b3298d584e498f, FILE-HANDLER-C00 fe45589b7627076d0b02da167f019a78.
+# sintranx: BREAKOUT asks nothing about the terminal and sends 031 020 000 000 020 002 040 040 020 002 000, then
+# "DO YOU NEED INSTRUCTIONS (Y/N)? "; sintranx shows only "O YOU NEED" at the top right. FILE-HANDLER asks MON 16B
+# (answer 135B = 93) and draws its form as dots with the labels run together.
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	30	BREAKOUT\r
+SLEEP	10	
+KEYS	10	N
+SLEEP	10	
+ESC	15	
+KEYS	30	FILE-HANDLER-C00\r
+SLEEP	15	
+ESC	15	
+@	30	WHO-IS-ON

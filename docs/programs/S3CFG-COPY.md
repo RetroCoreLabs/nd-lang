@@ -2,7 +2,7 @@
 
 [Program index](index.md) - [Manual test plan](manual-test-plan.md)
 
-**Manual:** not found. The screen gives the product number ND-211024E01. The test root also has
+**Manual:** not found. The screen gives the product number ND-211024E01. The only ND-211024 document found is the label of the C01 floppy (SINTRAN III Configuration Program, `S3-CONFIG-C00:PROG` and `DDBTABLES-E07:VTM`), which says nothing about how to use it. The test root also has
 `(SYSTEM)S3-CONFIG-E01:PROG`, which was not run.
 
 **What it is for:** a full-screen program that shows the SINTRAN III configuration by topic
