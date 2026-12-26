@@ -145,8 +145,12 @@ INSTALL-TLX-B01 in boot 108 (run after others, with debugger stops) also gave no
   - The break address changes from run to run (boot 66 gave 145000B). That fits a loop that runs through the whole address space, so ESCAPE lands wherever P is at that moment [read, boot 90 trace]. The address is not a difference to fix.
   - So the no-@ answers in boots 90 and 91 came with the debugger attached. They are not SINTRAN's answer. That the attached debugger caused them is a GUESS, NOT VALIDATED: boot 91 had no stop set.
   - Boot 230, no debugger: WERRA-TEXT-PROC run twice in a row gave `USER BREAK AT 120152B` both times, so it is SAME on both runs [measured, MON lane low's report of `~/mlow-keep/b230-*`, not read by me]. Boot 230 ran row `tools/image/lane2-commands/MLB230.cmds` (the no-debugger twin of MLB130B: fresh base8, SYSTEM, MON trace on, WERRA md5 fea745ab as the first program after the start-up job, ESCAPE, WERRA again) [MON lane low's report; the row file not read by me]. MLB130B itself is queued again as boot 280.
+  - Boot 280 (MLB130B rerun, debugger) [measured, `~/mlow-keep/b280-dbg.txt`, read by me]:
+    - WERRA, both runs: the stop at 120147B (PCR 004204B) had A=074000B, X=0, and word 000002B through the normal page table = 000000. Three steps gave P=120152B, the jump-to-self loop, as on sintranx. So on a clean run word 2 is 0. Whether word 2 was non-zero in boot 123 is NOT VALIDATED.
+    - 070416B, at both :PROG starts (A=145702B, PCR 045606B): the 8 words at 145702B are 144101 145753 "BPUN" 023400 "PROG" 023400, and the word at 144101B is 000000. The other 4 hits had A=000020B or 000010B with PCR 021606B, which are not :PROG starts.
+    - TF-UTIL-N09 at 000046B (PCR 004404B): U20 (000052B, RSEGM) = 0 and U21 = 0.
   - So running WERRA a second time does not give the ERROR 24. Boot 123's ERROR 24 came after other programs (VISI-SERVER-A05 and others). That one of those changed word 2 is a GUESS, NOT VALIDATED.
-  - For DB-GRAFS there is no run-order effect. The run-order question stays open only for WERRA-TEXT-PROC (boots 72 and 188 against 123). Boot 215 reads word 2 there.
+  - For DB-GRAFS there is no run-order effect. The run-order question stays open only for WERRA-TEXT-PROC (boots 72 and 188 against 123). Boot 280 read word 2 = 0 on a clean run; a row that runs boot 123's programs first and then reads word 2 at 120147B is still to be queued.
 - Until then, a row that compares with sintranx should run its program first after the start-up job, or say what ran before it.
 
 ## 3. How @ starts a name: RECOVER first looks in the reentrant table
