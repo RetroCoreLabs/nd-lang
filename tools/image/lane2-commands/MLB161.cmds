@@ -1,0 +1,20 @@
+# MLB161 (MON lane low, 2026-12-26, for the NOTIS lane): UE-INST-C07 on real SINTRAN. A copy of base8, SYSTEM, MON trace;
+# UE-INST-C07:PROG on SYSTEM (md5 66810160, the test root copy); floppy unit 0 210079N08-SW-02D (NOTIS lane copy, md5 228ca540).
+# Wanted: what SINTRAN does with the installer's own @LIST-TERMINATION-HANDLING,B,, (three parameters) and
+# @SET-FILE-ACCESS UE-ERMSG-SW-C06:ERR",R,R,RWACD (a stray quote), both refused as not measured in sintranx m18; then the
+# access of UE-ERMSG-SW-C06:ERR. The installer's log (SYSTEM)UE-INST-ERMSG-C:TEMP is copied off the pack after the boot.
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+KEYS	30	UE-INST-C07\r
+SLEEP	60	
+KEYS	20	\r
+SLEEP	20	
+KEYS	20	\r
+SLEEP	20	
+KEYS	20	\r
+SLEEP	30	
+ESC	15	
+@	30	FILE-STATISTICS UE-ERMSG-SW-C06:ERR,TERMINAL
+@	30	LIST-FILES UE-ERMSG-SW-C,,
+@	30	LIST-FILES UE-INST-ERMSG-C,,
+@	30	WHO-IS-ON

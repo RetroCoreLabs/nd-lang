@@ -1,0 +1,153 @@
+% MONZN - ND-100 probe: MON 267B TimeOut after an earlier 267B under No Wait (ndmonlib BUGS.md M68; sintranx
+% BUGS S130, COS-CONN-TO-E02's 1B/267B loop). 307B TerminalNoWait on for device 1 input, one INBT (MON 1) of
+% device 1 with nothing typed (the miss), then case 1: 267B (2,1), nothing typed; case 2: 267B (764B,1) = 10 s,
+% the run types X about 3 s into it. Per case: the case number, " N" (P+1) or " S" (skip), A after the call,
+% then the low word of the basic time after minus before (octal, 1/50 s). Then " I" and A of the miss INBT
+% (177777B if it skipped), " B" and A of one more INBT (177777B if it skipped), and 307B off.
+START,  SAA     1
+        STA     NWF
+        LDA     KNWP
+        MON     307
+        SAT     1
+        MON     1
+        JMP     IN1
+        SAA     -1
+IN1,    STA     IA
+        SAA     1
+        STA     CI
+        LDA     KL1
+        STA     PLIS
+        JPL I   KCASE
+        SAA     2
+        STA     CI
+        LDA     KL2
+        STA     PLIS
+        JPL I   KCASE
+        JPL I   KSPC
+        SAA     111
+        JPL I   KOUT
+        LDA     IA
+        JPL I   KPOCT
+        SAT     1
+        MON     1
+        JMP     IN2
+        SAA     -1
+IN2,    STA     IB
+        JPL I   KSPC
+        SAA     102
+        JPL I   KOUT
+        LDA     IB
+        JPL I   KPOCT
+        SAA     0
+        STA     NWF
+        LDA     KNWP
+        MON     307
+        JPL I   KNL
+        MON     0
+KCASE,  CASE
+KPOCT,  POCT
+KOUT,   OUT
+KSPC,   SPC
+KNL,    NL
+KNWP,   NWP
+KL1,    L1
+KL2,    L2
+CI,     0
+IA,     0
+IB,     0
+PLIS,   0
+NWP,    NWD
+        NWI
+        NWF
+NWD,    1
+NWI,    0
+NWF,    0
+L1,     V11
+        V12
+L2,     V21
+        V22
+V11,    2
+V12,    1
+V21,    764
+V22,    1
+)FILL
+% CASE: 267B with the list in PLIS; prints the case number, N or S, A and the time it took.
+CASE,   COPY    SL DA
+        STA     CRET
+        LDA     CI
+        AAA     60
+        JPL     OUT
+        MON     11
+        COPY    SD DA
+        STA     T0
+        LDA     PLIS
+        MON     267
+        JMP     NRM
+        STA     RA
+        SAA     123
+        JMP     SHOW
+NRM,    STA     RA
+        SAA     116
+SHOW,   STA     NS
+        MON     11
+        COPY    SD DA
+        SUB     T0
+        STA     DT0
+        JPL     SPC
+        LDA     NS
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JPL     SPC
+        LDA     DT0
+        JPL     POCT
+        JPL     NL
+        JMP I   CRET
+CRET,   0
+NS,     0
+RA,     0
+T0,     0
+DT0,    0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

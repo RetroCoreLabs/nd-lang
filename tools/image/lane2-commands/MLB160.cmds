@@ -1,0 +1,23 @@
+# MLB160 (MON lane low, 2026-12-26; for MON lane high (LED case) and the app lane): LED-FORTRAN-A01 started on terminal 39
+# (47B), not the console, with the ND-500 call log on (LANE2_MON_LOG=100000), same input as boot 149 (MHR5): HELLO500,
+# HELP, EXIT. Boot 149 ran LED at the console, where 143B gave device 1; sintranx m18 ran it at terminal 36 (44B). This
+# row gives the real calls of LED at a terminal other than the console. Pack: a copy of FORTRAN500.IMG, user SYSTEM,
+# MON trace; LED-FORTRAN-A01:DOM put on SYSTEM as in boot 149. Terminal 39 logs in straight after SET-AVAILABLE (as MLB24).
+@ *$	30	SET-AVAILABLE
+@	30	SET-TERMINAL-TYPE 39,93
+2:KEYS	10	\r
+SLEEP	5	
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+SLEEP	5	
+2:@	30	WHO-IS-ON
+2:KEYS	20	ND LED-FORTRAN-A01\r
+SLEEP	10	
+2:KEYS	20	HELLO500\r
+SLEEP	10	
+2:KEYS	20	HELP\r
+SLEEP	10	
+2:KEYS	20	EXIT\r
+SLEEP	20	
+2:@	30	WHO-IS-ON
+@	30	WHO-IS-ON

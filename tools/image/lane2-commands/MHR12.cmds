@@ -1,0 +1,15 @@
+# MHR12 (MON lane high, 2026-12-26): probe nd100-probes/MONZN.MAC - 267B after an earlier 267B under No Wait, a byte
+# typed during the second (ndmonlib BUGS.md M68, sintranx BUGS S130). LANE2_FILES (as SYSTEM): MONZN:MAC.
+# ND_WORK_USER=SYSTEM, MON trace on. Base8 copy of its own. X is typed about 3 s into case 2 (a 10 s wait).
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM MONZN:MAC,,"MONZN:BRF"
+IN:@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PMONZN"
+Brl: 	120	LOAD MONZN
+IN:@	60	EXIT
+PMONZN	30	PMONZN
+SLEEP	4	
+KEYS	10	X
+IN:@	60	WHO-IS-ON
