@@ -2179,6 +2179,34 @@ docs/measurements/npl-segment-006-S3FS-2026-12-21/probes-round24) with the macro
 - **Ours:** copied in src/npl/compiler/npl.c (parse_operand, the VAR.D1 chain head: a pointer is refused only when it
   is not local).
 
+## NPL: a DISP value outside -128..127 is ILL. DISP and its names become global words (EDA*, EDN377, EDS377, 2026-12-26)
+
+- **Manual:** not checked for this case.
+- **Real sources:** kernel-match's generated preludes for ND's own NPL units write DISP values such as 170376 and
+  177766 (docs/measurements/nd-source-errors-2026-12-26/README.md).
+- **Real NPL-1896D** (ND-100 oracle, probes tests/npl/probes/EDA*.npl, EDN377, EDS377): `DISP v` is taken when the 16-bit
+  word of v is -128..127: 0, 177, 177600, -200 (EDA0, EDA177, EDA177600, EDAM200). Every other value is
+  `ERROR, ILL. DISP`: 200, 376, 400, 177577, -201, and `100+100` (EDA200, EDA376, EDA400B, EDA177577, EDAM201,
+  EDA100P100), also in a SUBR (EDS377) and as `DISP DN=377` (EDN377, then `A:=DN` is `ILL. ELEM -DN-`).
+- **The odd part:** the refused DISP does not drop its declarations: they are written as global words (`CS=*;0`,
+  `CD=*;0;0`), so `X.CS` is `ERROR IN EXPR. -CS-` while `A:=CS` compiles as `LDA I (CS` (EDA400B). A global INTEGER
+  declared after that PSID is `ILL. OPERATION` in `G:=2` (EDA400B). The limit is the 8-bit displacement of a `,B` / `,X`
+  memory reference, but the compiler checks it at the DISP, not at the use.
+- **Ours:** copied (src/npl/compiler/stmt.inc disp_value_fits, do_disp takes the path of a DISP of a variable).
+
+## NPL: `A+"P"` with P a POINTER adds the pointer's own word; only A takes it (EA13, EQA01..EQA18, 2026-12-26)
+
+- **Manual:** not checked for this case.
+- **Real sources:** SINTRAN unit U40 `A + "NDPRO" =:X` (NDPRO a DISP INTEGER POINTER).
+- **Real NPL-1896D** (probes tests/npl/probes/EQA*.npl): after A, `+ - /\ \/ *` with a quoted POINTER name is one memory
+  instruction on the pointer's own word, reached as the pointer is: `ADD ,B NP` (DISP pointer), `ADD LP` (pointer of
+  the SUBR), `ADD I (GP` (pointer outside every SUBR), `ADD ,B ,DP` (a DOUBLE POINTER is one word here too). `V+"NP"`
+  loads V into A first (EQA08); `+1` after it is `AAA 1` (EQA09). T, X, AD as the register (EQA03, EQA04, EQA07, EQA15,
+  EQA17) and `A XOR "NP"` (EQA14) are `ILL. OPERATION` naming the pointer (`-,DP-` for the DOUBLE POINTER).
+- **The odd part:** a quote of an INTEGER is its address as a literal (`ADD (NI`, EQA13), a quote of a POINTER is the
+  pointer's word itself, and `X:=A+"NP"` (EQA15) is refused because X is then the register.
+- **Ours:** copied (src/npl/compiler/expr.inc, the operator loop: O_PTRSELF after an operator; the XOR element).
+
 ## PLANC-100 F: a routine name behind LDA, STA or ADD in `$*` is JMP I to the routine; RETURN alone is a REF word (2026-12-24)
 
 - **Probes** (tests/oracle100, real objects in tests/nd100-golden, PLANC-100 F under nd100x, 0 diagnostics each):

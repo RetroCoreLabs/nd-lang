@@ -1,0 +1,19 @@
+
+NP=22
+NI=23
+,DP=24
+GP=*;0
+V=*;0
+              S1=*
+LDT     ,B    NP
+SKP   SA  DT  LST
+JMP           ,0001
+SAX           1
+              ,0001=*
+EXIT
+)FILL
+)KILL ,0001
+%
+)LINE
+%
+

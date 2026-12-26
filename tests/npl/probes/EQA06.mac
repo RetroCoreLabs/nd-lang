@@ -1,0 +1,17 @@
+
+NP=22
+NI=23
+,DP=24
+GP=*;0
+V=*;0
+LP=*;0
+              S1=*
+ADD           LP
+COPY  DX  SA
+EXIT
+)FILL
+)KILL LP
+%
+)LINE
+%
+

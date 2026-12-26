@@ -1,0 +1,13 @@
+
+              S1=*
+COPY  SL  DA
+
+EXIT
+              LB=*
+EXIT
+)FILL
+)KILL LB
+%
+)LINE
+%
+

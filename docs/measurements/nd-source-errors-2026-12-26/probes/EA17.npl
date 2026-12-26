@@ -1,0 +1,4 @@
+ SUBR S1
+ S1: A:=L=:"LB"; EXIT
+ LB: EXIT
+ RBUS

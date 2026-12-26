@@ -1,0 +1,13 @@
+
+,ST=*;0
+RW=17
+              S1=*
+LDA    I     (,ST
+BSET  ONE DA  170
+STA    I     (,ST
+EXIT
+)FILL
+%
+)LINE
+%
+

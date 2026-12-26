@@ -1,0 +1,11 @@
+
+NP=22
+              S1=*
+ADD     ,B    NP
+COPY  DX  SA
+EXIT
+)FILL
+%
+)LINE
+%
+

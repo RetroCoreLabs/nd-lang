@@ -924,8 +924,11 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                 if (rc == -2 || (rc == 0 && v.kind != O_CONST && v.kind != O_ZERO &&
                                  !(w == W_XOR && v.kind == O_REG) && v.kind != O_REG && v.sym >= 0))
                 {
-                    /* a count or bit number that is a variable: ILL. OPERATION -NAME- (measured: U20 ESC50, U37 D1) */
-                    error_at(c, E_OPERATION, v.name, t);
+                    /* a count or bit number that is a variable: ILL. OPERATION -NAME- (measured: U20 ESC50, U37 D1);
+                     * A XOR "NP" names the pointer (measured: EQA14; the shift and bit words with a pointer quote
+                     * were not measured, so they keep v.name) */
+                    const char *en = (rc == 0 && w == W_XOR && v.kind == O_PTRSELF) ? c->sym[v.sym].name : v.name;
+                    error_at(c, E_OPERATION, en, t);
                     skip_stmt(c);
                     return;
                 }
@@ -1378,6 +1381,21 @@ static void do_expr_stmt(C *c, int *prim_out, int *sym_out)
                     }
                     err_op_r(c, R, at);
                     return;
+                }
+                if (o.kind == O_PTRSELF)
+                {
+                    /* A+"NP": the pointer's own word is a one-word operand of A, reached as the pointer is (ADD ,B NP
+                     * for a DISP pointer, ADD LP in the SUBR, ADD I (GP outside), for + - /\ \/ * and a DOUBLE POINTER
+                     * too. Any other register, or XOR, is ILL. OPERATION naming the pointer (measured: EA13,
+                     * EQA01..EQA17) */
+                    const char *m = R == R_A ? mem_mn(R, ch) : NULL;
+                    if (!m)
+                    {
+                        err_op(c, c->sym[o.sym].name, at);
+                        return;
+                    }
+                    emit_self(c, m, o.sym);
+                    continue;
                 }
                 if (o.kind == O_ADDR)
                 {

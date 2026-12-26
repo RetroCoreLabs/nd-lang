@@ -1,0 +1,4 @@
+ SYMBOL WD=17
+ SUBR S1
+ S1: T+"RD-WD"; EXIT
+ RBUS

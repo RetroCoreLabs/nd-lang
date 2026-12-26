@@ -1,0 +1,15 @@
+
+NP=22
+NI=23
+,DP=24
+GP=*;0
+V=*;0
+              S1=*
+SUB    I     (GP
+COPY  DX  SA
+EXIT
+)FILL
+%
+)LINE
+%
+

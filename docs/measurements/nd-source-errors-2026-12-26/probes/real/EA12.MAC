@@ -1,0 +1,14 @@
+
+              S1=*
+SAA           1
+"8DIMI
+              LB=*
+SAA           2
+"
+EXIT
+)FILL
+)KILL LB
+%
+)LINE
+%
+

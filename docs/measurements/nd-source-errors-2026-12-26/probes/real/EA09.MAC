@@ -1,0 +1,12 @@
+
+SU=7
+SC=177723
+              S1=*
+LDA ,X        SU
+
+EXIT
+)FILL
+%
+)LINE
+%
+

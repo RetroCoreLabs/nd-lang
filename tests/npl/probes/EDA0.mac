@@ -1,0 +1,11 @@
+
+CS=0
+              S1=*
+LDA ,X        CS
+COPY  DA  SA
+EXIT
+)FILL
+%
+)LINE
+%
+

@@ -1,0 +1,18 @@
+
+SYUWA=27
+HOME=27
+U=30
+COUNT=31
+              DFLEA=*
+COPY  SL  DA
+STA     ,B    HOME
+STA     ,B    U
+EXIT
+PARAD=*;0
+NWORD=*;0
+)FILL
+)KILL U PARAD NWORD HOME COUNT SYWA
+%
+)LINE
+%
+

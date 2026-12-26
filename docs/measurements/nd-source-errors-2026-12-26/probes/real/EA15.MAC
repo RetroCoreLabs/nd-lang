@@ -1,0 +1,13 @@
+
+
+CS=*;0
+TB=7
+              S1=*
+LDX    I     (CS
+AAX           7
+EXIT
+)FILL
+%
+)LINE
+%
+

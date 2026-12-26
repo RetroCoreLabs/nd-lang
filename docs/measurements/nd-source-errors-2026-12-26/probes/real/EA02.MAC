@@ -1,0 +1,14 @@
+
+NH=2
+              S1=*
+LDA ,X        NH
+JAF           ,0001
+SAA           1
+              ,0001=*
+EXIT
+)FILL
+)KILL ,0001
+%
+)LINE
+%
+

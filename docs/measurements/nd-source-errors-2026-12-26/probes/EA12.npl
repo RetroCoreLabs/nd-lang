@@ -1,0 +1,7 @@
+ SUBR S1
+ S1: A:=1
+ *"8DIMI
+ LB: A:=2
+ *"
+ EXIT
+ RBUS

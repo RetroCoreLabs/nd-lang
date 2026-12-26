@@ -1,0 +1,4 @@
+ INTEGER CI
+ SUBR S1
+ S1: A:=L=:"CI"; EXIT
+ RBUS

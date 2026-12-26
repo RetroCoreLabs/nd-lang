@@ -1,0 +1,12 @@
+ SUBR S1
+ S1: IF A<<=17 THEN
+ @ICR;
+ *"8DIMI
+    GOSW L1,L2;
+ *"-8DIMI
+ FI
+ L1: A:=1; EXIT
+ *"8DIMI
+ L2: A:=2; EXIT
+ *"
+ RBUS

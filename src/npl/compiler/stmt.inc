@@ -3294,6 +3294,20 @@ static void disp_name(C *c, Tok *nt, long v, int failed)
     }
 }
 
+/* A DISP value is the 8-bit signed displacement of a ,B / ,X memory reference: the real NPL-1896D takes a value
+ * whose 16-bit word is -128..127 (0..177, 177600..177777, -200) and refuses every other one with ILL. DISP, the
+ * same way as a DISP of a variable: the declarations after it are global (measured: EDA0, EDA177, EDA177600,
+ * EDAM200 accepted; EDA200, EDA376, EDA400B, EDA177577, EDAM201, EDA100P100, EDN377, EDS377 refused) */
+static int disp_value_fits(int word)
+{
+    int w = word & 0xFFFF;
+    if (w >= 0x8000)
+    {
+        w -= 0x10000;
+    }
+    return (w >= -128) && (w <= 127);
+}
+
 static void do_disp(C *c, int arg)
 {
     Tok *t = cur(c);
@@ -3330,7 +3344,7 @@ static void do_disp(C *c, int arg)
         }
     }
     c->dexpr_name[0] = 0;
-    if (dexpr(c, &c->ts, &pi, &v, tx, sizeof tx, &isc) < 0 || !isc)
+    if (dexpr(c, &c->ts, &pi, &v, tx, sizeof tx, &isc) < 0 || !isc || !disp_value_fits((int)(v & 0xFFFF)))
     {
         /* the name of a DISP that failed is known but has no value (measured: Y645, Y641) */
         if (dname)
