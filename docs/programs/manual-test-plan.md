@@ -801,3 +801,9 @@ Type `EXIT`: `Exit NDP Compiler`, a `Time used` line, then `@`.
 then press RETURN at `OUTPUT FILE:`, `EXTRACT SPECIFICATIONS:` and `OUTPUT RECORD LAYOUT SPECIFICATIONS:`.
 You should see the 15 lines of the file, `INPUT RECORDS:    15,  OUTPUT RECORDS:    15`,
 `*** JOB COMPLETED ***` and `@`.
+
+## SERVICE-PICDISP - [page](SERVICE-PICDISP.md)
+
+**Test 126. PICDISP service program HELP and EXIT.** As SYSTEM, type `SERVICE-PICDISP`: you should see the
+box `PICDISP SERVICE PROGRAM` and `Enter machine name:`. Type `C4`: you should see `=>`. Type `HELP`: the
+list from `SET-DELAY-TIME <n*20 mS.>` to `ALARM-PRINTOUT <on/off>`, then `=>`. Type `EXIT`: back at `@`.

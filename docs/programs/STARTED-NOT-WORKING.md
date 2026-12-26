@@ -31,6 +31,7 @@ real task done gets its own page instead.
 
 | Program | What it prints when started |
 |---|---|
+| `(SYSTEM)FILE-TEST-48` | `-- PATCH-FILE   TEST PROGRAM     VER.H 171182 --` and `MODE TO USE (CONSISTENS/OUTPUT):`; to `CONSISTENS` it asks `SYMBOL-1-LIST FILE : ?`, and an empty answer repeats `?`. Which file it wants is not known; to `?` as the mode it prints `ILLEGAL INPUT :  ?` and ends |
 | `(SYSTEM)ACC-CONV-203904A` | asks `WAS PREVIOUS VERSION USED A-,B- OR C(81.11.13)-VERSION? (A/B/C)`; to `C` it prints `NO SUCH FILE NAME` and `ISAM ERROR AT POINT : 2.1.1  ERRORCODE 99`, then `@`. Which file it opens was not logged |
 | `(SYSTEM)AD-PROD-C00` | `NO ROUTINEERROR HANDLER, ERRETURN=000056B`. It opens `AD-SETUP:DATA` and then `PROD-` (default type `ERR`); both give 56B (NO SUCH FILE NAME) |
 | `(GAMES)MAKE-DUNGEON` | `Klarte ikke } }pne TEKST-FIL:DUN` ("could not open TEKST-FIL:DUN") |
@@ -89,6 +90,7 @@ real task done gets its own page instead.
 
 | Program | What it prints when started |
 |---|---|
+| `(ADV-ENG)ADVENTURE-RAW` | `?`, which asks for the database file name (source ADV-INIT:SYMB). With `ADV-DATA:SYMB` (logged in as SYSTEM): `NO SUCH FILE NAME`. With `(ADV-ENG)ADV-DATA:SYMB`: MON 50B opens it (file 101B), but no read from that file follows in the MON log and nothing is printed; the first line typed afterwards gives `Adventure error number 000412 (reserved for charlatans) at address 023122` and `*** Game aborted ***`. The cause is not known |
 | `(SYSTEM)P-BACKUP-SERV-I` | `*E* ... DMA-SERVER (050011) Illegal execution mode`, then `(050103) Stopping, Prerelease : 08C JUNE 9, 1987` |
 | `(USER-ENVIRONMENT)UE-ST-LAMU-C01` | `ERROR 00 AT     15; ILLEGAL MONITOR CALL` and `342`. The cause is not known yet. |
 | `(SYSTEM)ACCOUN-SERV-PROG` | `ERROR 24 AT  67402; PRIVILEGED INSTRUCTION` |
