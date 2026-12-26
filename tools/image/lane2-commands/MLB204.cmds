@@ -1,0 +1,8 @@
+# MLB204 (MON lane low, 2026-12-26, for lane 7): INSTALL-TLX-B01 clean run, NO debugger, MON trace on, base8, SYSTEM, the program first
+# after the start-up job. Read: the 34B/312B/33B rounds (D/T/B each), the screen after ESCAPE (USER BREAK line, @), whether WHO-IS-ON answers.
+@	30	WHO-IS-ON
+KEYS	60	INSTALL-TLX-B01\r
+SLEEP	60	
+ESC	20	
+SLEEP	15	
+@	30	WHO-IS-ON
