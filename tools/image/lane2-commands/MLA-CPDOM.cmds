@@ -1,0 +1,33 @@
+# MLA-CPDOM (app lane, 2026-12-26): the Linkage-Loader H02 install's ND-500 domain steps typed by hand, one line at a time.
+# Boot 294 (fresh base8, H02 floppy): after the install, (DOMAIN-USER) has NO LINKAGE-LOAD-H02 file, the console showed nothing
+# from the domain steps, and K02 module 3 then says "The subsystem LINKAGE-LOADER is not found". The install's own log
+# (SYSTEM)IN-NLL-XX-H02:LOGG from b294-pack gives the lines typed here, in this order (the "ND" lines stand for its @ND-500-MONITOR).
+# SET-UP: fresh base8 (md5 76b596e9e24c9029ed741b1387aa7eae), SYSTEM, floppy unit 0 = H02 image md5 016307c989e20c2997e68723f0298637,
+# LANE2_MON_LOG=100000 so the loader's own MON calls over the bus show; keep the pack. No debugger.
+# READ: the screen after each line: does the loader start (banner, its prompt), what COPY-DOMAIN prints, what LIST-DOMAINS and
+# LIST-STANDARD-DOMAINS show, and whether (DOMAIN-USER) holds LINKAGE-LOAD-H02 files at the end. The loader's prompt text is
+# NOT VALIDATED (the ND-500 lane says "Nll:"), so its rows wait on a short time and the screen decides.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@	30	ENTER DOMAIN-USER
+ND-50	60	ND
+:	120	(210319H--01D:FLOPPY-USER)LINKAGE-LOAD
+:	60	ABORT-BATCH-ON-ERR OFF
+:	60	DELETE-DOMAIN LINKAGE-LOAD-H02
+:	300	COPY-DOMAIN (210319H--01D:FLOPPY-USER)LINKAGE-LOAD-H02 "LINKAGE-LOAD-H02"
+:	60	LIST-DOMAINS
+ND-50	60	EXIT
+:	60	LIST-DOMAINS
+@	60	EXIT
+@	30	LIST-FILES (DOMAIN-USER)LINKAGE-LOAD,TERMINAL
+@	30	ENTER SYSTEM
+ND-50	60	ND
+:	60	ABORT-BATCH-ON-ERR OFF
+:	60	DELETE-STANDARD-DOMAIN LINKAGE-LOADER
+:	60	DEFINE-STANDARD-DOMAIN LINKAGE-LOADER (DOMAIN-USER)LINKAGE-LOAD-H02
+:	60	LIST-STANDARD-DOMAINS
+@	60	EXIT
+@	30	LIST-FILES (DOMAIN-USER)LINKAGE-LOAD,TERMINAL
+@	30	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:PSEG,TERMINAL
+@	30	RELEASE-DIRECTORY 210319H--01D
