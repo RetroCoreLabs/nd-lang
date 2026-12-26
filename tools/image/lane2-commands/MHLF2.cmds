@@ -1,0 +1,28 @@
+# MHLF2 (MON lane high, 2026-12-26): LIST-FILES of an entered floppy by a user other than SYSTEM, which ndmonlib
+# stops on ("LIST-FILES of an entered directory by a user other than SYSTEM"). base8 copy, work user LANE2 (the
+# runner's default ND_WORK_USER, added with ndtool --useradd), MON trace on, no debugger.
+# Floppy unit 0: 210193C02-EN-01D (archive nd-210193-c02-d1-fb0926f2, md5 fb0926f28ca49c21912ee56838d2a552), whose
+# FLOPPY-USER holds INST-RG-100-C02:PROG, RG-SETUP-C02:XCOM and others (catalogue).
+# Part 1, as LANE2: can LANE2 enter the floppy itself? Then the listings.
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@	20	LIST-FILES (210193C02-EN-01D:FLOPPY-USER)INST,TERMINAL
+@	20	LIST-FILES (210193C02-EN-01D:FLOPPY-USER),,
+@	20	LIST-FILES (FLOPPY-USER)RG-,TERMINAL
+# Part 2, if part 1 was refused: SYSTEM enters it, then LANE2 lists again.
+@	10	LOGOUT
+SLEEP	5
+ESC	5
+KEYS	10	SYSTEM\r\r
+SLEEP	10
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@	10	LOGOUT
+SLEEP	5
+ESC	5
+KEYS	10	LANE2\r\r
+SLEEP	10
+@	20	LIST-FILES (210193C02-EN-01D:FLOPPY-USER)INST,TERMINAL
+@	20	LIST-FILES (210193C02-EN-01D:FLOPPY-USER),,
+@	20	LIST-FILES (FLOPPY-USER)RG-,TERMINAL
+@	30	WHO-IS-ON
