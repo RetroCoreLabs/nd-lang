@@ -144,6 +144,8 @@ INSTALL-TLX-B01 in boot 108 (run after others, with debugger stops) also gave no
   - So DB-GRAFS loops and ESCAPE brings @ back on both runs. That is the same as sintranx (`USER BREAK AT 0B` and @): **SAME**.
   - The break address changes from run to run (boot 66 gave 145000B). That fits a loop that runs through the whole address space, so ESCAPE lands wherever P is at that moment [read, boot 90 trace]. The address is not a difference to fix.
   - So the no-@ answers in boots 90 and 91 came with the debugger attached. They are not SINTRAN's answer. That the attached debugger caused them is a GUESS, NOT VALIDATED: boot 91 had no stop set.
+  - Boot 230, no debugger: WERRA-TEXT-PROC run twice in a row gave `USER BREAK AT 120152B` both times, so it is SAME on both runs [measured, MON lane low's report of `~/mlow-keep/b230-*`, not read by me]. Which row boot 230 ran is NOT VALIDATED.
+  - So running WERRA a second time does not give the ERROR 24. Boot 123's ERROR 24 came after other programs (VISI-SERVER-A05 and others). That one of those changed word 2 is a GUESS, NOT VALIDATED.
   - For DB-GRAFS there is no run-order effect. The run-order question stays open only for WERRA-TEXT-PROC (boots 72 and 188 against 123). Boot 215 reads word 2 there.
 - Until then, a row that compares with sintranx should run its program first after the start-up job, or say what ran before it.
 
