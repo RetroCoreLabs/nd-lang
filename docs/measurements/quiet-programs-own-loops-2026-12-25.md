@@ -139,7 +139,12 @@ The same programs give different answers on real SINTRAN, depending on when they
 INSTALL-TLX-B01 in boot 108 (run after others, with debugger stops) also gave no @ [measured].
 
 - So on lane 2 a program's result seems to depend on what ran before it in the same boot. This is a GUESS, NOT VALIDATED. One guess at the cause: memory a program never loads still holds what an earlier program left there.
-- Boot 194 tests it directly: DB-GRAFS first after the start-up job with no debugger, then DB-GRAFS again in the same boot.
+- Boot 194 tested DB-GRAFS directly, with no debugger: first after the start-up job, then again in the same boot [measured, `~/mlow-keep/b194-session.log` lines 130-140].
+  - Run 1 gave `USER BREAK AT 14B` and @. Run 2 gave `USER BREAK AT 1232B` and @.
+  - So DB-GRAFS loops and ESCAPE brings @ back on both runs. That is the same as sintranx (`USER BREAK AT 0B` and @): **SAME**.
+  - The break address changes from run to run (boot 66 gave 145000B). That fits a loop that runs through the whole address space, so ESCAPE lands wherever P is at that moment [read, boot 90 trace]. The address is not a difference to fix.
+  - So the no-@ answers in boots 90 and 91 came with the debugger attached. They are not SINTRAN's answer. That the attached debugger caused them is a GUESS, NOT VALIDATED: boot 91 had no stop set.
+  - For DB-GRAFS there is no run-order effect. The run-order question stays open only for WERRA-TEXT-PROC (boots 72 and 188 against 123). Boot 215 reads word 2 there.
 - Until then, a row that compares with sintranx should run its program first after the start-up job, or say what ran before it.
 
 ## 3. How @ starts a name: RECOVER first looks in the reentrant table
