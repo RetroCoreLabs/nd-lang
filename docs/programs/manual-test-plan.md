@@ -1129,7 +1129,9 @@ the floppy by its full name, ADA-COMMON made first).
   for like; run it again with the floppy when sintranx can enter one.
 
 Tests 129, 130 and 132 on build m23 (md5 4aa52e02b386bc2d3c48e92b182f4761), as SYSTEM, one session:
-- Test 129: steps 1 and 3 to 5 the same as before; the OUT OF column is still 0 for every terminal (real: 1 and 2).
+- Test 129: steps 1 and 3 to 5 the same as before. The OUT OF column is the minutes since log-in: on m24 (md5
+  d79212d75e6279ec9f38460a4e2f3e46) it is 0 for every terminal 3 seconds after log-in and 2 after 156 seconds. So
+  test 129 is SAME; wait about 2.5 minutes after log-in before step 1 if the column is to be compared.
 - Test 130: steps 1 to 5 and 7 the same as before; step 6 not run (no floppy).
 - Test 132: steps 1 to 11 the same as before. One change: `LIST-TIME-QUEUE` now stops by name (`LIST-TIME-QUEUE: not
   done: LIST-TIME-QUEUE with no program in the time queue (SINTRAN's own programs are not run here)`); before m23 it

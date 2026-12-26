@@ -30,7 +30,9 @@ were compared with real boot 185:
 - `TERMINAL-STATUS 46,`: the heading only. The same.
 - `TERMINAL-STATUS ,`: all terminals; terminal 37's LAST COMMAND is `TERMINAL-STATUS ,`. The same.
 - `TERMINAL-STATUS X,`: an empty line, `ILLEGAL PARAMETER`, an empty line, `@`. The same, byte for byte.
-- First difference: the OUT OF column. Real shows 1 and 2; m23 shows 0 for every terminal.
+- The OUT OF column: m23 showed 0 for every terminal, read within a minute of log-in. On m24 (md5
+  d79212d75e6279ec9f38460a4e2f3e46) it is 0 three seconds after log-in and 2 after 156 seconds, the minutes since
+  log-in. The same as real, which showed 1 and 2 for terminals logged in at different times.
 
 ## Open
 
