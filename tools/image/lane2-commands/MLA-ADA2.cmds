@@ -4,8 +4,9 @@
 # which started the installer as (10745A00-XX-01D:FLOPPY-USER)INSTALL-ADA-A00). Floppy ND-Ada A00 disc 1, md5
 # fa0a2c6f13e0efd3d821e8f589933b0c. Part 1: the short name again, now with the users there (is it the users or the name
 # form?). Part 2: the full floppy-qualified name, CR at its first question, then the run until it asks for floppy 2
-# ("Remove floppy 10745A00-XX-01D from unit 0"): the runner has no floppy change, so ESCAPE there. The files the
-# installer made up to that point show in the pack diff.
+# ("Remove floppy 10745A00-XX-01D from unit 0"; each empty TEXT types RETURN), CR, then at "Insert floppy 10745A00-XX-02D" the MOUNT row puts
+# disc 2 (md5 0cf0bd0aed1791ead95fbc26614e03f2, LANE2_FLOPPY_NEXT) in unit 0, CR, and the install runs to its end
+# ("INSTALLATION COMPLETE", then "Remove floppy from unit 0": CR). The answers are the 2026-12-01 install's.
 @	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
 @	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
 KEYS	30	(FLOPPY-USER)INSTALL-ADA-A00\r
@@ -13,7 +14,12 @@ SLEEP	20
 ESC	15	
 @	30	WHO-IS-ON
 Type "CR" to continue	60	(10745A00-XX-01D:FLOPPY-USER)INSTALL-ADA-A00
-Remove floppy	300	CR
-ESC	15	
+Remove floppy	300	
+Insert floppy	60	
+MOUNT	10	0
+# CR for "Insert floppy", then the whole copy until its last question; CR there and back to @ (no @ look before it:
+# "[@]" is not "@", so the run does not type ESCAPE into the installer)
+Remove floppy from unit 0	900	
+[@]	60	
 @	30	WHO-IS-ON
 @	30	LIST-FILES (ADA-COMMON),,

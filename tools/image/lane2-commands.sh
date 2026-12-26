@@ -36,6 +36,13 @@
 # is killed by that PID, its log so far is kept as OUT-DIR/term2-dropN.log, and a new client connects
 # to the same port, as a user hanging up and dialling in again. SECS is the wait before the new
 # connection. The new connection answers nd100x's menu first again (2:KEYS \r, SLEEP).
+# "MOUNT<TAB>SECONDS<TAB>UNIT" changes the floppy in UNIT (0-2) while the machine runs, as an operator
+# does when an installer says "Remove floppy ... insert floppy ...": the next image of LANE2_FLOPPY_NEXT
+# (the first MOUNT row takes the first, and so on) is copied to OUT-DIR/FLOPPY-NEXTn.IMG (unpacked when
+# .gz) and mounted with nd100x's own --pipe control command (0xFF "mount UNIT PATH" 0x0A on the keyboard
+# fifo, pipe_handle_control in nd100x src/frontend/nd100x/nd100x.c; tools/nd100x_expect.py mount() sends
+# the same). The run waits up to SECONDS for nd100x's "[pipe-control] mount ..." answer in
+# OUT-DIR/emulator.err and notes it ("-> ok", FILE NOT FOUND or BAD UNIT); nothing is typed.
 #
 # The pack: ND_BASE_IMAGE copied to OUT-DIR/ND5000.IMG (the base is only read), the work user
 # added (ndtool --useradd), then the files of LANE2_FILES put on it. At the end the work user's
@@ -51,6 +58,7 @@
 #                  never a port another machine or program uses
 #   LANE2_MON_LOG  N: nd100x logs the first N ND-500 monitor calls of each CPU with their arguments
 #                  (machine.ini [runtime] log = mms:info, MFBUS_MON_LOG=N) in OUT-DIR/emulator.err
+#   LANE2_FLOPPY_NEXT  images (raw or .gz), space separated, for the MOUNT rows in their order
 #   LANE2_DEBUGGER  a private TCP port: nd100x starts its DAP debugger there (machine.ini [runtime]
 #                  debugger) and holds the CPU until a client attaches and continues
 #   LANE2_TRACE_FLOAT  set (any value): nd100x logs every ND-100 float instruction (FAD FSB FMU FDV
@@ -153,6 +161,25 @@ while IFS="$TAB" read -r rx secs text; do
     case "$rx" in ''|'#'*) continue ;; esac
     row=$((row+1))
     if [ "$rx" = "SLEEP" ]; then note "waited $secs s"; sleep "$secs"; continue; fi
+    if [ "$rx" = "MOUNT" ]; then
+        mounts=$(( ${mounts:-0} + 1 ))
+        img="$(printf '%s\n' ${LANE2_FLOPPY_NEXT:-} | sed -n "${mounts}p")"
+        [ -n "$img" ] || { note "MOUNT row $row: LANE2_FLOPPY_NEXT has no image number $mounts, nothing mounted"; continue; }
+        nf="$OUT/FLOPPY-NEXT$mounts.IMG"
+        case "$img" in
+            *.gz) gzip -dc -- "$img" > "$nf" ;;
+            *) cp -- "$img" "$nf" ;;
+        esac || { note "MOUNT row $row: cannot copy $img"; continue; }
+        epos=$(wc -c < "$OUT/emulator.err" | tr -d ' ')
+        printf '\377mount %s %s\n' "$text" "$nf" > "$OUT/keys.fifo"
+        ans=""; end=$(( SECONDS + secs ))
+        while [ -z "$ans" ] && [ $SECONDS -lt $end ]; do
+            ans="$(tail -c +$(( epos + 1 )) "$OUT/emulator.err" | grep -a -m1 '\[pipe-control\] mount')"
+            [ -z "$ans" ] && sleep 0.2
+        done
+        note "floppy unit $text changed to $img (md5 $(md5sum < "$nf" | cut -d' ' -f1)): ${ans:-no [pipe-control] answer within $secs s}"
+        continue
+    fi
     if [ "$rx" = "KEYS" ]; then
         note "typed keys: $text"; ses keys "$OUT" "$text"; ses quiet "$OUT" 2 "$secs"; keep; continue
     fi
