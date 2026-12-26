@@ -1047,3 +1047,24 @@ BACKUP-MANAGER.
   from round 46.
   A fresh lane-2 run is row `tools/image/lane2-commands/DOCBM1.cmds` (as BACKUP-MANAGER, with the :DOM and its
   :SEG put).
+
+## PLANC-500 with a file and a typed line - [page](PLANC-500-G00.md)
+
+**Test 138. PLANC-500-G00, LINKER-B01 and a run of APPQ5.** As SYSTEM, put `APPQ5:PLNC`
+(`tools/image/nd500-probes/APPQ5.PLNC`; the run below used the copy with CR LF and even parity, md5
+4323385236be5cff419c87e3385b898e). Type, waiting for each prompt:
+1. `ND-500-MONITOR`, `LOAD-CONTROL-STORE,,,,`, `START-SWAPPER`, `EXIT`. sintranx: `ND-500/5000 MONITOR  Version J04
+   88. 6.16 / 88. 8.17`, the `ND-5000:` prompt after each, then `@`.
+2. `CREATE-FILE APPQ5D:DATA,0`: `@`.
+3. `PLANC-500-G00`, `COMPILE APPQ5:PLNC,"APPQ5:LIST","APPQ5:NRF"`, `EXIT`. sintranx: `- ND-500 PLANC COMPILER - JUNE
+   9, 1986   VERSION G`, `31 LINES COMPILED.       0 DIAGNOSTICS.` (after COMPILE and again after EXIT), `@`.
+4. `SET-TERMINAL-TYPE ,2`, `LINKER-B01`, `OPEN-DOMAIN "APPQ5"`, `LOAD APPQ5`, `CLOSE`, `EXIT`. sintranx: the linker
+   banner, `Program:.......1424B P01   Data:..........3414B D01` after LOAD; after CLOSE `PLANC Auto Job  -  Link/load
+   part.`, `SPECIAL-LOAD (SYSTEM)PLANC-LIB LIBRARY`, `PLANC-LIB-F00`, `Program:.......6736B P01
+   Data:..........3714B D01`; `@` after EXIT.
+5. `APPQ5`, then at `NAME?` type `RONNY HELLO`. Real (plan page, Phase 3 table, 2026-12-22): `A=  12 B=  34 S=   46
+   C=   415 Q=   138`, `N=[RONNY HELLO         ]`. sintranx: the same two lines, an empty line and `@`. The same.
+   Different: the echo of the typed line. sintranx sends back `RONNY HELLO`, then a CR with no LF, so `A=` is written
+   over the start of that line. The plan page says real SINTRAN echoes the line; the exact bytes it sends at the end
+   are NOT VALIDATED: the 22 December transcript is gone, and lane-2 row MLA-Q5ECHO (boot 279) records them.
+- Steps 1 to 4 were not compared with real SINTRAN for this program: the real record keeps only the run's output.

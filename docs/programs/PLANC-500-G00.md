@@ -94,6 +94,41 @@ HELLO FROM PLANC-500 ...
 @
 ```
 
+## A file and a typed line
+
+The program `APPQ5:PLNC` (in the repository as `tools/image/nd500-probes/APPQ5.PLNC`, 31 lines) writes 12 and
+34 to `APPQ5D:DATA`, reads them back, asks `NAME?`, reads a line, and prints the sum, a product and a quotient.
+The ND-500 must be ready first (`ND-500-MONITOR`, then `LOAD-CONTROL-STORE,,,,`, `START-SWAPPER`, `EXIT`):
+
+```
+@CREATE-FILE APPQ5D:DATA,0
+@PLANC-500-G00
+- ND-500 PLANC COMPILER - JUNE 9, 1986   VERSION G
+*COMPILE APPQ5:PLNC,"APPQ5:LIST","APPQ5:NRF"
+     31 LINES COMPILED.       0 DIAGNOSTICS.
+*EXIT
+@SET-TERMINAL-TYPE ,2
+@LINKER-B01
+NDL(ADV): OPEN-DOMAIN "APPQ5"
+NDL(ADV): LOAD APPQ5
+Program:.......1424B P01   Data:..........3414B D01
+NDL(ADV): CLOSE
+PLANC Auto Job  -  Link/load part.
+NDL(ADV): SPECIAL-LOAD            (SYSTEM)PLANC-LIB    LIBRARY
+PLANC-LIB-F00
+Program:.......6736B P01   Data:..........3714B D01
+NDL(ADV): EXIT
+@APPQ5
+NAME?
+RONNY HELLO
+A=  12 B=  34 S=   46 C=   415 Q=   138
+N=[RONNY HELLO         ]
+@
+```
+
+The values are the same as on real SINTRAN III. One difference: after the typed line sintranx sends back a CR but no
+LF, so `A=` starts on the line of `RONNY HELLO` (test 138).
+
 ## Monitor calls from PLANC
 
 This 12-line program, `MCALL500:PLNC`, writes two characters with monitor calls, once by the
