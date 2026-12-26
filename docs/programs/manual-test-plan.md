@@ -769,3 +769,9 @@ then this text changes to what the program should print.
 **Test 120. MERO starts and HELP works.** As SYSTEM, type `MERO`: you should see the NOVA*STATUS box
 and ` COMMAND: `. Type `HELP`: you should see `THIS PROGRAM MERGES DICTIONARY PARTS.` and the list that
 ends with `END`. Type `EXIT`: you should see `ILLEGAL COMMAND`. Press ESCAPE: back at `@`.
+
+## PC-LINK - [page](PC-LINK.md)
+
+**Test 121. PC-LINK menu, help and exit.** As SYSTEM, type `PC-LINK`: you should see
+`This is ND-100 PC-LINK` and `Enter option number:`. Press `1`: you should see the help text and
+`Press any key to exit help`. Press a key: the menu again. Press `0`: `Goodbye from ND-100 PC-LINK` and `@`.
