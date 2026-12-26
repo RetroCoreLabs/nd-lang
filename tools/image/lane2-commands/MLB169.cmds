@@ -1,0 +1,63 @@
+# MLB169 (MON lane low, 2026-12-26, for the NOTIS lane and the coordinator): UE-INSTALL-C01 from floppy 210518C03-SW-01D,
+# typed as on sintranx sue6 (NOTIS lane, ~/notis-lane/sx/sue6/drive.txt), to see what real SINTRAN does with the termination
+# commands when the installer's MODE job ends after its 206B (sintranx: A list 1, 3) set only one of user break and fatal
+# error. sintranx says "termination commands: not carried out (... not measured)". base8, SYSTEM, MON trace; floppy unit 0
+# is the NOTIS lane copy ~/notis-lane/fl/ue-c03-sw1/img (md5 a1fe302f, catalogue nd-210518-c03-d1-a1fe302f; sue6 FL1.IMG is gone). Ends with LIST-TERMINATION-HANDLING to show what is left set.
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+KEYS	60	(210518C03-SW-01D:FLOPPY-USER)UE-INSTALL-C01\r
+SLEEP	30	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	N\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	@GIVE-USER-SPACE PACK-ONE:USER-ENVIRONMENT 340\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+ESC	15	
+@	30	LIST-TERMINATION-HANDLING
+@	30	WHO-IS-ON
