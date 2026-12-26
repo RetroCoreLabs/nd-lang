@@ -1,0 +1,39 @@
+# MLA-C5J3 (app lane, 2026-12-26): MLA-C5J2 with the floppy enter line that worked in boots 169 and 233, ENTER-DIRECTORY,,FLOPPY-DISC-1,0.
+# Boot 225 (MLA-C5J2): "ENTER-DIRECTORY 210177J02-XX-01D,F-D-1,,," entered nothing (LIST-DIRECTORIES-ENTERED showed only PACK-ONE), so the ND line
+# gave DIRECTORY NOT ENTERED. Wanted, as before: what real SINTRAN answers to ND (210177J02-XX-01D:FLOPPY-USER)COBOL-500-J02 with the floppy
+# entered (sintranx m21: its 50B answers 73B, NO SPACE IN DEFAULT DIRECTORIES; ndmonlib M230). Set-up as MLA-C5J2.
+#
+# MLA-C5J2 (application lane, 2026-12-26; boot 182 (MLA-C5J) again): COBOL-500 J02 from its floppy on real SINTRAN. A copy of base8, SYSTEM, MON trace
+# with the ND-500 call log on; floppy unit 0 = 210177J02-XX-01D (catalogue nd-210177-j02-d1-7ac060f5, image md5
+# 7ac060f5f683d8504ef735abd8c56479). The floppy has no installer program: the compiler is a :LINK/:DSEG/:PSEG domain with its
+# own DESCRIPTION-FILE:DESC, and two Linkage-Loader mode files (IS-MULTI-K00:MODE, COBOL-LIB-J02:MODE). Order from NDInsight
+# Installation/Software/ND-210177/ND-210177J02 (not run live there). sintranx m19, the same steps: with the floppy entered,
+# the ND-500 monitor LIST-DOMAINS prints "DESCRIPTION FILE ERROR: DESCRIPTION-FILE" / NO SUCH FILE NAME, and
+# "ND (210177J02-XX-01D:FLOPPY-USER)COBOL-500-J02" answers "NO SPACE IN DEFAULT DIRECTORIES". Wanted: what real SINTRAN does.
+# Boot 182 change: "ENTER-DIRECTORY 210177J02-XX-01D,FLOPPY-DISC-1,0," gave OUTSIDE DEVICE LIMITS on base8, so the floppy
+# was never entered; this row uses boot 177's form "ENTER-DIRECTORY <name>,F-D-1,,,", which entered the K02 floppy.
+# Also boot 182: ND-500-MONITOR typed at @ gave NO SUCH FILE NAME on base8; past base8 boots enter the monitor with "ND",
+# so this row types ND (MON lane low; whether ND alone gives the monitor prompt on base8 is not read in a transcript).
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+KEYS	20	ND\r
+SLEEP	15	
+KEYS	10	LIST-DOMAINS\r
+SLEEP	15	
+KEYS	10	EXIT\r
+SLEEP	10	
+IN:@	30	ND (210177J02-XX-01D:FLOPPY-USER)COBOL-500-J02
+SLEEP	20	
+KEYS	10	EXIT\r
+SLEEP	10	
+ESC	15	
+KEYS	20	ND\r
+SLEEP	15	
+KEYS	20	LINKAGE-LOADER\r
+SLEEP	15	
+KEYS	20	MODE (210177J02-XX-01D:FLOPPY-USER)IS-MULTI-K00:MODE\r
+SLEEP	60	
+KEYS	20	MODE (210177J02-XX-01D:FLOPPY-USER)COBOL-LIB-J02:MODE\r
+SLEEP	90	
+ESC	15	
+@	30	WHO-IS-ON
