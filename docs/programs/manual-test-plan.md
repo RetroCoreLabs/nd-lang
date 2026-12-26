@@ -648,6 +648,10 @@ both (`tools/image/lane2-commands/MLB102.cmds` and `DOCFP1.cmds`).
 
 **Test 100. BACKUP-SYSTEM H06.** The same with `(UTILITY)BACKUP-H06`. The first line should be
 `BACKUP-SYSTEM / H06  87.01.17`, and the same list of commands should come.
+BACKUP-H06 first opens its English message file by the short name `UE-ERMSG-EN-B`, type `ERR`. The
+test root has `(SYSTEM)UE-ERMSG-EN-B00:ERR`, so the open works. On a real SINTRAN III pack that has
+only `UE-ERMSG-EN-C05:ERR`, the program prints `NO SUCH FILE NAME` and no banner, and waits until
+ESCAPE. That difference comes from the files on the disc, not from sintranx.
 
 ## ND-500-MON-J - [page](ND-500-MON-J.md)
 

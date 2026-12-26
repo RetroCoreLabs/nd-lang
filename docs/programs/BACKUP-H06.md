@@ -30,3 +30,10 @@ Ba-sy:
 |---|---|
 | `HELP`, then RETURN at `Command name:` | the same 10 commands as version I05. One small difference: DEVICE-COPY here asks for `<Destination device unit>` and `<Source device unit>`, where I05 says "unit and optional subunit" |
 | `EXIT` | the `@` prompt |
+
+## What it needs
+
+At the start the program opens its English message file by the short name `UE-ERMSG-EN-B`, type
+`ERR`. If no file on the disc matches that name, it prints `NO SUCH FILE NAME` and no banner, and waits
+until ESCAPE (seen on a SINTRAN III pack that has only `UE-ERMSG-EN-C05:ERR`). The test root has
+`(SYSTEM)UE-ERMSG-EN-B00:ERR`, so in sintranx it starts normally.
