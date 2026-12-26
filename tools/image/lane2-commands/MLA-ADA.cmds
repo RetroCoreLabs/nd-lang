@@ -1,0 +1,23 @@
+# MLA-ADA (application lane, 2026-12-26): INSTALL-ADA-A00 on real SINTRAN, and a plain ND-500 monitor start, with the
+# Ada floppy entered. A copy of base8, SYSTEM, MON trace with the ND-500 call log on; floppy unit 0 = the ND-Ada A00 floppy
+# (catalogue nd-10745-a00-d1-fa0a2c6f, image md5 fa0a2c6f13e0efd3d821e8f589933b0c; INSTALL-ADA-A00:PROG is on it).
+# sintranx m18: after "Deleting unwanted files (if any) in ADA-COMMON" the installer starts ND-500-MONITOR, whose 50B opens
+# LINKAGE-LOADER:DOM and DESCRIPTION-FILE:DESC (no user named) both give 56B; it prints "DESCRIPTION FILE ERROR:
+# DESCRIPTION-FILE" and exits. Wanted: where real SINTRAN finds DESCRIPTION-FILE with a floppy entered, first under the
+# installer, then with a plain ND (no installer). ADA-COMMON is not made here (as in the sintranx run).
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+KEYS	30	INSTALL-ADA-A00\r
+SLEEP	40	
+KEYS	20	\r
+SLEEP	90	
+ESC	15	
+@	30	WHO-IS-ON
+KEYS	20	ND\r
+SLEEP	30	
+KEYS	20	LIST-DOMAINS\r
+SLEEP	20	
+KEYS	20	EXIT\r
+SLEEP	20	
+ESC	15	
+@	30	WHO-IS-ON
