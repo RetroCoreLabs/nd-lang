@@ -1,0 +1,28 @@
+# MHR23 (MON lane high, 2026-12-26): which of the 21 words of MON 244B GetDirEntry UE-INSTALL-C01 reads.
+# For Question 67 / ndmonlib BUGS M207. This row only measures; ndmonlib fills no word from it by itself.
+# Floppy unit 0: 210518C03-SW-01D, archive nd-210518-c03-d1-a1fe302f (md5 a1fe302fe2d656c4cc367fca0d72c6d8), as MLB169.
+# User SYSTEM, base8 copy. RUN WITH: ND100X_GUEST_MON_TRACE=1.
+# MON 244 at 074101B (return 074102B), read with nd100-dis from UE-INSTALL-C.PROG md5 9c31928bb2c7180b05f2ec621a823275,
+#   which sintranx runs uec3-m21 and sue6 called with T 50B. NOT VALIDATED: whether the floppy's UE-INSTALL-C01:PROG is
+#   the same code. Step 1 checks it.
+# DBG (MON lane low's debugger checklist): connect, attach and continue at once. Set the stop only after the log-in,
+#   when the second WHO-IS-ON below shows as typed. The stop is in the background program: level 1, with the program's
+#   own page table (take the PCR from level 1 once the program runs).
+#   1. Instruction stop at 074101B. At the stop, FIRST read that word: it must be 153244B. If it is not, the floppy's
+#      program is other code: clear the stop, continue and report the word.
+#   2. At the stop read T and X (T should be 50B). Set a READ watch on X .. X+24B (the 21 words) in the same page
+#      table, clear the instruction stop, continue.
+#   3. At every read of the buffer: P, the word number (address - X), the value. Continue at once. Keep the watch
+#      until the installer prints its next line after the floppy check, or 120 s, then clear it.
+#   Also record A and the 21 words at the first watch hit (what 244B gave on real SINTRAN).
+# Result to MON lane high: file b<N>-dbg.txt, the list of (P, word number) in order.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED
+@	30	WHO-IS-ON
+SLEEP	20
+@	30	WHO-IS-ON
+KEYS	120	(210518C03-SW-01D:FLOPPY-USER)UE-INSTALL-C01\r
+SLEEP	180
+ESC	30
+@	30	WHO-IS-ON

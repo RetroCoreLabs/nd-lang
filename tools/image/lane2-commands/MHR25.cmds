@@ -1,0 +1,27 @@
+# MHR25 (MON lane high, 2026-12-26): which of the 21 words of MON 244B GetDirEntry INST-RG-100-C02 reads.
+# For Question 67 / ndmonlib BUGS M207. This row only measures; ndmonlib fills no word from it by itself.
+# Floppy unit 0: 210193C02-EN-01D, archive nd-210193-c02-d1-fb0926f2 (md5 fb0926f28ca49c21912ee56838d2a552), as MHLF2.
+# User SYSTEM, base8 copy. RUN WITH: ND100X_GUEST_MON_TRACE=1.
+# MON 244 at 074077B (return 074100B), from the sintranx run srg15 (the program run from the floppy; a copy is
+#   ~/notis-lane/fl/rg-c02/x/INST-RG-100-C02.PROG, md5 9130f5abf7cceb994103789f5ab75380), with T 50B and X 667B.
+# DBG (MON lane low's debugger checklist): connect, attach and continue at once. Set the stop only after the log-in,
+#   when the second WHO-IS-ON below shows as typed. The stop is in the background program: level 1, with the program's
+#   own page table (take the PCR from level 1 once the program runs).
+#   1. Instruction stop at 074077B. At the stop, FIRST read that word: it must be 153244B. If it is not: clear the
+#      stop, continue and report the word.
+#   2. At the stop read T and X (T should be 50B). Set a READ watch on X .. X+24B (the 21 words) in the same page
+#      table, clear the instruction stop, continue.
+#   3. At every read of the buffer: P, the word number (address - X), the value. Continue at once. Keep the watch
+#      until the installer prints its next line after the floppy check, or 120 s, then clear it.
+#   Also record A and the 21 words at the first watch hit (what 244B gave on real SINTRAN).
+# Result to MON lane high: file b<N>-dbg.txt, the list of (P, word number) in order.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED
+@	30	WHO-IS-ON
+SLEEP	20
+@	30	WHO-IS-ON
+KEYS	120	(210193C02-EN-01D:FLOPPY-USER)INST-RG-100-C02\r
+SLEEP	180
+ESC	30
+@	30	WHO-IS-ON

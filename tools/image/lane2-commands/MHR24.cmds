@@ -1,0 +1,30 @@
+# MHR24 (MON lane high, 2026-12-26): which of the 21 words of MON 244B GetDirEntry INSTALL-GAMES-NO reads.
+# For Question 67 / ndmonlib BUGS M207. This row only measures; ndmonlib fills no word from it by itself.
+# Floppy unit 0: ND-10624A, archive nd-10624-a-d1-6b893e31 (md5 6b893e31892f8a0876e53a717d298a6f).
+# User SYSTEM, base8 copy. RUN WITH: ND100X_GUEST_MON_TRACE=1.
+# MON 244 at 013330B (return 013331B), read with nd100-dis from INSTALL-GAMES-NO.PROG md5 a0c6f1f9ecb6fe05fe411d493ac44244;
+#   the sintranx run i-gm2-m16 called it with T 50B, X 17B. NOT VALIDATED: that the file is on FLOPPY-USER (the
+#   catalogue lists the file; its user was not checked). If the start gives NO SUCH FILE NAME, the LIST-FILES line
+#   after it shows the right name.
+# DBG (MON lane low's debugger checklist): connect, attach and continue at once. Set the stop only after the log-in,
+#   when the second WHO-IS-ON below shows as typed. The stop is in the background program: level 1, with the program's
+#   own page table (take the PCR from level 1 once the program runs).
+#   1. Instruction stop at 013330B. At the stop, FIRST read that word: it must be 153244B. If it is not, the floppy's
+#      program is other code: clear the stop, continue and report the word.
+#   2. At the stop read T and X (T should be 50B). Set a READ watch on X .. X+24B (the 21 words) in the same page
+#      table, clear the instruction stop, continue.
+#   3. At every read of the buffer: P, the word number (address - X), the value. Continue at once. Keep the watch
+#      until the installer prints its next line after the floppy check, or 120 s, then clear it.
+#   Also record A and the 21 words at the first watch hit (what 244B gave on real SINTRAN).
+# Result to MON lane high: file b<N>-dbg.txt, the list of (P, word number) in order.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED
+@	30	WHO-IS-ON
+SLEEP	20
+@	30	WHO-IS-ON
+KEYS	120	(ND-10624A:FLOPPY-USER)INSTALL-GAMES-NO\r
+SLEEP	180
+ESC	30
+@	60	LIST-FILES (ND-10624A:FLOPPY-USER)INSTALL,TERMINAL
+@	30	WHO-IS-ON
