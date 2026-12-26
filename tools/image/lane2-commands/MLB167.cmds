@@ -1,0 +1,13 @@
+# MLB167 (MON lane low, 2026-12-26, for Q106 / sintranx S28): what real 114B GetTimeUsed returns to NC-A06 at its start.
+# base8 (it holds (SYSTEM)NC-A06:DOM), SYSTEM, MON trace, ND-500 call log on (LANE2_MON_LOG=100000): the 114B answer is the
+# FUNCV of the "MON answer" line after "monitor call MON 114B". Two starts, so two readings.
+@ *$	120	ND NC-A06
+KEYS	20	EXIT\r
+SLEEP	10	
+ESC	15	
+@	30	WHO-IS-ON
+@ *$	120	ND NC-A06
+KEYS	20	EXIT\r
+SLEEP	10	
+ESC	15	
+@	30	WHO-IS-ON
