@@ -781,3 +781,15 @@ ends with `END`. Type `EXIT`: you should see `ILLEGAL COMMAND`. Press ESCAPE: ba
 **Test 122. S3CFG-COPY shows the background figures.** As SYSTEM, type `SET-TERMINAL-TYPE ,93`, then
 `S3CFG-COPY`: you should see the `SINTRAN III configuration` box with `BACKGROUND ... EXIT` and `CONFIG:`.
 Press RETURN: you should see the table that starts `Number of TADs`. Leaving the program has no known way yet.
+
+## NDP-COMPILER-E - [page](NDP-COMPILER-E.md)
+
+**Test 123. NDP compiler HELP and EXIT.** As SYSTEM, type `(USER-ENVIRONMENT)NDP-COMPILER-E`: you should see
+`NDP Table Compiler - Version 5.3 AUGUST 1, 1986` and `NDP:`. Type `HELP`: the list from `COMPILE` to `EXIT`.
+Type `EXIT`: `Exit NDP Compiler`, a `Time used` line, then `@`.
+
+## ER-S3WD-MANA-D01 - [page](ER-S3WD-MANA-D01.md)
+
+**Test 124. Watchdog Manager HELP and EXIT.** As SYSTEM, type `ER-S3WD-MANA-D01`: you should see
+`ERS/SINTRAN III Watchdog Manager  Version D01 March 22, 1990` and `WD-MAN:`. Type `HELP`, then RETURN at
+`Command name /All/:`: the list from `CC` to `STOP-SINTRAN-WATCHDOG`. Type `EXIT`: back at `@`.

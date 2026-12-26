@@ -113,3 +113,5 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [MERO](MERO.md) | merges dictionary parts (NOVA*STATUS text retrieval) | Starts, HELP works; nothing merged; not compared |
 | [PC-LINK](PC-LINK.md) | file transfer between the ND-100 and a PC | Menu, HELP and exit work; no transfer (no PC end); not compared |
 | [S3CFG-COPY](S3CFG-COPY.md) | SINTRAN III configuration (screen program) | Menu and two tables shown; no way out found; not compared |
+| [NDP-COMPILER-E](NDP-COMPILER-E.md) | the NDP Table Compiler (User Environment) | Starts, HELP and EXIT work; nothing compiled; not compared |
+| [ER-S3WD-MANA-D01](ER-S3WD-MANA-D01.md) | the SINTRAN III Watchdog Manager (ERS) | Starts, HELP and EXIT work; no watchdog command tried; not compared |
