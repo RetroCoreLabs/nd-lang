@@ -1,0 +1,785 @@
+
+WNDBF=757
+ID13=33666
+S0=0
+ID12=33613
+ECHOT=177767
+ID11=32002
+TINFO=177733
+ID10=33537
+58BIT=5
+DODMA=13
+ECH0=6510
+RTACT=13552
+ECH1=6520
+LV12B=140
+ECH2=6530
+LV11B=130
+BRECH=177756
+QPFRH=5
+DFLAG=177766
+ERRFA=215
+5SPEC=2
+LDDTX=143302
+5HDUP=3
+LDATX=143300
+5ECHO=0
+9ERR=12210
+5UMOD=6
+2BANK=174200
+BRKTA=177770
+CXXRT=12045
+NCBRK=177760
+CLBUF=7763
+5BREA=1
+IOXT=150415
+5CTRL=5
+CXRBP=5232
+BRK1=6430
+RBPUT=5330
+BRKMA=177763
+TDWPU=5575
+CFREE=20
+)FILL
+)FILL
+MINBH=22
+XOPPD=2
+BSTAT=22
+5BCOM=1
+)FILL
+HDEV=177775
+DST=2
+DFOPP=12
+TYPRI=3
+5TERM=5
+BITFL=177771
+5MAIL=2
+CURMA=*;0
+F1205=*;0
+RTRES=1
+5TMR=177773
+TTMR=177774
+5CLOU=1
+5LBRK=16
+MAX=15
+5BLOC=17
+DBPRO=24
+IORES=33477
+TDRAD=0
+LV10B=120
+STDRI=177776
+SLV10=33513
+LV10=2000
+TMR=177773
+)FILL
+)FILL
+)FILL
+)FILL
+CNVRT=*;0
+LOGDB=*;0
+NLINK=5
+QP100=*;0
+5MQCU=13
+IL10Q=7263
+IL11Q=7264
+IL12Q=7265
+BREGQ=3
+BLV10=12
+NFUNC=6
+BLV11=13
+LV11=4000
+BLV12=14
+LV12=10000
+TRLRE=7
+DMFST=*;0
+DMCDF=12
+6DL12=11
+DMSTA=177775
+DIMI2=*;0
+DMRUT=177773
+DIMRS=*;0
+TMSUB=177772
+XXHOM=51
+MFUNC=6
+SETDV=11
+STDEV=10
+MLINK=5
+RSRET=57
+SCWTI=177727
+PNMAI=23
+PTN=17
+ROUSP=177757
+NPMAI=24
+NTP=20
+PIPRO=21
+MTLRG=177720
+MXMRE=2
+NDPRO=22
+FRETU=177660
+LRET=177756
+MCLRG=34
+DRIVE=177777
+FINIS=177770
+LRSA=21
+CFLRG=177745
+CLRG=177745
+IOTRA=7
+2LREG=177605
+BDTMR=177775
+CTRLR=40
+SHAIN=*
+*0/
+SHA
+              VSXGE=*
+LDT          (136000
+SKP   ST  DX  MGRE
+JMP           ,0001
+COPY  DT  SA
+COPY  SB  DA
+AND          (176000
+SWAP  SX  DA
+AND          (1777
+RADD  SA  DX
+COPY  ST  DA
+              ,0001=*
+              SSCGE=*
+              GETBI=*
+BSET  ZRO DA  70
+SAD   ZIN SHR 4
+RADD  SA  DX
+LDA           SHAIN
+SHD   ZIN SHR 14
+RADD  SA  DD
+LDA ,X        S0
+EXR SD
+EXIT
+)FILL
+)KILL SHAIN
+)KILL ,0001
+CHARN=*;0
+LREG=*;0
+5PIP=17
+              TECHO=*
+STA           CHARN
+COPY  SL  DA
+STA           LREG
+LDX     ,B    ECHOT
+JXZ           ,0001
+LDA           CHARN
+LDT     ,B    TINFO
+BSKP  ONE DT  50
+JMP           ,0002
+BSKP  ONE DA  70
+JMP           ,0002
+EXIT
+              ,0002=*
+JPL    I     (VSXGE
+JAP           ,0003
+LDX     ,B    ECHOT
+LDT          (6510
+SKP   ST  DX  UEQ
+JMP           ,0004
+LDT          (6520
+SKP   ST  DX  UEQ
+JMP           ,0004
+LDT          (6530
+SKP   ST  DX  UEQ
+JMP           ,0004
+LDA     ,B    BRECH
+BSET  ONE DA  170
+STA     ,B    BRECH
+              ,0004=*
+JMP           ,0005
+              ,0003=*
+LDA     ,B    DFLAG
+BSKP  ZRO DA  20
+JMP           ,0006
+BSKP  ZRO DA  30
+JMP           ,0006
+LDA     ,B    BRECH
+BSET  ONE DA  0
+BSET  ZRO DA  170
+STA     ,B    BRECH
+              ,0006=*
+              ,0005=*
+              ,0001=*
+LDA           CHARN
+JMP    I      LREG
+)FILL
+)KILL 5PIP CHARN LREG
+)KILL ,0001 ,0002 ,0003 ,0004 ,0005 ,0006
+CHARN=*;0
+LREG=*;0
+5PIP=17
+              TBREA=*
+STA           CHARN
+COPY  SL  DA
+STA           LREG
+LDX     ,B    TINFO
+BSKP  ONE DX  50
+JMP           ,0001
+LDA           CHARN
+BSKP  ONE DA  70
+JMP           ,0001
+BSKP  ZRO DX  60
+JMP           ,0002
+LDA     ,B    BRECH
+BSET  ONE DA  170
+STA     ,B    BRECH
+EXIT
+              ,0002=*
+LDA     ,B    BRKTA
+JAZ           ,0003
+STZ     ,B    NCBRK
+LDA     ,B    BRECH
+BSET  ONE DA  10
+BSET  ZRO DA  170
+STA     ,B    BRECH
+EXIT
+              ,0003=*
+              ,0001=*
+LDA     ,B    DFLAG
+BSKP  ONE DA  20
+JMP           ,0004
+STZ     ,B    NCBRK
+BSET  ZRO DA  20
+BSET  ZRO DA  50
+STA     ,B    DFLAG
+LDA     ,B    BRECH
+BSET  ONE DA  10
+BSET  ZRO DA  0
+STA     ,B    BRECH
+JMP           ,0005
+              ,0004=*
+LDX     ,B    BRKTA
+JXZ           ,0006
+LDA     ,B    BRECH
+JAN           ,0007
+MIN     ,B    NCBRK
+RAND
+              ,0007=*
+LDA     ,B    BRKTA
+LDT          (6430
+SKP   ST  DA  EQL
+JMP           ,0010
+LDA           CHARN
+AND          (177
+SAT           17
+SKP   ST  DA  UEQ
+JMP           ,0011
+SAT           20
+SKP   ST  DA  UEQ
+JMP           ,0011
+SAT           26
+SKP   ST  DA  UEQ
+JMP           ,0011
+SAT           30
+SKP   ST  DA  UEQ
+JMP           ,0011
+SAT           32
+SKP   ST  DA  EQL
+JMP           ,0010
+              ,0011=*
+LDA     ,B    DFLAG
+BSET  ONE DA  20
+STA     ,B    DFLAG
+JMP           ,0012
+              ,0010=*
+LDA           CHARN
+JPL    I     (VSXGE
+JAP           ,0013
+STZ     ,B    NCBRK
+LDA     ,B    BRECH
+BSET  ONE DA  10
+BSET  ZRO DA  170
+STA     ,B    BRECH
+JMP           ,0014
+              ,0013=*
+LDA     ,B    BRKMA
+JAZ           ,0015
+LDT     ,B    NCBRK
+SKP   SA  DT  MGRE
+JMP           ,0015
+STZ     ,B    NCBRK
+LDA     ,B    BRECH
+BSET  ONE DA  10
+STA     ,B    BRECH
+              ,0015=*
+              ,0014=*
+              ,0012=*
+              ,0006=*
+              ,0005=*
+LDA           CHARN
+JMP    I      LREG
+)FILL
+)KILL 5PIP CHARN LREG
+)KILL ,0001 ,0002 ,0003 ,0004 ,0005 ,0006 ,0007 ,0010
+)KILL ,0011 ,0012 ,0013 ,0014 ,0015
+              TTWPU=*
+LDT     ,B    CFREE
+SKP       DT  EQL
+JMP           ,0001
+EXIT
+              ,0001=*
+RADD      DL  AD1
+COPY      DT
+JMP    I     (TDWPU
+              TTPUT=*
+LDT     ,B    CFREE
+SKP       DT  EQL
+JMP           ,0002
+EXIT
+              ,0002=*
+RADD      DL  AD1
+JMP    I     (RBPUT
+              TRTPU=*
+LDT     ,B    CFREE
+SKP       DT  EQL
+JMP           ,0003
+EXIT
+              ,0003=*
+LDT     ,B    MINBH
+SKP       DT  LST
+JMP           ,0004
+EXIT
+              ,0004=*
+LDX     ,B    XOPPD
+RADD  SB  DX
+LDT ,X        TINFO
+BSKP  ONE DT  60
+JMP           ,0005
+LDX ,X        BSTAT
+SAT           1
+SKP   ST  DX  EQL
+JMP           ,0006
+              ,0005=*
+BSET  ZRO DA  70
+              ,0006=*
+RADD      DL  AD1
+JMP    I     (CXRBP
+SVT=*;0
+SVL=*;0
+              DIOUT=*
+STT           SVT
+JMP           IDIOU
+              TTOMR=*
+STT           SVT
+BSET  ONE SSK
+JMP           ITTOM
+              DMOUT=*
+STT           SVT
+BSET  ZRO SSK
+LDT     ,B    HDEV
+AAT           2
+IOXT
+BSKP  ZRO DA  0
+JMP           ,0007
+              ITTOM=*
+LDA     ,B    DFOPP
+JAZ           ,0010
+LDX     ,B    TYPRI
+BSKP  ONE DX  50
+JMP           ,0010
+BSKP  ONE SSK
+JMP           ,0011
+LDA     ,B    BITFL
+BSKP  ONE DA  20
+JMP           ,0011
+LDA    I     (CURMA
+LDX          (F1205
+LDX ,X        RTRES
+SKP   SX  DA  EQL
+JMP           ,0012
+JMP           CLBF
+JMP           ,0013
+              ,0012=*
+LDA     ,B    BITFL
+BSET  ZRO DA  20
+STA     ,B    BITFL
+SAA           177773
+STA     ,B    TTMR
+LDX     ,B    XOPPD
+RADD  SB  DX
+              ,0013=*
+              ,0011=*
+BSKP  ONE SSK
+JMP           ,0014
+LDA     ,B    BITFL
+BSKP  ZRO DA  10
+JMP           CLBF
+              ,0014=*
+LDX     ,B    XOPPD
+RADD  SB  DX
+LDA ,X        DFLAG
+BSKP  ONE DA  160
+JMP           L1
+              ,0015=*
+LDA     ,B    CFREE
+LDT     ,B    MAX
+SKP   ST  DA  EQL
+JMP           ,0016
+LDA     ,B    MINBH
+BSET  ZRO DA  170
+STA     ,B    MINBH
+              ,0016=*
+LDA ,X        DBPRO
+JAZ           ,0017
+LDA ,X        DFLAG
+BSET  ZRO DA  160
+STA ,X        DFLAG
+LDT     ,B    HDEV
+AAT           2
+AAT           177774
+IOXT
+BSKP  ONE DA  130
+JMP           ,0020
+JMP           CLBF
+              ,0020=*
+              ,0017=*
+              ,0010=*
+JMP           L1
+              CLBF=*
+COPY  SL  DA
+STA           SVL
+JPL    I     (CLBUF
+LDA          (33477
+JPL    I     (CXXRT
+LDA           SVL
+COPY  DL  SA
+LDA     ,B    MINBH
+BSET  ZRO DA  170
+STA     ,B    MINBH
+              L1=*
+LDA     ,B    TYPRI
+BSKP  ONE DA  50
+JMP           ,0021
+LDA     ,B    TDRAD
+JMP           L2
+              ,0021=*
+              IDIOU=*
+COPY  DA  SB
+              L2=*
+IRW LV10B DB
+LDA     ,B    STDRI
+IRW LV10B DT
+LDA          (33513
+IRW LV10B DP
+LDA          (2000
+MST PID
+              ,0007=*
+LDT           SVT
+LDA     ,B    TTMR
+STA     ,B    TMR
+EXIT
+)FILL
+)KILL CLBF L1 L2 SVT SVL IDIOU ITTOM
+)KILL ,0001 ,0002 ,0003 ,0004 ,0005 ,0006 ,0007 ,0010
+)KILL ,0011 ,0012 ,0013 ,0014 ,0015 ,0016 ,0017 ,0020
+)KILL ,0021
+              ERR22=*
+COPY  SA  DT
+TRA STS; 2BANK
+SHA           4
+SHA   ZIN SHR 14
+COPY  DX  SA
+JPL    I     (9ERR
+              31062
+              ERRY=*
+AAX           177766
+RADD  SX  DP
+JMP    I     (WT10
+JMP    I     (WT11
+JMP    I     (WT12
+JMP    I     (WT13
+)FILL
+)KILL ERRY
+              CATES=*
+"CAMA
+              CARTT=*
+"CAMA
+EXIT
+"
+)FILL
+SAVT=*;0
+SAVA=*;0
+SAVD=*;0
+SVTAD=SAVT
+SAVX=*;0
+SAVB=*;0
+U=*;0
+HOME=*;0
+              PHLOG=*
+SWAP  SB  DA
+STA           SAVB
+COPY  SL  DA
+STA           HOME
+STF           SVTAD
+STX           SAVX
+STZ           SAVA
+STZ           U
+              ,0001=*
+LDA           U
+SAT           1
+SKP   ST  DA  UEQ
+JMP           ,0003
+LDA           U
+COPY  DX  SA
+SHA   ZIN     6
+STA           SAVA
+LDX ,X I     (CNVRT
+LDT    I     (LOGDB
+LDATX
+AAX           1
+SHA   ZIN     1
+RADD  SX  DA
+COPY  DL  SA
+              ,0004=*
+SKP   SL  DX  MLST
+JMP           ,0005
+LDDTX
+SKP   SB  DA  UEQ
+JMP           FOUND
+              ,0006=*
+SKP   SB  DD  EQL
+JMP           ,0007
+LDA           SAVA
+BSET  ONE DA  170
+STA           SAVA
+JMP           FOUND
+              ,0007=*
+AAX           2
+MIN           SAVA
+JMP           ,0004
+              ,0005=*
+              ,0003=*
+LDA           U
+AAA           1
+STA           U
+SAT           31
+SKP   SA  DT  GRE
+JMP           ,0002
+JMP           ,0001
+              ,0002=*
+JPL    I     (ERRFA
+              FOUND=*
+LDF           SVTAD
+LDX           SAVB
+COPY  DB  SX
+LDX           SAVX
+JMP    I      HOME
+)FILL
+)KILL U SVTAD HOME SAVX SAVA SAVB SAVT SAVD
+)KILL FOUND
+)KILL ,0001 ,0002 ,0003 ,0004 ,0005 ,0006 ,0007
+              GETOU=*
+LDT ,X        S0
+SKP       DT  EQL
+JMP           ,0001
+JPL    I     (ERRFA
+              ,0001=*
+SWAP  ST  DX
+LDA ,X        NLINK
+STZ ,X        NLINK
+SWAP  ST  DX
+STA ,X        S0
+EXIT
+              PUTIN=*
+LDA ,X        S0
+SWAP  ST  DX
+STA ,X        NLINK
+SWAP  ST  DX
+STT ,X        S0
+EXIT
+)FILL
+)KILL ,0001
+SAVL=*;0
+SAVB=*;0
+              PTFRE=*
+COPY  SL  DX
+STX           SAVL
+SWAP  SB  DX
+STX           SAVB
+LDX          (QP100
+COPY  DB  SX
+AAX QPFRH
+JPL    I     (PUTIN
+MIN     ,B    5MQCU
+RAND
+LDX           SAVB
+COPY  DB  SX
+JMP    I      SAVL
+)FILL
+)KILL SAVB SAVL
+SVX=*;0
+              TO10Q=*
+LDT          (7263-NLINK
+JMP           TOQ
+              TO11Q=*
+LDT          (7264-NLINK
+JMP           TOQ
+              TO12Q=*
+LDT          (7265-NLINK
+              TOQ=*
+IOF
+LDA ,X        NLINK
+JAZ           ,0001
+JPL    I     (ERRFA
+              ,0001=*
+STX           SVX
+COPY  ST  DX
+SAT           177777
+              ,0002=*
+LDA ,X        NLINK
+SKP   ST  DA  UEQ
+JMP           ,0003
+LDX ,X        NLINK
+JMP           ,0002
+              ,0003=*
+LDA           SVX
+STA ,X        NLINK
+COPY  DX  SA
+COPY  SB  DA
+STA ,X        BREGQ
+STT ,X        NLINK
+EXIT
+)FILL
+)KILL SVX TOQ
+)KILL ,0001 ,0002 ,0003
+              ST10L=*
+IOF; TRA PID
+BSKP  ONE DA  120
+JMP           ,0001
+JMP    I     (TO10Q
+JMP           ,0002
+              ,0001=*
+LDA ,X        NLINK
+JAZ           ,0003
+JPL    I     (ERRFA
+              ,0003=*
+COPY  SB  DA
+IRW LV10B DB
+COPY  SX  DA
+IRW LV10B DX
+LDA ,X        NFUNC
+IRW LV10B DP
+LDA          (2000
+MST PID
+              ,0002=*
+EXIT
+)FILL
+)KILL ,0001 ,0002 ,0003
+              ST11L=*
+IOF; TRA PID
+BSKP  ONE DA  130
+JMP           ,0001
+JMP    I     (TO11Q
+JMP           ,0002
+              ,0001=*
+LDA ,X        NLINK
+JAZ           ,0003
+JPL    I     (ERRFA
+              ,0003=*
+COPY  SB  DA
+IRW LV11B DB
+COPY  SX  DA
+IRW LV11B DX
+LDA ,X        NFUNC
+IRW LV11B DP
+LDA          (4000
+MST PID
+              ,0002=*
+EXIT
+)FILL
+)KILL ,0001 ,0002 ,0003
+              ST12L=*
+IOF; TRA PID
+BSKP  ONE DA  140
+JMP           ,0001
+JMP    I     (TO12Q
+JMP           ,0002
+              ,0001=*
+LDA ,X        NLINK
+JAZ           ,0003
+JPL    I     (ERRFA
+              ,0003=*
+COPY  SB  DA
+IRW LV12B DB
+COPY  SX  DA
+IRW LV12B DX
+LDA ,X        NFUNC
+IRW LV12B DP
+LDA          (10000
+MST PID
+              ,0002=*
+EXIT
+)FILL
+)KILL ,0001 ,0002 ,0003
+              DRTRA=*
+COPY  SL  DA
+STA ,X        TRLRE
+"8DIMI
+LDA    I     (DMFST
+SAT           177777
+SKP   ST  DA  UEQ
+JMP           ,0001
+SWAP  SB  DX
+STX     ,B    DMCDF
+SAA           0
+BSET  ONE DA  110
+STA     ,B    DMSTA
+LDA          (DIMI2
+STA     ,B    DMRUT
+LDA          (DIMRS
+STA     ,B    MFUNC
+STZ     ,B    MLINK
+JPL    I     (RTACT
+SWAP  SB  DX
+LDA ,X        TRLRE
+COPY  DP  SA
+              ,0001=*
+"
+LDA          (DL11T
+STA ,X        NFUNC
+IOF
+JPL    I     (ST11L
+ION
+LDA ,X        TRLRE
+COPY  DL  SA
+EXIT
+              DL11T=*
+SAT           5
+JPL    I,B    DODMA
+LDA          (DL12T
+STA ,X        NFUNC
+IOF
+JPL    I     (ST12L
+ION
+JMP    I     (WT11
+              DL12T=*
+LDA ,X        TRLRE
+COPY  DL  SA
+EXIT AD1
+)FILL
+)KILL ,0001
+              DDRIV=*
+TRA STS
+SHA           4
+SHA   ZIN SHR 14
+AAA           177766
+SHA           1
+COPY  DX  SA
+JPL    I     (RTACT
+RADD  SX  DP
+JPL    I     (ID10
+JMP    I     (DDRIV
+JPL    I     (ID11
+JMP    I     (DDRIV
+JPL    I     (ID12
+JMP    I     (DDRIV
+JPL    I     (ID13
+JMP    I     (DDRIV
+)FILL
+%
+)LINE
+%
+

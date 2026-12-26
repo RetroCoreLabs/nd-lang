@@ -135,6 +135,9 @@ if(ORACLE_PYTHON3)
   # tools/npl/decompile-corpus.py: the words-to-NPL table mined from the SINTRAN units.
   add_test(NAME npl_decompile_corpus_unit
            COMMAND ${ORACLE_PYTHON3} -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/npl/test_decompile_corpus.py)
+  # tools/npl/npl-wash.py: ND's NPL source washed, and a decompiled text compared with it routine by routine.
+  add_test(NAME npl_wash_unit
+           COMMAND ${ORACLE_PYTHON3} -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/npl/test_npl_wash.py)
   # tools/npl/segment-symbols.py: one segment's symbol list from a version's symbol folder (K05 has no
   # per-segment lists in the carve).
   add_test(NAME npl_segment_symbols_unit

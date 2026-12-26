@@ -1,0 +1,150 @@
+source           addr    emitted words (octal)                     ascii          symbol   statement
+---------------- ------  ----------------------------------------- -------------- -------- ---------
+unit.symb:1      000000                                                                    30322/
+unit.symb:3      030322                                                           3MONC    =24
+unit.symb:4      030322                                                           MSGN5    =1
+unit.symb:5      030322                                                           5CLRU    =177770
+unit.symb:6      030322                                                           5ACTI    =1
+unit.symb:7      030322                                                           RSTA5    =2
+unit.symb:8      030322                                                           LCON5    =5
+unit.symb:9      030322                                                           LSTA5    =3
+unit.symb:10     030322                                                           5POWO    =10
+unit.symb:11     030322                                                           5PFAI    =7
+unit.symb:12     030322                                                           BHPFA    =0
+unit.symb:13     030322                                                           PSTAT    =4
+unit.symb:14     030322                                                           HDEV     =177775
+unit.symb:15     030322                                                           C5STA    =15
+unit.symb:16     030322                                                           X500D    =177745
+unit.symb:17     030322  000000                                                   KKFLI    =*;0
+unit.symb:18     030323  000000                                                   CLCAC    =*;0
+unit.symb:19     030324  000000                                                   WBMAS    =*;0
+unit.symb:20     030325                                                           5EMON    =*
+unit.symb:21     030325  146116                                                            COPY   SD  DT
+unit.symb:22     030326  010376                                                            STT    WBMAS
+unit.symb:23     030327  000374                                                            STZ    CLCAC
+unit.symb:24     030330  171001                                                            SAT    1
+unit.symb:25     030331  124005                                                            JMP    MOICO
+unit.symb:26     030332                                                           5MONI    =*
+unit.symb:27     030332  010371                                                            STT    CLCAC
+unit.symb:28     030333  146116                                                            COPY   SD  DT
+unit.symb:29     030334  010370                                                            STT    WBMAS
+unit.symb:30     030335  146106                                                            COPY   DT
+unit.symb:31     030336                                                           MOICO    =*
+unit.symb:32     030336  010364                                                            STT    KKFLI
+unit.symb:33     030337  051040                                                            LDT    I     (5MBBA
+unit.symb:34     030340  146151                                                            COPY   DD  SA
+unit.symb:35     030341  146105                                                            COPY   DA
+unit.symb:36     030342  173413 143306                                                     AAX    FUNCV; STDTX
+unit.symb:37     030344  044356                                                            LDA    KKFLI
+unit.symb:38     030345  173776 143304                                                     AAX    KFLIP-FUNCV; STATX
+unit.symb:39     030347  044355                                                            LDA    WBMAS
+unit.symb:40     030350  173401 143304                                                     AAX    NUMPA-KFLIP;  STATX
+unit.symb:41     030352  170424                                                            SAA    24
+unit.symb:42     030353  173766 143364                                                     AAX    -NUMPA; STATX XMICF
+unit.symb:43     030355  044346                                                            LDA    CLCAC
+unit.symb:44     030356  074022                                                            ORA    (140300
+unit.symb:45     030357  173407 143304 173771                                              AAX    H500A; STATX; AAX -H500A
+unit.symb:46     030362  146141                                                            COPY   DD  SL
+unit.symb:47     030363  170401                                                            SAA    1
+unit.symb:48     030364  135015                                                            JPL    I     (WN5ST
+unit.symb:49     030365  146114                                                            COPY   DL  SD
+unit.symb:50     030366  146171                                                            COPY   SX  DD
+unit.symb:51     030367  173544 143301                                                     AAX    XADPR; LDXTX
+unit.symb:52     030371  046004                                                            LDA    ,X        PSTAT
+unit.symb:53     030372  070010                                                            AND    (177770
+unit.symb:54     030373  172401                                                            AAA    1
+unit.symb:55     030374  006004                                                            STA    ,X        PSTAT
+unit.symb:56     030375  146117                                                            COPY   DX  SD
+unit.symb:57     030376  146142                                                            EXIT
+unit.symb:58     030377  004654 140300 023670 177770                                       )FILL
+unit.symb:59     030403                                                                    )KILL CLCAC WBMAS MOICO KKFLI
+unit.symb:60     030403  000000                                                   LREG     =*;0
+unit.symb:61     030404                                                           CLE5S    =*
+unit.symb:62     030404  146151                                                            COPY   DD  SA
+unit.symb:63     030405  050775                                                            LDT    ,B    HDEV
+unit.symb:64     030406  173002                                                            AAT    2
+unit.symb:65     030407  150415                                                            IOXT
+unit.symb:66     030410  175105                                                            BSKP   ZRO DA  100
+unit.symb:67     030411  124003                                                            JMP    ,0001
+unit.symb:68     030412  175275                                                            BSKP   ONE DA  70
+unit.symb:69     030413  124036                                                            JMP    ,0002
+unit.symb:70     030414                                                                    ,0001=*
+unit.symb:71     030414  175075                                                            BSKP   ZRO DA  70
+unit.symb:72     030415  124004                                                            JMP    ,0003
+unit.symb:73     030416  044415                                                            LDA    ,B    C5STA
+unit.symb:74     030417  175205                                                            BSKP   ONE DA  0
+unit.symb:75     030420  124027                                                            JMP    ,0004
+unit.symb:76     030421                                                                    ,0003=*
+unit.symb:77     030421  146145                                                            COPY   SL  DA
+unit.symb:78     030422  004361                                                            STA    LREG
+unit.symb:79     030423  135027                                                            JPL    I     (TER50
+unit.symb:80     030424  124015                                                            JMP    CLABO
+unit.symb:81     030425  170410                                                            SAA    10
+unit.symb:82     030426  050775                                                            LDT    ,B    HDEV
+unit.symb:83     030427  173005                                                            AAT    5
+unit.symb:84     030430  150415                                                            IOXT
+unit.symb:85     030431  173375                                                            AAT    177775
+unit.symb:86     030432  150415                                                            IOXT
+unit.symb:87     030433  144415                                                            RAND   SD  DA
+unit.symb:88     030434  173001                                                            AAT    1
+unit.symb:89     030435  150415                                                            IOXT
+unit.symb:90     030436  170400                                                            SAA    0
+unit.symb:91     030437  173002                                                            AAT    2
+unit.symb:92     030440  150415                                                            IOXT
+unit.symb:93     030441                                                           CLABO    =*
+unit.symb:94     030441  044342                                                            LDA    LREG
+unit.symb:95     030442  146154                                                            COPY   DL  SA
+unit.symb:96     030443  050775                                                            LDT    ,B    HDEV
+unit.symb:97     030444  173002                                                            AAT    2
+unit.symb:98     030445  150415                                                            IOXT
+unit.symb:99     030446  124003                                                            JMP    ,0005
+unit.symb:100    030447                                                                    ,0004=*
+unit.symb:101    030447  174305                                                            BSET   ONE DA  100
+unit.symb:102    030450  174075                                                            BSET   ZRO DA  70
+unit.symb:103    030451                                                                    ,0005=*
+unit.symb:104    030451                                                                    ,0002=*
+unit.symb:105    030451  146142                                                            EXIT
+unit.symb:106    030452  022507                                                            )FILL
+unit.symb:107    030453                                                                    )KILL CLABO LREG
+unit.symb:108    030453                                                                    )KILL ,0001 ,0002 ,0003 ,0004 ,0005
+unit.symb:109    030453  000000                                                   XREG     =*;0
+unit.symb:110    030454  000000                                                   LREG     =*;0
+unit.symb:111    030455                                                           ITOFI    =*
+unit.symb:112    030455                                                           NNJ02    =*
+unit.symb:113    030455  146402                                                            RADD   DP  AD1
+unit.symb:114    030456  146142                                                            EXIT
+unit.symb:115    030457  146145                                                            COPY   SL  DA
+unit.symb:116    030460  004374                                                            STA    LREG
+unit.symb:117    030461  014372                                                            STX    XREG
+unit.symb:118    030462  051035                                                            LDT    I     (5MBBA
+unit.symb:119    030463  054035                                                            LDX    (N500D
+unit.symb:120    030464  056345                                                            LDX    ,X        X500D
+unit.symb:121    030465  173405 143300                                                     AAX    X5MXF; LDATX
+unit.symb:122    030467  146154                                                            COPY   DL  SA
+unit.symb:123    030470  173777 143300                                                     AAX    X5FYL-X5MXF; LDATX
+unit.symb:124    030472  146151                                                            COPY   DD  SA
+unit.symb:125    030473  172401                                                            AAA    1
+unit.symb:126    030474  141045                                                            SKP    SL  DA  GRE
+unit.symb:127    030475  124002                                                            JMP    ,0001
+unit.symb:128    030476  146105                                                            COPY   DA
+unit.symb:129    030477                                                                    ,0001=*
+unit.symb:130    030477  143304                                                            STATX
+unit.symb:131    030500  154201                                                            SHD    1
+unit.symb:132    030501  146114                                                            COPY   DL  SD
+unit.symb:133    030502  173402 143302                                                     AAX    X5FIF-X5FYL; LDDTX
+unit.symb:134    030504  000000                                                            CNVBYADR
+unit.symb:135    030505  146117                                                            COPY   SD  DX
+unit.symb:136    030506  146047                                                            RADD   SL  DX
+unit.symb:137    030507  147156                                                            COPY   SA  DT  ADC
+unit.symb:138    030510  044343                                                            LDA    XREG
+unit.symb:139    030511  146151                                                            COPY   DD  SA
+unit.symb:140    030512  045005                                                            LDA    I     (5MBBA
+unit.symb:141    030513  000000                                                            CNVWADR
+unit.symb:142    030514  143306                                                            STDTX
+unit.symb:143    030515  054336                                                            LDX    XREG
+unit.symb:144    030516  125336                                                            JMP    I      LREG
+unit.symb:145    030517  004654 051767                                                     )FILL
+unit.symb:146    030521                                                                    )KILL XREG LREG
+unit.symb:147    030521                                                                    )KILL ,0001
+unit.symb:148    030521                                                                    %
+unit.symb:149    030521                                                                    )LINE

@@ -1,0 +1,8 @@
+# XC-P2-1 (U43) on L07: changes to kernel-match's prelude, each one read from an image word
+NCBRK => DISP 177760; INTEGER NCBRK; PSID   # 026127 image 000760 = STZ -20,B
+CURMA => INTEGER CURMA                     # 026330 image 045112 = LDA I *+112: a global through a pool cell
+WT10 => SUBR WT10; RBUS                    # 026463 image 125005 = JMP I *+5: GOSW to an entry
+WT11 => SUBR WT11; RBUS
+WT12 => SUBR WT12; RBUS
+WT13 => SUBR WT13; RBUS
+DODMA => DISP 13; INTEGER POINTER DODMA; PSID   # 027111 image 135413 = JPL I 13,B: CALL through a B-relative pointer

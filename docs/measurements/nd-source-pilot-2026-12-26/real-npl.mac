@@ -1,0 +1,151 @@
+
+3MONC=24
+MSGN5=1
+5CLRU=177770
+5ACTI=1
+RSTA5=2
+LCON5=5
+LSTA5=3
+5POWO=10
+5PFAI=7
+BHPFA=0
+PSTAT=4
+5MBBA=*;0
+HDEV=177775
+C5STA=15
+X500D=177745
+KKFLI=*;0
+CLCAC=*;0
+WBMAS=*;0
+              5EMON=*
+COPY  SD  DT
+STT           WBMAS
+STZ           CLCAC
+SAT           1
+JMP           MOICO
+              5MONI=*
+STT           CLCAC
+COPY  SD  DT
+STT           WBMAS
+COPY      DT
+              MOICO=*
+STT           KKFLI
+LDT    I     (5MBBA
+COPY  DD  SA
+COPY      DA
+AAX FUNCV; STDTX
+LDA           KKFLI
+AAX KFLIP-FUNCV; STATX
+LDA           WBMAS
+AAX NUMPA-KFLIP;  STATX
+SAA           24
+AAX -NUMPA; STATX XMICF
+LDA           CLCAC
+ORA          (140300
+AAX H500A; STATX; AAX -H500A
+COPY  DD  SL
+SAA           1
+JPL    I     (WN5ST
+COPY  DL  SD
+COPY  SX  DD
+AAX XADPR; LDXTX
+LDA ,X        PSTAT
+AND          (177770
+AAA           1
+STA ,X        PSTAT
+COPY  DX  SD
+EXIT
+)FILL
+)KILL CLCAC WBMAS MOICO KKFLI
+LREG=*;0
+              CLE5S=*
+COPY  DD  SA
+LDT     ,B    HDEV
+AAT           2
+IOXT
+BSKP  ZRO DA  100
+JMP           ,0001
+BSKP  ONE DA  70
+JMP           ,0002
+              ,0001=*
+BSKP  ZRO DA  70
+JMP           ,0003
+LDA     ,B    C5STA
+BSKP  ONE DA  0
+JMP           ,0004
+              ,0003=*
+COPY  SL  DA
+STA           LREG
+JPL    I     (TER50
+JMP           CLABO
+SAA           10
+LDT     ,B    HDEV
+AAT           5
+IOXT
+AAT           177775
+IOXT
+RAND  SD  DA
+AAT           1
+IOXT
+SAA           0
+AAT           2
+IOXT
+              CLABO=*
+LDA           LREG
+COPY  DL  SA
+LDT     ,B    HDEV
+AAT           2
+IOXT
+JMP           ,0005
+              ,0004=*
+BSET  ONE DA  100
+BSET  ZRO DA  70
+              ,0005=*
+              ,0002=*
+EXIT
+)FILL
+)KILL CLABO LREG
+)KILL ,0001 ,0002 ,0003 ,0004 ,0005
+XREG=*;0
+LREG=*;0
+              ITOFI=*
+NNJ02=*
+RADD      DP  AD1
+EXIT
+COPY  SL  DA
+STA           LREG
+STX           XREG
+LDT    I     (5MBBA
+LDX          (N500D
+LDX ,X        X500D
+AAX X5MXF; LDATX
+COPY  DL  SA
+AAX X5FYL-X5MXF; LDATX
+COPY  DD  SA
+AAA           1
+SKP   SL  DA  GRE
+JMP           ,0001
+COPY      DA
+              ,0001=*
+STATX
+SHD           1
+COPY  DL  SD
+AAX X5FIF-X5FYL; LDDTX
+CNVBYADR
+COPY  SD  DX
+RADD  SL  DX
+COPY  SA  DT  ADC
+LDA           XREG
+COPY  DD  SA
+LDA    I     (5MBBA
+CNVWADR
+STDTX
+LDX           XREG
+JMP    I      LREG
+)FILL
+)KILL XREG LREG
+)KILL ,0001
+%
+)LINE
+%
+
