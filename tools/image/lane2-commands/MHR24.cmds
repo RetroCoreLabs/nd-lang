@@ -22,6 +22,12 @@
 #   Also record A and the 21 words at the first watch hit (what 244B gave on real SINTRAN).
 # Result to MON lane high: file b<N>-dbg.txt, the list of (P, word number) in order.
 @	30	SET-TERMINAL-TYPE ,93
+# Boot 291: base8 has no user GAMES, and the installer stopped copying with NO SUCH USER NAME IN MAIN DIRECTORY
+# after "---> (GAMES)INFO-SPILL:TEXT", before any 244B. So the user is made first, in the form other rows used on
+# base8 (CREATE-USER TCP-IP / GIVE-USER-SPACE PACK-ONE:TCP-IP 2000). 2000 pages is taken as enough (NOT VALIDATED
+# against the floppy's size; the screen shows a refusal if not).
+@	30	CREATE-USER GAMES
+@	30	GIVE-USER-SPACE PACK-ONE:GAMES 2000
 @	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
 @	30	LIST-DIRECTORIES-ENTERED
 @	30	WHO-IS-ON
