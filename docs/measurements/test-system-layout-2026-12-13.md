@@ -5811,6 +5811,7 @@ nd100x program mode works around the need), but slows every sintranx-only fault.
    would get.
 
 10. **The registers a program starts with, kept between starts of sintranx (ndmonlib BUGS M99, lane C round 6).**
+   **Carve, 26 Dec 04:40:** both LOAD-BINARY and a :PROG start end in RCOM 014220B, which writes only P into the saved register block ESCBL (144330B); XSETU 013571B then loads every other register from ESCBL. So a program starts with the pack's saved block after a boot (B 201B) and with the previous program's end registers after that, never with fixed values. The loader body 013637B-013755B is not read step by step (NOT VALIDATED). Explains DB-GRAFS, INSTALL-TLX and FLOTE breaking at other addresses in sintranx. Page: docs/measurements/m99-start-register-rows-2026-12-25.md.
    What is verified (corrected 2026-12-23, MON lane low): the start-register block ESCBL (144330B, the eight
    words a background program's registers are loaded from) lies in the command processor's data for the terminal;
    right after a boot of the lane-2 pack it held X 24 ... B 201, and those eight words are on the base pack

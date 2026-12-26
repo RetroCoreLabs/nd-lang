@@ -39,6 +39,27 @@ the first program with every register 0.
 | 8 | FILE-EXTRACT (CVS) | Not shown: the shell trace starts with all registers 0 and loops through words that are in the file [V] (round62-sort-2026-12-25.md section 3.2) | Not measured | [OPEN]. Lane-2 row L7 reads the start registers |
 | 9 | FLOTE (SYSTEM, PROG) | Start 0; zero words up to 001400B; `MIN ,B 56` at 001403B adds 1 to word 000056B; `JPL I 67` at 002012B jumps to word 000056B, which runs as `STZ <count>`; at count 000456B that word is `STZ 56,B`, which with B 0 zeroes word 000056B itself, so the count starts again at 1. An endless loop with no MON call [V, nd100x af35eb6 shell trace]. With lane 2's B 201B both instructions address 000257B instead, so the path differs [I] | Lane-2 boot 97, FLOTE run first after the start-up job: `WARNING; NO SUCH PAGE IN DATA BANK, PROGRAM STARTS AS 1-BANK`, 60 s, ESC gives `USER BREAK AT 101625B` and @ [V, `~/mlow-keep/b97-transcript.txt` lines 41-47]. sintranx m19 the same way (SYSTEM, fresh root): the same warning, ESC gives `USER BREAK AT 76761B` and @ [V, 2026-12-26] | Both loop with no MON call, and ESC breaks both back to @. The break address differs (101625B real, 76761B sintranx), so the loop runs elsewhere on lane 2. That the start registers (B) cause it is [I], not traced on lane 2. [OPEN] with M99 |
 
+## Where the start registers come from (L07 carve, read 2026-12-26)
+
+LOAD-BINARY and a `:PROG` start both end in the same resident start code. That code writes only P into
+SINTRAN's saved register block ESCBL (144330B). It then loads level 1's whole register block from ESCBL
+(`LRB 10` in XSETU 013571B). So X, T, A, D, L and B are whatever ESCBL held: after a boot, the block saved
+on the pack (B 201B); after that, the previous program's end registers.
+
+Sources: NDInsight `CARVE-ANSWER-LOAD-BINARY-START-STATE-2026-12-25.md` and
+`command-processor/PROGRAM-START-REGISTERS-2026-12-25.md`, and for the `:PROG` path the bytes below.
+
+- LOAD-BINARY: LOAD 071001B writes only ESCBL+0 (071035B LDX ESCBL, 071036B STA ,X 0) and clears STS bit 0. Then 070555B / 070556B JMP I to RCOM 014220B, then STUSE 014121B, then XSETU 013571B with `LRB 10` from ESCBL [V, carve page].
+- `:PROG` (RECOVER 070374B on), read in `003-S3CP.asm` and `resident/SINTRAN-DATA_commoncode.dis` [V, read]:
+  - 070377B MON 50 opens the file. 070416B MON 167B. 070421B MON 117 reads the file.
+  - 070454B JPL I through pool 070522B goes to resident 013641B; 070461B JPL I through pool 070523B goes to 013637B. This is the resident program loader, with the `MON 64` warning at 013721B and `MON 43` at 013750B.
+  - The loader leaves at 013754B-013755B: `LDA I -125`, then `JMP I 51` through pool 014026B = 014220B. That is RCOM, the same start code LOAD-BINARY uses.
+  - The loader's pool words (014001B-014030B) do not include ESCBL (144330B). So no store into ESCBL was found in the loader except through RCOM.
+- What is not read [I]:
+  - The loader body from 013637B to 013755B was not followed instruction by instruction, so another way out of it is not ruled out.
+  - Stores into ESCBL through a register that holds it are not ruled out.
+  - The PREGSA measurement (a `:PROG` that prints its start registers, base set above) agrees with this reading.
+
 ## Not known
 
 - What writes the saved block that LOAD-BINARY's start loads (LRB 10 loads all level-1 registers from it, with
