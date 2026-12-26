@@ -1,0 +1,14 @@
+# MLB230 (MON lane low, 2026-12-26, for the coordinator and the instruction lane): the no-debugger twin of MLB130B (boot 215),
+# run-order test. A fresh copy of base8, user SYSTEM, LANE2_CPU=ND100, MON trace on. WERRA-TEXT-PROC (md5 fea745ab20012bddb3b248ad8786f437)
+# put on SYSTEM from the sintranx test root. WERRA-TEXT-PROC is the FIRST program after the start-up job, ESCAPE, then WERRA
+# again in the same boot, ESCAPE. Wanted: both screens (a USER BREAK line, ERROR 24 as boot 123, or other), and whether @ comes back.
+# No debugger: boot 194 showed that a missing @ came only with the debugger attached.
+@	30	WHO-IS-ON
+KEYS	40	WERRA-TEXT-PROC\r
+SLEEP	60	
+ESC	15	
+@	20	WHO-IS-ON
+KEYS	40	WERRA-TEXT-PROC\r
+SLEEP	60	
+ESC	15	
+@	20	WHO-IS-ON
