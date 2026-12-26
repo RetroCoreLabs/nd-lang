@@ -1,0 +1,37 @@
+# The LIST- commands (commands)
+
+[Program index](index.md) - [Manual test plan](manual-test-plan.md)
+
+**Sources:** nd-lang `docs/measurements/list-commands-2026-12-26.md` (which LIST- commands ndmonlib builds) and
+the lane-2 pages named in each row. The manual test is test 132 (LIST-FILES in test 128, LIST-REENTRANT in test 131).
+
+**What they do:** each prints a list from SINTRAN III's tables: users, entered directories, open files, batch
+processes, initial commands, servers and so on. Several ask `OUTPUT FILE:` when no file is given.
+
+## Real SINTRAN III and sintranx (build m19)
+
+| Command | Real SINTRAN III (lane 2) | sintranx m19 |
+|---|---|---|
+| `LIST-USERS ,TERMINAL` | `USER 0 : PACK-ONE:SYSTEM` and on, one a line (ue-installer-commands-lane2-2026-12-21.md) | the same form |
+| `LIST-DIRECTORIES-ENTERED,,TERMINAL` | two empty lines, `DIR INDEX 0 : DISC-75MB-1 UNIT 0 : PACK-ONE`, a line per floppy (boots 129, 161) | the same form |
+| `LIST-OPEN-FILES,,` | `FILE NUMBER 000100 : (PACK-ONE:SCRATCH)SCRATCH01:DATA;1` (215b-lane2-2026-12-17.md) | no file: two empty lines, `@` |
+| `LIST-RTOPEN-FILES TERMINAL` | PROMAN's `PMA-ERS-BUFFER:DATA` early in a session, later two empty lines | two empty lines |
+| `LIST-BATCH-PROCESS` | `1 IDLE,    NO USER LOGGED IN`, `2 PASSIVE` ... (batch-and-initial-commands-lane2-2026-12-09.md) | the same form, processes 1 to 5 |
+| `LIST-BATCH-QUEUE 1` | `EMPTY` | `EMPTY` |
+| `LIST-INITIAL-COMMANDS` | `OUTPUT FILE:`, then the initial commands, one a line | the same form |
+| `LIST-RT-ACCOUNT` | `ACCOUNTING ERROR: FILE SYSTEM ERROR:`, `NO SUCH FILE NAME` | the same |
+| `LIST-SERVERS` | `OUTPUT FILE:`, the heading and NKSERV, NKNAME, PROMAN, EVMESG, BOPCOM, MTSERV | the heading only (XMSG servers; XMSG is parked) |
+| `LIST-TERMINATION-HANDLING B` | `OUTPUT FILE:`, then `NO TERMINATION DEFINED!` when nothing is defined (termination-handling-lane2-2026-12-20.md) | the same |
+| `LIST-FRIENDS ,,` | `FRIEND 0 : RT`, `ACCESS : READ, WRITE, APPEND, COMMON` on a pack with a friend | `@` only; not compared (no friend in the test root) |
+| `LIST-TIME-QUEUE` | not measured | two empty lines, `@` |
+| `LIST-RT-PROGRAMS` | not measured | `OUTPUT FILE:` |
+| `LIST-RT-DESCRIPTION` | passive screen and after-end form (rt-commands-lane2-2026-12-06.md); a running program not measured | built at the prompt for a program RT never started |
+
+## Open
+
+- LIST-OPEN-FILES and the scratch file: ndmonlib BUGS M231; boot 197 (row DOCLO1) also gives LIST-TIME-QUEUE and
+  LIST-RT-PROGRAMS.
+- LIST-RT-DESCRIPTION of a started program: ndmonlib BUGS M74 (also M77, M78, M161, M164); boot 191 (row LRTD1).
+- Ten LIST- commands have no row in ndmonlib at all (LIST-TITLE, LIST-SEGMENT, LIST-DEVICE, LIST-EXECUTION-QUEUE,
+  LIST-SPOOLING-QUEUE, LIST-SPOOLING-FORM, LIST-REMOTE-QUEUE, LIST-DEVICE-FUNCTIONS, LIST-DEFAULT-SUBSYSTEM,
+  LIST-ALL-OPEN-FILES); boot 192 (row LST1).

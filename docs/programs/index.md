@@ -118,3 +118,9 @@ commands that were run on sintranx. The [manual test plan](manual-test-plan.md) 
 | [FIL-EXTR-2232B](FIL-EXTR-2232B.md) | copies the records of a file to another file or the terminal | Copies a text file to the terminal; specifications not tried; not compared |
 | [SERVICE-PICDISP](SERVICE-PICDISP.md) | sends settings to a PICDISP display program | Starts, HELP and EXIT work; no message sent; not compared |
 | [ADVENTURE-RAW](ADVENTURE-RAW.md) | builds the cave adventure's tables from its text database | Reads the database and prints the table summary; core image not saved; not compared |
+| [TERMINAL-STATUS](TERMINAL-STATUS.md) | command: who is on which terminal | Measured on real SINTRAN; not in sintranx before m21 |
+| [DIRECTORY-STATISTICS](DIRECTORY-STATISTICS.md) | command: pages free and used on a directory | Measured on real SINTRAN; not in sintranx before m21 |
+| [DUMP-REENTRANT](DUMP-REENTRANT.md) | command: a subsystem from a :BPUN file | Works with all parameters; questions not built |
+| [LOAD-REENTRANT-SEGMENT](LOAD-REENTRANT-SEGMENT.md) | command: a :PROG into a named segment | Stops when the name exists; boots 189/190 to come |
+| [TERMINAL-MODE](TERMINAL-MODE.md) | command: terminal modes, stop on a full page | Stop on a full page works; ESCAPE at a stop differs |
+| [LIST-COMMANDS](LIST-COMMANDS.md) | the LIST- commands | Most agree in form; LIST-OPEN-FILES differs |

@@ -1,0 +1,33 @@
+# TERMINAL-MODE - capital letters, delay after CR, stop on a full page (command)
+
+[Program index](index.md) - [Manual test plan](manual-test-plan.md)
+
+**Source of the real results:** lane 2, nd-lang `docs/measurements/page-stop-lane2-2026-12-09.md`; the code is
+ndmonlib `src/support/mon_terminal_state.c` (ndmonlib BUGS M96). The manual test is test 128.
+
+**What it does:** sets three terminal modes. Its questions, when typed with no parameters, are
+`CAPITAL LETTERS?`, `DELAY AFTER CR?` and `STOP ON FULL PAGE?`; `TERMINAL-MODE,,,YES` sets the third only. What a log-in
+resets is not settled: ndmonlib BUGS M96 cites ND-60.128.5 page 299 for all modes to NO, while the ndmonlib
+log-in code clears only the stop on a full page, as measured on lane 2.
+
+## Stop on a full page
+
+After 20 line feeds since the last typed key the terminal gets one BEL and the output waits. Any typed key starts
+the next 20 lines; a NUL is thrown away and does not reach the program.
+
+| In sintranx (build m19) | Result |
+|---|---|
+| `LIST-FILES ,,TERMINAL` | stops after 20 lines with BEL; the NUL key, a space or another key gives the next 20 |
+| `HELP` (RETURN at `COMMAND:`, `TERMINAL` at `OUTPUT FILE:`) | stops the same way; the first page ends at `RT:       SET` |
+| a program (FIL-EXTR-2232B copying a file) | stops the same way; ESCAPE at a stop ends it: `USER BREAK AT 51575B`, `@` |
+| `TERMINAL-MODE,,,NO`, then `LIST-FILES ,,TERMINAL` | all 221 lines, no stop |
+
+## Open (ndmonlib BUGS M96)
+
+- ESCAPE at a stop inside a command (LIST-FILES, HELP) does not end the command in sintranx; it gives the next 20
+  lines. Real SINTRAN III printed 5 more lines and then `@`.
+- A key typed at a stop stays as input in sintranx and is read later as a command. Real SINTRAN III: boot 193
+  (row DOCPS1).
+- A NUL cannot be sent as text through the sintranx MCP send tool (it ends the text); the NUL key works. The core
+  lane is adding a bytes field.
+- Form feed: built as the driver code says; not measured.
