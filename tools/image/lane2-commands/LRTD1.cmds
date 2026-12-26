@@ -1,0 +1,21 @@
+# LRTD1 (NOTIS lane, 2026-12-26): LIST-RT-DESCRIPTION in the forms ndmonlib 0ed24ff stops on by name (BUGS M74;
+# run_list_rt_description builds only the PASSIVE screen of a program RT never started). SYSTEM on terminal 1.
+# Programs and states from LRT1 (docs/measurements/list-rt-commands-2026-12-09.md): DUMMY READY, XMFIDO RTWAIT,
+# BCH01 IO-WAIT, BAK01 the command's own background program, TIMRT passive in the time queue, SPRT9 RTOFF,
+# NKSERV a server. Then no name (what it asks), the start of a name, two parameters, an abbreviation.
+# LIST-RT-PROGRAMS before and after so each description sits next to the state at that moment.
+@|[:?] *$	60	LIST-RT-PROGRAMS TERMINAL
+@|[:?] *$	60	LIST-RT-DESCRIPTION XMFIDO
+@|[:?] *$	60	LIST-RT-DESCRIPTION BCH01
+@|[:?] *$	60	LIST-RT-DESCRIPTION DUMMY
+@|[:?] *$	60	LIST-RT-DESCRIPTION BAK01
+@|[:?] *$	60	LIST-RT-DESCRIPTION TIMRT
+@|[:?] *$	60	LIST-RT-DESCRIPTION SPRT9
+@|[:?] *$	60	LIST-RT-DESCRIPTION NKSERV
+@|[:?] *$	60	LIST-RT-DESCRIPTION XMF
+@|[:?] *$	60	LIST-RT-DESCRIPTION XMFIDO,X
+@|[:?] *$	60	LIST-RT-DES XMFIDO
+@|[:?] *$	60	LIST-RT-DESCRIPTION
+@|[:?] *$	60	XMFIDO
+@|[:?] *$	60	LIST-RT-PROGRAMS TERMINAL
+@|[:?] *$	60	LIST-RT-DESCRIPTION XMFIDO

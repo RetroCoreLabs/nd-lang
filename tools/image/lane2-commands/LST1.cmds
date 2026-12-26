@@ -1,0 +1,27 @@
+# LST1 (NOTIS lane, 2026-12-26, after LRTD1): the LIST- commands ndmonlib 0ed24ff has no row for in
+# mon_command_line.c. SYSTEM on terminal 1. Each typed bare, then answered with an empty line where it asks.
+# Ordered by how many files in the test root name them: LIST-TITLE 6, LIST-SEGMENT 5, LIST-DEVICE 4,
+# LIST-EXECUTION-QUEUE 3, LIST-SPOOLING-QUEUE 2, LIST-SPOOLING-FORM 2, then the four no file names.
+# If a command does not ask, the empty line just gives a fresh prompt.
+@|[:?] *$	60	LIST-TITLE
+@|[:?] *$	60
+@|[:?] *$	60	LIST-SEGMENT
+@|[:?] *$	60
+@|[:?] *$	60	LIST-SEGMENT 1
+@|[:?] *$	60	LIST-DEVICE
+@|[:?] *$	60
+@|[:?] *$	60	LIST-DEVICE TERMINAL
+@|[:?] *$	60	LIST-EXECUTION-QUEUE
+@|[:?] *$	60
+@|[:?] *$	60	LIST-SPOOLING-QUEUE
+@|[:?] *$	60
+@|[:?] *$	60	LIST-SPOOLING-FORM
+@|[:?] *$	60
+@|[:?] *$	60	LIST-DEVICE-FUNCTIONS
+@|[:?] *$	60
+@|[:?] *$	60	LIST-DEFAULT-SUBSYSTEM
+@|[:?] *$	60
+@|[:?] *$	60	LIST-REMOTE-QUEUE
+@|[:?] *$	60
+@|[:?] *$	60	LIST-ALL-OPEN-FILES
+@|[:?] *$	60
