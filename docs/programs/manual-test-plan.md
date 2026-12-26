@@ -979,9 +979,10 @@ On real SINTRAN III (boot 197) LIST-TIME-QUEUE lists nine RT programs, one per l
 BPTMP, PROMAN, XMFIDO, BOPCOM, NKNAME, NKSERV), then an empty line and `@`; LIST-RT-PROGRAMS asks
 `OUTPUT FILE:`. `LIST-RT-PROGRAMS TERMINAL` (boot 231) prints a header line
 (`NAME  RT-DESC  PRIOR STATUS    P-REG  T.LEFT  INTERV   ACTUAL SEGM`), an empty line, 110 lines, one per RT
-program with its state (READY, PASSIVE, IO-WAIT), and `@`. sintranx prints the same header, empty lines and
-layout, but a different list: 103 lines, BAK01 to BAK99 and DSDS, DSBS, IDMS, IDTS, all with P-REG 0B, and none of
-real SINTRAN's system programs (DUMMY, TIMRT, XROUT and the rest). Different. In sintranx, LIST-TIME-QUEUE prints two empty lines and `@`, and
+program with its state (READY, PASSIVE, IO-WAIT, RTWAIT), an empty line and `@`. The 110 are 71 built-in programs
+(DUMMY to DMASL, with TIMRT, XROUT, PROMAN and the rest), BAK01 to BAK34 and BCH01 to BCH05. sintranx prints the
+same header, empty lines and layout, but a different list: 103 lines, BAK01 to BAK99 and DSDS, DSBS, IDMS, IDTS, all
+with P-REG 0B; no built-in programs and no BCH. Different; the choice is plan question Q126. In sintranx, LIST-TIME-QUEUE prints two empty lines and `@`, and
 LIST-RT-PROGRAMS asks `OUTPUT FILE:`.
 
 ## Five programs that start and end at once (programs, no page)
