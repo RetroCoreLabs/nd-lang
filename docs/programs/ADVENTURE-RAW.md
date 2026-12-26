@@ -58,6 +58,16 @@ above were chosen only to get through the start.
   The text comes from the program's own error routine `ADV-8ERR:SYMB`, which prints every FORTRAN
   run-time error that way.
 
+## Saving the core image
+
+The source does not name the SINTRAN command for it. `ADV-SUBR:SYMB` only prints the reminder before
+the program exits, and notes that on some systems the core image is lost once the program exits.
+`ADV-HOVED:SYMB` shows that a restarted image picks the game up again where it stopped.
+
+In sintranx, `DUMP "ADV-CORE" 0 0` typed straight after the build answers `DUMP: not in sintranx yet`, and no
+file `ADV-CORE` is made. The start and restart addresses `0 0` were not checked for this program.
+
 ## What does not work yet
 
-- Saving the core image and starting the game from it were not tried.
+- The core image cannot be saved: the SINTRAN command DUMP is not in sintranx yet. So the game cannot be
+  started from this build.
