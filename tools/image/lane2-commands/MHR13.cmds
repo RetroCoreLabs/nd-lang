@@ -1,0 +1,15 @@
+# MHR13 (MON lane high, 2026-12-26): XBU0001R alone, with a memory dump just after its 315B function 12B (0, 1, 100B),
+# for ndmonlib BUGS.md M116 (NDInsight L-VSX-500 re/mon-analysis/315B-LAMUFunction README: the call makes a system
+# LAMU, MON 61 function 5 gives its physical page, the access slot gets {LAMU, 100B}; boot 142 gave skip, A 0).
+# Set-up: a fresh copy of base8, SYSTEM, ND100X_GUEST_MON_TRACE=1, (UTILITY)XBU0001R:PROG put on SYSTEM
+# (md5 f11e78a3d95627cb9a0e3547e2f961a8, as boot 142). Memory dump at XBU0001R's next MON call after the 315B, the
+# 345B with P=030064 (the 1st 345B of the run; "345@030064" if the dump takes an address), so the dump holds what
+# 315B wrote back: Para2 at 027517B (the LAMU number), Para4 at 004035B (the physical page), Para3 at 004043B; and
+# the program's own memory, to see whether anything at logical page 100B (page table 1, page 0) changed.
+# Wanted from the trace: the 315B line, its inner 61B (A = the physical page), the 345B, and the PCR / page-table
+# lines if the trace has them.
+@	20	WHO-IS-ON
+KEYS	40	XBU0001R\r
+SLEEP	25	
+ESC	15	
+@	20	WHO-IS-ON
