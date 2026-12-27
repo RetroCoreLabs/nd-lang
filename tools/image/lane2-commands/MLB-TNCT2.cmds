@@ -1,0 +1,15 @@
+# MLB-TNCT2 (MON lane low, 2026-12-27): ESCAPE while MON 50B reads a file name from the terminal, one key at a time.
+# Why: boot 344 (MLB-TNCT, WSL ~/mlow-keep/b344-session.log lines 197-203) showed no answer to the ESCAPE within 20 s;
+#   "USER BREAK AT    2176B" came only after the runner's own recovery had typed ESC, ESC, EXIT and RETURN, so which
+#   key ended the program is not known. Here: ESCAPE, 30 s; a second ESCAPE, 30 s; then RETURN alone, 20 s.
+# Set-up: as MLB-TNCT: fresh base8, user BPUN-FILES, MON trace on, BPUN-FILES/TNCT-2039B:BPUN from the sintranx test root.
+# READ: after which key the USER BREAK line comes (or what RETURN gives), and the GMON trace of the 50B call.
+KEYS	30	LOAD-BINARY TNCT-2039B\r
+KEYS	20	HELP\r
+ESC	30
+SLEEP	30
+ESC	30
+SLEEP	30
+KEYS	20	\r
+SLEEP	20
+@	20	WHO-IS-ON
