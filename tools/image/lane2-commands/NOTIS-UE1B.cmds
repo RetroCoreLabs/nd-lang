@@ -6,7 +6,10 @@
 # no debugger.
 # PREREQUISITE PUT BY HAND, NOT PART OF ANY REAL INSTALL: the files boot 248's UE C03 SW install made
 # (~/mlow-keep/b248-files-diff.txt, the lines with '>'), taken out of a copy of ~/mlow-keep/b248-pack with ndtool -x
-# as they are (holes and parity kept), md5 of each to be written to the run's inputs file:
+# with ndtool --xat -x / --xat --put, md5 of each in ~/mlow-keep/b425-inputs-md5.txt. NOT as they are: ndtool puts
+# plain bytes, so indexed or sparse files grow (UE-USER-PROFILE:DATA 3 pages on b248, 102 here; UE-PSERVER-C03:PROG
+# 87 and 96, MON lane low trial). Whether the programs notice is NOT VALIDATED; if 425 differs from b248 near a
+# profile or P-server read, suspect this first.
 #   USER-ENVIRONMENT: every file listed there, from UE-LOG-FILE:DATA to UE-FUNC-C03:PROG, BUT NOT UE-ENABLE:MODE
 #     (it switches the terminals to the UE login; leaving it out is the point of this row).
 #   SYSTEM: UE-ERMSG-EN-D00:ERR, UE-ERMSG-SW-D00:ERR, UEER-RENAME-D00:PROG.
