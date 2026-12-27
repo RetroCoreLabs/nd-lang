@@ -1,0 +1,15 @@
+
+DV=177743
+              S=*
+LDX     ,B    DV
+LDA     ,B    DV
+AAA           2
+STA     ,B    DV
+STA     ,B    DV
+EXIT
+)FILL
+)KILL DV
+%
+)LINE
+%
+
