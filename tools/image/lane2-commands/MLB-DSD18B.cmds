@@ -1,0 +1,12 @@
+# MLB-DSD18B (MON lane low, 2026-12-27): MLB-DSD18 on the pack that has the ND-500 monitor. Boot 462 ran DSD18 on base8, where
+#   "ND-500-MONITOR" gave NO SUCH FILE NAME (base8 has neither ND-500-MONITOR nor LINKAGE-LOADER, boots 342 and 347), so
+#   lead (a) was not measured. SET-UP: a fresh copy of MON lane high's ~/laneH-keep/nll/NLL.IMG (md5
+#   ea6f132b32aeab714eb9de3c3deb1671, as MLB-DSD16), user SYSTEM, MON trace on, no files, no debugger. Rows as MLB-DSD18.
+@	30	LIST-REENTRANT
+ND-5000: *$	60	ND-500-MONITOR
+ND-5000: *$	60	LIST-STANDARD-DOMAINS
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN DSDTYPED (SYSTEM)CAT-CAT5-B06:DOM
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN DSDBARE (SYSTEM)CAT-CAT5-B06
+ND-5000: *$	60	LIST-STANDARD-DOMAINS
+IN:@	30	EXIT
+@	30	LIST-REENTRANT
