@@ -1225,11 +1225,11 @@ there. Which one, NOT VALIDATED. The installer's 245B answer is still unmeasured
 at P=103361 just after the first 245B (line 49797) would give it; that needs the right
 ND100X_GUEST_MON_DUMP_NTH for 66B@103361, counted from the trace.
 
-### Set-up probe (not a fix): sue9, UE-LOAD:MODE given public read (2026-12-27)
+### sue9: UE-LOAD:MODE with public read, as on boot 425's pack (2026-12-27)
 
-SET-UP PROBE ONLY, to see what comes after the sue8 stop. A copy of rb8ue/root (rb8pr) with one change:
-(USER-ENVIRONMENT)UE-LOAD:MODE's .xat access word 767 -> 1791 (public R added). This is not what the
-real pack holds and fixes nothing; the SYSTEM access case is with MON lane low (boot 539, MLB-SYSACC1).
+A copy of rb8ue/root (rb8pr) with one change: (USER-ENVIRONMENT)UE-LOAD:MODE's .xat access word 767 -> 1791 (public R
+added). First written as a set-up probe; boot 539 (below) showed this is boot 425's own set-up: 425's files were put with
+ndtool --put, which gives public R (0x04FF), while 767 came from the boot-248 pack's .xat.
 sintranx m32 (md5 3805bfdf), same commands as sue8.
 
 - The mode file now runs, and matches boot 425 line for line up to `*new-segment ueseg,,DM,,,`.
@@ -1381,9 +1381,29 @@ On real the install goes on to the TERMINAL-STATUS question. This is the same 24
 M207): RP C02 is a third installer on that one case. (The later EN typed at @ gave AMBIGUOUS COMMAND; the reentrant list
 there is the test root's, from how the root was made, not compared.)
 
-### sue10: the set-up probe again on m33 (2026-12-27)
+### Q67: which 244B words the NOTIS-RP installer reads (lane 2 boot 584, row MHR28, 2026-12-27)
 
-SET-UP PROBE ONLY, as sue9: copy of rb8ue/root with UE-LOAD:MODE's access word 767 -> 1791 (public R). sintranx m33
+Debugger boot by MON lane low, same floppy (211065C02-EN-01D) and installer as boot 576. The stop at P=074077 is the
+same call as sintranx's srp8 stop, with the same registers: A=000667 D=000027 T=000050 X=000667 B=001141 L=004001.
+Real fills all 21 words at X (000667B-000713B); before the call they were all spaces:
+
+| Word (octal) | 0 | 1 | 2 | 3 | 4 | 5-14 | 15 | 16 | 17 | 20 | 21 | 22 | 23 | 24 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Value (octal) | 100000 | 001145 | 022001 | 002620 | 117732 | "211065C02-EN-01D" | 040000 | 000774 | 040000 | 000776 | 0 | 000462 | 0 | 000001 |
+
+(The record numbers words in decimal 0-20; the table above uses octal word numbers, 0-24B, as the read list does.)
+
+A read watch on those 21 words caught the installer's first 28 reads (P, word in octal): 052261 2, 102152 6, 102155 7,
+102170 7, 104164 1, 104166 0, 101417 6, 033672 2, 101422 10, 104130 2, 104135 3, then the same loop again over words
+22, 23, 15, 14, 6, 2, 12, 2, 3, then 23, 24, 22, 15, 14. **Words read: 0, 1, 2, 3, 6, 7, 10, 12, 14, 15, 22, 23, 24
+(octal).** Not read in that window: 4 (the device table word, 117732B), 5, 11, 13, 16-21. So the installer reads
+words from SINTRAN's own part (0-3) as well as from the floppy name. Whether reads after the 28th add other words is
+NOT VALIDATED. Record: WSL `~/mlow-keep/b584-dbg.txt`. Plan summary: Q67, in
+`docs/measurements/test-system-layout-2026-12-13.md`.
+
+### sue10: the same public-read set-up again on m33 (2026-12-27)
+
+As sue9: copy of rb8ue/root with UE-LOAD:MODE's access word 767 -> 1791 (public R), which is boot 425's set-up (boot 539). sintranx m33
 (md5 5857483048e6c7ca46bd451cd437b797; ndmonlib 901b930 with the segment fix d52e874). Same commands as sue8/sue9.
 
 - NEW-SEGMENT UESEG: 216 again (loader segments 210B-215B taken; follows the rule).
@@ -1420,7 +1440,8 @@ SET-UP PROBE ONLY, as sue9: copy of rb8ue/root with UE-LOAD:MODE's access word 7
   test root.
 - Added, as in rb8ue (sources and md5s in the rb8ue section above): the 31 USER-ENVIRONMENT files, the 4 NOTIS files,
   (SYSTEM)NCALC-SW-D03:NDPF, USERS.JSON. Every USER-ENVIRONMENT and NOTIS file compared equal to rb8ue's by md5.
-- SET-UP PROBE, as sue9/sue10: UE-LOAD:MODE access word 767 -> 1791 (public R), until boot 539 measures the SYSTEM case.
+- As sue9/sue10: UE-LOAD:MODE access word 767 -> 1791 (public R), which is boot 425's set-up (ndtool --put gives
+  public R; boot 539).
 
 **Result** (sintranx m33 md5 5857483048e6c7ca46bd451cd437b797; ~/notis-lane/sx/sue11):
 - The segment numbers now match boot 425: `NEW SEGMENT NO: 132` for UESEG; UE-MENU-C 133B, UE-RUN-C 134B, UE-LOGIN-C 135B,
@@ -1457,7 +1478,7 @@ RWA+D, public none: the UE-LOAD:MODE case), (LANE2)G50VB:DATA 0x04FF -> 0x001F (
   a new file 0x04FF (public R): that is the "before" value of both files in b539-inputs.txt. So on boot 425's pack
   UE-LOAD:MODE was public R, not the 767 (1377B) my rb8ue root took from the boot-248 pack's .xat. That 425's own copy
   had 0x04FF is NOT VALIDATED (its pack was not kept); it is what ndtool --put gave in boot 539.
-- So the sue8 "first difference" was a set-up difference of my root, and the public-R "probe" of sue9-sue11 is in fact
+- So the sue8 "first difference" was a set-up difference of my root, and the public read of sue9-sue11 is in fact
   boot 425's set-up. The SYSTEM access rule in ndmonlib needs no change for this case.
 
 ## Boot 541 (MLB169E): the installer's 245B answer, Q67 (2026-12-27)
