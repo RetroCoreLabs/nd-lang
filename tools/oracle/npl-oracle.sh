@@ -26,6 +26,9 @@
 #                   MAC   the pack's MAC command (FMAC-1408D)
 #                   DMAC  (SYSTEM)DMAC-1915F:BPUN, the assembler ND's SINTRAN generation job ran in
 #                         (docs/measurements/nd-l07-marks-2026-12-27); LOAD-BINARY loads and starts it
+#                   BPUN  the :BPUN file named by ORACLE_ASM_BPUN (a host file, e.g. DMAC-1915G taken from a
+#                         floppy): put on the image copy as the user's NAME:BPUN and started the same way
+#   ORACLE_ASM_BPUN host path of that :BPUN file (ORACLE_ASM=BPUN only); NAME is its base name, upper case
 #
 # Each output directory receives:
 #   NAME.NPL     the source as given to the compiler (CR LF, 7-bit)
@@ -55,7 +58,10 @@ MAC_QUIET="${MAC_QUIET:-3}"
 case "${ORACLE_ASM:-MAC}" in
     MAC)  ASM_START="MAC" ;;
     DMAC) ASM_START="LOAD-BINARY (SYSTEM)DMAC-1915F" ;;
-    *)    echo "npl-oracle: ORACLE_ASM must be MAC or DMAC, not ${ORACLE_ASM}" >&2; exit 2 ;;
+    BPUN) [ -f "${ORACLE_ASM_BPUN:-}" ] || { echo "npl-oracle: ORACLE_ASM=BPUN needs ORACLE_ASM_BPUN, a file" >&2; exit 2; }
+          ASM_NAME="$(basename "${ORACLE_ASM_BPUN%.*}" | tr '[:lower:]' '[:upper:]')"
+          ASM_START="LOAD-BINARY $ASM_NAME" ;;
+    *)    echo "npl-oracle: ORACLE_ASM must be MAC, DMAC or BPUN, not ${ORACLE_ASM}" >&2; exit 2 ;;
 esac
 
 die() { echo "npl-oracle: $*" >&2; exit 2; }
@@ -128,6 +134,11 @@ d = open(sys.argv[1], "rb").read()
 open(sys.argv[2], "wb").write(bytes(b & 127 | (bin(b & 127).count("1") & 1) << 7 for b in d))' "$1" "$2"; }
 plain() { [ ! -f "$1" ] || { LC_ALL=C tr '\200-\377' '\000-\177' < "$1" > "$1.7" && mv "$1.7" "$1"; }; }
 MACONLY=0; [ "${ORACLE_MAC:-0}" = "2" ] && MACONLY=1
+# ORACLE_ASM=BPUN: the assembler's :BPUN goes onto the image copy byte for byte (no parity change)
+if [ "${ORACLE_ASM:-MAC}" = "BPUN" ]; then
+    "$NDTOOL" --put "$ORACLE_ASM_BPUN" "$ND100_USER/$ASM_NAME:BPUN" "$IMG" < /dev/null > "$RUN/put-asm.log" 2>&1 \
+        || die "cannot copy $ASM_NAME:BPUN into the image copy (see $RUN/put-asm.log)"
+fi
 i=0
 for s in "${SRCS[@]}"; do
     n="${NAMES[$i]}"; o="${OUTS[$i]}"

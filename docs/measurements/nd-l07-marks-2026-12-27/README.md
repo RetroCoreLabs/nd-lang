@@ -29,8 +29,8 @@ So in FMAC a mark only goes from "not a mark" to "mark" when it is referenced. I
 or killed. CC-P2-COMMON (s3vs-4.symb lines 14254-14281) has `"-8BACS` (on), then `"8BACS` (on), then `"-8BACS` (on)
 within 30 lines, and no line references, defines or kills 8BACS. No starting state gives that in FMAC.
 L07's own symbols agree that the first `-8BACS` block is there: GETDA=017307 and GBPIU=017343 are the listing
-addresses, so the 2 words at 017332 exist. (9GTLO is 017427 in L07 against 017377 in the listing, so L07's text after
-that point is not the same as the listing's.)
+addresses, so the 2 words at 017332 exist. (Corrected in section 6: an earlier version said 9GTLO differs by 030.
+That compared the SUBR line, 017377; the label 9GTLOGDV is at 017427 in the listing too.)
 
 The manual says the same as the probes: ND-60.096.01 section 3.2.3.10 (NDInsight `Reference-Manuals`). A symbol is
 true when it is "referred, but not defined". Space means AND, `+` OR and `-` NOT. Text up to the next `"` is assembled
@@ -84,8 +84,7 @@ it is was not decided.
 
 - Which rule produced the all-on result. DMAC's `"` handling: GUESS, NOT VALIDATED. A build step that rewrote the
   text (taking `*"` lines out) is also GUESS, NOT VALIDATED: no such file or step was found
-  (docs/measurements/nd-build-files-search-2026-12-26.md). The L07 text is not the listing's text (9GTLO above;
-  NDInsight `SINTRAN/NPL-SOURCE/README.md`: "other options than the L07 system").
+  (docs/measurements/nd-build-files-search-2026-12-26.md). The listing is another build of L (NDInsight `SINTRAN/NPL-SOURCE/README.md`: "other options than the L07 system").
 - Whether the listing prints skipped regions at all.
 
 ## 5. The same probes through DMAC-1915F (measured 2026-12-27, evening)
@@ -118,8 +117,55 @@ What is left as possible causes, all GUESS, NOT VALIDATED: L07's text had differ
 (the listing is another build, section 1). Or ND's build changed the marks between program units in a way not seen
 in this listing. Or it used DMAC-1915G or another assembler.
 
+## 6. DMAC-1915G, and CC-P2-COMMON's labels against L07 (measured 2026-12-27, late evening)
+
+### DMAC-1915G is not a program that can be started
+
+- Taken from the L07 floppy `250305L07-XX-03D` (archive `images/0eb417301143394ee8c3a45609cc442d/`, unpacked in memory
+  into the session's temporary folder; the unpacked image's md5 is 0eb417301143394ee8c3a45609cc442d, the catalogue's).
+  `ndtool -x -F SYSTEM/DMAC-1915G:BPUN`: 57476 bytes, md5 fb303fb06bb224dddd741d6db50b4915. That is the catalogue's
+  size and the same bytes as WSL `~/lc2-work/root/BPUN-FILES/DMAC-1915G.BPUN`.
+- `tools/oracle/npl-oracle.sh` takes `ORACLE_ASM=BPUN` with `ORACLE_ASM_BPUN=<host file>`. It puts the file on the
+  image copy as the user's `NAME:BPUN` with `ndtool --put` (no parity change) and starts it with `LOAD-BINARY NAME`.
+  This goes through the same MAC-stage path as MAC and DMAC. The copy on the image was read back: the md5 is the same.
+- `LOAD-BINARY DMAC-1915G` answers `END OF FILE`, then `@` (`probes/NK04.dmacg.log`, `CCB02.dmacg.log`,
+  `MKB01.dmacg.log`). No assembler runs, so there is nothing to compare.
+- Why: the file is one block at 064000B, 070000B words, with no start address. The preamble is 63 NUL bytes, then `!`
+  (docs/measurements/nd100-compilers-shell-2026-11-30.md section 2). ND-60.062.01D section 4.2.4.7, as that page
+  cites it: DMAC is SINTRAN's segment 7, called as a subroutine by the command routine. The same END OF FILE was
+  measured on a real-SINTRAN boot (docs/measurements/applications-table-2026-12-27.md, the row of 11 BPUN files).
+  ND's own TCP install mode file (`DEFINE-TCPP-D02:MODE`, user TCP-IP) runs it as the SINTRAN command `@DMAC`
+  (`)RESSM`, `)CLEAR`, `)CLOAD S3PATCH`, `)SYSDF`, `)9ASSM SYMBOL-1-LIST` ...). So 1915G is the assembler built into
+  SINTRAN, and it changes the running system's memory.
+- `@DMAC` typed as the oracle user NPC: `PROTECTED COMMAND` (tried once, then the setting was taken out of the script
+  again). Running it as SYSTEM would assemble into the running SINTRAN of the image copy, and that was not done.
+  The `@DMAC` on that pack is the K pack's own segment 7. That is not the 1915G file.
+- So whether 1915G treats `"` as 1915F does is still NOT VALIDATED.
+
+### CC-P2-COMMON: every label against L07 (`label-offsets.py`, read only)
+
+`python3 label-offsets.py <NDInsight>/SINTRAN/NPL-SOURCE/NPL/CC-P2-COMMON.NPL <NDInsight>/SINTRAN/NPL-SOURCE/SYMBOLS/L07`
+prints every code label with L07 value minus listing address, and every `*"` line where it falls.
+50 of 51 labels have offset 0, from GETDATAFIELD (017307) to MTCLD (022100). The one that differs is VDMAC, the last
+label: listing 022120, L07 022137 (+017). Why it differs was not read.
+
+The regions that hold code between two labels with offset 0. Marks are from `SYMBOLS/L07/LIBRARY-MARKS.SYMB.TXT`.
+
+| `*"` line (unit line, address) | Name a mark in L07? | Words in the region | In L07? |
+|---|---|---|---|
+| `"-8BACS` (18, 017332) | yes | 2 | yes |
+| `"8BACS` (38, 017351) | yes | 16 | yes |
+| `"-8BACS` (45, 017371) | yes | rest of GBPIUSINDX | yes (9GTLOGDV offset 0) |
+| `"-BADAD` (388, 020271), open to line 547 | yes | 433B (020271-020724: FILUS, GETFUDSEG, SVRBLK) | yes |
+| `"-8RFAC` (547, 020724), open to line 625 | yes | 214B (CHLAM, COLAM, CLLAM) | yes |
+| `"8UDMA+8VICO`, `"8NSDB`, `"8DLP1+...`, `"8XMSG`, `"8CXHD+...` | yes (8VICO is not, `+` is OR) | various | yes |
+
+So in this one unit, every `-NAME` region with NAME a mark is in L07: three of them, the biggest 433B words. Under the
+rules measured on FMAC and DMAC-1915F (sections 1 and 5), all three would be left out. No region in CC-P2-COMMON is
+measurably left out of L07.
+
 ## Next step (not done here)
 
-The DMAC-1915F run is done (section 5). Two checks are left. Run DMAC-1915G (WSL `~/lc2-work/root/BPUN-FILES/`, not
-on the oracle pack) on NK04 and CCB02. Then compare the label offsets of one whole unit (CC-P2-COMMON) with L07 on
-both sides of every `"` line, to see whether L07's text is missing those lines.
+DMAC-1915G can only be run as SINTRAN's own `@DMAC`, logged in as SYSTEM, and that writes into the running SINTRAN's
+memory. Proposal: `@DMAC` on a disposable image copy, as SYSTEM, assembling NK04 into a BRF only. This needs a check
+first that `)9ASSM SRC,,"OBJ"` in DMAC does not also put the words into memory. NOT VALIDATED.
