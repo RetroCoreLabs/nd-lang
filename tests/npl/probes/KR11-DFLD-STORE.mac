@@ -1,0 +1,12 @@
+
+HDLCS=0
+              S=*
+STZ ,X        HDLCS
+LDA ,X        HDLCS
+COPY  DL  SA
+EXIT
+)FILL
+%
+)LINE
+%
+

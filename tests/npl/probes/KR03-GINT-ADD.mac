@@ -1,0 +1,13 @@
+
+G=*;0
+TT=*;0
+              S=*
+LDA    I     (G
+AAA           1
+STA    I     (TT
+EXIT
+)FILL
+%
+)LINE
+%
+

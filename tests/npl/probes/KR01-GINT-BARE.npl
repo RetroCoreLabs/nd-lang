@@ -1,0 +1,4 @@
+INTEGER G
+SUBR S
+S: G; A=:X; EXIT
+RBUS

@@ -1478,15 +1478,19 @@ def disp_array_kind(ours, image, value):
 # SH08; "LP5MF"-"MFUNC"+B=:B is SAA 177766 for SYMBOL LP5MF=177766 and LDA (LP5MF for an INTEGER or a DISP LP5MF:
 # real NPL probes QS01..QS08, docs/measurements/nd-source-all-units-2026-12-26.md, L07 U06 044104); "b", ",B" direct
 # with displacement = the value (a DISP variable: U12 SUSI3 SAT/LDT 26,B, U21 MPRFU SAA/LDA 20,B, U42 TDTAF SAT/LDT
-# 15,B, TDTAL SAX/LDX 16,B, read in docs/measurements/nd-source-shifts-2026-12-26). The "cell" form of SAT and SAX
-# was not run on the real compiler, so it is not taken.
-ARG_OPS = {"AAA": (0o060000, ("cell",)), "SAA": (0o044000, ("b", "cell")), "SAT": (0o050000, ("b",)),
-           "SAX": (0o054000, ("b",))}
+# 15,B, TDTAL SAX/LDX 16,B, read in docs/measurements/nd-source-shifts-2026-12-26); "global", "I" P-relative through
+# a cell holding the value (a global INTEGER at that address, its MAC word NAME=v: real NPL-1896D writes a global
+# INTEGER G as LDA I (G for "G;" and A:=G, ADD I (G for A+G, LDT I (G for T:=G, LDX I (G for X:=G: probes KR01,
+# D14-GLOBAL-INT, NK02, EQA05, IN24, IN33; SYMBOL G=73 as SAA 73, KR02; L07 U31 033556 "LGCOLDSTART;", LDA I through
+# a cell holding 73). The "cell" form of SAT and SAX was not run on the real compiler, so it is not taken.
+ARG_OPS = {"AAA": (0o060000, ("cell", "global")), "SAA": (0o044000, ("b", "cell", "global")),
+           "SAT": (0o050000, ("b", "global")), "SAX": (0o054000, ("b", "global"))}
 
 
 def arg_kind(op, image, addr, value, cell):
-    """The kind one use of a SYMBOL in an argument instruction gives. OP: our MAC operation (ARG_OPS); IMAGE: the image word at ADDR; VALUE: the list value; CELL(a): the image word at a. "disp" when the image
-    has ARG_OPS' operation in one of the forms it names and that form holds the value; else None. An image word equal to
+    """The kind one use of a SYMBOL in an argument instruction gives. OP: our MAC operation (ARG_OPS); IMAGE: the image word at ADDR; VALUE: the list value; CELL(a): the image word at a. "disp" ("b", "cell")
+    or "global" when the image has ARG_OPS' operation in one of the forms it names and that form holds the value;
+    else None. An image word equal to
     ours says nothing: the row is found by the value alone (arg_rows), so "1=:MTOR" on a line naming RTRES (value 1)
     is SAA 1 in both, and taking that as "RTRES is a SYMBOL" made L07 U16's DISP RTRES a SYMBOL (first try)."""
     want = ARG_OPS.get(op)
@@ -1497,6 +1501,8 @@ def arg_kind(op, image, addr, value, cell):
         return "disp"
     if "cell" in want[1] and b[1] == 0 and cell(_cell_target(addr, b[2])) == value:
         return "disp"
+    if "global" in want[1] and b[1] == MRI_I and cell(_cell_target(addr, b[2])) == value:
+        return "global"
     return None
 
 
@@ -1561,7 +1567,7 @@ SRC_NAME = re.compile(r"[0-9A-Z]*[A-Z][0-9A-Z]*")
 BIT_WORDS = {"BONE", "BZERO", "NBIT", "BIT"}
 JUMP_WORDS = {"CALL", "GO"}
 # when one statement holds the name in more than one form, the first form of this list decides
-REFUSED_FORMS = ("quoted_store", "quoted_field", "field", "store", "call", "bit", "add")
+REFUSED_FORMS = ("quoted_store", "quoted_field", "field_store", "field", "store", "call", "bit", "add")
 # ND-100 stores (the image word of "=:NAME"): STZ STA STT STX STD STF
 MRI_STORES = {0o000000, 0o004000, 0o010000, 0o014000, 0o020000, 0o030000}
 # the jumps a CALL / GO through a DISP INTEGER POINTER is written as (JPL I v,B; JMP I v,B, measured QK05)
@@ -1603,7 +1609,9 @@ def _name_forms(part, name):
         words = lead.split()
         prev = words[-1] if words else ""
         if lead.endswith("."):
-            forms.add("field")
+            # =:R.N stores into the field; any other R.N reads it
+            reg = re.sub(r"[0-9A-Z]+$", "", lead[:-1].rstrip()).rstrip()
+            forms.add("field_store" if reg.endswith("=:") else "field")
         elif lead.endswith("=:"):
             forms.add("store")
         elif prev in JUMP_WORDS:
@@ -1620,6 +1628,7 @@ def refused_form(source, name):
     has, or None:
       quoted_field  X."P" (rule 1)          quoted_store  =:"P" (rule 1)
       field         X.N, unquoted (rule 2)  store         =:N (rule 3)
+      field_store   =:X.N, unquoted (rule 2, the field stored to)
       call          CALL N, GO N (rule 6)   bit           BONE N, NBIT N, BZERO N (rule 4)
       add           R+N, R-N (rule 4)."""
     forms = set()
@@ -1642,7 +1651,11 @@ def refused_kind(form, value, words, cell):
     word)]), or None: the first word that confirms it, as (kind, word).
       quoted_field  an ",X" word, displacement = the value's low 8 bits: the name holds X's address -> "pointer";
       quoted_store  an ",B" direct store with that displacement (the name's own word gets the address) -> "pointer";
-      field         an ",X" or ",B" direct word with that displacement -> "disp" (width from the operation);
+      field         an ",X" or ",B" direct word with that displacement that is no store -> "disp" (width from the
+                    operation); field_store the same with a store word. The real NPL-1896D reads a field it is not
+                    storing to (IF CSVXX.HDLCS=0 is LDA ,X HDLCS, probe KR09) and stores one after =: (0=:X.HDLCS is
+                    STZ ,X HDLCS, KR11); a store word where a read stands is another statement's (L07 U30: STD ,X 0
+                    where our refused IF CSVXX.HDLCSELECTION=0 was placed made HDLCS a DOUBLE against its LDA ,X 0);
       store         a store word: ",B" -> "disp", "I ,B" -> "pointer", "I" P-relative through the value -> "global";
       call          JMP/JPL "I ,B" with that displacement -> "pointer";
       bit           a bit instruction whose bit number is the value -> "symbol";
@@ -1656,7 +1669,8 @@ def refused_kind(form, value, words, cell):
             return "pointer", w
         if form == "quoted_store" and k == "disp" and op in MRI_STORES:
             return "pointer", w
-        if form == "field" and k in ("xfield", "disp"):
+        stored = op in MRI_STORES
+        if form in ("field", "field_store") and k in ("xfield", "disp") and stored == (form == "field_store"):
             return "disp", w
         if form == "store" and op in MRI_STORES and k in ("disp", "pointer", "global"):
             return k, w
@@ -1968,6 +1982,50 @@ def arg_rows(rows, mac_lines, names, values, getw, line_names):
             yield hit[0], addr, toks[0], img
 
 
+QUOTED_TEXT = re.compile(r'"([^"]*)"')
+QUOTED_TERM = re.compile(r"\s*([+-]?)\s*([0-9A-Z]+)")
+
+
+def quoted_terms(source, names):
+    """Every quoted text of the NPL text SOURCE that is two or more outside names (canon5 in NAMES) joined by + and
+    -, as a tuple of (sign, name): 'X+"X5BACTIVEQ-X5NACTIVEQ"' is ((1, "X5BAC"), (-1, "X5NAC")). A quoted text with
+    any other term (a number, a name not in NAMES, another operator) is left out: its value is not known from the
+    lists."""
+    out = []
+    for m in QUOTED_TEXT.finditer(source.upper()):
+        text, terms, pos = m.group(1).strip(), [], 0
+        while pos < len(text):
+            t = QUOTED_TERM.match(text, pos)
+            if t is None or t.end() == pos or (terms and not t.group(1)):
+                terms = None
+                break
+            terms.append((-1 if t.group(1) == "-" else 1, canon5(t.group(2))))
+            pos = t.end()
+        if terms and len(terms) > 1 and all(n in names for _s, n in terms):
+            out.append(tuple(terms))
+    return out
+
+
+def quoted_sum_rows(rows, mac_lines, values, getw, quoted_sums):
+    """Every listing row whose MAC line is "AAA v" and whose NPL line has a quoted sum (QUOTED_SUMS: {MAC line:
+    [quoted_terms]}) of list value v (16 bits): (names of the sum, address, image word, v). Rows the image has no word
+    for are left out. Only AAA: the real NPL-1896D's AAA / ADD (cell forms of a quoted sum are measured (KR04..KR07),
+    the others not."""
+    for macline, addr, words, _sym in rows:
+        if not words or not 0 < macline <= len(mac_lines):
+            continue
+        toks = mac_lines[macline - 1].split()
+        if len(toks) != 2 or toks[0] != "AAA" or not MAC_OCTAL.match(toks[1]):
+            continue
+        img = getw(addr)
+        if img is None:
+            continue
+        v = int(toks[1], 8) & 0xFFFF
+        for terms in (quoted_sums or {}).get(macline, ()):
+            if all(n in values for _s, n in terms) and sum(s * values[n] for s, n in terms) & 0xFFFF == v:
+                yield [n for _s, n in terms], addr, img, v
+
+
 def quoted_use_kind(kind, image, quoted):
     """The kind of a use from the kind its image word IMAGE gives (KIND): "pointer" in place of "disp" when the use is
     QUOTED (the name stands only between quotes on its NPL line, name_rows) and IMAGE is a one-word ",B" direct
@@ -1982,9 +2040,13 @@ def quoted_use_kind(kind, image, quoted):
     return kind
 
 
-def image_kinds(rows, mac_lines, names, values, getw, line_names=None, quoted_lines=None):
+def image_kinds(rows, mac_lines, names, values, getw, line_names=None, quoted_lines=None, quoted_sums=None):
     """The image_kind of every outside name, from our listing: every use name_rows gives (the arguments are its own);
-    a quoted use's kind through quoted_use_kind.
+    a quoted use's kind through quoted_use_kind; a quoted sum of SYMBOLs (QUOTED_SUMS, quoted_sum_rows) that our npl
+    writes as AAA v and the image adds through a cell holding v (arg_kind "cell") makes every name of the sum "disp":
+    the real NPL-1896D writes that cell when any one name of the sum is a DISP (W+"V1-V2" with V1 or V2 or both DISP,
+    probes KR04..KR06) and AAA v only when all are SYMBOLs (KR07). Which of the names ND declared DISP that word does
+    not say; all DISP is one declaration the real compiler writes the image's word for.
     Returns ({name: kind}, {name: [kinds]}, {name: image word}): a name whose rows give more than one kind is
     left out of the first and put in the second."""
     seen = {}
@@ -2001,6 +2063,10 @@ def image_kinds(rows, mac_lines, names, values, getw, line_names=None, quoted_li
         k = arg_kind(op, img, addr, values[name], getw)
         if k:
             seen.setdefault(name, []).append((k, img))
+    for sum_names, addr, img, v in quoted_sum_rows(rows, mac_lines, values, getw, quoted_sums):
+        if arg_kind("AAA", img, addr, v, getw) == "disp":
+            for n in sum_names:
+                seen.setdefault(n, []).append(("disp", img))
     # an array placed on an outside name: only through its MAC equate (an array declared on the name itself is the
     # name's own array, "INTEGER ARRAY NAME", and its ",X I" cell holds the value too)
     for name, addr, ours, img, _q in name_rows(rows, mac_lines, names, values, getw, line_names, equated=True):
@@ -2122,7 +2188,7 @@ QUOTED_FORMS = ("quoted_store", "quoted_field")
 def refused_base_uses(records, src_lines, values, at):
     """The same for the statements our npl refused (refused_decls's RECORDS, SRC_LINES, VALUES, AT): every outside
     name of the refused statement whose value does not fit a DISP and that stands after a period or is stored to
-    (refused_form "field" / "store"), with every image word where the statement's code sits:
+    (refused_form "field" / "field_store" / "store"), with every image word where the statement's code sits:
     [(name, address, image word, GETW)], GETW the image reader AT gives with the words.
     A quoted name in those places (refused_form "quoted_store" / "quoted_field") is a pointer whatever the image
     word's mode (QUOTED_FORMS): its uses are [(name, address, image word, GETW, "pointer")].
@@ -2137,7 +2203,7 @@ def refused_base_uses(records, src_lines, values, at):
         source = src_lines[r["line"] - 1].upper()
         for n in dict.fromkeys(canon5(x) for x in SRC_NAME.findall(source)):
             form = refused_form(source, n)
-            if n not in values or disp_fits(values[n]) or form not in ("field", "store") + QUOTED_FORMS:
+            if n not in values or disp_fits(values[n]) or form not in ("field", "field_store", "store") + QUOTED_FORMS:
                 continue
             getw = got_at[1] if len(got_at) > 1 else None
             kind = ("pointer",) if form in QUOTED_FORMS else ()

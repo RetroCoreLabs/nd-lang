@@ -990,6 +990,45 @@ check("image kinds: our SAA v against the image's LDA through a cell holding v -
       "value decides nothing",
       LK == {"LP5MF": "disp"} and LK2 == {}
       and km.image_decl("disp", "LP5MF", 0o177766, LW["LP5MF"]) == "DISP 177766; INTEGER LP5MF; PSID")
+# (4c) a SYMBOL the image loads indirect through a cell holding v: a global INTEGER at address v (L07 U31 033556
+# "LGCOLDSTART; CALL LOGPH", ours SAA 73, L07 LDA I through cell 033657 = 000073; real NPL-1896D writes a bare global
+# INTEGER G as LDA I (G and SYMBOL G=73 as SAA 73, probes KR01, KR02)
+GK, _c, GW = km.image_kinds([(1, 0o33556, [0o170473], "")], ["SAA           73"], {"LGCOL"}, {"LGCOL": 0o73},
+                            {0o33556: 0o045101, 0o33657: 0o73}.get, {1: {"LGCOL"}})
+GK2, _c, _w = km.image_kinds([(1, 0o33556, [0o170473], "")], ["SAA           73"], {"LGCOL"}, {"LGCOL": 0o73},
+                             {0o33556: 0o045101, 0o33657: 0o74}.get, {1: {"LGCOL"}})
+check("image kinds: our SAA v against the image's LDA I through a cell holding v -> a global INTEGER; another cell "
+      "value decides nothing",
+      GK == {"LGCOL": "global"} and GK2 == {} and km.image_decl("global", "LGCOL", 0o73, GW["LGCOL"]) == "INTEGER LGCOL")
+# (4d) a quoted sum of SYMBOLs the image adds through a cell holding the sum: not all of them are SYMBOLs (L07 U39
+# 131316 X500DF+"X5BACTIVEQ-X5NACTIVEQ"=:MSQLINK, ours AAA 20, L07 ADD through cell 131444 = 000020; real NPL-1896D
+# writes W+"V1-V2" as AAA 20 when both are SYMBOLs and ADD (V1-V2 when either or both are DISP, probes KR04..KR07)
+check("quoted terms: each quoted text of outside names joined by + and -, with its signs; other quoted texts none",
+      km.quoted_terms('X500DF+"X5BACTIVEQ-X5NACTIVEQ"=:MSQLINK', {"X5BAC", "X5NAC", "X500D"})
+      == [((1, "X5BAC"), (-1, "X5NAC"))]
+      and km.quoted_terms('A+"X5BACTIVEQ-7"', {"X5BAC"}) == [] and km.quoted_terms('A:="X5BAC"', {"X5BAC"}) == [])
+QSUMS = {1: [((1, "X5BAC"), (-1, "X5NAC"))]}
+QV = {"X5BAC": 0o22, "X5NAC": 0o2}
+SK, _c, SW = km.image_kinds([(1, 0o131316, [0o172420], "")], ["AAA           20"], {"X5BAC", "X5NAC"}, QV,
+                            {0o131316: 0o060126, 0o131444: 0o20}.get, {1: {"X5BAC", "X5NAC"}}, quoted_sums=QSUMS)
+SK2, _c, _w = km.image_kinds([(1, 0o131316, [0o172420], "")], ["AAA           20"], {"X5BAC", "X5NAC"}, QV,
+                             {0o131316: 0o060126, 0o131444: 0o21}.get, {1: {"X5BAC", "X5NAC"}}, quoted_sums=QSUMS)
+check("image kinds: our AAA v of a quoted sum against the image's ADD through a cell holding v -> every name of the "
+      "sum DISP; another cell value decides nothing",
+      SK == {"X5BAC": "disp", "X5NAC": "disp"} and SK2 == {}
+      and km.image_decl("disp", "X5BAC", 0o22, SW["X5BAC"]) == "DISP 22; INTEGER X5BAC; PSID")
+# (4e) a field read is not confirmed by a store word: L07 U30 "IF CSVXX.HDLCSELECTION=0 GO CLHDLC", the words where
+# our npl's refused statement would sit hold STD ,X (another statement's), which made HDLCS a DOUBLE against its
+# LDA ,X at "X.HDLCSELECTION=:L"; real NPL-1896D: IF CSVXX.HDLCS=0 is LDA ,X HDLCS, 0=:X.HDLCS is STZ ,X HDLCS for
+# DISP 0; INTEGER HDLCS (probes KR09, KR11), and refuses INTEGER HDLCS there (ERROR IN EXPR., KR10)
+check("refused form: a field stored to (=:X.N) is field_store, a field read is field",
+      km.refused_form("0=:X.HDLCSELECTION", "HDLCS") == "field_store"
+      and km.refused_form("IF CSVXX.HDLCSELECTION=0 GO CLHDLC", "HDLCS") == "field"
+      and km.refused_form("X.HDLCSELECTION=:L", "HDLCS") == "field")
+check("refused kind: a field read takes only a word that is no store, a field stored to only a store",
+      km.refused_kind("field", 0, W(0o150404, 0o022000, 0o150410), NOCELL) is None
+      and km.refused_kind("field", 0, W(0o022000, 0o046000), NOCELL) == ("disp", 0o046000)
+      and km.refused_kind("field_store", 0, W(0o046000, 0o002000), NOCELL) == ("disp", 0o002000))
 
 # (5) a global INTEGER the image uses as a SYMBOL: our ADD I (LPTBS (through the cell holding its address) where the
 # image has AAA 20 and LPTBS's list value is 20 (L07 U30 043620, docs/measurements/nd-source-remaining-2026-12-27): the

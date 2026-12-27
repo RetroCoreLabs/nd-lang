@@ -1,0 +1,16 @@
+
+HDLCS=0
+CSVXX=*;0
+              S=*
+LDX    I     (CSVXX
+LDA ,X        HDLCS
+SKP       DA  UEQ
+JMP    I     (S
+              ,0001=*
+EXIT
+)FILL
+)KILL ,0001
+%
+)LINE
+%
+

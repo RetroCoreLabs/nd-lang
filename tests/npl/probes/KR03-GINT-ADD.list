@@ -1,0 +1,6 @@
+
+INTEGER G,TT
+SUBR S
+S: G+1=:TT; EXIT
+RBUS
+@EOF

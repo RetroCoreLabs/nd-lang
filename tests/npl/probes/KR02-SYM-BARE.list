@@ -1,0 +1,6 @@
+
+SYMBOL G=73
+SUBR S
+S: G; A=:X; EXIT
+RBUS
+@EOF

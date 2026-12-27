@@ -90,14 +90,15 @@ def label_groups(rows, mac_lines, values):
 
 def line_names(work, names):
     """({listing MAC line: outside names on its NPL line}, {listing MAC line: those of them that stand only between
-    quotes there, kernel-match.quoted_only}): unit.map holds the NPL line of every MAC line of unit.mac; the
-    listing's line 1 is the ORIGIN/ line, so listing line m is unit.mac line m - 1."""
+    quotes there, kernel-match.quoted_only}, {listing MAC line: the quoted sums of outside names on its NPL line,
+    kernel-match.quoted_terms}): unit.map holds the NPL line of every MAC line of unit.mac; the listing's line 1 is
+    the ORIGIN/ line, so listing line m is unit.mac line m - 1."""
     mp = os.path.join(work, "unit.map")
     if not os.path.exists(mp):
-        return {}, {}
+        return {}, {}, {}
     nplof = [int(x) for x in open(mp).read().split()]
     src = open(os.path.join(work, "unit.npl"), encoding="latin-1").read().split("\n")
-    out, quoted = {}, {}
+    out, quoted, sums = {}, {}, {}
     for i, nl in enumerate(nplof):
         if 0 < nl <= len(src):
             line = src[nl - 1].upper()
@@ -107,7 +108,10 @@ def line_names(work, names):
                 q = {n for n in hit if km.quoted_only(line, n)}
                 if q:
                     quoted[i + 2] = q
-    return out, quoted
+                qs = km.quoted_terms(line, names)
+                if qs:
+                    sums[i + 2] = qs
+    return out, quoted, sums
 
 
 def compare(rows, lo, hi, img):
@@ -229,7 +233,7 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
         lst0, ml0, _d = place.assemble(km, o.mac, text, "0", marks, values, work, "0")
         rows0 = km.parse_listing(lst0, continued=True)
         groups = label_groups(rows0, ml0, values)
-        lnames, qnames = line_names(work, names)
+        lnames, qnames, qsums = line_names(work, names)
         out = []
         decls = {}
         conflicts = {}
@@ -274,7 +278,8 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
                 ik = main
             eq, n, diffs = compare(rows, glo, ghi, images[ik])
             grows = [r for r in rows if glo <= r[1] < ghi]
-            kinds, conf, iwords = km.image_kinds(grows, ml, names, values, images[ik].get, lnames, qnames)
+            kinds, conf, iwords = km.image_kinds(grows, ml, names, values, images[ik].get, lnames, qnames,
+                                                 quoted_sums=qsums)
             gplaced[len(out)] = (rows, images[ik])
             buses.extend(km.listing_base_uses(grows, ml, names, values, images[ik].get, lnames, qnames))
             for nm, k in kinds.items():

@@ -1078,3 +1078,78 @@ was not read.
 **Default:** since all 45 end by themselves in at most 8 rounds, `all_units.py --rounds` now defaults to 20.
 `rounds_cap_hit` still names any unit that reaches the cap. A loop check that names a flip was not added: no unit
 flips now.
+
+## Rows 4, 7, 9 of nd-source-remaining2: three declaration kinds from the image (2026-12-27)
+
+The three "declaration kind" runs of `nd-source-remaining2-2026-12-27/README.md` (rows 4, 7, 9). For each: what the
+real NPL-1896D writes, measured with kept probes, then the general image rule in `tools/npl/kernel-match.py`. No rule
+looks at a name or an address.
+
+**What the real NPL-1896D does** (11 probes `tests/npl/probes/KR01..KR11`, run on the real compiler with
+`tools/oracle/run-probes-npl.sh`, goldens kept, MANIFEST lines added; our npl writes the same text for all 11:
+`npl_unit` passes):
+
+| Probe | Declarations | Statement | Real NPL writes |
+|---|---|---|---|
+| KR01 | INTEGER G (global) | `G; A=:X` | `LDA I (G`, 0 errors |
+| KR02 | SYMBOL G=73 | `G; A=:X` | `SAA 73`, 0 errors |
+| KR03 | INTEGER G,TT | `G+1=:TT` | `LDA I (G`, `AAA 1` |
+| KR04 | DISP 22 V1, DISP 2 V2 | `W+"V1-V2"=:TT` | `ADD (V1-V2` (a cell) |
+| KR05 | SYMBOL V1=22, DISP 2 V2 | the same | `ADD (22-V2` (a cell) |
+| KR06 | DISP 22 V1, SYMBOL V2=2 | the same | `ADD (V1-2` (a cell) |
+| KR07 | SYMBOL V1=22, V2=2 | the same | `AAA 20` |
+| KR08 | INTEGER V1 (global), SYMBOL V3=2 | `W+"V1-V3"=:TT` | `ADD (V1-2` (a cell) |
+| KR09 | DISP 0 HDLCS, INTEGER CSVXX | `IF CSVXX.HDLCS=0 GO S` | `LDX I (CSVXX`, `LDA ,X HDLCS`, 0 errors |
+| KR10 | INTEGER HDLCS, INTEGER CSVXX | the same | `ERROR IN EXPR.  -HDLCS-` (as our npl) |
+| KR11 | DISP 0 HDLCS | `0=:X.HDLCS; X.HDLCS=:L` | `STZ ,X HDLCS`, `LDA ,X HDLCS` |
+
+(A first run of KR03..KR08 used `T` as a variable name; the real NPL gives `DOUBLE DEF` for it, a register name.
+Those six were renamed to `TT` and run again; only the second run is kept.)
+
+**The three rules:**
+
+- Row 4 (U31 `LGCOLDSTART;`, ours `SAA 73`, L07 `LDA I` through a cell holding 73). `ARG_OPS` / `arg_kind` got a
+  third form, "global": our argument instruction (AAA, SAA, SAT, SAX with v) where the image has the same operation
+  `I` P-relative through a cell holding v is a global INTEGER at address v (`INTEGER NAME`, its MAC word becomes
+  `NAME=v`). KR01/KR02 for SAA; the ADD I, LDT I, LDX I forms of a global INTEGER are the earlier probes NK02,
+  EQA05, IN24, IN33.
+- Row 7 (U39 `X500DF+"X5BACTIVEQ-X5NACTIVEQ"`, ours `AAA 20`, L07 `ADD` through a cell holding 20). New
+  `quoted_terms` (the quoted texts that are only outside names joined by + and -) and `quoted_sum_rows`;
+  `image_kinds` takes `quoted_sums` (all_units.py's `line_names` now gives them). Our `AAA v` of a quoted sum whose
+  list value is v, against the image's ADD through a cell holding v, makes every name of the sum DISP. KR04..KR06
+  show one DISP name in the sum is enough for the cell, so which of the two names ND declared DISP is not known
+  from this word (GUESS, NOT VALIDATED which); all DISP is one declaration that writes L07's word. Only AAA is
+  measured, so only AAA is taken.
+- Row 9 (U30 `CSVXX.HDLCSELECTION` refused, prelude `INTEGER HDLCS`). The field rule already gave DISP 0, but a
+  second record gave `DISP 0; DOUBLE HDLCS`: the image words where our refused `IF CSVXX.HDLCSELECTION=0` was
+  placed (043341) held `STD ,X 0`, another statement's word. New refused form `field_store` (`=:R.N`); a plain
+  field use (`R.N`) is a read and is confirmed only by a word that is no store, a `field_store` only by a store
+  (KR09, KR11). HDLCS is now `DISP 0; INTEGER HDLCS; PSID` and U30's 6 error records are gone.
+
+Unit tests in `tools/npl/test_kernel_match.py` (4c, 4d, 4e: 5 new checks), seen failing first (the global check
+failed, `quoted_terms` did not exist), then 179 ok.
+
+**Run** (Release build of the working tree in a new WSL `/tmp` folder, deleted after; every npl and mac call under
+`ulimit -v 2000000` and `timeout 60`; J units in the corpus; `--build-macros
+../nd-source-build-macros-2026-12-27/L07-BUILD-MACROS.MAC --rounds 20`). Before = the same tree without these
+changes, run the same way: **66,208 / 76,656** (equal to the remaining2 README). After: **66,697 / 76,677**
+(+489 equal). Records: 439 before, 433 after (U30 6 -> 0). Result: `nd-source-all-units-2026-12-26/result-L07-rows479.json`.
+Only four units changed; the other 41 have the same rounds, equal/compared and records:
+
+| Unit | Before (rounds, equal/compared, records) | After | Change | Decisions that changed |
+|---|---|---|---|---|
+| U03 | 1, 14/573, 0 | 2, 20/575, 0 | +6 | LGCOL global INTEGER |
+| U30 | 6, 5151/7681, 6 | 5, 5105/7698, 0 | **-46** | HDLCS DISP 0 INTEGER; HENTF global INTEGER; TBLHD SYMBOL 12; CDF1C DOUBLE -> INTEGER; SCPMB and PUNDF no longer decided |
+| U31 | 3, 943/1802, 13 | 3, 1203/1803, 13 | +260 | LGCOL, 9TIM0, LCACH, PIERE, RTSTA, UCACH, UREST global INTEGER |
+| U39 | 2, 1751/2020, 0 | 2, 2020/2021, 0 | +269 | X5BAC DISP 22, X5NAC DISP 2, TYPMT DISP 101 |
+
+**Why U30 is worse (read in the two results):** round 0 now makes HENTF (list value 71) a global INTEGER: every
+`LDA I (HENTF` of ours now has the image's `LDA I` in the same form, its cell one word away (the pool shift), so
+the decision fits the image. With the unit's words moved, the label groups changed: 55 groups before, 56 after;
+the group from PL022 (050304) compared 515/650 before and 94/211 after, and group PL024 is now compared at 050625
+with 81/255 equal. The rows that decided SCPMB (`STD I (SCPMB`) and PUNDF (`LDX ,X I (PUNDF`) in round 1 before
+sit in that group now, so they no longer decide; CDF1C went from DOUBLE to INTEGER (its `LDD ,X CDF1C` row
+in PL034 before is gone from the differing words). Why the groups split at PL022/PL024: not read. This is the
+placement question of rows 5 and 10 of the remaining2 README, not a wrong declaration that was proved.
+
+`ctest -R 'npl|mac' </dev/null` on the same build: 22 of 22 passed.

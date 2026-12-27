@@ -1,0 +1,11 @@
+
+G=*;0
+              S=*
+LDA    I     (G
+COPY  DX  SA
+EXIT
+)FILL
+%
+)LINE
+%
+

@@ -1,0 +1,15 @@
+
+V1=22
+V2=2
+W=*;0
+TT=*;0
+              S=*
+LDA    I     (W
+ADD          (V1-2
+STA    I     (TT
+EXIT
+)FILL
+%
+)LINE
+%
+
