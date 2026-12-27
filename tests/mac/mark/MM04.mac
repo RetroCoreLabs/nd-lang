@@ -1,0 +1,25 @@
+
+JMP P1
+P3=5
+"-P1
+SAA 1
+"
+"-P2
+SAA 2
+"
+"-P3
+SAA 3
+"
+"P3
+SAA 4
+"
+"P2
+SAA 5
+"
+"-P2
+SAA 6
+"
+EXIT
+%
+)LINE
+%

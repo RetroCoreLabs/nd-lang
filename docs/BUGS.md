@@ -9725,3 +9725,16 @@ Fixed 2026-12-27: one helper lex_command used by both command branches always re
 holds the @DEC/@OCT/@ICR/@CR switch once. Probes tests/npl/probes LE01..LE05, equal to the real NPL-1896D (the
 lost command does nothing; `A:=1;@ELIB` ends the skip; the file ending in the skip gives END OF FILE and no MAC
 text). Four of them ran out of memory before the fix.
+
+## B48 - mac: a library mark is a statement, not a line (CLOSED 2026-12-27, found 2026-12-27)
+
+What: the real MAC (FMAC-1408D) ends a `"EXPR` mark condition at the first `;` and assembles the rest of the line
+under the new condition: `"8N500; 60 ;"` assembles 60 when 8N500 is a mark, and the line's last `"` closes the
+block. A `"` after another statement on a line also opens or closes a block, also inside a block that is off.
+Our mac read the whole rest of the line as the condition and skipped every other line inside a block that was off.
+In ND's U31 (PH-P2-RESTART) this lost SETPTABL's code (L07 033272-033370).
+
+Fixed 2026-12-27 in src/mac/src/mac_stmt.c: mark_stmt handles one mark statement; line_statements, the one line
+splitter, runs each statement (marks always, the rest only while the block is on). Probes tests/mac/mark MM01-MM09
+with the real MAC's BRF and logs; test mac_brf_mark. MM04, MM05 and MM09 also show that `-NAME` (NOT) and `)KILL`
+already worked as in the real MAC.

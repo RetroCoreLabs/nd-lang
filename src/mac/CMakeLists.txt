@@ -40,3 +40,6 @@ add_test(NAME mac_brf_range COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/mac/
 # Literals and the )FILL pool (a cell per use, or one shared cell): 9 MAC texts and the BRF of the real MAC
 # (tests/mac/literal/MANIFEST).
 add_test(NAME mac_brf_literal COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/mac/literal 9 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+# Library marks as statements ("P1; SAA 1 ;", a mark after a ';', -NAME) and )KILL in a false region: 9 MAC texts and the BRF
+# of the real MAC (tests/mac/mark/MANIFEST).
+add_test(NAME mac_brf_mark COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/mac/mark 9 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})

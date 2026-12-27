@@ -1341,6 +1341,84 @@ const char *mac_command_name(size_t i)
     return i < mac_command_count() ? RCMD[i].name : NULL;
 }
 
+/* A library-mark statement (ND-60.096.01 3.2.3.10): '"EXPR' opens a region that is assembled only when EXPR is
+ * true, a bare '"' turns assembly on again. The mark is a STATEMENT: its expression ends at the ';', and the
+ * statements after it on the same line are under the new condition. Measured on the real MAC (FMAC-1408D),
+ * ND-100 oracle 2026-12-27, tests/mac/mark: '"P1; SAA 1 ;"' assembles SAA 1 when P1 is a mark and the line's own
+ * last '"' closes the region (MM01, MM03); '"P2; SAA 3' with no closing '"' leaves the region open (MM02);
+ * 'SAA 1; "P2' opens it after SAA 1 (MM06); 'SAA 1; "' inside a false region skips SAA 1 and closes it (MM07).
+ * Returns false when TP (blanks already skipped) is not a mark statement. */
+static bool mark_stmt(mac_state *st, const char *tp)
+{
+    if (tp[0] != '"')
+    {
+        return false;
+    }
+    const char *expr = tp + 1;
+    while (isspace((unsigned char)*expr))
+    {
+        expr++;
+    }
+    st->cond_active = (*expr == '\0') ? true : eval_mark(st, expr);
+    return true;
+}
+
+/* Split a source line (comment already taken off) on ';' outside '...' strings and '#ab' constants, and run each
+ * statement: a mark statement always (mark_stmt), any other only while the region is on. */
+static void line_statements(mac_state *st, char *s)
+{
+    char *start = s;
+    bool inq = false;
+    for (char *p = s;; p++)
+    {
+        /* skip '#ab' whole so that "##'" and "## ;" do not disturb the
+         * quote state or split the statement                              */
+        if (p[0] == '#' && p[1] != '\0' && p[2] != '\0')
+        {
+            p += 2;
+            continue;
+        }
+        if (*p == '\'')
+        {
+            inq = !inq;
+        }
+        if ((*p == ';' && !inq) || *p == '\0')
+        {
+            char save = *p;
+            *p = '\0';
+            char tmp[512];
+            strncpy(tmp, start, sizeof(tmp) - 1);
+            tmp[sizeof(tmp) - 1] = '\0';
+            const char *tp = tmp;
+            while (*tp != '\0' && isspace((unsigned char)*tp))
+            {
+                tp++;
+            }
+            /* "SAA -A; JMP I (SPOP; )KILL A": a )KILL after ';' kills, as the
+             * real MAC does (real SINTRAN macro FLEAV, NPL-SOURCE-2 05-SSCOM;
+             * measured 2026-12-21, 006-S3FS round 24 MH07: SDATA's A=6 after
+             * FLEAV is no error). Only )KILL was measured after a ';'. */
+            if (mark_stmt(st, tp) || !st->cond_active)
+            {
+                /* a mark statement, or a statement in a false region: nothing to assemble */
+            }
+            else if (strncmp(tp, ")KILL", 5) == 0)
+            {
+                cmd_kill(st, tp + 5);
+            }
+            else
+            {
+                assemble_stmt(st, tmp);
+            }
+            if (save == '\0')
+            {
+                break;
+            }
+            start = p + 1;
+        }
+    }
+}
+
 /* The real per-line worker. mac_line() below wraps it so the -L address
  * listing can bracket every return path without disturbing this control
  * flow (which has many early returns).                                    */
@@ -1436,28 +1514,12 @@ static void mac_line_inner(mac_state *st, const char *line)
      * So: do NOT skip these lines - let them fall through to the
      * expression path below.                                              */
 
-    /* library-mark line:  "EXPR  (open)  or  "  (reset) */
-    if (s[0] == '"')
+    /* A line that starts with a library mark, and every line inside a false region, go statement by statement: a
+     * '"' statement anywhere on the line opens or closes a region, and the other statements are assembled only
+     * while the region is on (line_statements). */
+    if (s[0] == '"' || !st->cond_active)
     {
-        char *expr = s + 1;
-        while (*expr != '\0' && isspace((unsigned char)*expr))
-        {
-            expr++;
-        }
-        if (*expr == '\0')
-        {
-            st->cond_active = true; /* bare '"' re-enables */
-        }
-        else
-        {
-            st->cond_active = eval_mark(st, expr);
-        }
-        return;
-    }
-
-    /* if inside a false conditional region, skip everything but '"' lines  */
-    if (!st->cond_active)
-    {
+        line_statements(st, s);
         return;
     }
 
@@ -1518,53 +1580,7 @@ static void mac_line_inner(mac_state *st, const char *line)
         return;
     }
 
-    /* split remaining line on ';' into statements */
-    char *start = s;
-    inq = false;
-    for (char *p = s;; p++)
-    {
-        /* skip '#ab' whole so that "##'" and "## ;" do not disturb the
-         * quote state or split the statement                              */
-        if (p[0] == '#' && p[1] != '\0' && p[2] != '\0')
-        {
-            p += 2;
-            continue;
-        }
-        if (*p == '\'')
-        {
-            inq = !inq;
-        }
-        if ((*p == ';' && !inq) || *p == '\0')
-        {
-            char save = *p;
-            *p = '\0';
-            char tmp[512];
-            strncpy(tmp, start, sizeof(tmp) - 1);
-            tmp[sizeof(tmp) - 1] = '\0';
-            const char *tp = tmp;
-            while (*tp != '\0' && isspace((unsigned char)*tp))
-            {
-                tp++;
-            }
-            /* "SAA -A; JMP I (SPOP; )KILL A": a )KILL after ';' kills, as the
-             * real MAC does (real SINTRAN macro FLEAV, NPL-SOURCE-2 05-SSCOM;
-             * measured 2026-12-21, 006-S3FS round 24 MH07: SDATA's A=6 after
-             * FLEAV is no error). Only )KILL was measured after a ';'. */
-            if (strncmp(tp, ")KILL", 5) == 0)
-            {
-                cmd_kill(st, tp + 5);
-            }
-            else
-            {
-                assemble_stmt(st, tmp);
-            }
-            if (save == '\0')
-            {
-                break;
-            }
-            start = p + 1;
-        }
-    }
+    line_statements(st, s);
 }
 
 

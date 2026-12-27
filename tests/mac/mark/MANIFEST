@@ -1,0 +1,21 @@
+# Library marks ("EXPR ... ") and )KILL: MAC texts and the BRF the real MAC (FMAC-1408D) made of each, ND-100 oracle
+# lane, 2026-12-27: ORACLE_MAC=2 tools/oracle/run-probes-npl.sh tests/mac/mark/MM*.mac. NAME.log is the console of
+# the )9ASSM run, NAME.groups the BRF groups in octal (docs/measurements/nd-source-shifts-2026-12-26/brfgroups.py).
+# No diagnostics column: a true mark needs a name that stays undefined (JMP P1), and our mac counts that as
+# "undefined operand" where the real MAC prints none (a kept difference); the real counts are in the .log files
+# (0, MM09 1: ALREADY DEFINED ,0002). Read by mac_brf_mark.
+# MM01 one-line form "P1; SAA 1 ;" true and "P2; SAA 3 ;" false; MM02 "P2; SAA 3 with no closing quote (region
+# stays open); MM03 two statements inside the one-line form; MM04 -NAME: NOT of a mark, a never-seen name and a
+# defined name are not marks; MM05 JMP to a local label after )KILL reaches the new definition; MM06 a mark after
+# a statement on one line; MM07 a closing quote after a statement inside a false region; MM08 a mark with an empty
+# rest, and three marks on one line; MM09 a )KILL inside a false region is not done (the JMP goes back to the old
+# ,0002 and the second definition is ALREADY DEFINED).
+MM01
+MM02
+MM03
+MM04
+MM05
+MM06
+MM07
+MM08
+MM09
