@@ -1671,7 +1671,7 @@ The 11 rows that changed (round 26 -> round 37, read from the two result sets):
 | UE-INST-C07 | 5 | part not built (70B RELEASE-DIRECTORY) | starts | |
 | ACC-S-32-203900A, ACC-S-48-203899B | 5 | part not built (65B on terminal n) | stops on a file | `NO SUCH FILE NAME`, `@`: the first line lane 2 prints too (P2-4) |
 | UE-FUNC-NO-B01, UE-PMAN-NO-B00 | 5 | part not built (65B on terminal n) | prints nothing | |
-| SSY-SERVER-A05 | 5 | starts | part not built | `SPRINT server error: 73 (octal)` twice, then `[STOP] RenameFile (232B) '(ND-OPERATIONS)SSY-SYSF-A04:DATA' to 'SSY-SYSF-A05:DATA': the answer 73B (the rename) was not measured for 232B`. In round 26 it printed `SPRINT server error: 56 (octal)` and went on |
+| SSY-SERVER-A05 | 5 | starts | part not built | `SPRINT server error: 73 (octal)` twice, then `[STOP] RenameFile (232B) '(ND-OPERATIONS)SSY-SYSF-A04:DATA' to 'SSY-SYSF-A05:DATA': the answer 73B (the rename) was not measured for 232B`. In round 26 it printed `SPRINT server error: 56 (octal)` and went on. **Settled (2026-12-27, MON lane high):** 232B answers 73B for a file that is not there of a user with no pages, built in ndmonlib 4f6b381 (and 47126c3 for 50B and 220B), measured by nd-lang probe MB73 case 01 on lane 2 (round 40; GDEFD 055263B gives SAA 73 at 055372B) |
 
 NOT VALIDATED: that SSY-SERVER-A05 now gets further because ND-OPERATIONS has a user entry (item 9). Nothing
 was run to show it. The 232B answer 73B still has to be measured on lane 2.
