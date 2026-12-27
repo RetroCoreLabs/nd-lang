@@ -1,0 +1,11 @@
+# MLC74-S15 (lane 7, 2026-12-27): UE-MENU-C00:PROG, one of the round 74 rows that start and have no real screen on record
+# (round62-sort section 9.3; the 11th to 15th in round 74 order). The round runs it as user USER-ENVIRONMENT, with the steps
+# program name, 60 s, HELP, 20 s, ESCAPE, 20 s; this row does the same so the screens can be set side by side.
+# Pack: base8.img md5 76b596e9e24c9029ed741b1387aa7eae. Logged in as SYSTEM. LANE2_MON_LOG NOT set. The guest MON
+# trace (ND100X_GUEST_MON_TRACE=1) is on. No debugger.
+# PUT BY HAND, NOT PART OF ANY REAL INSTALL: SYSTEM/UE-MENU-C00:PROG from the sintranx test root (USER-ENVIRONMENT/UE-MENU-C00.PROG, md5 aa3857ec3ea695127cf7c876717039bf).
+# base8 has no user USER-ENVIRONMENT, so it runs as SYSTEM from SYSTEM (base8u has that user, but the other rows use base8). The terminal type differs as well (0 on lane 2, 93 on sintranx). The file is 738 bytes, a command file of type :PROG; sintranx gives '"UE-RUN" / AMBIGUOUS FILE NAME'. Lane 2 may answer the same name differently because base8 holds other UE-RUN files.
+KEYS	60	UE-MENU-C00\r
+KEYS	20	HELP\r
+ESC	20
+IN:@	30	WHO-IS-ON
