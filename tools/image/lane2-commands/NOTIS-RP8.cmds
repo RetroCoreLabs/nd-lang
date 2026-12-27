@@ -1,0 +1,30 @@
+# NOTIS-RP8 (NOTIS lane, 2026-12-27): the whole NOTIS-RP C02 install, every question answered from the installer's own
+# text. Source: the command text inside (211065C02-EN-01D:FLOPPY-USER)INST-RP-100-C02:PROG (md5 0e72b25d...; read
+# as text with bit 7 taken off; RP-SETUP-C02:XCOM, md5 2531d84a..., holds only subroutines). Its questions, in order:
+#   1. TERMINAL-STATUS (T), CONTINUE (CR) or ABORT (A) >            -> RETURN (boot 572: goes on)
+#   2. Which language(s) should be installed (type ? for explanation). >  -> EN. Legal codes in the program:
+#      EN NO GE DA SW FI IC FR DU IT SP PO. The floppy's own language (DILNG, taken from the entered volume name
+#      211065C02-EN-01D) is EN; when the first language is DILNG the program goes on without asking for a floppy.
+#   3. Insert floppy <DIRECTORY> ... Hit CR when ready. / "A floppy is already entered ... hit CR when ready" ( > )
+#      -> RETURN (asked only if it wants another floppy; this set has only the EN one).
+#   4. Last screen: "Hit CR, when you have read this." ( > )         -> RETURN, then E N D.
+# Questions that mean a resource is missing have NO documented answer, so a RETURN there ends or loops the install:
+#   "Type C (for Continue) or E (for Exit) :" (too few pages/files for SYSTEM or NOTIS: RETURN = exit),
+#   "Type 'C' to continue and 'E' to abort installation :" (too few free segments: RETURN asks again),
+#   "What do you want to do? (E-exit,C-continue,D-dump segfile)" (segment file too small: RETURN dumps the bitmap),
+#   "Type 'C' if you want to continue or any other character to Exit." (user NOTIS missing: RETURN = exit).
+# Read the transcript for which question came; the row does not choose for them.
+# Set-up as NOTIS-RP4..7 (copy of app-wp1u md5 149ab2db8a6bee9b62c7c2d0b75ad69a, floppy unit 0 a copy of
+# 211065C02-EN-01D md5 4c149ba1966d2810c323d63772767265, SYSTEM on terminal 1, MON trace on), but this time the install
+# writes to the pack copy (it copies files and loads segments): keep files-before/after and the diff.
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+@|[:?] *$	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+ABORT \(A\) *> *$	180	(211065C02-EN-01D:FLOPPY-USER)INST-RP-100-C02
+explanation\)\. *> *$	300	
+Hit CR when ready\.|^ *> *$|Type C \(for Continue\)|What do you want to do|Type .C. to continue|Type .C. if you want|E N D	1800	EN
+Hit CR when ready\.|^ *> *$|Type C \(for Continue\)|What do you want to do|Type .C. to continue|Type .C. if you want|E N D	1800	
+Hit CR when ready\.|^ *> *$|Type C \(for Continue\)|What do you want to do|Type .C. to continue|Type .C. if you want|E N D	1800	
+Hit CR when ready\.|^ *> *$|Type C \(for Continue\)|What do you want to do|Type .C. to continue|Type .C. if you want|E N D	1800	
+SLEEP	30
+@|[:?] *$	30	LIST-REENTRANT
+@|[:?] *$	30	WHO-IS-ON

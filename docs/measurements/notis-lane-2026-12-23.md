@@ -1322,3 +1322,28 @@ version of NOTIS-RP.", then `TERMINAL-STATUS (T), CONTINUE (CR) or ABORT (A) >`.
 Read in WSL ~/mlow-keep/b572-transcript.txt: the RETURN at `TERMINAL-STATUS (T), CONTINUE (CR) or ABORT (A) >` brought
 `Which language(s) should be installed (type ? for explanation). >`. No answer in the row; ESCAPE aborted as in 570
 (CLEANUP, E N D, then AMBIGUOUS SUBSYSTEM at @). Next row NOTIS-RP7 types ? there to read the choices.
+
+## RP7 result (boot 574) and the RP8 row (2026-12-27)
+
+Boot 574 (WSL ~/mlow-keep/b574-transcript.txt, as reported by MON lane low): "?" at the language question printed the
+twelve languages ENGLISH (EN) ... PORTUGUESE (PO), "may be abbreviated ... separated by commas", then asked again; ESCAPE
+aborted as before. This matches the installer's own command text.
+
+The installer's questions, read from the command text inside INST-RP-100-C02:PROG (floppy 211065C02-EN-01D, file md5
+0e72b25d0ffbce1a067265d1073def81, read as text with bit 7 taken off; RP-SETUP-C02:XCOM md5 2531d84a... holds only
+subroutines: termination handling, requirements text, language parsing, segment checks):
+- `TERMINAL-STATUS (T), CONTINUE (CR) or ABORT (A) >` - RETURN goes on.
+- `Which language(s) should be installed (type ? for explanation). >` - codes LNG_EN .. LNG_PO; the floppy's own language
+  (DILNG) is taken from the entered volume name; if the first language given is DILNG, no floppy change is asked.
+- `Insert floppy <DIRECTORY> in floppy drive <d>, unit <u>. Hit CR when ready.` and "A floppy is already entered ... hit CR
+  when ready" (`>`) - RETURN.
+- Questions that mean a resource is short, no documented answer: `Type C (for Continue) or E (for Exit) :` (pages or
+  files for SYSTEM or NOTIS), `Type 'C' to continue and 'E' to abort installation :` (free segments, counted from
+  LIST-FREE-SEGMENTS), `What do you want to do? (E-exit,C-continue,D-dump segfile)` (segment file space, from
+  DUMP-SEG-BIT), `Type 'C' if you want to continue or any other character to Exit.` (user NOTIS missing).
+- Last screen: the HENT-MODE line `@MODE (<dir>:<user>)<DUMPFILE>,,` to add, then `Hit CR, when you have read this.` (`>`).
+- What it builds: subsystem NOTIS-RP-EN-<version> on segments RPEN0<version> and RPEN1<version> (from its
+  DELETE-REENTRANT / CLEAR-SEGMENT lines), from NOTIS-RP0-EN and NOTIS-RP1-EN copied to user NOTIS.
+
+Row NOTIS-RP8 (tools/image/lane2-commands/NOTIS-RP8.cmds) answers RETURN, EN, then RETURN at each later prompt, and
+reads which question came. The install writes to the pack copy this time.
