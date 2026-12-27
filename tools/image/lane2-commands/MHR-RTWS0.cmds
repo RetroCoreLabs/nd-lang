@@ -1,0 +1,14 @@
+# MHR-RTWS0 (MON lane high, 2026-12-27): what real RT-LOADER prints for WRITE-SEGMENT 0,, - the line the SIBAS II F02
+# installer's mode file (SYSTEM)X-COM-036:MODE runs (@RT-LOADER, WRITE-SEGMENT 0,,, EXIT; app lane kept root WSL
+# ~/app-keep/root-sf0234k). sintranx m34 stops it by name ("WRITE-SEGMENTS: its MASS ADDR. column ... not kept"), and
+# the mode file then aborts. Manual ND-60.051.8, WRITE-SEGMENTS: "When the value zero is given for the parameter
+# <segment>, the address limits of the RTCOMMON area are listed"; its example ends "No RTCOMMON AREA" (NOT VALIDATED
+# for this pack). The L07 carve of 004-S3RTL holds no loader texts (no RTCOMMON, EMPTY or SEGMENT NOT in its bytes),
+# so the text is not carved. Also asks WRITE-SEGMENT 0 with no commas.
+# Run as SYSTEM with the MON trace on. Fresh pack, no floppy.
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+\*	60	RT-LOADER
+\*	60	WRITE-SEGMENT 0,,
+\*	60	WRITE-SEGMENT 0
+@	60	EXIT
+@|[:?] *$	30	WHO-IS-ON
