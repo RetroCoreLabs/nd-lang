@@ -1,0 +1,58 @@
+MODULE mGTPD
+% GTPD (MON lane low, 2026-12-27): three 114B calls, each after a busy loop of 2000000 turns with no monitor call, so
+% a debugger stop on the level-12 answer (137262B) is hit three times; prints each 114B value and END.
+INTEGER ARRAY : stack(0:4000)
+INTEGER : mr, mec, o1, vd, z0, z1, k, n, s
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER) : rep(c)
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'O6',vd)
+  OUTPUT(1,'I6',c)
+  IF mr = 1 THEN
+    OUTPUT(1,'A2',' R')
+  ELSE
+    OUTPUT(1,'A2',' N')
+  ENDIF
+  OUTPUT(1,'O8',mec)
+  OUTPUT(1,'O12',o1)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER,INTEGER) : doit(c,dn)
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  dn =: vd
+  0 =: mr
+  0 =: mec
+  123456B =: o1
+  IF c = 114 THEN
+    MONITOR_CALL(114B, o1)
+  ENDIF
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER,INTEGER) : one(c,dn)
+  doit(c,dn)
+  rep(c)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+0 =: z0
+1 =: z1
+0 =: n
+DO WHILE n < 3
+  0 =: k
+  0 =: s
+  DO WHILE k < 2000000
+    s+z1 =: s
+    k+1 =: k
+  ENDDO
+  doit(114,n)
+  rep(114)
+  n+1 =: n
+ENDDO
+OUTPUT(1,'A2',crlf)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

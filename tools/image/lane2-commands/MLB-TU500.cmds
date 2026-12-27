@@ -1,0 +1,18 @@
+# MLB-TU500 (MON lane low, 2026-12-27): how real SINTRAN counts ND-500 CPU time (ndmonlib BUGS M245, owner question Q137).
+#   The carve (026-S3IMPIT): on each 20 ms tick ICLK calls 500HIST (133024B, level 2), which adds 1 to the two-word
+#   500TU at offset -10 of the current ND-500 process's message (133251B-133255B STDTX); an ND-500 MON 114 is answered
+#   on level 12 from the same words (137252B-137262B LDDTX). NOT VALIDATED, and read here: who clears 500TU, when a
+#   tick counts (500HA), and whether TIME-USED's ND-500 line prints the same count.
+# SET-UP: a fresh copy of base8 (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on, LANE2_FILES
+#   (SYSTEM)GTPD:DOM, built from nd500-probes/GTPD.PLNC by lane2-probes.sh (LANE2_LINK_ALL=1) on base8 first.
+#   GTPD calls 114B three times, each after a busy loop of 2000000 turns with no monitor call.
+# DEBUGGER (CPU held at start): before continuing, stops at 133255B (level 2, the STDTX: read X, T and the two words
+#   at X in bank T before and after, the first 3 hits, then removed) and at 137262B (level 12: A and D, every hit;
+#   GTPD makes 3). A stop at 133255B again during the TIME-USED lines shows whether the count still moves.
+# READ: the 3 values GTPD prints and A:D at 137262B; the ticks between them against the wall time; TIME-USED before
+#   and after (ND-500 line) against the last value; where 500TU started (first hit's old value).
+@	30	TIME-USED
+@	600	ND GTPD
+@	30	TIME-USED
+@	600	ND GTPD
+@	30	TIME-USED
