@@ -28,6 +28,8 @@
 #                         (docs/measurements/nd-l07-marks-2026-12-27); LOAD-BINARY loads and starts it
 #                   BPUN  the :BPUN file named by ORACLE_ASM_BPUN (a host file, e.g. DMAC-1915G taken from a
 #                         floppy): put on the image copy as the user's NAME:BPUN and started the same way
+#                   SDMAC the SINTRAN command DMAC (the copy on segment 7); allowed for users SYSTEM and RT only;
+#                         on the K pack it is DMAC-1915F and its )9ASSM leaves NAME:BRF empty (0 bytes, measured)
 #   ORACLE_ASM_BPUN host path of that :BPUN file (ORACLE_ASM=BPUN only); NAME is its base name, upper case
 #
 # Each output directory receives:
@@ -58,10 +60,11 @@ MAC_QUIET="${MAC_QUIET:-3}"
 case "${ORACLE_ASM:-MAC}" in
     MAC)  ASM_START="MAC" ;;
     DMAC) ASM_START="LOAD-BINARY (SYSTEM)DMAC-1915F" ;;
+    SDMAC) ASM_START="DMAC" ;;
     BPUN) [ -f "${ORACLE_ASM_BPUN:-}" ] || { echo "npl-oracle: ORACLE_ASM=BPUN needs ORACLE_ASM_BPUN, a file" >&2; exit 2; }
           ASM_NAME="$(basename "${ORACLE_ASM_BPUN%.*}" | tr '[:lower:]' '[:upper:]')"
           ASM_START="LOAD-BINARY $ASM_NAME" ;;
-    *)    echo "npl-oracle: ORACLE_ASM must be MAC, DMAC or BPUN, not ${ORACLE_ASM}" >&2; exit 2 ;;
+    *)    echo "npl-oracle: ORACLE_ASM must be MAC, DMAC, SDMAC or BPUN, not ${ORACLE_ASM}" >&2; exit 2 ;;
 esac
 
 die() { echo "npl-oracle: $*" >&2; exit 2; }

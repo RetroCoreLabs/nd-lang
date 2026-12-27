@@ -164,8 +164,30 @@ So in this one unit, every `-NAME` region with NAME a mark is in L07: three of t
 rules measured on FMAC and DMAC-1915F (sections 1 and 5), all three would be left out. No region in CC-P2-COMMON is
 measurably left out of L07.
 
+## 7. `@DMAC` as SYSTEM on the image copy (measured 2026-12-27, night)
+
+- What the manuals say. ND-60.128.5 (`@DMAC`): "special version of the MAC assembler used for patching or debugging
+  RT-programs. Also used for patching of SINTRAN segments"; users SYSTEM and RT only. The operator handbook
+  ND-30.003.7 section 12.3: DMAC is loaded onto a segment at a cold start; it patches any segment of a segment file,
+  and `)CLOAD <segment>` picks the segment it works on. Neither text says how DMAC writes an object file.
+- Run: `ORACLE_MAC=2 ORACLE_ASM=SDMAC ND100_USER=SYSTEM`, one boot per probe. With several probes in one boot, SYSTEM's
+  file limit is reached at the second probe (`ATTEMPT TO CREATE TOO MANY FILES`). The script sends `DMAC` where it
+  sends `MAC` otherwise, which is one more value of the existing setting, not a second path. No `)CLOAD` was given.
+- Which DMAC: the pack boots `SINTRAN III - VSX/500 K` (session log), and `@DMAC` prints `* DMAC-1915F *` /
+  `MAY 22, 1984`. So the built-in DMAC of this K system is 1915F, the same version as the file run in section 5.
+  DMAC-1915G (the L07 floppy's) is not on this machine's segment 7.
+- Result for NK04, CCB02 and MKB01: `**** 000000 DIAGNOSTICS ****`, and `)9TSS` returns to `@` with no error. The
+  object file `NAME:BRF` is created with **0 bytes** every time. So the built-in DMAC puts no words in the object file.
+  Where the words went (the current segment, or memory) was not read. There is nothing to compare with FMAC.
+  Logs: `probes/NK04.sdmac.log`, `CCB02.sdmac.log`, `MKB01.sdmac.log`.
+- Memory: whether this patched the running SINTRAN of the image copy is NOT VALIDATED. The copy was thrown away. My
+  emulator was stopped by the script, by its PID, and none was left running.
+- Comparing these words needs DMAC's own display after `)9ASSM` (for example `0/` to read a cell). The script has no
+  step for commands after the assembly, and that would be a second code path, so it was not added.
+
 ## Next step (not done here)
 
-DMAC-1915G can only be run as SINTRAN's own `@DMAC`, logged in as SYSTEM, and that writes into the running SINTRAN's
+Read DMAC's words back with a step after `)9ASSM`. The other way: install DMAC-1915G as segment 7 on a throwaway copy
+of the L07 lane. Either needs an owner decision (section 7). Older note: DMAC-1915G can only be run as SINTRAN's own `@DMAC`, logged in as SYSTEM, and that writes into the running SINTRAN's
 memory. Proposal: `@DMAC` on a disposable image copy, as SYSTEM, assembling NK04 into a BRF only. This needs a check
 first that `)9ASSM SRC,,"OBJ"` in DMAC does not also put the words into memory. NOT VALIDATED.
