@@ -1,0 +1,24 @@
+# MLB-DF1415 (MON lane low, 2026-12-27): CREATE-FRIEND and DELETE-FRIEND with 14- and 15-character friend names, as
+# SYSTEM, on real SINTRAN. Follows MLB-DF16 (boot 343: 16 characters work as a short name). ndmonlib still stops by
+# name on 14 and 15 ("a friend name of 14 or 15 characters (not measured)", src/support/mon_command_line.c friend_user).
+# The two users are made here with CREATE-USER (so the row also shows that SINTRAN takes the names):
+#   FRIEND-NAME-14  (14 characters), FRIEND-NAME-015 (15 characters).
+# Set-up: fresh base8u, user SYSTEM, MON trace on.
+# READ: the answer to each CREATE-USER; each CREATE-FRIEND/DELETE-FRIEND answer (none, NO SUCH FRIEND, other);
+#   LIST-FRIENDS after each; whether DELETE-FRIEND FRIEND-NAME-0 (the start of the 15 only) deletes it.
+@|[:?] *$	20	CREATE-USER FRIEND-NAME-14
+@|[:?] *$	20	CREATE-USER FRIEND-NAME-015
+@	20	LIST-FRIENDS ,,
+@|[:?] *$	20	DELETE-FRIEND FRIEND-NAME-14
+@|[:?] *$	20	CREATE-FRIEND FRIEND-NAME-14
+@	20	LIST-FRIENDS ,,
+@|[:?] *$	20	CREATE-FRIEND FRIEND-NAME-015,RW
+@	20	LIST-FRIENDS ,,
+@|[:?] *$	20	DELETE-FRIEND FRIEND-NAME-14
+@	20	LIST-FRIENDS ,,
+@|[:?] *$	20	DELETE-FRIEND FRIEND-NAME-0
+@	20	LIST-FRIENDS ,,
+@|[:?] *$	20	DELETE-FRIEND FRIEND-NAME-015
+@	20	LIST-FRIENDS ,,
+@|[:?] *$	20	DELETE-USER FRIEND-NAME-14
+@|[:?] *$	20	DELETE-USER FRIEND-NAME-015
