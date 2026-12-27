@@ -1,0 +1,17 @@
+# MHR32B (MON lane high, 2026-12-27): DS-DSSEG-D04 with no debugger. Boot 370 (MHR32): the loop is the same as sintranx
+#   (7374 MON 220B at 164437B, all 21B), but the ESC gave no @ on real SINTRAN; sintranx gives USER BREAK AT 20655B and @
+#   (round 69, res-r69-2.json).
+# Why no debugger: boots 369, 370 and 371 all had the machine held at debugger stops around the ESC. In boot 371 the
+#   escape routine ESCAP (007050B) did not run for the row's ESC at all, only for the runner's own ESC at the end (WSL
+#   ~/mlow-keep/b371-dbg.txt). So whether "ESC does not end it" is SINTRAN's answer or comes from the holds is NOT VALIDATED.
+#   This row runs with NO debugger, the MON trace on, and two ESCs 15 s apart.
+# Results to MON lane high: transcript, session.log, emulator.err.
+# Set-up: a fresh copy of base8u (md5 47111d9d), ND_WORK_USER=NOTIS, ND100X_GUEST_MON_TRACE=1, no debugger. LANE2_FILES:
+#   (NOTIS)DS-DSSEG-D04:BPUN, 119993 bytes, md5 973d1ac8a656985381b30cbb696fd263 (WSL ~/ts62-work/root-src/NOTIS/).
+@	30	WHO-IS-ON
+SLEEP	30	
+KEYS	20	LOAD-BINARY DS-DSSEG-D04\r
+SLEEP	30	
+ESC	15	
+ESC	20	
+@	30	WHO-IS-ON

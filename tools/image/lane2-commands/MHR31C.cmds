@@ -1,0 +1,17 @@
+# MHR31C (MON lane high, 2026-12-27): DB-SEGMENT-D with no debugger. Boots 369 and 371 (MHR31, MHR31B): the ESC gave no @ on
+#   real SINTRAN; sintranx gives USER BREAK AT 12B and @ (WSL ~/silent-lane/sx-loop-dbseg/screens.txt).
+# Why no debugger: boots 369, 370 and 371 all had the machine held at debugger stops around the ESC. In boot 371 the
+#   escape routine ESCAP (007050B) did not run for the row's ESC at all, only for the runner's own ESC at the end (WSL
+#   ~/mlow-keep/b371-dbg.txt). So whether "ESC does not end it" is SINTRAN's answer or comes from the holds is NOT VALIDATED.
+#   This row runs with NO debugger, the MON trace on, and two ESCs 15 s apart.
+# Results to MON lane high: transcript, session.log, emulator.err.
+# Set-up: a fresh copy of base8 (md5 76b596e9), ND_WORK_USER=SYSTEM, ND100X_GUEST_MON_TRACE=1, no debugger. LANE2_FILES:
+#   (BPUN-FILES)DB-SEGMENT-D:BPUN, 112172 bytes, md5 6f676358750c4c6174c8ac4fa2c79d32 (WSL ~/ts62-work/root-src/BPUN-FILES/).
+#   The program first after log-in.
+@	30	WHO-IS-ON
+SLEEP	30	
+KEYS	20	LOAD-BINARY (BPUN-FILES)DB-SEGMENT-D\r
+SLEEP	30	
+ESC	15	
+ESC	20	
+@	30	WHO-IS-ON
