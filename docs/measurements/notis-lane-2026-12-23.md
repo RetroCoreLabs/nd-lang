@@ -1148,3 +1148,23 @@ image, the other 5 and A from the same device-table record. Q101 can be folded i
   (16:15) and earlier, but which binary nirpchk used is not recorded (its driver script is gone) [OPEN]. Lane 2 is real
   SINTRAN on nd100x, so a build that changes this answer would be an nd100x difference (for example in the floppy
   controller), not a SINTRAN rule. nirpchk stays the only start and is not reproduced in three boots.
+- **Boot 527 (NOTIS-LFS1) measured LIST-FREE-SEGMENTS** (MON lane low's report, the file checked here [V]):
+  `~/mlow-keep/b527-out/LFS1-OUT.TEMP`, 6470 bytes, md5 dcda34c13aca21843dc5e7081332b273, no byte with bit 7 set. It is
+  CR LF, then 892 octal numbers (no B), each right-aligned in 7 columns, 8 to a line (each full line 56 characters), every
+  line ending CR LF, the last line short (4 numbers: `3256 3257 3260 3261`), nothing after it. The numbers: 32, 33, 34,
+  then 164 to 376, then 1704 to 3261. To TERMINAL it prints the same; `LIST-FREE-SEGMENT,,` inside RT-LOADER prints the same
+  to the terminal with no OUTPUT FILE: question; the quoted file name was taken at OUTPUT FILE: (both of the row's guesses
+  held). Against `ndtool --segments` after the run (b527-segments.txt, MON lane low's reading, not re-read here): 001-032
+  and 035-163 are defined, the last is 163; 33, 34 and 164-376 have no segment; 32 is listed although segment 032 exists
+  (S3RTACC, in memory; ndmonlib BUGS M64). Not explained: why 377-1703 are left out and why the list ends at 3261.
+  **Buildable now?** The layout is measured byte for byte; the rule for which numbers are free is not (the 32 case, the
+  377-1703 gap, the 3261 end). So the expected output for this one pack is a fact, but a general rule from SEGMENTS.JSON
+  is not. For ID's own check (6 numbers after spaces) any of these pass. A test case that IS a measurement: input =
+  wp1w-ds's segment table, expected = this file's 6470 bytes. Anything else needs the free rule carved or measured on a
+  second pack.
+- **Boot 520 (NOTIS-RE2, base8u md5 47111d9d, checked in b520-inputs):** LIST-REENTRANT lists the two ND-500 standard
+  domains CAT-CAT5-B and NC-A, then `0B 1B 130B BACKUP-SYSTEM-I`, and nothing else [V, b520 transcript]. So boot 425's UE
+  entries all came from its UE-LOAD mode file, and a base8u root's reentrant list is this one line (the standard domains
+  are a separate list). With this, a root for boot 425's set-up can be made from records only: base8u by pack2root, its
+  SEGMENTS.JSON reentrant list = that line, the 31 UE files from a copy of b248-pack by md5, the USER-ENVIRONMENT quota
+  line, and the two test-root files of b425-inputs-md5.txt. Not built yet.
