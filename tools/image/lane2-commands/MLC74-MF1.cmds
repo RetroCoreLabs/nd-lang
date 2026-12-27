@@ -1,0 +1,25 @@
+# MLC74-MF1 (lane 7, 2026-12-27): MULTI-FUNCTION and NEW-SYSTEM in one boot, to read MON 262B's byte 2 on today's
+# lane-2 machine. round62-sort section 9.8 has the background:
+# - real on 2026-12-17 printed MULTI-FUNCTION's entries 7 and 13, i.e. bytes 7 and 8 (ND-120 32-bit in ndmonlib's
+#   table);
+# - lane2-lib.sh writes cpu = ND120CX, fpp = 48, and for that ndmonlib's table has 6 and 8;
+# - boot 302's NEW-SYSTEM printed "ND-120 with 48 bit floating point arithmetic", which is entry 6 of NEW-SYSTEM's
+#   table, i.e. byte 2 = 6.
+# The two programs read byte 2 against different tables. Its value can be read from NEW-SYSTEM's "Computer" line
+# (entries 0 to 7: NORD-10, ND-100, ND-110, ND-120, each 48 then 32) and from MULTI-FUNCTION's (entries 0 to 7:
+# NORD-10 48/32, ND-100 48/32, ND-500, Standard, CE, CX). One boot gives both.
+# THE RUNNER MUST KEEP THE MACHINE SETTING: copy OUT-DIR/machine.ini (written by lane2_machine_ini) beside the
+# transcript, or print its [machine] lines into the transcript header. LANE2_CPU must NOT be set. Whether the runner
+# keeps machine.ini on its own was not checked.
+# Pack: base8.img md5 76b596e9e24c9029ed741b1387aa7eae. Logged in as SYSTEM. LANE2_MON_LOG NOT set. The guest MON
+# trace (ND100X_GUEST_MON_TRACE=1) is on: its [GRET 262B] line shows only the registers, not the 12 words.
+# PUT BY HAND, NOT PART OF ANY REAL INSTALL: SYSTEM/MULTI-FUNCTION:PROG from the sintranx test root
+# (SYSTEM/MULTI-FUNCTION.PROG, md5 e55281e8f669b06af4cd8b2118462f54). NEW-SYSTEM:PROG is put as in boot 302
+# (SYSTEM/NEW-SYSTEM.PROG, md5 19c9f89ea0c34923bcf1aef7e225616e).
+# MULTI-FUNCTION ends by itself ("--- Not Sintran III J-version ---", @). NEW-SYSTEM asks "Do you want to update
+# the clock (def=no)?"; N and then ESCAPE end it.
+KEYS	30	MULTI-FUNCTION\r
+KEYS	30	NEW-SYSTEM\r
+KEYS	10	N\r
+ESC	20
+IN:@	30	WHO-IS-ON
