@@ -324,10 +324,18 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
                     decls.setdefault(nm, set()).add(t)
             for nm, ks in conf.items():
                 conflicts[nm] = ks
+            if o.pool_cells:
+                # every literal use's pool cell, ours and the image's, with the MAC line that wrote our cell (one
+                # )FILL line writes one pool): pool_cells.py reads which equal-value names share a cell in L07
+                mlof = {a + k: m for m, a, ws, _s in rows for k in range(len(ws))}
+                lits = [(nm, "%06o" % a, "%06o" % c, mlof.get(c), "%06o" % ic) for nm, a, c, ic in
+                        km.literal_cells(grows, ml, images[ik].get, glo, ghi, values)]
             out.append({"labels": labs, "from": "%06o" % glo, "words": ghi - glo, "image": ik,
                         "also": [k for k in keys if k != ik], "equal": eq, "compared": n,
                         "diffs": [("%06o" % a, "%06o" % w, None if i is None else "%06o" % i,
                                    ml[m - 1].strip() if 0 < m <= len(ml) else "") for a, w, i, m in diffs]})
+            if o.pool_cells:
+                out[-1]["literal_cells"] = lits
         # the six rules at the statements our npl refused (kernel-match.refused_decls): the error records, each
         # with the image words where its statement's code sits (errs.py, which counts the words after an error)
         er = errs_module()
@@ -413,6 +421,8 @@ def main():
                          "prelude maker (made_preludes), which runs as before")
     ap.add_argument("--build-listing", help="ND's build listing (NDInsight SINTRAN/NPL-SOURCE/s3vs-4.symb): a stand-in "
                     "it defines after the unit is defined after the unit here too (kernel-match.late_stand_ins)")
+    ap.add_argument("--pool-cells", action="store_true", help="write every literal use's pool cell, ours and the "
+                    "image's, in each group (kernel-match.literal_cells), for pool_cells.py")
     o = ap.parse_args()
     o.build_lines = (open(o.build_listing, encoding="latin-1").read().split("\n") if o.build_listing else [])
     o.build_defs = km.build_definition_lines(o.build_lines)

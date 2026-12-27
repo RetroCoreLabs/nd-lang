@@ -1363,3 +1363,64 @@ mac call ran under `ulimit -v 2000000` and `timeout 60` (wrapper scripts in that
 the corpus, both `--build-macros` files, `--rounds 20`, `--build-listing s3vs-4.symb`: **69,030 / 76,749**, and every
 one of the 45 units is the same as in `nd-source-build-macros-2026-12-27/result-L07-five-macros.json`. No code was
 changed, so there is no before/after. `ctest -R 'npl|mac' </dev/null` on the same build: 23 of 23 passed.
+
+## Equal-value literal names: shared or split in L07, by list (2026-12-27)
+
+Question: the real MAC shares one pool cell between names of one value when both are defined before the use, and
+gives one cell per name when they are not (LP01, LP12, LP13). Is it one list rule which names were not defined in
+L07's build: "a name only in SYMBOL-2-LIST (or: only in a list other than the one of the unit's own image) was not
+defined at the unit"? Measured only; no rule changed.
+
+**How.** `all_units.py --pool-cells` writes, for every group, each literal use `(NAME` that is a P-relative memory
+reference in ours and in the image, with the same operation and I bit, and whose image cell holds NAME's value
+(`kernel-match.literal_cells`): our cell, the MAC line that wrote it (one `)FILL`, one pool), and the image cell.
+`pool_cells.py` takes every pool of ours with uses of two or more names of one value (in ours they may share one
+cell) and reads the image cells: shared (all names read one image cell) or split. Each name's lists are read from the
+L07 list files one by one; "before/after/nowhere" is where ND's build listing s3vs-4.symb first defines it against the
+unit's `@DEV` line; "moved" is the late-stand-in rule's list (`defined_after`).
+
+Run: Release build of the working tree in a new WSL `/tmp` folder (deleted after), every npl and mac call under
+`ulimit -v 2000000` and `timeout 60`, J units in the corpus, both `--build-macros` files, `--rounds 20`,
+`--build-listing s3vs-4.symb`, `--pool-cells`: **69,030 / 76,749**, the same as the section before (the option writes
+more, it changes nothing).
+
+**All 22 candidates over the 45 units:**
+
+| Unit | Image | Value | Names (lists; build listing) | L07 |
+|---|---|---|---|---|
+| U04 | resident | 166000 | 5AREG (S2; nowhere), 5LREG (N500+S2; nowhere) | split |
+| U20 | 017-S3SMPIT | 013552 | RTACT, XRTAC (S1; nowhere) | split |
+| U20 | 017-S3SMPIT | 031441 | 9BBHD, 9FSTR (S2; before), twice (two pools) | split, split |
+| U20 | 017-S3SMPIT | 033315 | 9ESTR (S2; before), QP100 (S2; nowhere), twice | split, split |
+| U20 | 017-S3SMPIT | 141027 | DVIO (S2; after), NOUTS (S2; nowhere) | split |
+| U20 | 017-S3SMPIT | 142253 | A5XMS, B5XMS (S2; nowhere) | split |
+| U21 | 017-S3SMPIT | 115767 | 5FHPR, D5FHP (S2; nowhere) | **shared** |
+| U27 | 017-S3SMPIT | 000205 | MAX12, MAX13 (S2; after, moved) | split |
+| U27 | 017-S3SMPIT | 106274 | X2DNE, X2NEW (S2; nowhere) | **shared** |
+| U30 | resident | 63, 4, 40 (twice), 64, 136736 | LSRPT/LSMPT/LSIPT, LDDMW/LSMTS, LSUC1/LSUC2, LSBOP/LSEMG/LSPRM, EBPRT/PRVTT (S2; after, moved) | split (6) |
+| U31 | resident | 004320 | GLOBP, SEGTB (N500+S1; nowhere) | shared |
+| U33 | 016-S3SRPIT | 011056, 011060, 011065 | B5TU1/BD5TU, BCD1T/BCDTI, CCBPT/DCCBP (S2; nowhere) | split (3) |
+| U40 | 016-S3SRPIT | 007257 | PIPPA, PISEG (N500+S1; nowhere) | shared |
+
+(S1 = SYMBOL-1-LIST, S2 = SYMBOL-2-LIST, N500 = N500-SYMBOLS.)
+
+| Lists of the names | shared | split |
+|---|---|---|
+| N500-SYMBOLS+SYMBOL-1-LIST, both | 2 | 0 |
+| SYMBOL-1-LIST, both | 0 | 1 |
+| SYMBOL-2-LIST, all | 2 | 16 |
+| N500-SYMBOLS+SYMBOL-2-LIST / SYMBOL-2-LIST | 0 | 1 |
+
+**Answer: no list rule separates them.** "Only in SYMBOL-2-LIST: split" has two exceptions (U21 5FHPR/D5FHP and
+U27 X2DNE/X2NEW share a cell), and "in SYMBOL-1-LIST: shared" has one (U20 XRTAC/RTACT, both SYMBOL-1-LIST only,
+split). The image variant fails the same way: U21 and U27 share in 017-S3SMPIT, where U20's pairs split. The build
+listing does not separate them either: U20 9BBHD/9FSTR are defined before the unit and split, and the shared pairs
+are defined nowhere in it, like most split pairs. Step 2 (a rule in the harness) was not done. What ND's build knew at
+each unit: not found. GUESS, NOT VALIDATED: the names' kind in the source (`DOUBLE X=Y` aliases in U33, labels,
+INTEGER) or the order of their definitions in the separate files assembled with each segment.
+
+- `tools/npl/kernel-match.py`: `literal_cells`. Test in `tools/npl/test_kernel_match.py` from U20 136371
+  (`LDT (9FSTR`), seen failing first (`AttributeError`); 191 of 191 pass.
+- `all_units.py --pool-cells`; `pool_cells.py` (this folder) reads the result.
+
+`ctest -R 'npl|mac' </dev/null` on the same build: 23 of 23 passed.

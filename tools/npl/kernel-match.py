@@ -2197,6 +2197,33 @@ def literal_load(getw, addr):
     return None if v is None else (m[0], v)
 
 
+LITERAL_NAME = re.compile(r"\(\s*([A-Z0-9]{1,5})\b")
+
+
+def literal_cells(rows, mac_lines, getw, lo, hi, values):
+    """[(name, address, our cell, image cell)] for every word of ROWS (parse_listing rows) in [LO, HI) whose MAC line
+    has one literal "(NAME", NAME in VALUES, written as a P-relative memory reference (no ,X and no ,B) both in ours
+    and in the image (GETW(a): the image word at a), with the same operation and I bit in both and the image cell
+    holding NAME's value: the pool cell each side reads for that use. A line with two literals, or an image cell
+    with another word, is left out (the use is not the same instruction there)."""
+    out = []
+    for ml, addr, words, _s in rows:
+        if len(words) != 1 or not lo <= addr < hi or not 0 < ml <= len(mac_lines):
+            continue
+        names = LITERAL_NAME.findall(mac_lines[ml - 1].upper())
+        if len(names) != 1 or names[0] not in values:
+            continue
+        iw = getw(addr)
+        a, b = _mri(words[0]), (_mri(iw) if iw is not None else None)
+        if a is None or b is None or a[:2] != b[:2] or a[1] & (MRI_X | MRI_B):
+            continue
+        cell = _cell_target(addr, b[2])
+        if getw(cell) != values[names[0]] & 0xFFFF:
+            continue
+        out.append((names[0], addr, _cell_target(addr, a[2]), cell))
+    return out
+
+
 def base_loaded(getw, addr, base, word):
     """True when the image, going back from the use WORD at ADDR to the start of its routine (an EXIT word, or the
     end of the image), loads BASE into the register the use goes through: ",B" LDA (base then COPY SA DB, ",X"

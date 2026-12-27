@@ -1213,5 +1213,13 @@ check("define after: with AFTER the definitions go after that line (0-based), no
       km.define_after("A=63\n  LDX (A\n)FILL\n\"8X\nSKIPPED\n", ["A"], 2) == "\n  LDX (A\n)FILL\nA=63\n\"8X\nSKIPPED\n")
 check("stand-in MAC names: the NAME=*;0 lines npl writes for a stand-in INTEGER, not a label or a value line",
       km.standin_mac_names("LSMPT=*;0\nWIDEV=*;0;0\nLAB=*\nK=5\n  LDA (LSMPT\n") == ["LSMPT", "WIDEV"])
+# literal_cells: L07 U20 136371 LDT (9FSTR. The image word is 050116, its cell 136507 holds 031441 (9FSTR's value);
+# ours shares 9BBHD's cell at 136500 (050107). A second use whose image cell holds another word is left out.
+LCV = {"9FSTR": 0o31441, "9ESTR": 0o33315}
+LCROWS = [(5, 0o136371, [0o050107], ""), (6, 0o136374, [0o050110], "")]
+LCMAC = ["", "", "", "", "  LDT (9FSTR", "  LDT (9ESTR"]
+LCIMG = {0o136371: 0o050116, 0o136507: 0o031441, 0o136374: 0o050114, 0o136510: 0o000000}
+check("literal cells: our cell and the image cell of one literal use; an image cell with another word is left out",
+      km.literal_cells(LCROWS, LCMAC, LCIMG.get, 0o136000, 0o137000, LCV) == [("9FSTR", 0o136371, 0o136500, 0o136507)])
 
 sys.exit(1 if FAILS else 0)
