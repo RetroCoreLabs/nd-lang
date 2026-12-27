@@ -1,0 +1,9 @@
+# MLC74-OE4: OES-NEXT-A00 alone, as ND-OPERATIONS with terminal type 93, on boot 573's set-up. In boot 579 OEC-EDIT-A00
+# held the terminal, so OES-NEXT-A00 never ran (round62-sort-2026-12-25 section 9.15).
+# Run: base8 copy with user ND-OPERATIONS added by ndtool (as boot 573), ND_WORK_USER=ND-OPERATIONS, OES-NEXT-A00:PROG
+# md5 f71f5bb633b8399521b380c4052faf8b put on the copy by ndtool under ND-OPERATIONS; guest MON trace on.
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	OES-NEXT-A00\r
+KEYS	20	HELP\r
+ESC	20
+IN:@	30	WHO-IS-ON
