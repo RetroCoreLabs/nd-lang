@@ -1347,3 +1347,25 @@ subroutines: termination handling, requirements text, language parsing, segment 
 
 Row NOTIS-RP8 (tools/image/lane2-commands/NOTIS-RP8.cmds) answers RETURN, EN, then RETURN at each later prompt, and
 reads which question came. The install writes to the pack copy this time.
+
+## RP8 result: NOTIS-RP C02 installed on real SINTRAN (boot 576, 2026-12-27)
+
+Records WSL ~/mlow-keep/b576-* (transcript, emulator.err, files-before/after/diff); the finished pack is kept as
+~/mlow-keep/b576-pack/ND5000.IMG.gz. Set-up as row NOTIS-RP8 (copy of app-wp1u md5 149ab2db, floppy 211065C02-EN-01D
+md5 4c149ba1, SYSTEM).
+
+- Answers RETURN, EN, RETURN at the last screen were enough: "Loading the NOTIS-RP subsystem", "The installation of
+  NOTIS-RP is completed at 09:36:05", the HENT-MODE line `@MODE (PACK-ONE:NOTIS)RP-100-DUMP-C:MODE,,`, the log file
+  (SYSTEM)RP-100-DUMP-C:LOG, "Hit CR", CLEANUP, E N D. None of the resource questions came. The row's spare RETURN lines
+  only gave @ (each waited its full time; fix in the next row: wait for "@" after E N D).
+- LIST-REENTRANT afterwards: `0B 1B 154B NOTIS-RP-EN-C` added (transcript line 164), besides the subsystems already on
+  app-wp1u.
+- Files added (files-diff): (SYSTEM)X-COM-001:MODE 184 bytes, (SYSTEM)INSTALL-RP-C:TEMP 288 bytes 4 pages,
+  (SYSTEM)RP-100-DUMP-C:LOG 1205 bytes, (SYSTEM)UE-ERMSG-EN-B03:ERR 90880 bytes 45 pages, (NOTIS)RP-100-DUMP-C:MODE 967
+  bytes, (NOTIS)NOTIS-RP0-EN-C02:PROG 397312 bytes 72 pages, (NOTIS)NOTIS-RP1-EN-C02:PROG 399360 bytes 71 pages.
+  Changed: SEGFIL0:DATA 20088832 -> 20414464 bytes (+325632 bytes = 159 pages of 2048 bytes, same 10000 pages
+  reserved), RTFIL:DATA 3394 -> 3426 bytes, SYSTEM-OUTPUT-1:SYMB, PMA-ERS-BUFFER:DATA.
+- So the subsystem name to type is NOTIS-RP-EN-C (the installer's DELETE-REENTRANT template is NOTIS-RP-<lang>-<version>).
+
+The sintranx side of this install has not been run yet: it is the next step on sintranx (same answers), to name the
+first difference.
