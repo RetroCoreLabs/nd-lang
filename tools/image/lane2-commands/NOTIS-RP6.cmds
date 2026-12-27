@@ -1,0 +1,15 @@
+# NOTIS-RP6 (NOTIS lane, 2026-12-27): NOTIS-RP5 (boot 570) with a RETURN at the installer's first question.
+# Boot 570 (WSL ~/mlow-keep/b570-transcript.txt): (211065C02-EN-01D:FLOPPY-USER)INST-RP-100-C02 printed
+# "Installation of NOTIS-RP version C on ND-100   16-DEC-88", "Initializing  WAIT approx. 60 seconds", then
+# "TERMINAL-STATUS (T), CONTINUE (CR) or ABORT (A) >". RP5 typed nothing there and ESCAPE aborted the install.
+# This row answers CONTINUE with a bare RETURN, then waits for the next question (any line ending in > ? or :),
+# reads it, and stops there with ESCAPE. Set-up exactly as NOTIS-RP4/RP5 (copy of app-wp1u md5
+# 149ab2db8a6bee9b62c7c2d0b75ad69a, floppy unit 0 a copy of 211065C02-EN-01D md5 4c149ba1966d2810c323d63772767265,
+# nothing put on the pack, SYSTEM on terminal 1, MON trace on). Note: ESCAPE runs the installer's CLEANUP (boot 570).
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+@|[:?] *$	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+ABORT \(A\) *> *$	180	(211065C02-EN-01D:FLOPPY-USER)INST-RP-100-C02
+[>?:] *$	600	
+SLEEP	60
+ESC	120
+@|[:?] *$	30	WHO-IS-ON

@@ -1307,3 +1307,12 @@ Records WSL ~/mlow-keep/b531-* (row NOTIS-RP4; set-up in the row). Read in the t
   line is still not explained (its set-up differs; NOT VALIDATED which part).
 - Next: row NOTIS-RP5 (tools/image/lane2-commands/NOTIS-RP5.cmds) starts it as
   `(211065C02-EN-01D:FLOPPY-USER)INST-RP-100-C02`, same set-up.
+
+## RP5 result: boot 570 (2026-12-27)
+
+Read in WSL ~/mlow-keep/b570-transcript.txt (inputs md5 149ab2db, 4c149ba1 as the row): started by its full name,
+`(211065C02-EN-01D:FLOPPY-USER)INST-RP-100-C02` runs on real SINTRAN: "Installation of NOTIS-RP version C on ND-100
+16-DEC-88", "Initializing WAIT approx. 60 seconds", "Before the installation please make sure that no one is using any
+version of NOTIS-RP.", then `TERMINAL-STATUS (T), CONTINUE (CR) or ABORT (A) >`. The row had no answer; ESCAPE gave
+"You have typed ESCAPE, and the installation of RP is aborted", CLEANUP, "E N D", then `AMBIGUOUS SUBSYSTEM` at @
+(which input that answers: NOT VALIDATED). Next row NOTIS-RP6 answers CONTINUE with RETURN and stops at the next question.
