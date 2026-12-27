@@ -1,0 +1,35 @@
+# MLA-LED1 (app lane, 2026-12-27, asked for by MON lane high): LED-FORTRAN-A01 on HELLO500, the steps of sintranx run
+#   sys-led18-m33. sintranx m33 (and m18) stops at the end in MON 334B GetErrorMessage for error number 10033B, which
+#   is not measured on real (ND-500 monitor log, call #73, return to 01000774756B, after #71 413B FileNotAsSegment and
+#   #72 72B). READ: the screen from ND LED-FORTRAN-A01 to the end, every ND-500 call in the MON trace after the LED
+#   domain starts (413B, 72B, 334B and its answer: A, the words written, the text), and whether @ comes back.
+# SET-UP: a copy of ~/laneH-keep/nll/NLL.IMG (md5 ea6f132b32aeab714eb9de3c3deb1671), user SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), NO LANE2_MON_LOG, no debugger, keep the file list before and after.
+#   LANE2_FILES from the sintranx test root (SYSTEM): PLANC-500-G00:DOM (md5 b55b3134315b6a85a0ce6215c723bc0b),
+#   LINKER-B01:DOM (md5 a01e3fd3d307add8b4789e61c2c55e1a), LINKER-B01:INIT (md5 3d2c4df1a56f9af52286ff5aecdd457d),
+#   LINKER-B01:HELP (md5 c171183fdc2fbcda16a88a0f75493fa1), LED-FORTRAN-A01:DOM (md5 825ab7d2cd9a3d224ba9ce4a3be7b315).
+#   NOT VALIDATED: that NLL.IMG has room and that these files run there as they are; the screen will show it.
+#   Source, as a (SYSTEM) file put with CR LF and even parity like APPF2: tools/image/nd500-probes/HELLO500.PLNC as
+#   HELLO500:PLNC.
+@	30	SET-TERMINAL-TYPE ,93
+\*	60	ND PLANC-500-G00
+\*	120	COMPILE HELLO500,"HELLO500:LIST","HELLO500"
+IN:@	30	EXIT
+KEYS	60	ND LINKER-B01\r
+SLEEP	15
+KEYS	30	OPEN-DOMAIN "HELLO500"\r
+SLEEP	10
+KEYS	30	LOAD HELLO500\r
+SLEEP	20
+KEYS	30	CLOSE\r
+SLEEP	30
+IN:@	30	EXIT
+KEYS	60	ND LED-FORTRAN-A01\r
+SLEEP	20
+KEYS	30	HELLO500\r
+SLEEP	20
+KEYS	30	HELP\r
+SLEEP	15
+KEYS	30	EXIT\r
+SLEEP	30
+@	60	WHO-IS-ON
