@@ -1,0 +1,21 @@
+# MLA-ABSENT1 (app lane, 2026-12-27): what real SINTRAN answers for names that do not exist, in the commands the
+#   BACKUP-SYSTEM I05 mode job BACKUP-LOAD-I:MODE types. sintranx m31 (run sys-basy2-m31) answered: @abort <RT name>
+#   "ILLEGAL PARAMETER"; RT-LOADER *clear-segment,<seg> and *delete-seg-name,<seg>,, "SEGMENT NAME NOT DEFINED";
+#   @DELETE-REENTRANT <name> "NO SUCH NAME". Boot 244 cannot show these: its pack already held DMASEG and DMASRV,
+#   DMAFR, DMATO, DMASL. The names here (QZRT1, QZRT2, QZSEG, QZREN) are made up; LIST-RT-PROGRAMS,
+#   LIST-REENTRANT and the RT-LOADER's LIST-SEGMENTS first show whether they are absent. The command forms (lower
+#   case, commas) are those of BACKUP-LOAD-I:MODE.
+# SET-UP: a fresh copy of base8 (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), no debugger, no floppy, no LANE2_FILES.
+# READ: each answer line, word for word; the LIST lines that show the names are absent.
+@	60	LIST-RT-PROGRAMS
+@	60	LIST-REENTRANT
+@	30	abort QZRT1
+@	30	ABORT QZRT2
+@	30	DELETE-REENTRANT QZREN
+@	30	rt-loader
+\* *$	30	list-segments,,
+\* *$	30	clear-segment,qzseg
+\* *$	30	delete-seg-name,qzseg,,
+\* *$	30	exit
+@	30	WHO-IS-ON
