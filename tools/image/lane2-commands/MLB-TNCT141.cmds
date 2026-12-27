@@ -14,6 +14,9 @@
 #   4. at SETDV read the registers; then stop at 000150B on PIL 1 (the return); save the ring; read the data field
 #      words 0-77B again (after). The difference is the effect.
 # The waits are long because the machine is held at the stops while they are read.
+# Boot 601: the 141B call comes right after LOAD-BINARY, before the debugger could attach; the SLEEP gives MON lane low
+#   time to attach and set the stop at 000147B before the program line.
+SLEEP	120	
 NCT:	60	LOAD-BINARY TNCT-2039B
 KEYS	30	TERMINAL\r
 SLEEP	900	
