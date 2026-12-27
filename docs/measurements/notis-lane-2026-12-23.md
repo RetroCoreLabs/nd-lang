@@ -823,8 +823,14 @@ Made by the NOTIS lane's own script ~/notis-lane/tools/pack2root.sh (in no repos
 whether such a converter should become a sintranx tool) [V]:
 - source pack: ~/notis-lane/base/wp1w-ds.img, md5 b5eeb338e2f78058c6b72b5260a5a67f, the start pack of boot 389;
 - files: `ndtool -x --xat -d` (never -p), 302 files in 8 user folders;
-- USERS.JSON: the 12 users of `ndtool -u` with their slot (user_index, octal in ndtool), pages reserved and used, and
-  nothing else (NOTIS-DS slot 13B, 400 reserved / 1 used; NOTIS 12B, 9400 / 8188); object blocks then given by sintranx
+- USERS.JSON: first built from `ndtool -u` alone (slot, reserved, used). That root failed at once: 44B stopped with
+  "ndfs.enter_count of user SYSTEM is not there" (run sds31, first try). So USERS.JSON is now written by
+  ~/notis-lane/tools/users.py from the pack's own 64-byte user entries, read with norskdata-ndfs (ndfs-py): enter
+  count (byte 1), password (18-19, only when not 0), date created (20-23), last entered (24-27), reserved and used,
+  directory and user index, default file access (40-41) and the eight friend words (48-63) as `NAME=LETTERS`; nothing
+  else. NOTIS-DS: slot 13B, 400 reserved / 1 used; NOTIS 12B, 9400 / 8188; SYSTEM and RT have enter count 1, as the
+  users-json page says of the lane-2 pack. The friend decoding gives USER-ENVIRONMENT "SYSTEM=RWAD,RT=RWAD", the same
+  text as the test root's entry. Bytes 38-39 and 46-47 are 0 in all 12 entries. Object blocks are then given by sintranx
   src/tools/root_users.py; users with no files get an empty folder;
 - **taken from a copy of the test root, not from the pack:** DEVICES.JSON, SINTRANX/ (settings), SEGMENTS/ and
   SEGMENTS.JSON. **The segments therefore come from the test root, not from the pack's SEGFIL files**, so which
