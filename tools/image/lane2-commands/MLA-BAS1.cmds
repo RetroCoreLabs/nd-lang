@@ -1,0 +1,25 @@
+# MLA-BAS1 (app lane, 2026-12-27): BASIC (BASIC COMPILER, JANUARY 85) saving a program to a new file and reading it back:
+#   type 4 lines, SAVE "APPBS" (quotes make the file, ND-60.071.01D section 3.2.1), NEW APPBX, LIST, OLD APPBS, LIST,
+#   RUN, EXIT. Not measured on lane 2 before (the APPB2 compare ran a typed program only).
+# SET-UP: a fresh copy of base8, user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1), no debugger.
+#   LANE2_FILES: (SYSTEM)BASIC:PROG from the test root (md5 6f08a41ab5b1b8a6da07df45ac1ba202). Keep the file list before and after; take
+#   (SYSTEM)APPBS:SYMB off with ndtool -x (no -p) and give its bytes.
+# sintranx m31 (2026-12-27, WSL ~/app-keep/sys-bs31-m31): SAVE, NEW, LIST (nothing), OLD gives "4 STATEMENTS COMPILED",
+#   LIST shows the 4 lines, RUN prints HELLO and "A= 42 ", EXIT gives @. APPBS:SYMB is 63 bytes: a lone LF first,
+#   each line ended CR LF, the last ("40 END") ended CR then byte 027. WHO-IS-ON after it listed only "670  SYSTEM"
+#   (sintranx's own line, usually "===>     36  SYSTEM", was missing).
+# READ: each BASIC answer, APPBS:SYMB's bytes, and WHO-IS-ON (terminal 1 against 36 is by design; a missing own line is not).
+@	30	SET-TERMINAL-TYPE ,93
+READY	30	BASIC
+READY	10	10 PRINT "HELLO"
+READY	10	20 LET A = 6 * 7
+READY	10	30 PRINT "A="; A
+READY	10	40 END
+READY	20	SAVE "APPBS"
+READY	10	NEW APPBX
+READY	10	LIST
+READY	20	OLD APPBS
+READY	10	LIST
+READY	20	RUN
+IN:@	20	EXIT
+@	30	WHO-IS-ON
