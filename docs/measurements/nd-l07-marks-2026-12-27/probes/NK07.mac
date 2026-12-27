@@ -1,0 +1,7 @@
+P1=1
+P1<P1+4
+SAA P1
+EXIT
+%
+)LINE
+%
