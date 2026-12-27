@@ -1,0 +1,28 @@
+# NOTIS-LFSDBG3 (NOTIS lane, 2026-12-27, queued by MON lane low): what LIST-FREE-SEGMENTS's free test reads.
+# WHY: the worker is LFSEG 061265B; its helper 7FFSE 037737B calls 7SC1 037710B, which loads two words of an
+#   8-word-per-segment table with LDATX (037732B LDATX 6, 037734B LDATX 5) and stores them in 000463B/000464B
+#   (new-planc docs/measurements/notis-lane-2026-12-23.md, "LIST-FREE-SEGMENTS: the worker is LFSEG 061265B").
+#   At 037732B, X = n*10B + (,B -10) = n*8 + 100000B (boot 633: ,B -10 = 100000B, B = 000255B).
+# SET-UP: as NOTIS-LFSDBG2 (boot 633): a fresh copy of base8, user SYSTEM, MON trace on, nothing put, debugger on MON
+#   lane low's own port.
+# WHAT TO DO: during the SLEEP set two instruction breakpoints at 037732B (hex conditions; never "63B" style):
+#   (a) X == 0x80D0 && B == 0xAD   -> n = 32B (100320B), printed as free in boots 527/633;
+#   (b) X == 0x80E8 && B == 0xAD   -> n = 35B (100350B), not printed (lane 2 prints 32 33 34, then 164 ...).
+#   At each stop read and save:
+#   1. P, A, D, T, X, B, L, STS, level, PCR, and the internal registers the debugger shows (ALD, PES, PEA);
+#   2. step over 037732B (LDATX 6) and 037734B (LDATX 5) and read A after each: entry words 6 and 5 of segment n;
+#   3. whatever the debugger can say about the address LDATX used (T = ,B -11 = 5 at boot 633; X as above), and the
+#      physical words there if it can be read as physical memory;
+#   4. D space 000526B and 000527B (the range 7FFSE steps over), and 000463B/000464B after the two stores;
+#   5. at the first stop only: D space 000233B (,B -22), 000244B (,B -11), 000245B (,B -10), 000250B (,B -5),
+#      000154B (,B -101, the mode word).
+#   Then remove the breakpoints and let it run on. Results: WSL ~/mlow-keep/b<N>-lfsdbg3.txt, to the NOTIS lane.
+# The waits after LIST-FREE-SEGMENTS are long because the machine is held at the stops while they are read. A row
+#   line types its text and then waits for its pattern, so LIST-FREE-SEGMENTS waits for "OUTPUT FILE:".
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+\*	60	RT-LOADER
+SLEEP	600
+FILE: *$	60	LIST-FREE-SEGMENTS
+\*	1800	TERMINAL
+@	60	EXIT-LOADER
+@|[:?] *$	30	WHO-IS-ON
