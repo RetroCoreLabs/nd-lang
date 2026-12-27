@@ -1,0 +1,15 @@
+# NOTIS-RP7 (NOTIS lane, 2026-12-27): NOTIS-RP6 (boot 572) plus "?" at the language question, to read the choices.
+# Boot 572 (WSL ~/mlow-keep/b572-transcript.txt): the RETURN at "TERMINAL-STATUS (T), CONTINUE (CR) or ABORT (A) >"
+# brought "Which language(s) should be installed (type ? for explanation). >"; the row had no answer and ESCAPE
+# aborted. This row types ? there and reads what real prints, then waits for the next prompt and stops with ESCAPE.
+# No language is chosen here: the answer is picked from what ? prints (the floppy is the EN one, 211065C02-EN-01D).
+# Set-up exactly as NOTIS-RP4/5/6 (copy of app-wp1u md5 149ab2db8a6bee9b62c7c2d0b75ad69a, floppy unit 0 a copy of
+# 211065C02-EN-01D md5 4c149ba1966d2810c323d63772767265, nothing put on the pack, SYSTEM on terminal 1, MON trace on).
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+@|[:?] *$	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+ABORT \(A\) *> *$	180	(211065C02-EN-01D:FLOPPY-USER)INST-RP-100-C02
+explanation\)\. *> *$	300	
+[>?:] *$	120	?
+SLEEP	30
+ESC	120
+@|[:?] *$	30	WHO-IS-ON

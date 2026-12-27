@@ -1316,3 +1316,9 @@ Read in WSL ~/mlow-keep/b570-transcript.txt (inputs md5 149ab2db, 4c149ba1 as th
 version of NOTIS-RP.", then `TERMINAL-STATUS (T), CONTINUE (CR) or ABORT (A) >`. The row had no answer; ESCAPE gave
 "You have typed ESCAPE, and the installation of RP is aborted", CLEANUP, "E N D", then `AMBIGUOUS SUBSYSTEM` at @
 (which input that answers: NOT VALIDATED). Next row NOTIS-RP6 answers CONTINUE with RETURN and stops at the next question.
+
+## RP6 result: boot 572 (2026-12-27)
+
+Read in WSL ~/mlow-keep/b572-transcript.txt: the RETURN at `TERMINAL-STATUS (T), CONTINUE (CR) or ABORT (A) >` brought
+`Which language(s) should be installed (type ? for explanation). >`. No answer in the row; ESCAPE aborted as in 570
+(CLEANUP, E N D, then AMBIGUOUS SUBSYSTEM at @). Next row NOTIS-RP7 types ? there to read the choices.
