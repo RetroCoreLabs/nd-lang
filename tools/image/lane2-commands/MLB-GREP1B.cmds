@@ -4,6 +4,9 @@
 # SET-UP: a base8 copy, user SYSTEM, MON trace on, debugger on (MON lane low attaches), no network; LANE2_FILES: the
 #   test root's SYSTEM/GREP.PROG as (SYSTEM)GREP:PROG. Stops: GREP's MON at 033253B (record P, A, D, T, X, B, L and
 #   the word at 033253B), then the 1B at 027064B (registers), step a few instructions into MONED; then continue.
+#   Also (plan P2-3, boot 484 line 4717): attach while nd100x holds the CPU at boot, before the start-up batch runs,
+#   and stop at 146256B (the start-up ND-500-MON-J 60B): read the list at A and its word 0 (the function: 15B or not)
+#   and the words after it; then continue.
 # READ: GREP's MON number and T; whether 027064B's 1B comes from it; the ESCAPE line (USER BREAK AT ...) and the @.
 ^@ *$	120	GREP
 ESC	30	
