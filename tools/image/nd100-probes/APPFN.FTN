@@ -1,0 +1,21 @@
+C APPFN - application lane, 2026-12-27: FORTRAN-100-F02, a data file named by the user at run time.
+C Asks for a file name on the terminal, writes two numbers to that file, reads them back and prints
+C them with the name. Built like APPF2 (OPEN with STATUS='UNKNOWN', then 'OLD').
+      PROGRAM APPFN
+      INTEGER I,J
+      CHARACTER*20 FNAME
+      WRITE(1,100)
+  100 FORMAT(' FILE?')
+      READ(1,110) FNAME
+  110 FORMAT(A20)
+      OPEN(UNIT=10,FILE=FNAME,STATUS='UNKNOWN')
+      WRITE(10,120) 12,34
+  120 FORMAT(2I6)
+      CLOSE(10)
+      OPEN(UNIT=10,FILE=FNAME,STATUS='OLD')
+      READ(10,120) I,J
+      CLOSE(10)
+      WRITE(1,130) FNAME,I,J
+  130 FORMAT(' F=[',A20,'] I=',I4,' J=',I4)
+      STOP
+      END
