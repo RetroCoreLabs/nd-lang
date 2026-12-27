@@ -1,0 +1,107 @@
+% M213B - ND-100 probe (MON lane high, 2026-12-27): 213B GetDirUserIndexes with a "." in the name (remote path).
+% The L07 carve: MUIDI (006-S3FS 105012B) calls REMCH 061451B at 105036B; a "." before "'" sends it to FLPAR kind SF
+% (043465B) at 105044B and then FILUS (resident 062300) with X = 13, which runs routine 13 of segment 22B (5FIUS,
+% 022-S3RFAC) through PT3FUSER/TOFENTRY. Boot 460 gave error 260B for SY.STEM' with no links. Routine 13 not carved.
+% Names: 1 .SYSTEM'  2 SY.STEM' (boot 460 control)  3 A.SYSTEM'  4 NODEX.SYSTEM'  5 SYSTEM.SYSTEM'  6 .'
+% 7 SYSTEM' (control, skip)  8 SY.STEM.X'
+% Each call: X the name, A 11, T 33; prints CR LF, the case number, then S and T (skip) or N and A (P+1).
+START,  SAA     0
+        STA     CNO
+        LDA     (N1
+        JPL     DOIT
+        LDA     (N2
+        JPL     DOIT
+        LDA     (N3
+        JPL     DOIT
+        LDA     (N4
+        JPL     DOIT
+        LDA     (N5
+        JPL     DOIT
+        LDA     (N6
+        JPL     DOIT
+        LDA     (N7
+        JPL     DOIT
+        LDA     (N8
+        JPL     DOIT
+        JPL     NL
+        MON     0
+)FILL
+DOIT,   STA     XN
+        COPY    SL DA
+        STA     DRET
+        MIN     CNO
+        JPL     NL
+        LDA     CNO
+        JPL     POCT
+        JPL     SPC
+        LDX     XN
+        SAT     33
+        SAA     11
+        MON     213
+        JMP     NOSK
+        COPY    ST DA
+        STA     RV
+        SAA     123
+        JMP     SHOW
+NOSK,   STA     RV
+        SAA     116
+SHOW,   JPL     OUT
+        JPL     SPC
+        LDA     RV
+        JPL     POCT
+        JMP I   DRET
+XN,     0
+RV,     0
+CNO,    0
+DRET,   0
+N1,     '.SYSTEM'''
+N2,     'SY.STEM'''
+N3,     'A.SYSTEM'''
+N4,     'NODEX.SYSTEM'''
+N5,     'SYSTEM.SYSTEM'''
+N6,     '.'''
+N7,     'SYSTEM'''
+N8,     'SY.STEM.X'''
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

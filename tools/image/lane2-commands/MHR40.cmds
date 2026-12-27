@@ -1,0 +1,15 @@
+# MHR40 (MON lane high, 2026-12-27): 213B GetDirUserIndexes on the remote-path branch (a "." in the name).
+# Follows MHR39 (boot 460): SY.STEM' gave A 260B at P+1. The carve (006-S3FS MUIDI 105012B): REMCH 061451B finds the
+#   ".", FLPAR kind SF at 105044B, then FILUS (resident 062300) with X = 13 -> segment 22B (5FIUS, 022-S3RFAC),
+#   routine 13, through PT3FUSER/TOFENTRY. Routine 13 is not carved, so which answer comes for which name is
+#   NOT VALIDATED: this row measures it for an empty system name, other system names, and two dots.
+# No node name was taken from the pack's own config (none found yet); NODEX is a made-up name.
+# Probe nd100-probes/M213B.MAC (new): build with lane2-nd100.sh nd100-probes/M213B.MAC, put as SYSTEM/PM213B:PROG
+#   (LANE2_FILES).
+# Set-up: a base8 copy (md5 76b596e9), ND_WORK_USER=SYSTEM, ND100X_GUEST_MON_TRACE=1, no debugger, and NO hdlc, eth
+#   or telnet (as boots 455/461), so the remote path has no real link.
+# Read: the eight printed lines (case, S + T or N + A) and the [GMON 213B]/[GRET 213B] lines.
+# Results to MON lane high.
+@	30	WHO-IS-ON
+@	60	PM213B
+@	30	WHO-IS-ON
