@@ -1,3 +1,4 @@
+% Boot 644: MAC gave ILL. MNEMONIC for the list word LST; the list address is now the literal (PARL.
 % M141W - ND-100 probe: MON 141B DeviceControl (IOSET) with terminal output still waiting (ndmonlib BUGS M252). Boot
 % 630 measured the call with nothing waiting (only the fetch and fill pointers went to 0). This probe writes 150B (104) X's
 % to its own terminal with MON 2, then at once calls MON 141B with the list TNCT-2039B used (DeviceNo 1, IOFlag 1,
@@ -5,11 +6,10 @@
 % depends on how fast the line drains). Then CR LF, A in octal, CR LF, E, CR LF. The MON 141B is word 2 (000002B),
 % for a debugger stop. If the waiting X's are thrown away, fewer than 104 come out.
 START,  JMP     MAIN
-C141,   LDA     LSTA
+C141,   LDA     (PARL
         MON     141
         JMP     AFT
-LSTA,   LST
-LST,    P1
+PARL,   P1
         P2
         P3
         P4
