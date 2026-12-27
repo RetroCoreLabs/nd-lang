@@ -1,0 +1,17 @@
+# MLA-FH1 (app lane, 2026-12-27): the File Handler installer INSTALL-FH-C01 (1.2 MB floppy 10516C01-D) on real SINTRAN,
+#   started from the floppy, to its first question or first stop. The run changes the system; that is fine on the fresh
+#   base8 copy. No lane-2 boot has run it before.
+# Why: sintranx m34 (WSL ~/app-keep/sys-fh34-m34, kept root ~/app-keep/root-fh34): the installer runs TERM-STAT (the
+#   LOG.NO / USER / MODE table with terminals 36 and 670), prints "If anyone is using or has just used the File Handling
+#   system / without entering a new sub-system, please make them do so." between two "**********" lines, then
+#   "  ERROR 24 AT  24373; PRIVILEGED INSTRUCTION" and @. This row measures what real does at the same point.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 = 10516C01-D (catalogue md5 1cf2eacdd0c16b1b2fc18e0e7867a26d, 1261568 bytes, a *-run* copy).
+# READ: every line after the warning, whether real also gives ERROR 24 (and at which address), the first question if one
+#   comes, and the last [GMON] lines before the stop.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+KEYS	30	(10516C01-D:FLOPPY-USER)INSTALL-FH-C01\r
+SLEEP	60
+ESC	15
+@	30	WHO-IS-ON
