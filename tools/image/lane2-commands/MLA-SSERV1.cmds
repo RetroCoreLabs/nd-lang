@@ -1,0 +1,15 @@
+# MLA-SSERV1 (app lane, 2026-12-27): SIBAS-SERV-MHE00, the SIBAS II version E service program (floppy ND-10166E-PART3), on
+#   real SINTRAN: started from its floppy, HELP, ESCAPE. No lane-2 boot has run it before.
+# Why: sintranx m34 (WSL ~/app-keep/sys-sibs34-m34): "S I B A S  I I , version E", "SIBAS-SERVICE, revision 00, HDLC used
+#   for remote communication." and "Explanation ?"; HELP typed there leads to "Status for all SIBAS-processes ?"; ESCAPE
+#   gives USER BREAK AT 131204B. This row measures real's screen and MON calls for the same keys.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 = ND-10166E-PART3 (catalogue md5 08195899d0b4b01bf7250e7f87517e62, a *-run* copy).
+# READ: the banner, what HELP at "Explanation ?" gives, the next question, the USER BREAK address.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+?	60	(ND-10166E-PART3:FLOPPY-USER)SIBAS-SERV-MHE00
+KEYS	30	HELP\r
+SLEEP	10
+ESC	15
+@	30	WHO-IS-ON
