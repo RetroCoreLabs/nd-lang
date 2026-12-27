@@ -1428,6 +1428,62 @@ test comment ("after a NOTIS log-in, with NOTIS-CALC-SW-D03 listed by LIST-REENT
 (`git log -S nclseg` finds only later commits). Whether user NOTIS gets a different answer than SYSTEM is NOT
 VALIDATED; a 585 rerun with a second log-in as NOTIS would settle it.
 
+**Settled by boot 629 (row NOTIS-UE1D, MON lane low's report):** logged in as NOTIS and as SYSTEM, NOTIS-CALC-SW-D03
+(in the reentrant table) started and QQQQQ-CALC-SW-D03 gave TOO LONG PARAMETER. So the user does not change it: the
+table is looked up before the 16-character check. ndmonlib changed to that order in 6314d94 (old test changed to
+the measured result), pushed, CI green; moving the pins is the core lane's job. (Taken from MON lane low's report;
+I have not read boot 629's transcript myself.)
+
+### LIST-FREE-SEGMENTS: the worker is LFSEG 061265B (carve + boot 633, 2026-12-27 evening)
+
+This replaces the "worker not found" result in the section below; SFRSY is not it (SFRSY is SEARCH-FOR-RTFIL-SYMBOL).
+
+**Read (carve words, symbols and boot 633's register/D-space record; WSL `~/mlow-keep/b633-lfsdbg2.txt`):**
+- **The RT LOADER's command table** is in 037-S3RTD at 002157B-002534B: 79 entries of 3 words (address of the HELP
+  text of the name, routine, a flag 0/1). Entry 002275B = (003716B "LIST-FREE-SEGMENTS (<OUTPUT FILE>)", **061265B**,
+  0). The neighbours fit: LIST-FREE-RT-DESCRIPTIONS -> 063564B (symbol LFRTD), LIST-SEGMENT-NAMES -> 054676B; and
+  entry 002405B = (004714B "SEARCH-FOR-RTFIL-SYMBOL", 063615B SFRSY, 0). So the name match walks this table, with
+  the HELP text as the name.
+- **061265B carries the RTLO symbol LFSEG.** Its code, with the B-relative words resolved from boot 633 (B = 000255B):
+  - LDA ,B -101 / BSKP ONE 0: a mode bit; if set, JMP I ,B 175 (an error exit, not followed);
+  - JPL I to 040526B (via the word at 061311B), result stored in ,B 12: the output file (inference from use);
+  - ,B -200 = 0 (the segment number); per line ,B -177 = -10B (8 numbers a line) after JPL I ,B 123 (037227B);
+  - loop: A = ,B -200; JPL I ,B 132 = **037737B (symbol 7FFSE)**; plain return -> new line and leave through
+    ,B 154 (045302B, 7LMON); skip return -> store A in ,B -200, JPL I to **037506B (OCTUT, octal print)**, count.
+  - Boot 633 stopped in that print: OCTUT's digit loop (037523B LDD ,B -175; SAD ZIN 3; AAA 60) gave A = 63B, "3"
+    of "32", called from 037552B, as the ring shows.
+- **7FFSE (037737B), the next free segment after A:** n = n+1; n = 377B is stepped over (word 040004B); n inside the
+  range from the words at 000526B to 000527B is stepped over to [000527B]+1 (both are loader work words; their values
+  are not read); then JPL I to **037710B (symbol 7SC1)**, which reads segment n's entry:
+  - n <= 0 -> plain exit; X = n * 10B + (,B -10) (the multiplier word 040006B = 000010B: **8 words per segment**);
+    the end is checked against ,B -22;
+  - with T = ,B -11 it loads entry word 6 and entry word 5 by LDATX and stores them in 000463B and 000464B, then
+    skip-returns.
+  - Back in 7FFSE: word 6 == 0, or word 5 bit 10 set -> a candidate; otherwise next n. A candidate is also
+    checked against the mode word ,B -101 (bit 10) and ,B -5 (see the note below); then n goes to ,B -155 and
+    7FFSE skip-returns with it.
+
+**So "free" comes from an 8-word-per-segment table that the RT LOADER reads with LDATX (an alternative-page-table
+load), at base ,B -10, limit ,B -22, page/bank word ,B -11: free when entry word 6 is 0 (or word 5 bit 10 is set),
+skipping 377B and one range held in 000526B/000527B.**
+
+NOT VALIDATED:
+- which SINTRAN table that is (GUESS: SINTRAN's segment table; its name and what 100000B with T = 5 addresses are
+  not read);
+- what entry words 5 and 6 mean;
+- what LDATX reads exactly here (alternative page table vs. physical);
+- the exact branch order around the mode bit ,B -101 (read once, not traced).
+
+Decoded from boot 633's D space at the stop (B = 000255B): ,B -10 = 100000B (table base added to n*8), ,B -11 =
+000005B (the T for LDATX), ,B -22 = 132620B (the end check), ,B -5 = 000130B, ,B -155 = 000032B (n = 32B, the number
+being printed), and 000463B = 000464B = 0 (entry words 6 and 5 of segment 32B: word 6 is 0, so "free" fits).
+000526B/000527B lie outside the saved range (055B-454B), so they are not read. Note: ,B -5 = 130B does not fit my
+reading of it as "the highest number" (free numbers up to 3261B were printed), so that branch is misread or only
+applies in the other mode; NOT VALIDATED.
+
+Next step, if needed: read 000526B/000527B, and stop once in 7SC1
+(037732B, the LDATX) to read T, X and the two entry words for n = 32B (free) and n = 35B (not free).
+
 ### LIST-FREE-SEGMENTS: what the L07 carve shows (NOTIS lane, read-only, 2026-12-27)
 
 Asked: find RT-LOADER's LIST-FREE-SEGMENTS worker in the L07 carve, and say what it prints and from which table.
