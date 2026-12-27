@@ -1,0 +1,16 @@
+# MLA-GPM1 (app lane, 2026-12-27): GPM-2365B with an output file, then ESCAPE at its INPUT FILE NAME: question.
+# SET-UP: a fresh copy of base8, user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1), no debugger.
+#   LANE2_FILES: (SYSTEM)GPM-2365B:PROG from the sintranx test root, md5 83e493d6 (the bytes sintranx m28 ran; binary, no parity),
+#   tools/image/nd100-probes/GPMS1.SYMB as (SYSTEM)GSRC:SYMB (CR LF line ends, even parity).
+# The input up to the empty line is the lane-2 run of nd100-compilers-shell-2026-11-30.md ("GPM with an output file").
+# sintranx m28 prints the same up to AMBIGUOUS FILE NAME, then asks INPUT FILE NAME: again and never ends; how GPM
+#   is meant to end there is not known (no manual found yet).
+# READ: what ESCAPE gives at INPUT FILE NAME: (user break? GPMOUT closed?), whether GPMOUT exists, its size and text.
+@	30	GPM-2365B
+IGNORED	30	Y"GPMOUT"
+INPUT FILE	30	GSRC
+KEYS	20	\r
+SLEEP	10
+ESC	20	
+@	30	LIST-FILES GPMOUT,TERMINAL
+@	60	COPY-FILE TERMINAL,GPMOUT
