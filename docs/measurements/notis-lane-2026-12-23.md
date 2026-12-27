@@ -1209,3 +1209,42 @@ steps, which boot 425 did have).
 
 To settle it: a lane-2 boot with the MON trace on, as SYSTEM, opening (USER-ENVIRONMENT)UE-LOAD:MODE
 (or any file with public access none and SYSTEM not a friend), recording the 50B registers in and out.
+
+### Q67: boot 528's dump at the second 243B (2026-12-27)
+
+Dump ~/mlow-keep/b528-dump243.bin (row MLB169D, taken at the 2nd 243B from P=074060, before it was answered).
+The call order in ~/mlow-keep/b528-emulator.err is 243B, 244B, 245B three times (lines 49791-49795,
+67574-67578, 79248-79252). So the 2nd 243B is not the call right after the first 245B: between line 49795
+and 67574 there are many other calls (66B from P=103361, 117B ...). The call right after the first 245B is
+66B at P=103361 (line 49797). (My earlier note that the next call after 245B is 243B was wrong.)
+
+D 651B to 664B in the dump: `000612 000000` and then twelve `020040` (spaces). That is the same as the
+b263 dump taken before 245B, and not MHNE's 14 words (`043114 047520 ... 030656 001146`). So 651B was
+written again by the program between the first 245B and the 2nd 243B, or 245B's answer never stayed
+there. Which one, NOT VALIDATED. The installer's 245B answer is still unmeasured. A dump at the 66B call
+at P=103361 just after the first 245B (line 49797) would give it; that needs the right
+ND100X_GUEST_MON_DUMP_NTH for 66B@103361, counted from the trace.
+
+### Set-up probe (not a fix): sue9, UE-LOAD:MODE given public read (2026-12-27)
+
+SET-UP PROBE ONLY, to see what comes after the sue8 stop. A copy of rb8ue/root (rb8pr) with one change:
+(USER-ENVIRONMENT)UE-LOAD:MODE's .xat access word 767 -> 1791 (public R added). This is not what the
+real pack holds and fixes nothing; the SYSTEM access case is with MON lane low (boot 539, MLB-SYSACC1).
+sintranx m32 (md5 3805bfdf), same commands as sue8.
+
+- The mode file now runs, and matches boot 425 line for line up to `*new-segment ueseg,,DM,,,`.
+- **Next difference:** real `NEW SEGMENT NO:   132`; sintranx `NEW SEGMENT NO:   216`.
+  - Part of this is my set-up: the rb8ue root's SEGMENTS.JSON came from the test root (pack2root copies
+    it), so segments 132B to 212B are used there, while on base8u 132B was free. So 216 vs 132 is
+    not, by itself, a sintranx difference.
+  - Not caused by the set-up: in the same run, 213B was still free (UE-MENU-C got 213B right after),
+    yet NEW-SEGMENT gave 216; and UESEG was never written to SEGMENTS.JSON, so UE-FUNC-C later got
+    216B as well (LIST-REENTRANT shows UE-FUNC-C on 216B). How sintranx's RT-loader picks the number
+    and whether it keeps UESEG anywhere else, NOT VALIDATED (not read in the code).
+  - write-segment then prints MASS ADDR. 701 (real 17763): follows from the different set-up.
+- After that the reentrant loads all go through (UE-MENU-C .. UE-ME-C on 213B-222B; real 133B-142B),
+  UEXPS is declared (100130B, PASSIVE). `(NOTIS)WP-MAIN-N09` still answers `You must log in via
+  USER-ENVIRONMENT` (real: `NO SUCH SEGMENT NAME`), not compared further.
+
+To compare segment numbers fairly, the root needs base8u's own segment set, which pack2root does not take
+from the pack today.
