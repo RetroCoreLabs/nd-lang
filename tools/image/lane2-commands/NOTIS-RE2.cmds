@@ -1,0 +1,12 @@
+# NOTIS-RE2 (NOTIS lane, 2026-12-27): list the reentrant subsystems on base8u, the pack boot 425 (NOTIS-UE1B) started
+# from, so a sintranx root for the same set-up gets its reentrant list from a measurement and not from the test root.
+# Pack: a COPY of /home/ronny/mlow-bA/base8u.img (md5 47111d9d3d6fada3047bb7153b14b54e; check it and write it to the
+# run's inputs file). No floppy. Nothing put on the pack. Logged in as SYSTEM on terminal 1. MON trace on,
+# LANE2_MON_LOG not set, no debugger.
+# Boot 425's LIST-REENTRANT after UE-LOAD showed CAT-CAT5-B and NC-A (ND-500 standard domains) and BACKUP-SYSTEM-I
+# (0B/1B, segment 130B) besides the UE entries the mode file made; whether those three were all there before UE-LOAD,
+# and whether anything else was, is NOT VALIDATED - this row measures it.
+# What to read: the full LIST-REENTRANT output (start, restart, segment, name of every line).
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+@|[:?] *$	30	LIST-REENTRANT
+@|[:?] *$	30	WHO-IS-ON
