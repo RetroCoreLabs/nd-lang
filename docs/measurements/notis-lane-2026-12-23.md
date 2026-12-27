@@ -779,3 +779,15 @@ Root: a copy of run sbs1's root (BACKUP-SYSTEM-I loaded). Same answers as sid16 
     `*DUMP-SEGFIL-BITMAP,,,` / `RT-LOADER: the command DUMP-SEGFILE-BITMAP is not built` (root/SYSTEM/TEMP-FILE-1D.TEMP).
   So the SEGFILE check fails on the RT-LOADER command DUMP-SEGFILE-BITMAP, the same gap as the DS rerun sds4 above
   (2026-12-24); it waits on Q70 (M220). The program then leaves its check loop early (66B D values part from #208, paths from #240).
+
+## NOTIS-DS D04 on sintranx m29 against boot 389 (2026-12-27, run ~/notis-lane/sx/sds21)
+
+m29 (md5 cf3fda6b) has the 317B LIST-DIRECTORIES fix; the same floppies and answers as sds1 [V, transcript.bin].
+- The 317B stop of sds1 is gone. The install now gets through the questions, copies DS-SEG1-D04 and DS-SEG2-D04, takes
+  floppy 210691D04-XX-02D and copies DS-SERVICE-D04:PROG.
+- **Next stop: MON 44B GetUserEntry with the shortened name "ND-OPERATION'"** (call #5804 in
+  monlog/DS-XCOM-A06-20261227-062521-T1-2.LOG; in A=000330 D=000037 T=0 X=000374 L=004001 B=000627):
+  "stopped: GetUserEntry (44B): a shortened user name that fits one user".
+- Lane 2 (b389-emulator.err line 15977, the same registers, the same call 5 times): `[GRET 44B] skip A=000330`, so
+  real SINTRAN takes "ND-OPERATION" as the one user it fits (the test root has user ND-OPERATIONS). The words real
+  writes into the user entry are not in the trace [OPEN]. 44B is below 200B: MON lane low.
