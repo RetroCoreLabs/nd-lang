@@ -1,0 +1,18 @@
+# MLA-AIM1D (app lane, 2026-12-27): MLA-AIM1C done again with the row fixed. In boot 461 FILE-STATISTICS asked
+#   "OUTPUT FILE:" and AIM1C had no answer for it: its next line "(EMULATOR)AIM" was taken as the output file
+#   (NO SUCH FILE NAME), so AIM was never started. Also in 461, "LIST-FILES (EMULATOR)AIM,TERMINAL" printed nothing
+#   and no error, though ndtool lists (EMULATOR)AIM:PROG;1 (8320 bytes, 5 pages) on this pack: here the full name.
+# SET-UP: ND_BASE_IMAGE = ND archive cv/BD.IMG (75 MB SMD pack, volume PACK-ONE, binary boot sector, 334 files;
+#   (SYSTEM)SINTRAN:DATA and SEGFIL0:DATA dated 1988-12-16; ndtool 0.0.9 -i). The runner boots a COPY of it.
+#   It boots (boot 461: SINTRAN III VSX/500 L, 16 DECEMBER 1988) with no start-up job: LANE2_STARTUP_PASSIVE_OK=1. User SYSTEM,
+#   MON trace on (ND100X_GUEST_MON_TRACE=1), no debugger, NO LANE2_FILES (nothing is put on the pack).
+# What is known offline: the directory entry says type PROG, 5 pages, 8320 bytes, access 03FF, file-type flags 0,
+#   pointer 0x00002AAE (top bits 00 = contiguous, from page 025256B). Page 025256B holds only the page numbers
+#   025257B-025263B, the shape of an index block; which reading SINTRAN uses is what this row measures.
+@	30	LIST-FILES (EMULATOR)AIM:PROG,TERMINAL
+OUTPUT FILE	30	FILE-STATISTICS (EMULATOR)AIM:PROG
+IN:@	30	TERMINAL
+KEYS	60	(EMULATOR)AIM\r
+SLEEP	20	
+ESC	20	
+@	30	WHO-IS-ON

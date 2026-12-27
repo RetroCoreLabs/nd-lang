@@ -1,0 +1,17 @@
+# MLA-TNCT1 (app lane, 2026-12-27): TNCT-2039B (NORD COLOUR-TERMINAL TEST-PROGRAM) given a name at "SPECIFY FILE-NAME FOR NCT:".
+# SET-UP: as MLA-EOF11: a fresh copy of base8, user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1), no debugger.
+#   LANE2_FILES: (SYSTEM)TNCT-2039B:BPUN from the round's root ~/ts62-work/root-src/BPUN-FILES/TNCT-2039B.BPUN
+#   (md5 163ac579a1444dc6bc365c2eeb9911a2, 16552 bytes, binary, no parity).
+# Why TERMINAL: the question is MON 50B OpenFile at 000131B with X=0 (name read from the terminal) and T=4
+#   (sequential read or write). On success the program keeps the file number and calls MON 13B ClearInBuffer
+#   (000144B) and MON 141B DeviceControl (000147B) on it, so NCT is a device: the terminal to test. TERMINAL is
+#   SINTRAN's name for the terminal the program runs on. (Code read by hand from the BPUN image, words 000120B-000150B.)
+# sintranx round 72 (m29): the banner, PROGRAM NO.: HAR-2039B, DATE ISSUED: 1 FEBRUARY 1983, the question, then a
+#   stop "the input ended while the file name was read from the terminal" (the row typed nothing).
+# READ: what TNCT prints after TERMINAL (questions, menus, escape sequences, error lines), the MON calls after
+#   000131B in the trace, and whether ESC brings back @.
+NCT:	60	LOAD-BINARY TNCT-2039B
+KEYS	30	TERMINAL\r
+SLEEP	20	
+ESC	20	
+@	30	WHO-IS-ON
