@@ -570,3 +570,20 @@ No image was over 600 MB, so none was skipped for size.
 | X25-NETWORK/X25-PTEST-C00.PROG | no .xat | ND archive `110.2/HD00_imaged - Copy.img`, X25-NETWORK/X25-PTEST-C00:PROG (same bytes; 3 image(s)) | 2377B (R,RWA,RWACD) x3 | - |
 | X25-NETWORK/X25P-DEMO-I-C00.PROG | no .xat | ND archive `110.2/HD00_imaged - Copy.img`, X25-NETWORK/X25P-DEMO-I-C00:PROG (same bytes; 3 image(s)) | 2377B (R,RWA,RWACD) x3 | - |
 | X25-NETWORK/X25P-DEMO-L-C00.PROG | no .xat | ND archive `110.2/HD00_imaged - Copy.img`, X25-NETWORK/X25P-DEMO-L-C00:PROG (same bytes; 3 image(s)) | 2377B (R,RWA,RWACD) x3 | - |
+
+## Lane-2 boots whose put file had a non-default word
+
+`tools/image/lane2-commands.sh` puts each file with plain `ndtool --put`, so the file gets its user's default word on
+the pack, not the word in its `.xat` (ndtool's put takes only the dates from a `.xat`; ndfs-c `tools/ndtool/image_file.c`
+and its README). Three boots were found whose source `.xat` word is not 2377B. Each was read in its transcript
+(WSL `~/mlow-keep/b<N>-transcript.txt`) for who ran the program and for any line with "access":
+
+| Boot, row | File put | Source word | Default on the pack | Who ran it | Could the result depend on the word? |
+|---|---|---|---|---|---|
+| 117 (queue19) | SYSTEM/COS-BAS-IN-E04:PROG | 1777B (N,RWACD,RWACD) | 2377B (R,RWA,RWACD) | SYSTEM, the owner | No. The owner gets only the own tier, RWACD in both words. No "access" error line (the only "ACCESS" lines are the product's own menu text: REMOTE FILE ACCESS, COSMOS FILE-ACCESS) |
+| 197 (DOCLO1) | SYSTEM/UE-MEMAIN-C03:PROG | 2077B (R,R,RWACD) | 2377B | SYSTEM, the owner | No. Own tier RWACD in both; no line with "access" |
+| 333 (MLC68N) | NOTIS/BG-RAST-C04:PROG | 77777B (all) | 2377B | NOTIS, the owner | No. Own tier RWACD in both; no line with "access" |
+
+None of the three source files has holes in its `.xat`, so the holes the put fills do not apply to them either. No
+rerun is needed for these three. A file opened by a user other than its owner would be different; that was not the case
+in any of them.
