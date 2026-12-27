@@ -1,0 +1,16 @@
+# NOTIS-RP2 (NOTIS lane, 2026-12-27): type exactly the three lines of lane-2 run l2/nirpchk, to find why nirpchk
+# started INST-RP-100-C02 while boot 508 (MHR42) got NO SUCH FILE NAME on the same pack and floppy.
+# Pack: a COPY of app-wp1u (md5 149ab2db8a6bee9b62c7c2d0b75ad69a; check it and write it to the run's inputs file).
+# Floppy unit 0: a copy of 211065C02-EN-01D, md5 4c149ba1966d2810c323d63772767265 (check it), mounted at boot.
+# Logged in as SYSTEM on terminal 1. MON trace on, LANE2_MON_LOG not set, no debugger. Nothing put on the pack.
+# The only typed differences between nirpchk and b508: nirpchk typed SET-TERMINAL-TYPE ,93; b508 did not, and b508
+# ran LIST-DIRECTORIES-ENTERED and DUMP-DIRECTORY-ENTRY (both cut off at their questions) before INST-RP-100-C02.
+# Which one matters is NOT VALIDATED - this row measures it.
+# What to read: whether INST-RP-100-C02 starts the installer ("Installation of NOTIS-RP version C on ND-100") or
+# answers "NO SUCH FILE NAME".
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+@|[:?] *$	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@|[:?] *$	30	INST-RP-100-C02
+SLEEP	90
+ESC	15
+@|[:?] *$	30	WHO-IS-ON
