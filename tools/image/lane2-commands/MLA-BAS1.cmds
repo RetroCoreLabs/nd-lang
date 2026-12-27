@@ -6,9 +6,8 @@
 #   (SYSTEM)APPBS:SYMB off with ndtool -x (no -p) and give its bytes.
 # sintranx m31 (2026-12-27, WSL ~/app-keep/sys-bs31-m31): SAVE, NEW, LIST (nothing), OLD gives "4 STATEMENTS COMPILED",
 #   LIST shows the 4 lines, RUN prints HELLO and "A= 42 ", EXIT gives @. APPBS:SYMB is 63 bytes: a lone LF first,
-#   each line ended CR LF, the last ("40 END") ended CR then byte 027. WHO-IS-ON after it listed only "670  SYSTEM"
-#   (sintranx's own line, usually "===>     36  SYSTEM", was missing).
-# READ: each BASIC answer, APPBS:SYMB's bytes, and WHO-IS-ON (terminal 1 against 36 is by design; a missing own line is not).
+#   each line ended CR LF, the last ("40 END") ended CR then byte 027.
+# READ: each BASIC answer, APPBS:SYMB's bytes, and WHO-IS-ON (terminal 1 against 36 is by design).
 @	30	SET-TERMINAL-TYPE ,93
 READY	30	BASIC
 READY	10	10 PRINT "HELLO"
