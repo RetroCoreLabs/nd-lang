@@ -754,3 +754,17 @@ in ~/notis-lane/sx/rds-base/NOTIS-DS-files-removed.txt). Answers as on lane 2, w
   in A=000103 D=000007 T=000103 X=000312 B=000503); sintranx makes another 66B at P=103357. The first register
   differences after #1918 are 66B D values from #2317 (sintranx D=1, lane 2 D=7). The #1277 file length (35 against 33)
   is still there; MON lane high has it. The screen is unchanged: "@" after the segment-file check.
+
+## IN-DS-ID-EN-A00 on m28 in the root left by the Backup-System run (2026-12-27, run ~/notis-lane/sx/sia2)
+
+Root: a copy of run sbs1's root (BACKUP-SYSTEM-I loaded). Same answers as sid16 [V, transcript.bin].
+- The BACKUP-SYSTEM check now passes as on lane 2: "Subsystem BACKUP-SYSTEM exist.", then "User SYSTEM has enough free
+  pages." and "User NOTIS has enough free pages.", the same as l2/nida5.
+- **First visible difference:** lane 2 goes on with "There is enough continous pages free on SEGFILE.", "There is
+  enough free segments.", the two free-files checks, "The environment is OK." and the MAIN INSTALLATION MENU. sintranx
+  prints nothing more: the check program (the 4th program of the run, root/MON-LOG/IN-DS-ID-EN-A00-20261227-054934-T1-4.LOG,
+  1248 calls) ends with MON 70B CallCommand and 0B, and the later answers go to @ ("AMBIGUOUS COMMAND" for N).
+- The MON call where the two part has not been found [OPEN]. Matching that program's calls against nida5's
+  emulator.err by return address puts its start at line 21128 and a path difference already at its call #53 (2B on
+  sintranx, 66B at P=103357 on lane 2, line 21371); that early point may be another program on lane 2 with the same
+  addresses (NOT VALIDATED).
