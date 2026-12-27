@@ -1,0 +1,27 @@
+# MHR33 (MON lane high, 2026-12-27, for the NOTIS lane): after a program does 242B OldUser and then 241B NewUser to
+#   another user, which user is logged in on the terminal once the program has ended, and after a LOGOUT?
+#   Not measured. ndmonlib BUGS M105 has the 241B answers inside one program (probe M2NU), not what is left after it.
+# Probe: nd100-probes/M2NU.MAC, unchanged (lane2-nd100.sh nd100-probes/M2NU.MAC gives PM2NU:PROG). Keys used here:
+#   O 242B OldUser; H 241B NewUser RONNY (A 0, T XYZ'); U 214B GetUserName (prints the user's name block);
+#   N MON 0, the program ends.
+# Set-up: ND_WORK_USER=SYSTEM, LANE2_FILES with PM2NU:PROG on SYSTEM, the same pack as M2NU (user RONNY on it: M2NU
+#   gave RONNY with a skip, BUGS M105). PM2NU:PROG is on SYSTEM only, so FILE-STATISTICS PM2NU:PROG tells which user
+#   the command processor now looks up: SYSTEM finds it, RONNY gives NO SUCH FILE NAME.
+# What to read: the U lines (who the program is), WHO-IS-ON after the program ends (the user on this terminal), the
+#   FILE-STATISTICS answer, and WHO-IS-ON again after the new log-in. Results to MON lane high: transcript, emulator.err.
+@ *$	5	PM2NU
+SLEEP	5
+KEYS	10	U
+KEYS	10	O
+KEYS	10	H
+KEYS	10	U
+KEYS	10	N
+SLEEP	3
+@	30	WHO-IS-ON
+@	30	FILE-STATISTICS PM2NU:PROG
+@	30	WHO-IS-ON
+--EXIT--	30	LOGOUT
+KEYS	5	\033
+KEYS	15	SYSTEM\r\r
+SLEEP	10
+@	30	WHO-IS-ON
