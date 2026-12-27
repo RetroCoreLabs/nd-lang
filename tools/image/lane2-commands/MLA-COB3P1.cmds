@@ -13,7 +13,7 @@
 #   This row measures real for all three parts.
 # SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
 #   no debugger. Floppy unit 0 = ND-COBOL (catalogue md5 008d5872655b1871c9e3148d2cc04dac, 1261568 bytes, a *-run* copy).
-#   (SYSTEM)HI:SYMB = the 6-line COBOL HI program, md5 10704917655cd1c2456a4f321a6bdefa (WSL ~/app-keep/cobhi/HI.SYMB).
+#   (SYSTEM)HI:SYMB = new-planc tools/image/nd100-probes/HI.SYMB as it is (6 lines, CR LF, md5 10704917655cd1c2456a4f321a6bdefa).
 # READ: part 1's answer and its MON 50B name; the compile summary; every Brl FREE line and message; what PHI prints;
 #   part 3's library line and message.
 @	30	SET-TERMINAL-TYPE ,93

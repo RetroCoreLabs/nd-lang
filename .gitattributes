@@ -35,3 +35,5 @@ tests/ndlink/order/*.packed binary
 *.DATA  binary
 # MODE files measured on lane 2: their bytes (CR, LF alone, CR LF, even parity) are the measurement
 tools/image/mode-probes/*.MODE -text
+# A COBOL probe whose CR LF line ends are part of its measured bytes (md5 in MLA-COB3P1)
+tools/image/nd100-probes/HI.SYMB -text
