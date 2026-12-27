@@ -1,0 +1,43 @@
+# MLA-BASYH00 (app lane, 2026-12-27): BACKUP-SYSTEM H installed on real SINTRAN from its own floppy with INST-BASY-H00,
+#   answered as on sintranx m34 (WSL ~/app-keep/sys-basyh00b-m34, kept root ~/app-keep/root-basyh00b). Fresh base8 copy,
+#   SYSTEM, MON trace on, no debugger. Floppy unit 0: 210337H07-EN-01D, catalogue md5 c63d20d5f253faef585463c6121ab96f
+#   (1310720 bytes; holds INST-BASY-H00, BACKUP-H06, BACKUP-SERV-H04, UE-ERMSG-EN-B05:ERR and the RESERVE-SYSTEM files).
+# Why: there is no real record of INST-BASY-H00. On m34 it runs to "<< INSTALLATION FINISHED >>". On the way it prints
+#   ">> Someone is using the file UE-ERMSG-EN-B00:ERR." and copies UE-ERMSG-EN-B05:ERR as UE-ERMSG-EN-B05:NEW; just before,
+#   MON 41B (ReadObjectEntry) for (SYSTEM)UE-ERMSG-EN-B00:ERR answered an entry with word 0 = 110001B and words 18-19 = 1, 1.
+#   Whether real says the same (and whether base8 holds UE-ERMSG-EN-B00:ERR at all) is not known. The m34 root is a
+#   sintranx root, not base8.
+# READ: every line from the start to "INSTALLATION FINISHED", above all whether "Someone is using the file" is printed, and
+#   the [GMON]/[GRET] lines of MON 41B for UE-ERMSG-EN-B00:ERR. AFTER THE BOOT: extract (SYSTEM)BACKUP-LOAD-H:OUT.
+# The answers: RETURN at "Give your answer", Y to delete the old version, RETURN for user UTILITY, RETURN at each
+#   "RETURN to continue", Y to dump reentrant. A question this list does not name shows on the screen; the waits are guesses.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+answer: 	600	(210337H07-EN-01D:FLOPPY-USER)INST-BASY-H00
+\(Y/N\):	600
+UTILITY\) :	600	Y
+KEYS	20	\r
+SLEEP	120
+KEYS	20	\r
+SLEEP	120
+KEYS	20	\r
+SLEEP	300
+reentrant \(Y/N\)	600
+KEYS	20	Y\r
+SLEEP	120
+KEYS	20	\r
+SLEEP	600
+KEYS	20	\r
+SLEEP	120
+KEYS	20	\r
+SLEEP	120
+KEYS	20	\r
+SLEEP	120
+KEYS	20	\r
+SLEEP	60
+ESC	20
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@	30	LIST-REENTRANT
+@	60	LIST-FILES (SYSTEM)BACKUP,TERMINAL
+@	60	LIST-FILES (SYSTEM)UE-ERMSG,TERMINAL
+@	30	WHO-IS-ON

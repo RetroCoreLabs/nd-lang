@@ -1,0 +1,28 @@
+# MLA-BASYI04 (app lane, 2026-12-27): BACKUP-SYSTEM I04 installed on real SINTRAN from its own floppy, answered as on
+#   sintranx m34 (WSL ~/app-keep/sys-basyi04-m34, kept root ~/app-keep/root-basyi04). Fresh base8 copy, SYSTEM, MON trace on,
+#   no debugger. Floppy unit 0: 210337I04-XX-01D, catalogue md5 09407e71e824f08025b430d1105a45e6 (1310720 bytes).
+# Why: there is no real record of INST-BASY-I04. On m34 every step runs to "<< Installation finished >>": the installer copies
+#   RESERVE-SYSTEM:MODE/:BATC to SYSTEM and BACKUP-SERV-I02/BACKUP-SYS-I02 to UTILITY, "@DELETE-REENTRANT BACKUP" answers
+#   NO SUCH NAME, DUMP-PROGRAM-REENTRANT makes BACKUP-SYSTEM-I, the mode job BACKUP-LOAD-I:MODE runs (its four "@abort" answer
+#   ILLEGAL PARAMETER, CLEAR-SEGMENT answers SEGMENT NAME NOT DEFINED, NEW SEGMENT NO: 217), then "Remove floppy" and
+#   "Press RETURN". The m34 root is a sintranx root, not base8, so files already there may differ from real.
+# READ: every line from the start to "Installation finished", and BACKUP-LOAD-I:OUT. AFTER THE BOOT: extract
+#   (SYSTEM)BACKUP-LOAD-I:OUT from the kept pack.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+\(Y/N\):	600	(210337I04-XX-01D:FLOPPY-USER)INST-BASY-I04
+UTILITY\) :	600	Y
+reentrant \(Y/N\)	600
+KEYS	20	Y\r
+SLEEP	600
+KEYS	20	\r
+SLEEP	120
+KEYS	20	\r
+SLEEP	120
+KEYS	20	\r
+SLEEP	60
+ESC	20
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@	30	LIST-REENTRANT
+@	60	LIST-FILES (SYSTEM)BACKUP,TERMINAL
+@	30	WHO-IS-ON
