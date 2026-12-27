@@ -1,0 +1,47 @@
+# MLA-SIM5 (app lane, 2026-12-27): MLA-SIM4 (boot 590) with the 128-page background segment set before SIMULA starts.
+# Why: in boot 590 the full install and SETOPT V worked, and COMPILE HELLO printed "LOADING PROGRAM" then
+#   "GETERR WITH NO EMERGENCY OBJECT (Data area shortage)"; sintranx m33 gives the same (run sys-sim4b-m33). The TPH
+#   SIMULA manual says CHANGE-BACKGROUND-SEGMENT-SIZE "has to be executed for each terminal that is to be allowed use of
+#   SIMULA compiler or programs" (ND-60.092.03 1.3, p.15); the product sheet asks for a background segment of 128 Kwords
+#   (ND-10058-D1 p.2). The command is @CHANGE-BACKGROUND-SEGMENT-SIZE <segment>,<no. of pages>, 128 or 64, only user
+#   SYSTEM, after @INITIALIZE-BACKGROUND-PROGRAMS; if there is no room for 128 SINTRAN falls back to 64 without a word
+#   (ND-60.128.5 p.40). Quoted in NDInsight Developer/Languages/Application/SIMULA/SIMULA-INSTALL.md.
+# The row types the command with no segment (",128"), the form SIMULA's own text "@CH-B-S-S ,128 IS MISSING" uses.
+#   NOT VALIDATED: that an empty segment means the typing terminal's own segment, and that the change takes effect
+#   without logging out. The answer to the command and what COMPILE HELLO prints afterwards show both.
+# SET-UP: as MLA-SIM4: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), SYSTEM, MON trace on, no debugger,
+#   keep the file list before and after. Floppy unit 0 = ND-10058O (catalogue md5 9835fd230b057293aa95307064e70ce3,
+#   a *-run* copy). LANE2_FILES: WSL ~/app-keep/simrow/HELLO.SYMB=SYSTEM/HELLO:SYMB (md5 119ad7d917e1c7bc5f80dba85337fb9d).
+# READ: the answer to CHANGE-BACKGROUND-SEGMENT-SIZE ,128; whether COMPILE HELLO still gives the data-area line, or
+#   goes on to "Ready for Simula execution", HELLO FROM SIMULA and "Exit Simula"; the HELLO files made.
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	LIST-FILES (ND-10058O:SYSTEM),TERMINAL
+@	30	CREATE-FILE (SYSTEM)SIMRT3-O:SIM,0
+@	30	CREATE-FILE (SYSTEM)SIMBASE3-O:SIM,0
+@	30	CREATE-FILE (SYSTEM)SIMSET3-O:SIM,0
+@	30	CREATE-FILE (SYSTEM)SIMULA3-O:SIM,0
+@	30	CREATE-FILE (SYSTEM)S-LOAD-O:PROG,0
+@	30	CREATE-FILE (SYSTEM)SIMERR-O:DATA,0
+@	30	CREATE-FILE (SYSTEM)SIMRAND3-O:SIM,0
+@	30	CREATE-FILE (SYSTEM)SIMERC-O:DATA,0
+@	30	CREATE-FILE (SYSTEM)SIMMAT-O:SIM,0
+@	30	CREATE-FILE (SYSTEM)SIMDEBUG-O:PROG,0
+@	120	COPY-FILE (SYSTEM)SIMRT3-O:SIM,(ND-10058O:SYSTEM)SIMRT3-O:SIM
+@	120	COPY-FILE (SYSTEM)SIMBASE3-O:SIM,(ND-10058O:SYSTEM)SIMBASE3-O:SIM
+@	120	COPY-FILE (SYSTEM)SIMSET3-O:SIM,(ND-10058O:SYSTEM)SIMSET3-O:SIM
+@	120	COPY-FILE (SYSTEM)SIMULA3-O:SIM,(ND-10058O:SYSTEM)SIMULA3-O:SIM
+@	120	COPY-FILE (SYSTEM)S-LOAD-O:PROG,(ND-10058O:SYSTEM)S-LOAD-O:PROG
+@	120	COPY-FILE (SYSTEM)SIMERR-O:DATA,(ND-10058O:SYSTEM)SIMERR-O:DATA
+@	120	COPY-FILE (SYSTEM)SIMRAND3-O:SIM,(ND-10058O:SYSTEM)SIMRAND3-O:SIM
+@	120	COPY-FILE (SYSTEM)SIMERC-O:DATA,(ND-10058O:SYSTEM)SIMERC-O:DATA
+@	120	COPY-FILE (SYSTEM)SIMMAT-O:SIM,(ND-10058O:SYSTEM)SIMMAT-O:SIM
+@	120	COPY-FILE (SYSTEM)SIMDEBUG-O:PROG,(ND-10058O:SYSTEM)SIMDEBUG-O:PROG
+@	120	DUMP-REENT SIMULA 0 0 (ND-10058O:SYSTEM)N10-SIMULA:BPUN
+@	30	LIST-REENTRANT
+@	30	LIST-FILES (SYSTEM)SIM,TERMINAL
+@	30	CHANGE-BACKGROUND-SEGMENT-SIZE ,128
+>	60	SIMULA
+>	30	SETOPT V
+IN:@	300	COMPILE HELLO
+@	30	LIST-FILES (SYSTEM)HELLO,TERMINAL
+@	30	WHO-IS-ON

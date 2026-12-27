@@ -1,0 +1,16 @@
+# MLA-DCOMP1 (app lane, 2026-12-27): NORD DATA ENTRY COMPILER 2195F (floppy ND-10053F-PART3) on real SINTRAN, started from
+#   its floppy, HELP, ESCAPE. No lane-2 boot has run it before.
+# Why: sintranx m33 (WSL ~/app-keep/sys-dc33-m33): LOAD-BINARY prints "NORD DATA ENTRY COMPILER:  2195F, 18.06.81" and
+#   the prompt "%"; HELP gives "COMMAND NAME:"; ESCAPE gives USER BREAK AT 12447B. This row measures real's screen and
+#   MON calls for the same keys.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 = ND-10053F-PART3 (catalogue md5 90872aabc8e89d19a23bbd4c9a1f1028, a *-run* copy).
+# READ: the banner, the prompt, what HELP gives, the USER BREAK address.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+KEYS	30	LOAD-BINARY (ND-10053F-PART3:FLOPPY-USER)DATA-COMP-2195F\r
+SLEEP	15
+KEYS	30	HELP\r
+SLEEP	10
+ESC	15
+@	30	WHO-IS-ON
