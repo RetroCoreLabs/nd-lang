@@ -1,0 +1,40 @@
+# MLA-PAPPKB1B (app lane, 2026-12-27): MLA-PAPPKB1 with the two EXITs typed into the compiler and the linker written
+#   "IN:@" (lane2-commands.sh lines 20-24: a row "@" first checks that the console ends in "@" and otherwise breaks in).
+#   Boot 566: both EXITs were typed at SINTRAN after a break-in ("NO SUCH FILE NAME"), so PAPPKB was never written.
+#   Everything else is MLA-PAPPKB1 unchanged.
+# MLA-PAPPKB1 (app lane, 2026-12-27, asked for by MON lane low): COBOL-100 203075A compiles APPKB, BRF-LINKER-C01 links it
+#   with the compiler's own COBLIB, and the program PAPPKB runs. It reads past the end of its file APPKO:SYMB (Q103).
+# Why: sintranx m32 (WSL ~/app-keep/sys-cob32a-m32, PAPPKB-20261227-140750-T36-3.LOG) stops by name at the second 144B.
+#   PAPPKB opens APPKO:SYMB (50 bytes, file 101B). It writes 1024 words from buffer 76B with 144B function 1, then sets
+#   the size to 49 bytes (73B, D=61B) and closes. After the reopen, 144B at P=017044 (function 0, A=002344 D=003777
+#   T=000076) reads 1024 words at byte 0. On real SINTRAN that read hands back the page's bytes past the end (Q103).
+#   This boot reads the exact words.
+# SET-UP: a fresh copy of base8 (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), NO LANE2_MON_LOG, no debugger, no floppy.
+#   ND100X_GUEST_MON_DUMP at the SECOND 144B at P=017044 (the first one at that address is the write). The words needed
+#   are buffer 76B..2075B AFTER that read returns. The call log shows the next calls as 73B and then 43B, so a dump
+#   at the next MON call after it holds them; MON lane low picks the exact option.
+#   LANE2_FILES, all on SYSTEM, taken with ndtool:
+#     (SYSTEM)COBOL-203075A:PROG = COBOL:PROG from floppy ND-10176A-PART1 (catalogue md5 cb6fe13a4ffbebfb92780bc93abff5ff),
+#       file md5 9648f9d43fc046957bc06255d2c41c0a, 172032 bytes. It is renamed so that no COBOL on the pack is replaced.
+#     (SYSTEM)COBLIB:BRF from floppy ND-10176A-PART3 (catalogue md5 ccf869f53796b1a2ce06e4b5e9653202),
+#       file md5 0d40b263172afab386126e6df6b35206, 166984 bytes.
+#     (SYSTEM)APPKB:SYMB = WSL ~/app-keep/sys-cob16-m16/APPKB.SYMB (md5 58d7f98de6775897dd6d64c3d0943f4d).
+#     (SYSTEM)APPKO:SYMB = WSL ~/app-keep/sys-cob16-m16/APPKO.SYMB (md5 f407a398b7ac26211254332c46657aa5, 50 bytes).
+#   Keep the file list before and after. Afterwards take APPKO:SYMB off with ndtool -x and give its bytes.
+# sintranx m32 dialogue: the banner is "NORD-10/100 COBOL COMPILER - 203075A", then the prompt "*". COMPILE gives
+#   "*** NO ERROR MESSAGES ***". The linker prompt is "Brl: ". LOAD APPKB gives "FREE: P 003304-177777" and LOAD COBLIB
+#   gives "FREE: P 017342-177777".
+# READ: each answer above, PAPPKB's output and how it ends, the words of the second 144B read (count and contents
+#   past byte 49), and APPKO:SYMB's size and bytes after the run.
+@	30	SET-TERMINAL-TYPE ,93
+\*	60	COBOL-203075A
+\*	120	COMPILE APPKB:SYMB,0,"APPKB:BRF"
+IN:@	20	EXIT
+Brl: 	120	BRF-LINKER-C01
+Brl: 	30	PROGRAM-FILE "PAPPKB"
+Brl: 	60	LOAD APPKB
+Brl: 	60	LOAD COBLIB
+IN:@	30	EXIT
+@	120	PAPPKB
+@	30	WHO-IS-ON
