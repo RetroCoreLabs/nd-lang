@@ -1,0 +1,19 @@
+# MLB-DMPR4 (MON lane low, 2026-12-27): where DUMP-REENTRANT stops after the RT-loader returns (boot 324: A = 132B at
+# 046421B), and what a bare RETURN does there. Boot 325 (MLB-DMPR3, 1800 s wait): three empty lines and "@", no further mode
+# file line; boot 324: a line typed then was eaten and the mode file went on.
+# Carve (NDInsight 003-S3CP.dis), the path after 046421B with A not 0: 046422-046510 writes the reentrant table
+# record, 046512B MON 164 (WSEG), 046514B/046515B two JPL I calls (to 030071B and through 046556B), 046524B MON 43
+# (close), 046526B return. No terminal read and no prompt text is in that path, so the read is inside a called routine
+# or elsewhere. NOT VALIDATED which.
+# Debugger, every stop with the condition PCR == 045606B (19334; the S3CP command PCR measured in boot 324):
+#   046421B  read A (the segment). 046512B  before MON 164. 046513B  after MON 164. 046526B  the return.
+#   046533B  the error path. 027222B  CREAD, the S3IMED terminal read: read L (who called it) and B.
+# The last stop hit before it hangs, plus L at 027222B, names the routine that reads. Then the row types a bare RETURN.
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@	20	WHO-IS-ON
+SLEEP	30
+@	600	MODE (ND-10058O:SYSTEM)DRC-LOAD-O:MODE,,
+@	120	
+@	30	LIST-REENTRANT
+@	30	WHO-IS-ON
