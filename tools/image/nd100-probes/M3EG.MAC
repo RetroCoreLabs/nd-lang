@@ -1,0 +1,84 @@
+% M3EG - ND-100 probe, the program M3EF starts through 317B (ndmonlib BUGS M42). Run as SYSTEM. It opens its own
+% source M3EG:MAC with 50B and prints CR LF, G, N or S and A (the file number): the number M3EF printed for M3EF:MAC means it
+% was already closed when M3EG started; another number means it was still open. Then it calls 70B with
+% LIST-OPEN-FILES,, (D 1, T 2, X 3 as CFA.MAC) and prints CR LF, L, N or S, then MON 0.
+START,  JPL     NL
+        SAA     107
+        JPL     OUT
+        LDA     (FTY
+        SAT     0
+        LDX     (FNM
+        MON     50
+        JMP     ON
+        STA     RA
+        SAA     123
+        JMP     SH
+ON,     STA     RA
+        SAA     116
+SH,     JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JPL     NL
+        SAA     114
+        JPL     OUT
+        SAA     1
+        COPY    SA DD
+        LDA     (CMD
+        SAT     2
+        SAX     3
+        MON     70
+        JMP     RN
+        SAA     123
+        JMP     RS
+RN,     SAA     116
+RS,     JPL     OUT
+        JPL     NL
+        MON     0
+RA,     0
+FNM,    'M3EG'''
+FTY,    'MAC'''
+CMD,    'LIST-OPEN-FILES,,'''
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

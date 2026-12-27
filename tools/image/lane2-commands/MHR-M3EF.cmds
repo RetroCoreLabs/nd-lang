@@ -1,0 +1,26 @@
+# MHR-M3EF (MON lane high, 2026-12-27): are a 317B caller's files closed when the started program starts, or when it
+#   ends? (ndmonlib BUGS M42; boot 593 / M3EA showed them closed by the time the started program had ended.)
+#   nd100-probes/M3EF.MAC opens M3EF:MAC and prints its number, then 317B PM3EG; nd100-probes/M3EG.MAC opens M3EG:MAC,
+#   prints its number and calls 70B LIST-OPEN-FILES,, then ends. If M3EG gets the number M3EF had, and the 70B listing
+#   lacks M3EF:MAC, the files were closed at the start; if not, at the end.
+# Work user SYSTEM, base8. The runner gives nd100-probes/M3EF.MAC and M3EG.MAC as plain sources (both are opened by
+#   the probes, so both must be on the pack), as MLB-M3EAB does for M3EA. Build lines as MLB-M3EAB.
+# READ: the O line of M3EF, the G and L lines of M3EG and the listing between them, LIST-OPEN-FILES,, before and after,
+#   and the MON trace (50B answers, the 317B, and whether 43B or a close happens before M3EG's 50B).
+IMAGE	60	FMAC-1408D
+.	30	MLAMACIMG:DATA
+DIAGNOSTICS	120	)9ASSM M3EF:MAC,,"M3EF:BRF"
+DIAGNOSTICS	120	)9ASSM M3EG:MAC,,"M3EG:BRF"
+IN:@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM3EF"
+Brl: 	120	LOAD M3EF
+IN:@	60	EXIT
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM3EG"
+Brl: 	120	LOAD M3EG
+IN:@	60	EXIT
+@ *$	20	LIST-OPEN-FILES,,
+@ *$	60	PM3EF
+@ *$	20	LIST-OPEN-FILES,,
+@ *$	20	WHO-IS-ON
