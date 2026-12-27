@@ -1709,3 +1709,25 @@ the first 245B, as planned.
   031455 051527 026460 030504 040000 001146 040000 000776 000000 000462 000000 000001` (word 3 002620 and word 4 117732
   as in the Q67 facts above).
 - The install went on to "The UE system will now be loaded and dumped reentrant" (session log line 415).
+
+## LIST-FREE-SEGMENTS: table dump and output from the same boot (boot 653)
+
+The test data comes from one lane-2 run (row NOTIS-LFSDUMP1). It was stopped at 037732B with B=000255B, level 1.
+
+- `b653-segtab.bin` holds physical words 0x58000-0x59FFF, md5 21e8b39ce0f0c4060c5d7fceaf07fb2f. D 000526B = 000400B and D 000527B = 001703B.
+- The second LIST-FREE-SEGMENTS (to TERMINAL) printed 918 numbers, 32B to 3261B (transcript lines 78-200).
+- Checked by decoding the dump: segment n is free when entry word 6 = 0 or word 5 bit 10 is set, with 377B and 400B-1703B skipped. For n = 1 to 1777B this gives exactly the 228 numbers printed below 2000B. Nothing is missing and nothing is extra.
+- All 690 numbers from 2000B to 3261B are printed as free. The dump has no entries past word 0x59E20. Only samples of 0x5A000-0x5DFFF were read (all zero), so it is NOT VALIDATED that every word there is zero.
+- The output file (SYSTEM)LFSD-OUT:TEMP was written (6658 bytes) but not kept. Its bytes are not measured.
+
+## UE-AUTOMATIC-LOGIN row (boot 652): did not reach the test
+
+Row NOTIS-UEAL1 stopped in the set-up, before any UE-AUTOMATIC-LOGIN form was typed. After `UE-FUNC-C START-PROFILE-MANAGER` the real machine printed:
+
+    UE P.SERVER: ISAM error in:
+               UP Isopf: Open User Profile Database
+               Error string: 99
+               000113B: Not read and write access
+               User Environment har INTE startats.
+
+The row then hung at the "Tryck p} valfri tangent" prompt. Why the profile database could not be opened for read and write on this pack is NOT VALIDATED. The row needs that cause found and the set-up fixed before it runs again.
