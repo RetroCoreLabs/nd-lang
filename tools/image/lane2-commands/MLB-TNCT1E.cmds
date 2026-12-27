@@ -1,0 +1,12 @@
+# MLB-TNCT1E (MON lane low, 2026-12-27): as MLB-TNCT2 (boot 380), but ONE ESCAPE, then RETURN. Boot 380 typed two
+#   ESCAPEs (nothing printed for 30 s after each), then RETURN gave "USER BREAK AT    2176B"; this row tells whether one
+#   ESCAPE is enough for the break at RETURN. Set-up: as MLB-TNCT: fresh base8, user BPUN-FILES, MON trace on,
+#   BPUN-FILES/TNCT-2039B:BPUN from the sintranx test root.
+# READ: what RETURN gives after the one ESCAPE (USER BREAK, or the name read as typed), and the GMON trace of the 50B.
+KEYS	30	LOAD-BINARY TNCT-2039B\r
+KEYS	20	HELP\r
+ESC	30
+SLEEP	30
+KEYS	20	\r
+SLEEP	20
+@	20	WHO-IS-ON
