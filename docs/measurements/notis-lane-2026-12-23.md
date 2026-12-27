@@ -1431,8 +1431,10 @@ VALIDATED; a 585 rerun with a second log-in as NOTIS would settle it.
 **Settled by boot 629 (row NOTIS-UE1D, MON lane low's report):** logged in as NOTIS and as SYSTEM, NOTIS-CALC-SW-D03
 (in the reentrant table) started and QQQQQ-CALC-SW-D03 gave TOO LONG PARAMETER. So the user does not change it: the
 table is looked up before the 16-character check. ndmonlib changed to that order in 6314d94 (old test changed to
-the measured result), pushed, CI green; moving the pins is the core lane's job. (Taken from MON lane low's report;
-I have not read boot 629's transcript myself.)
+the measured result), pushed, CI green; moving the pins is the core lane's job. Checked in WSL
+`~/mlow-keep/b629-transcript.txt`: as SYSTEM lines 264-278 and 308-319; as NOTIS (log-in line 341, WHO-IS-ON line
+385 `===> 1 NOTIS`) LIST-REENTRANT line 361 lists it on 143B, line 366 the program's ERRCODE = 56B message, lines
+374-375 `"QQQQQ-CALC-SW-D03"` / TOO LONG PARAMETER.
 
 ### LIST-FREE-SEGMENTS: the worker is LFSEG 061265B (carve + boot 633, 2026-12-27 evening)
 
