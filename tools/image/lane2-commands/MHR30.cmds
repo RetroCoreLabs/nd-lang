@@ -1,32 +1,47 @@
-# MHR30 (MON lane high, 2026-12-27, for MON lane low's debugger chain): (UTILITY)OWS-MAIN-B00, why real SINTRAN gives no @
-#   after ESC. Boot 261 (MLB-LANE7-LOOP; round62-sort-2026-12-25.md section 6.3): no @ after ESC, WHO-IS-ON and the next row
-#   got no answer; sintranx prints USER BREAK AT 314B. The loop is the same on both: MON 34B at 000012B, 33B at 000014B,
-#   27B at 000045B, 323B at 000303B (b261-emulator.err: GMON P=000013, 000015, 000046, 000304; GMON's P is the word after
-#   the MON), plus 34B/312B/33B at 144336B-144470B. Boot 261's trace ends at GMON 323B P=000304 with no GRET (line 541559).
-# GUESS, NOT VALIDATED, which this row is to test: the program goes on looping, the ESC is taken as a plain byte because
-#   323B holds escape off (ndmonlib BUGS M129: 323B sets 5IESC at 071077B on level 1, ESPLRE clears it at 004532B called
-#   from 071055B; the ESCAPE routine ESCAP is 007050B and keeps the byte at 007064B-007067B when 5IESC is set), and nothing
-#   reads the terminal, so it stays silent. The other answer would be a machine that has stopped.
-# Set-up: a fresh copy of base8 (~/mlow-bA/base8.img, md5 76b596e9), ND_WORK_USER=SYSTEM, MON trace on
-#   (ND100X_GUEST_MON_TRACE=1), debugger. LANE2_FILES: (UTILITY)OWS-MAIN-B00:PROG, 399360 bytes, md5
-#   7cdeb0fc531a42f0f82b31460ad48b88, from WSL ~/ts62-work/root-src/UTILITY/OWS-MAIN-B00.PROG (make user UTILITY if missing).
-# ARM: set the stops when "WHO-IS-ON" (first row) shows as typed; the SLEEP gives time.
-# DBG, in this order:
-#   1. Instruction stops (level 1, the program's page table) at 000303B (MON 323B) and 000304B (its return). At the first
-#      hit of each read A D T X B L, STS, PCR. Then clear both and let it run (the loop is fast; keep only the first hit).
-#   2. A write watch on the terminal's DFLAG word (the console's; silent lane's run used 146033B, physical 01334033B; which
-#      word belongs to this terminal is NOT VALIDATED, take it from the terminal's datafield) for bit 13 (5IESC): log P and
-#      level of each write, from the SLEEP until 10 s after the ESC.
-#   3. Instruction stops at 007050B (ESCAP) and 007064B (byte kept) in the resident code, armed only in the 5 s before the
-#      ESC row. At each hit read DFLAG and the A register (the byte). Which one fires is the answer to the GUESS.
-#   4. 20 s after the ESC: pause and read P, the interrupt level, PCR, and the program's P from its register block; then
-#      continue, and after WHO-IS-ON pause and read them again. Is the program still running its loop (P in 000012B-000304B
-#      or 144336B-144470B)?
-# Results to MON lane high: dbg.txt, transcript, emulator.err.
-@	30	WHO-IS-ON
-SLEEP	90	
-.	60	(UTILITY)OWS-MAIN-B00
+# MHR30 (MON lane high, 2026-12-27): what SINTRAN III's ND-100 side answers LED-FORTRAN-A01's ND-500 MON 413B
+# FileNotAsSegment at EXIT (args 100B, 2; boot 643, b643-emulator.err line 200195). On sintranx m33 the same 413B
+# answers K 0 and LED then calls 334B with error 10033B; on real (boot 643) LED goes on to 72B and "<Exit LED
+# Editor>" with no 334B. Lane 2's debugger cannot stop the ND-5000 (MON lane low, nd100x debugger.c: 16-bit
+# addresses), so this stops the ND-100 worker instead. This row only measures.
+# READ in the L07 carve (NDInsight tools/sintran-segment-carver/versions/L-VSX-500/re/segments-ref/030-S3SM5/
+#   030-S3SM5.asm; mon-analysis/413B-FileNotAsSegment/README.md "Aligned carve"): the ND-500 MON table word
+#   040454B holds MO413 = 133020B, first word 044717B (LDA ,B -61). Its exits, by N500-SYMBOLS (L07):
+#   EINMC 065736B (the normal end, A := B-77 at 133170B-133171B), MPARI 065655B (A := 2 or 1, bad segment / file
+#   not connected), MILFN 065552B, ILNPA 066162B (other than 1 or 2 parameters). B-176 = file number, B-200 =
+#   segment (0 = whichever). NOT VALIDATED: the level and page table MO413 runs on, and what EINMC writes back.
+# Set-up: exactly as in the header of MLA-LED1.cmds (NLL.IMG copy md5 ea6f132b..., SYSTEM, the five LANE2_FILES and
+#   HELLO500:PLNC, MON trace on, LANE2_MON_LOG=20000 so the 413B shows in the ND-500 log), plus a debugger.
+#   The command lines below are MLA-LED1's.
+# DBG (MON lane low's debugger checklist): connect, attach and continue at once.
+#   1. When "HELP" is typed into LED (before EXIT), set an instruction stop at 133020B with no level or page-table
+#      condition. At each stop FIRST read that word: it must be 044717B. If it is not, write down the word, the
+#      level and the PCR, and continue (keep the stop). Clear it after 20 such wrong hits and say so.
+#   2. At the stop where the word is 044717B: write down level, PCR, P, A, D, T, X, B, L, and the words at B-35,
+#      B-61, B-67 and the 4 words at (B-67)+100B..103B. Then set instruction stops at 065736B, 065655B, 065552B and
+#      066162B (same page table as this hit), turn the CPU trace ring on, and continue.
+#   3. At the first of those four stops: which one, A, D, T, X, B, L, and the words at B-77, B-176, B-200; dump the
+#      trace ring (the last 2000 instructions) to b<N>-ring-413.txt. Then STEP 40 instructions, writing each P, A
+#      and any store address, so the words EINMC writes back show. Then clear every stop and continue.
+# Result to MON lane high: b<N>-dbg.txt and b<N>-ring-413.txt.
+@	30	SET-TERMINAL-TYPE ,93
+\*	60	ND PLANC-500-G00
+\*	120	COMPILE HELLO500,"HELLO500:LIST","HELLO500"
+IN:@	30	EXIT
+KEYS	60	ND LINKER-B01\r
+SLEEP	15
+KEYS	30	OPEN-DOMAIN "HELLO500"\r
+SLEEP	10
+KEYS	30	LOAD HELLO500\r
 SLEEP	20
-ESC	20
+KEYS	30	CLOSE\r
+SLEEP	30
+IN:@	30	EXIT
+KEYS	60	ND LED-FORTRAN-A01\r
 SLEEP	20
-@	30	WHO-IS-ON
+KEYS	30	HELLO500\r
+SLEEP	20
+KEYS	30	HELP\r
+SLEEP	15
+KEYS	30	EXIT\r
+SLEEP	30
+@	60	WHO-IS-ON
