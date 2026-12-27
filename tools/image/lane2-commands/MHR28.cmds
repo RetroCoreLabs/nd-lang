@@ -5,6 +5,10 @@
 # MON 244 at 074077B (return 074100B): boot 576's trace has [GMON 244B] P=074100 A=000667 D=000027 T=000050 X=000667
 #   (~/mlow-keep/b576-emulator.err line 11208), skip A=3. UE-INSTALL-C01 called from the same P and X; whether the
 #   code is the same is what this row checks, by the words read.
+# Boot 584 (2026-12-27): the 180 s wait after the program line ran out (the installer was held at the debugger stop),
+#   so each answer went one prompt late: RETURN typed during "Initializing", EN at TERMINAL-STATUS, and the installer then
+#   waited. Both waits are now 1800 s (MON lane high), so the answers land as in boot 576: RETURN at TERMINAL-STATUS, EN at the language
+#   question, RETURN at "Hit CR, when you have read this".
 # DBG (MON lane low's debugger checklist): connect, attach and continue at once. Set the stop only after the log-in,
 #   when the second WHO-IS-ON below shows as typed, and BEFORE the program line is typed (boot 285: UE-INSTALL-C01's
 #   244B calls came within seconds of its start). The stop is in the background program: level 1, with the program's
@@ -27,8 +31,8 @@
 SLEEP	20
 @|[:?] *$	30	WHO-IS-ON
 # From here on the answers are NOTIS-RP8's (the installer's own questions, boot 576).
-ABORT \(A\) *> *$	180	(211065C02-EN-01D:FLOPPY-USER)INST-RP-100-C02
-explanation\)\. *> *$	300	
+ABORT \(A\) *> *$	1800	(211065C02-EN-01D:FLOPPY-USER)INST-RP-100-C02
+explanation\)\. *> *$	1800	
 Hit CR when ready\.|^ *> *$|Type C \(for Continue\)|What do you want to do|Type .C. to continue|Type .C. if you want|E N D	1800	EN
 Hit CR when ready\.|^ *> *$|Type C \(for Continue\)|What do you want to do|Type .C. to continue|Type .C. if you want|E N D	1800	
 SLEEP	30
