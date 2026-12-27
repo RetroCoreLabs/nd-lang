@@ -767,6 +767,7 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     note with no build steps; ND-860222-2, the Pascal reference manual, has no text layer to search); NDInsight
     (ND-895247-S01-EN covers ND-211003 B05/B06, a different product, with no steps; ND-10076J is the ND-100 Pascal).
     A domain built by analogy would be a guess on both sides, so it is not run (coordinator, 2026-12-27).
+    Floppy checked too (application lane, 2026-12-27): ND-10187J (md5 2bb4f4c1) has only PASCAL-COD-J:NRF, PASCAL-LIB-J:NRF and PASCAL-ERR-J:SYMB (numbered error texts); no mode, help, example or linker file. The compiler object names (SYSTEM)PASCAL-ERR. No lane-2 run (no ~/mlow-keep transcript names PASCAL; no Pascal pack in ~/lane2-packs).
   - **PLANC-500 G00: compile, link with NLL and run, lane 2 (application lane, 2026-12-23, `~/app-keep/plg`).**
     ND-PLANC.IMG (md5 32a9d68e, the same after) has no Linkage-Loader, only the ND Linker B01 (that route is in
     `docs/image/verification.md` section 6). So the run is on a copy of the FORTRAN base (NLL H02), with
