@@ -1,0 +1,47 @@
+# MLA-C5H00 (app lane, 2026-12-27): COBOL-500 H00 on real SINTRAN: COPY-DOMAIN from its floppy, compile HI, link, run.
+# Why: sintranx m26 stops in COPY-DOMAIN. NLL's MON 50B open of (10177H00-1S:FLOPPY-USER)COBOL-500-H00:DSEG, mode 3, returns
+#   error 73B (NO SPACE IN DEFAULT DIRECTORIES), while the :PSEG open before it works (WSL
+#   ~/app-keep/sys-c5h00b-m26/ND-500-MONITOR-20261227-024240-T36-1.LOG #283/#285). ndtool lists that DSEG as
+#   "343997 bytes, 43 pages" (more bytes than 43 pages hold). Real's answer to that open decides whether this is a gap.
+# SET-UP: a copy of ~/laneH-keep/nll/NLL.IMG (md5 ea6f132b32aeab714eb9de3c3deb1671; reentrant ND-500 monitor and
+#   LINKAGE-LOAD-H02 installed; the pack the cob/cobhi COBOL-85 runs used), user SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), NO LANE2_MON_LOG, no debugger, keep the file list before and after.
+#   LANE2_FILES: (SYSTEM)EXCEPT-LIB-D02:NRF from floppy 210511D02-XX-01D (image md5 a1ffea6503f22440d06217873f3c0039,
+#   file md5 ffe9771e3cd3dd00d05350afc551f3b5), and WSL ~/app-keep/cobhi/HI.SYMB as (SYSTEM)HI:SYMB
+#   (md5 10704917655cd1c2456a4f321a6bdefa, put on with ndtool -p as in cobhi).
+#   Floppy unit 0 = 10177H00-1S (catalogue md5 687fb0375b19b9badbe05ef29e49be86).
+# The compiler's prompt and dialogue are not known (no earlier run), so its lines use SLEEP and plain waits.
+# The floppy has no COBOL library: the link loads HI-O and EXCEPT-LIB-D02 only, and LIST-ENTRIES-UNDEFINED shows what is
+#   still missing. That library choice is this row's, not measured.
+# READ: the COPY-DOMAIN answer (any NO SPACE message?), the GMON 50B for the floppy DSEG and its GRET, the files made,
+#   the compiler's banner and answer to COMPILE, LIST-ENTRIES-UNDEFINED, and what ND HI-B prints.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@	30	LIST-FILES (10177H00-1S:FLOPPY-USER),TERMINAL
+Nll:	60	ND LINKAGE-LOAD-H02
+Nll:	300	COPY-DOMAIN (10177H00-1S:FLOPPY-USER)COBOL-500-H00,"COBOL-500-H00"
+@	30	EXIT
+@	60	LIST-FILES (SYSTEM)COBOL-500,TERMINAL
+ND-5000: *$	60	ND-500-MONITOR
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN COBOL-500-H00 (SYSTEM)COBOL-500-H00
+ND-5000: *$	60	LIST-STANDARD-DOMAINS
+@	30	EXIT
+KEYS	30	ND COBOL-500-H00\r
+SLEEP	20
+KEYS	30	COMPILE HI,"HI-L","HI-O"\r
+SLEEP	60
+KEYS	30	EXIT\r
+SLEEP	10
+@	30	LIST-FILES (SYSTEM)HI-,TERMINAL
+Nll:	60	ND LINKAGE-LOAD-H02
+Nll:	30	SET-DOMAIN "HI-B"
+Segment-attributes	30	OPEN-SEGMENT "HI-B"
+Nll:	30
+Nll:	60	LOAD-SEGMENT HI-O
+Nll:	60	LOAD-SEGMENT (SYSTEM)EXCEPT-LIB-D02
+Nll:	30	LIST-ENTRIES-UNDEFINED
+@	30	EXIT
+@	30	EXIT
+@	60	ND HI-B
+@	30	WHO-IS-ON
