@@ -496,6 +496,7 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
         alternatives. (a) stays the recommendation; Ronny decides.
       - The length of one basic time unit: 20 ms by the L07 code's own unit table (point (3) above); that the clock
         really ticks at that rate is NOT VALIDATED.
+  - **Also blocks P2-2 (ndmonlib BUGS M129), MON lane high 2026-12-27:** OR-INVEDIT-C00, PG-BATCH-2-K66, PG-BATCH-3-K66, PG-JULIE-K66 and PG-UTILITY-K66 take ESCAPE as a plain byte on lane 2 because 323B keeps escape off while it runs (median 58,020 instructions over 44 calls), and sintranx's call takes no emulated time. Separately, the case where 323B cannot reserve the swapping resources (the program waits, calls again, and escape stays off until log-out) needs a new host interface for "resources busy"; not built.
 - **Question 44: which DDB093 terminal file should STAR-TREK get in GAMES? (core lane, 2026-12-22)**
   - **What it is.** With terminal type 93 (DEVICES.JSON), STAR-TREK opens `DDB093:VTM` (50B), gets 56B "NO SUCH FILE
     NAME", falls back to DDB999 and shows the plain terminal list. The owner's root has no DDB093 file anywhere.

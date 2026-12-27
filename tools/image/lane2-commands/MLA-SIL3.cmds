@@ -1,4 +1,7 @@
 # MLA-SIL3 (app lane, 2026-12-27): six silent rows that wait for input or a timer in sintranx.
+# CUT (2026-12-27): only the two TELEFIX programs are left. The other four are settled in round62-sort section 4d:
+#   DS-SUBSTITUTE same; COS-XFTRA-E02, FTP-SERVER-C07 and VISI-SERVER-A05 differ only in the break address (with MON lane low).
+#   For the TELEFIX pair the screen is the same (lane-c-round14); the call each waits in has never been seen on lane 2.
 # Why: round 69 "prints nothing", round62-sort 3.5 (not known; "a server that waits quietly is expected [I]"):
 #   MON 1B: DS-SUBSTITUTE (NOTIS), TELEFIX-A-RECE-C, TELEFIX-A-TRAN-C (SYSTEM); MON 104B: COS-XFTRA-E02 (UTILITY),
 #   FTP-SERVER-C07 (TCP-IP); MON 267B: VISI-SERVER-A05 (ND-OPERATIONS). sintranx ESC addresses (round 69):
@@ -11,27 +14,11 @@
 #   FTP-SERVER-C07.PROG (e8381844...), VISI-SERVER-A05.PROG (b2b90258...).
 #   Four of them ran as other users in round 69; here all run as SYSTEM (NOT VALIDATED to make no difference).
 # READ: whether each waits silently, its last GMON before ESC, and the USER BREAK address.
-KEYS	60	DS-SUBSTITUTE\r
-SLEEP	15
-ESC	20	
-@	30	WHO-IS-ON
 KEYS	60	TELEFIX-A-RECE-C\r
 SLEEP	15
 ESC	20	
 @	30	WHO-IS-ON
 KEYS	60	TELEFIX-A-TRAN-C\r
-SLEEP	15
-ESC	20	
-@	30	WHO-IS-ON
-KEYS	60	COS-XFTRA-E02\r
-SLEEP	15
-ESC	20	
-@	30	WHO-IS-ON
-KEYS	60	FTP-SERVER-C07\r
-SLEEP	15
-ESC	20	
-@	30	WHO-IS-ON
-KEYS	60	VISI-SERVER-A05\r
 SLEEP	15
 ESC	20	
 @	30	WHO-IS-ON

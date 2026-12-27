@@ -1,4 +1,5 @@
 # MLA-SIL2 (app lane, 2026-12-27): three User Environment programs that end silently in sintranx, as USER-ENVIRONMENT.
+# NOT RUN (2026-12-27): covered by MHR18 (UE-MEMAIN-NO-B01, UE-RUN-NO-B02) and MLC68U2 (UE-FUNC-NO-B01); kept for the record only.
 # Why: round 69 "prints nothing", round62-sort 3.4 says "[I] (a silent end, not measured)":
 #   UE-MEMAIN-NO-B01 (9 calls, ends MON 0), UE-RUN-NO-B02 (79 calls, ends MON 0), UE-FUNC-NO-B01 (19 calls, ends MON 65B).
 #   MON 65B is an error message call, so real may print a text where sintranx shows none.
