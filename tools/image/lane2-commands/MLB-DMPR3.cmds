@@ -1,0 +1,13 @@
+# MLB-DMPR3 (MON lane low, 2026-12-27): MLB-DMPR again with no debugger and a long wait on the MODE line.
+# Boot 324 (MLB-DMPR2) result: DUMP-REENTRANT ran in the command segment at PIL 1, PCR 045606B. It reached the RT-loader
+# call at 046420B and came back at 046421B with A = 132B, which is not 0, so it did not take the error path. The row's
+# 300 s wait then ran out while the mode file was still running; the next row's LIST-REENTRANT was typed into it, and
+# the mode file's next line "@CC REMEMBER TO REPLACE SAVED SIMULA:BPUN..." came after it. The same 300 s limit ended
+# boot 319's row. This row waits 1800 s, then lists the reentrant table (LIST-SEGMENT-FILES left out: it gave TOO LONG PARAMETER in boots 319 and 324).
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@	20	WHO-IS-ON
+SLEEP	30
+@	1800	MODE (ND-10058O:SYSTEM)DRC-LOAD-O:MODE,,
+@	30	LIST-REENTRANT
+@	30	WHO-IS-ON
