@@ -1,0 +1,25 @@
+# MLA-DMAC2C (app lane, 2026-12-27): MLA-DMAC2B with the source put once, not framed twice. Boot 502 gave
+#   "% **** ERROR AT: 000001 **** ILL. BRF UNIT INITIATION" at )9ASSM: the runner frames every :MAC file
+#   (lane2-mac-text.sh adds )9BEG ... )9END )9EOF )LINE) and nd100-probes/APPM2.MAC already holds that frame, so real
+#   got )9BEG twice. sintranx m31 got the frame once (CR LF, even parity) and assembled with 0 diagnostics.
+#   LANE2_FILES: (SYSTEM)DMAC-1915E:PROG as in MLA-DMAC2B; the source as (SYSTEM)APPM2:SYMB from WSL
+#   ~/app-keep/dmac-src/APPM2.SYMB (md5 b504df5dbcef3b7b0823c5cdace496c9, 7031 bytes: APPM2.MAC with CR LF and
+#   even parity, no frame added), put as it is. The first line renames it to APPM2:MAC. All else as MLA-DMAC2B.
+#   That the double frame is DMAC's reason is NOT VALIDATED; this row measures it.
+@	30	RENAME-FILE APPM2:SYMB,APPM2:MAC
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	20	DMAC-1915E\r
+SLEEP	5	
+KEYS	60	)9ASSM APPM2:MAC,,"APPM2:BRF"\r
+SLEEP	30	
+IN:@	30	)9TSS
+Brl:	60	BRF-LINKER-C01
+Brl:	30	PROGRAM-FILE "PAPPM2"
+Brl:	30	LOAD APPM2
+IN:@	30	EXIT
+@	30	CREATE-FILE APPM2D:DATA,0
+KEYS	20	PAPPM2\r
+SLEEP	10	
+KEYS	20	RONNY HELLO\r
+SLEEP	10	
+@	30	WHO-IS-ON
