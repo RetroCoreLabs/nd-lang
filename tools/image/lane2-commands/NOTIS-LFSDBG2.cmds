@@ -22,8 +22,8 @@
 # The waits after LIST-FREE-SEGMENTS are long because the machine is held at the stop while it is read.
 # The waits differ from MLB-LFSDBG on purpose: a row line types its text and then waits for its pattern, so
 #   LIST-FREE-SEGMENTS must wait for "OUTPUT FILE:" (MLB-LFSDBG waited 1800 s for "*" there, while the loader sat at
-#   OUTPUT FILE:; that this is why boot 587 showed nothing for minutes is NOT VALIDATED until 587's full transcript is
-#   read), and TERMINAL then waits for "*".
+#   OUTPUT FILE:, which is why boot 587 showed nothing: its stall line in ~/mlow-keep/FAILED-START.log, 19:35, ends at
+#   "OUTPUT FILE: "), and TERMINAL then waits for "*".
 @|[:?] *$	30	SET-TERMINAL-TYPE ,93
 \*	60	RT-LOADER
 SLEEP	600
