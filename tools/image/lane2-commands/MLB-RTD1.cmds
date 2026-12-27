@@ -1,0 +1,13 @@
+# MLB-RTD1 (MON lane low, 2026-12-27; plan P2-3, Q139, ndmonlib BUGS M251): name the SINTRAN program that writes the ND-500
+#   start text to the console. Boot 501 (MLB-CRLF1): its MON 2B is at 061405B, level 1, B=176200B, RTREF (004007B) =
+#   147421B, PCR 025606B; it writes CR LF inside ND-500-MON-J's start-up 15B, then "> Loading Swapper" and "> Allocating
+#   memory ...". 147421B read in level 1's page table at that stop was code, so the RT description was not read.
+# SET-UP: a base8 copy, user SYSTEM, MON trace on, debugger on (MON lane low attaches; one debugger boot at a time, under
+#   ~/mlow-keep/debugger.lock), no files.
+# DBG (every stop set while nd100x holds the CPU at boot, before the first continue):
+#   1. 061405B, condition A == 015 (the CR), first hit only: registers, PIL, PCR, RTREF (004007B). Then read 30B words
+#      at the RTREF address through the system's own view of the RT descriptions: physically (phys:), and through
+#      page table 0 (@0); keep both. Then clear the stop and continue.
+# READ: the RT description's name word(s) and start address, matched against LIST-RT-DESCRIPTION ALL below.
+@	180	LIST-RT-DESCRIPTION ALL
+@	30	WHO-IS-ON

@@ -1,0 +1,15 @@
+# MLB-GREP2 (MON lane low, 2026-12-27; plan P2-1, ndmonlib M187/M211): how GREP reaches MONED's MON 1B on real.
+#   Boot 500 (MLB-GREP1B): a level-1 stop at GREP's own MON at 033252B (where sintranx runs GREP's 1B) never fired; the
+#   only reads were MONED's MON 1B at 027063B (S3CP; GMON P=027064, T=1, X=40B, D=026125B, B=144200B), and the ESCAPE
+#   gave USER BREAK AT 2176B. The same 027063B stop (X == 40B) also fires at the command line's @ before GREP.
+# SET-UP: a base8 copy, user SYSTEM, MON trace on, debugger on (MON lane low attaches; one debugger boot at a time, under
+#   ~/mlow-keep/debugger.lock); LANE2_FILES: the test root's SYSTEM/GREP.PROG as (SYSTEM)GREP:PROG.
+# DBG (every stop set while nd100x holds the CPU at boot, before the first continue):
+#   1. CPU trace ring on (65536 entries) from the start.
+#   2. 027063B on level 1 with T == 1 and X == 40B: at each hit note the transcript's last line; at the FIRST hit after
+#      "[typed: GREP]" dump the whole ring to a file and read it back from the entry where GREP's program starts
+#      (the first instruction outside S3CP after the command), up to this hit. Then clear the stop and continue.
+# READ: the instructions GREP runs before MONED's 1B (a MON call, a jump into S3CP, or other), and the ESCAPE line.
+^@ *$	120	GREP
+ESC	30	
+@	30	WHO-IS-ON
