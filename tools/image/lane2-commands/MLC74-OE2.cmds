@@ -1,0 +1,20 @@
+# MLC74-OE2: OEA-AREAS-A00, OEC-MAIN-A00 and OEV-VERIF-A00 as ND-OPERATIONS with terminal type 93, as sintranx runs
+# them (round62-sort-2026-12-25 section 9.15; boots 552-554 ran them as SYSTEM with the booted type and got nothing).
+# Run: base8 with CREATE-USER ND-OPERATIONS (as MLC74-SSY1), ND_WORK_USER=ND-OPERATIONS, LANE2_FILES the three
+# programs from the test root's ND-OPERATIONS: OEA-AREAS-A00 md5 2d9c86ca837c0a56d612c29e429959e4,
+# OEC-MAIN-A00 c50b3cfd86c2f9e5c3ad3da364c21873, OEV-VERIF-A00 f1ab5cd63d38edb719d397133d855c23.
+# NOT VALIDATED: whether the OE programs need their other ND-OPERATIONS files (OEC-SERVER-A00 and others) on the
+# pack; sintranx's root has all of them.
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	OEA-AREAS-A00\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	OEC-MAIN-A00\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	OEV-VERIF-A00\r
+KEYS	20	HELP\r
+ESC	20
+IN:@	30	WHO-IS-ON
