@@ -1,0 +1,150 @@
+% M2LO - ND-100 probe: the LOCAL character typed while 303B (ELOFF) has escape and local off, with a 276B
+% (EnableLocal) handler on, then 302B (ELON) (ndmonlib BUGS M83: NPL keeps it as 5WLOC and goes on at the
+% handler at 302B; ndmonlib today takes the handler at once). Prints CR LF, 276B N or S and A; then A, 303B N or S,
+% a busy loop (512 x 65536 turns), B, 302B N or S, C, a second busy loop (50 x 65536 turns), D, then MON 0.
+% lane2-commands/M2LO.cmds types the local character (0 on terminal 1, probe ELOCA) during the first loop.
+% The answer is where the handler's E line comes: inside the first loop (before B), at the 302B (after B, before
+% the 302B's N or S), inside the second loop (after C), or not at all. At the handler: CR LF, E, then A D T X L
+% as it got them, then MON 0. Made from M2EL.MAC and LOCFF.MAC.
+START,  LDA     KESCH
+        MON     276
+        JMP     NOSK1
+        STA     RA
+        SAA     123
+        JMP     SH1
+NOSK1,  STA     RA
+        SAA     116
+SH1,    STA     CH
+        JPL     NL
+        LDA     CH
+        JPL     OUT
+        LDA     RA
+        JPL     SPO
+        JPL     NL
+        SAA     101
+        JPL     OUT
+        MON     303
+        JMP     N1
+        SAA     123
+        JMP     R1
+N1,     SAA     116
+R1,     JPL     OUT
+        LDA     (-1000
+        JPL     LOOP
+        SAA     102
+        JPL     OUT
+        MON     302
+        JMP     N2
+        SAA     123
+        JMP     R2
+N2,     SAA     116
+R2,     JPL     OUT
+        SAA     103
+        JPL     OUT
+        SAA     -62
+        JPL     LOOP
+        SAA     104
+        JPL     OUT
+        JPL     NL
+        MON     0
+KESCH,  ESCH
+CH,     0
+RA,     0
+% LOOP: -A x 65536 turns of a busy loop
+LOOP,   STA     LC1
+        COPY    SL DA
+        STA     LRET
+L1,     SAA     0
+        STA     LC2
+L2,     MIN     LC2
+        JMP     L2
+        MIN     LC1
+        JMP     L1
+        JMP I   LRET
+LRET,   0
+LC1,    0
+LC2,    0
+)FILL
+% The 276B handler: E and the registers it got, then the end
+ESCH,   STA     VA
+        COPY    SD DA
+        STA     VD
+        COPY    ST DA
+        STA     VT
+        COPY    SX DA
+        STA     VX
+        COPY    SL DA
+        STA     VL
+        JPL     NL
+        SAA     105
+        JPL     OUT
+        LDA     VA
+        JPL     SPO
+        LDA     VD
+        JPL     SPO
+        LDA     VT
+        JPL     SPO
+        LDA     VX
+        JPL     SPO
+        LDA     VL
+        JPL     SPO
+        JPL     NL
+        MON     0
+VA,     0
+VD,     0
+VT,     0
+VX,     0
+VL,     0
+)FILL
+% SPO: a space, then A in octal
+SPO,    STA     SPV
+        COPY    SL DA
+        STA     SPR
+        JPL     SPC
+        LDA     SPV
+        JPL     POCT
+        JMP I   SPR
+SPV,    0
+SPR,    0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

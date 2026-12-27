@@ -1,0 +1,10 @@
+# M2LO: the LOCAL character typed while 303B has escape and local off, with a 276B handler on, then 302B
+# (ndmonlib BUGS M83). ND_WORK_USER=SYSTEM, LANE2_FILES with PM2LO:PROG (lane2-nd100.sh nd100-probes/M2LO.MAC).
+# The local character of terminal 1 is 0 (probe ELOCA); it is typed 3 s after the start, inside the first loop.
+# nd-session.sh "keys" passes the format to printf, so \000 sends one zero byte (as RUN_KEYS backslash-000 did for
+# LOCFF). Whether nd100x's console pipe passes a zero byte through is not checked here: if the transcript shows
+# no E line and the program ends normally, look at the session log for the byte before reading it as an answer.
+KEYS	3	PM2LO\r
+KEYS	3	\000
+SLEEP	60
+@ *$	5
