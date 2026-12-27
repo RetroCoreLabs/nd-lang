@@ -1,0 +1,49 @@
+# MLA-NDLOOK (app lane, 2026-12-27): which forms of `ND <domain>` find the Linkage-Loader, as SYSTEM and as
+#   DOMAIN-USER, on real SINTRAN. Boot 350: `ND LINKAGE-LOAD-H02` as SYSTEM answered NO SUCH DOMAIN, while sintranx
+#   m26 started the linker for it (~/app-keep/sys-c5h00b-m26). This measures the lookup rule for MON lane low.
+# SET-UP: a copy of ~/laneH-keep/nll/NLL.IMG (md5 ea6f132b32aeab714eb9de3c3deb1671), user SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), NO LANE2_MON_LOG, no debugger. No LANE2_FILES.
+# Each form is typed, then after 15 s EXIT (taken by Nll if it started; at @ EXIT gives NO SUCH FILE NAME, which
+#   is harmless). The DOMAIN-USER half logs out and logs in as DOMAIN-USER with an empty password; whether that user
+#   can log in on this pack is NOT VALIDATED, and the transcript shows it.
+# READ: the answer to each ND line (Nll banner, NO SUCH DOMAIN, DESCRIPTION FILE ERROR ...), the GMON 50B opens
+#   of DESCRIPTION-FILE:DESC that each one makes (which user's file, and the answer), and LIST-STANDARD-DOMAINS.
+@	30	SET-TERMINAL-TYPE ,93
+ND-5000: *$	60	ND-500-MONITOR
+ND-5000: *$	60	LIST-STANDARD-DOMAINS
+@	30	EXIT
+# as SYSTEM
+KEYS	30	ND LINKAGE-LOAD-H02\r
+SLEEP	15
+KEYS	30	EXIT\r
+SLEEP	5
+KEYS	30	ND (DOMAIN-USER)LINKAGE-LOAD-H02\r
+SLEEP	15
+KEYS	30	EXIT\r
+SLEEP	5
+KEYS	30	ND LINKAGE-LOADER\r
+SLEEP	15
+KEYS	30	EXIT\r
+SLEEP	5
+@	30	WHO-IS-ON
+# as DOMAIN-USER
+--EXIT--	30	LOGOUT
+KEYS	5	\033
+KEYS	15	DOMAIN-USER\r\r
+SLEEP	5
+@	30	WHO-IS-ON
+KEYS	30	ND LINKAGE-LOAD-H02\r
+SLEEP	15
+KEYS	30	EXIT\r
+SLEEP	5
+KEYS	30	ND (DOMAIN-USER)LINKAGE-LOAD-H02\r
+SLEEP	15
+KEYS	30	EXIT\r
+SLEEP	5
+KEYS	30	ND LINKAGE-LOADER\r
+SLEEP	15
+KEYS	30	EXIT\r
+SLEEP	5
+ND-5000: *$	60	ND-500-MONITOR
+ND-5000: *$	60	LIST-STANDARD-DOMAINS
+@	30	EXIT
