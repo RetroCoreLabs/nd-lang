@@ -1,0 +1,41 @@
+# MLA-PAS100JB (app lane, 2026-12-27): MLA-PAS100J again with NRL-1935L put on. Boot 426 is void: base8 has no NRL-1935L,
+#   so every NRL line went to @ ("NRL-1935L" NO SUCH FILE NAME). Everything else as MLA-PAS100J.
+#   The documented install (manual "Installation of ND-100 Pascal, version J", 18 January 1984), then compile and run a 6-line program.
+# SET-UP: a fresh copy of base8, user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1), NO LANE2_MON_LOG, no debugger,
+#   keep the file list before and after. Floppy unit 0 = ND-10076J (catalogue md5 3172a8b9bf2780bd3ce3b7a5676e2952;
+#   FLOPPY-USER PASCAL-COD-J:BRF, PASCAL-LIB-J:BRF, PASCAL-2LIB-J:BRF, PASCAL-ERR-J:SYMB).
+#   LANE2_FILES: (SYSTEM)NRL-1935L:PROG from the sintranx test root (md5 0afa219323b203c298333e361a43c341, binary, no
+#   parity); tools/image/nd100-probes/APPPA.PASC as (SYSTEM)APPPA:PASC, CR line ends, even parity.
+# The DUMP numbers 11,12 are what VALUE PASCAL and VALUE CONTINU answered on sintranx m27; read the VALUE answers here.
+#   If they differ, the DUMP line is wrong and the row needs a B copy with the real numbers.
+# The compiler prompt is not known (no earlier run), so its lines use KEYS and SLEEP.
+# READ: what LOAD PASCAL-COD PASCAL-2LIB prints (sintranx m27 prints " C 0^RP U" after reading only the first 4 256-word blocks (2048 bytes) of the
+#   156350-byte file), the VALUE answers, DUMP, DUMP-PROGRAM-REENTRANT, the compiler banner and listing, RUN.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ND-10076J,FLOPPY-DISC-1,0
+@	30	LIST-FILES (ND-10076J:FLOPPY-USER),TERMINAL
+@	120	COPY-FILE "PASCAL-LIB:BRF",(ND-10076J:FLOPPY-USER)PASCAL-LIB-J:BRF
+@	120	COPY-FILE "PASCAL-2LIB:BRF",(ND-10076J:FLOPPY-USER)PASCAL-2LIB-J:BRF
+@	120	COPY-FILE "PASCAL-ERR:SYMB",(ND-10076J:FLOPPY-USER)PASCAL-ERR-J:SYMB
+@	300	COPY-FILE "PASCAL-COD:BRF",(ND-10076J:FLOPPY-USER)PASCAL-COD-J:BRF
+@	60	NRL-1935L
+\*	30	IMAGE-FILE 100
+\*	30	SIZE 1500
+\*	300	LOAD PASCAL-COD PASCAL-2LIB
+\*	30	VALUE PASCAL
+\*	30	VALUE CONTINU
+\*	120	DUMP "PASCAL:PROG",11,12
+@	30	EXIT
+@	120	DUMP-PROGRAM-REENTRANT PASCAL,PASCAL
+@	30	LIST-FILES PASCAL,TERMINAL
+KEYS	60	PASCAL\r
+SLEEP	10
+KEYS	300	COMPILE APPPA,TERMINAL,"APPPA:BRF"\r
+SLEEP	60
+KEYS	30	EXIT\r
+SLEEP	10
+ESC	20	
+@	60	NRL-1935L
+\*	120	LOAD APPPA PASCAL-LIB
+@	120	RUN
+@	30	WHO-IS-ON
