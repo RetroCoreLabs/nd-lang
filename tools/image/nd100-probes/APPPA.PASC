@@ -1,0 +1,6 @@
+PROGRAM APPPA(OUTPUT);
+VAR K: INTEGER;
+BEGIN
+  K := 6 * 7;
+  WRITELN('K= ', K:1)
+END.
