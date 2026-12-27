@@ -692,3 +692,31 @@ Differences, all from the set-up (the test root already holds these subsystems, 
   `CLEARING "REENTRANT-SUBSYSTEM" SEGMENT? Y`. NDR0B, BGEN0C, PREN0C: "SEGMENT NAME NOT DEFINED" on both.
 - Segment numbers: real 132B/136B/141B/145B, sintranx 134B/140B/143B/147B (different free segments on the two packs).
 To compare the RT-LOADER answers on the same footing, the run needs a root without these subsystems [OPEN].
+
+## INSTALL-DS-C C02 on sintranx m27 against lane-2 run l2/ndsv9 (2026-12-27, run ~/notis-lane/sx/sdc1)
+
+Same answers as sds11. The installer runs to "Please wait ... checking for space on the segment files", then its
+13th MON 317B runs the command `DS-XCOM DS-INSTALL-C` (call #217, in A=000602 D=000001 T=0 X=001214 L=001351 B=000765,
+the same registers as lane 2's 13th 317B at emulator.err line 11122) [V]. Both sides then run (SYSTEM)DS-XCOM-A05:PROG
+(the X-COM interpreter) on DS-INSTALL-C:XCOM. Real prints "Segment files OK!" and starts copying; sintranx prints only
+"@" and DS-XCOM ends with MON 0B after 3134 calls.
+Comparing DS-XCOM's calls (sintranx root/MON-LOG/DS-XCOM-A05-20261227-051945-T1-2.LOG against the lane-2 calls whose
+P is one of DS-XCOM's return addresses) [V]:
+- the first 1937 calls are the same calls at the same addresses;
+- the first register difference inside the program is call #1920, MON 66B InBufferSpace at P=103357: D=000031 on
+  sintranx, D=000025 on lane 2 (A, T, X the same). That D is an input register 66B does not use, so it is the program's
+  own data at that point (NOT VALIDATED);
+- the paths split at call #1938: lane 2 makes 117B at P=103567 (in A=000414 D=000377 T=020267 X=000414, line 15927),
+  sintranx makes another 66B at P=103357.
+This is the same split as in UE-INSTALL-C01's X-COM run (117B@103567 against more 66B; M236, MON lane low), so DS C02
+waits on that item. Also seen: DS-XCOM's first three calls start with A=000602 D=000001 on lane 2 (the 317B caller's
+registers) and A=0 D=0 on sintranx; whether that matters is NOT VALIDATED.
+
+## IN-DS-ID-EN-A00 on sintranx m27 against lane-2 run l2/nida5 (2026-12-27, run ~/notis-lane/sx/sia1)
+
+Same answers as sid16. First visible difference, in the installer's environment checks [V]: lane 2 prints
+"Subsystem BACKUP-SYSTEM exist." (transcript line 502); sintranx prints "ERROR: The subsystem BACKUP-SYSTEM is not
+found." Lane 2's pack has the reentrant subsystem BACKUP-SYSTEM-I (boot 217's LIST-REENTRANT shows the same kind of
+pack); the sintranx test root has none (LIST-REENTRANT in run sdi1 lists no BACKUP-SYSTEM). So this is a set-up
+difference. How the installer looks for the subsystem was not traced (no 322B in the logs) [OPEN]. Next for ID: a root
+copy with BACKUP-SYSTEM loaded, or run after a Backup-System install (boot 244, INST-BASY-I05).
