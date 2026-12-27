@@ -1,0 +1,132 @@
+| Unit | File | Equal/compared | Different | 1 after npl error | 2 CAMAC | 2 option block (GUESS) | 3 build-file macro | 4 name in no list | 5 unit not placed | unexplained |
+|---|---|---|---|---|---|---|---|---|---|---|
+| U01 | 0.SIN-GEN | 0/0 | 0 |  |  |  |  |  |  |  |
+| U02 | 5P-P2-MON60 | 4505/4921 | 416 |  |  | 22 | 162 |  |  | 232 |
+| U03 | CC-P2-COMMON | 14/573 | 559 |  |  |  |  |  | 559 |  |
+| U04 | CC-P2-N500 | 912/989 | 77 |  |  | 23 | 52 |  |  | 2 |
+| U05 | DP-P2-VARIABLES | 349/364 | 15 |  |  |  |  |  |  | 15 |
+| U06 | IP-P2-1 | 2249/3694 | 1445 |  |  | 1352 |  |  |  | 93 |
+| U07 | IP-P2-DISK-LOGG | 424/424 | 0 |  |  |  |  |  |  |  |
+| U08 | IP-P2-DISK-START | 875/1169 | 294 | 20 |  | 165 |  |  |  | 109 |
+| U09 | IP-P2-SCSI-DISK | 2832/2844 | 12 |  |  |  |  |  |  | 12 |
+| U10 | IP-P2-SCSI-DRIV | 1395/1443 | 48 |  |  |  |  |  |  | 48 |
+| U11 | IP-P2-SCSI-MAGTP | 911/911 | 0 |  |  |  |  |  |  |  |
+| U12 | IP-P2-SCSI-OPDI | 637/637 | 0 |  |  |  |  |  |  |  |
+| U13 | IP-P2-SEGADM | 916/2194 | 1278 | 9 |  | 63 | 1063 | 31 |  | 112 |
+| U14 | MP-P2-1 | 1617/1795 | 178 |  |  | 71 |  | 79 |  | 28 |
+| U15 | MP-P2-2 | 917/1096 | 179 |  |  | 170 |  |  |  | 9 |
+| U16 | MP-P2-DIMIR | 1643/1800 | 157 |  |  | 4 |  |  |  | 153 |
+| U17 | MP-P2-DISK-START | 714/751 | 37 |  |  |  |  |  |  | 37 |
+| U18 | MP-P2-HASP-ETC | 1209/1209 | 0 |  |  |  |  |  |  |  |
+| U19 | MP-P2-HDLC-DRIV | 906/906 | 0 |  |  |  |  |  |  |  |
+| U20 | MP-P2-N500 | 2915/5135 | 2220 |  |  | 774 | 845 | 94 |  | 507 |
+| U21 | MP-P2-PERF-CODE | 3742/3746 | 4 |  |  |  |  |  |  | 4 |
+| U22 | MP-P2-PERF-DATA | 932/932 | 0 |  |  |  |  |  |  |  |
+| U23 | MP-P2-PERF-SAMP | 2220/2429 | 209 |  |  |  | 118 |  |  | 91 |
+| U24 | MP-P2-PIOC-DRIV | 43/786 | 743 |  |  |  |  |  | 743 |  |
+| U25 | MP-P2-TAD | 1716/1716 | 0 |  |  |  |  |  |  |  |
+| U26 | MP-P2-TERM-DRIV | 1285/2128 | 843 |  |  | 576 |  | 214 |  | 53 |
+| U27 | MP-P2-X21-DRIV | 1733/1759 | 26 |  |  | 13 |  |  |  | 13 |
+| U28 | PH-P2-CONFG-TAB | 334/410 | 76 |  |  |  |  |  |  | 76 |
+| U29 | PH-P2-MEMTOF | 852/853 | 1 |  |  |  |  |  |  | 1 |
+| U30 | PH-P2-OPPSTART | 4892/7303 | 2411 | 201 |  | 607 |  | 698 |  | 905 |
+| U31 | PH-P2-RESTART | 741/1361 | 620 | 40 |  | 432 |  |  |  | 148 |
+| U32 | PH-P2-START-BASE | 375/419 | 44 |  |  |  |  | 1 |  | 43 |
+| U33 | RP-P2-1 | 1413/1869 | 456 | 179 |  | 165 |  | 77 |  | 35 |
+| U34 | RP-P2-ACCRT | 317/318 | 1 |  |  |  |  |  |  | 1 |
+| U35 | RP-P2-CONFG | 29/136 | 107 |  |  | 107 |  |  |  |  |
+| U36 | RP-P2-MON-ADP | 62/439 | 377 | 376 |  |  |  |  |  | 1 |
+| U37 | RP-P2-MONCALLS | 6352/6739 | 387 |  | 6 | 90 |  |  |  | 291 |
+| U38 | RP-P2-MSYSU | 315/490 | 175 | 10 |  | 39 |  | 122 |  | 4 |
+| U39 | RP-P2-N500 | 1299/1986 | 687 |  |  | 73 | 502 |  |  | 112 |
+| U40 | RP-P2-PIOC | 888/906 | 18 |  |  | 17 |  |  |  | 1 |
+| U41 | RP-P2-SEGADM | 1120/1609 | 489 |  |  | 29 | 426 | 4 |  | 30 |
+| U42 | RP-P2-TAD | 2638/2638 | 0 |  |  |  |  |  |  |  |
+| U43 | XC-P2-1 | 565/573 | 8 |  | 8 |  |  |  |  |  |
+| U44 | XC-P2-2 | 433/605 | 172 |  |  |  | 146 |  |  | 26 |
+| U45 | XC-P2-N500 | 112/127 | 15 |  |  |  | 15 |  |  |  |
+| **All** | | **60348/75132** | **14784** | **835** | **14** | **4792** | **3329** | **1320** | **1302** | **3192** |
+
+  1380  3 CNVBYADR
+  1016  3 LDASG
+   565  4 IFILL
+   460  3 CNVWADR
+   454  1 other
+   205  3 LDXSG
+   201  1 field-after-period
+   108  3 LDACM
+   101  1 source-damage
+    88  4 SCSWD
+    77  4 USSLO
+    75  3 STASG
+    67  4 DCTAG
+    49  4 N5SE
+    48  4 CCBBP
+    45  3 LDXCM
+    41  4 BREMP
+    40  1 quoted-field-or-store
+    39  4 DHTAG
+    38  4 RSEOU
+    31  4 REMPG
+    31  4 BMOUT
+    31  4 ZEROP
+    26  4 BCOUT
+    23  4 BOKOU
+    20  4 OUT
+    19  1 store-width
+    19  3 ILDAS
+    12  4 PRVTA
+    12  4 UERR
+    11  4 SVCLA
+    10  4 DBUA
+    10  1 mac-conditional-line
+     7  1 name-in-no-list
+     7  4 SRVTA
+     7  4 IPAR1
+     7  4 ZWDIS
+     7  4 ZBDIS
+     6  3 ILDAC
+     6  4 ALOP
+     6  4 CDELA
+     6  4 MFAST
+     4  3 ILDXC
+     4  3 STACM
+     4  3 STZCM
+     4  4 NION
+     4  4 CLWI
+     3  1 call-through-field
+     3  3 ILDXS
+     3  4 N5ME
+     3  4 CCAP
+     3  4 WR100
+     3  4 MSLOW
+     3  4 2REMP
+     2  4 UNI
+     2  4 MF500
+     2  4 MTBYP TYPSW
+     1  4 OK
+     1  4 UFU
+     1  4 UPIO
+     1  4 XRETU
+     1  4 EWRIT
+     1  4 WO100
+     1  4 SBU
+     1  4 RNTOP
+     1  4 NSWPA
+     1  4 ILFNC
+     1  4 RDMT
+     1  4 WDMT
+     1  4 RDMH
+     1  4 WDMH
+     1  4 LOABS
+     1  4 LODLT
+     1  4 LODEI
+     1  4 LCLDB
+     1  4 LOSAB
+     1  4 DDRES
+     1  4 DDREL
+     1  4 LOABM
+     1  4 DOLCK
+     1  4 DULCK
+     1  4 D9FLE
+     1  4 2INSP

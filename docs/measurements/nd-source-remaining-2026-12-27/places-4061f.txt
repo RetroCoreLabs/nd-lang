@@ -1,0 +1,30 @@
+U30 group 17 at 050025, 159 words, resident SINTRAN-DATA_commoncode, NPL 2158: GO GTADMEMORY; *)FILL
+    ours  124024 JMP    *20 ; target=050051   | MAC JMP           GTADM
+    image 044043 LDA    *35 ; target=050070   | P-relative shift None
+U20 group 15 at 136264, 103 words, 017-S3SMPIT, NPL 1491: CALL SUNLOCK
+    ours  135017 JPL    I *15 ; target=136303   | MAC JPL    I     (SUNLO
+    image 135020 JPL    I *16 ; target=136304   | P-relative shift 1
+U37 group 21 at 071421, 102 words, 016-S3SRPIT, NPL 3507: GBUF:      IF UFLAG BIT DIRT GO EE241
+    ours  044435 LDA    29,B   | MAC LDA     ,B    UFLAG
+    image 153437 IRW    3 DX   | P-relative shift None
+U30 group 11 at 046125, 100 words, resident SINTRAN-DATA_commoncode, NPL 1784: OD; GO OVFI4; *)FILL
+    ours  170417 SAA    15   | MAC )FILL
+    image 002000 STZ    0,X   | P-relative shift None
+U30 group 48 at 061617, 93 words, resident SINTRAN-DATA_commoncode, NPL 4444: @MAC
+    ours  177777 BORA   bit15 DX   | MAC -1; -1; -1
+    image 000001 STZ    *1 ; target=061620   | P-relative shift None
+U30 group 5 at 043156, 91 words, resident SINTRAN-DATA_commoncode, NPL 1240: LABL1: FOR X:=0 TO 17 DO; 0=:TMMAP(X); OD
+    ours  003072 STZ    ,X I *58 ; target=043250   | MAC STZ ,X I     (TMMAP
+    image 003040 STZ    ,X I *32 ; target=043216   | P-relative shift -26
+U31 group 4 at 035610, 88 words, resident SINTRAN-DATA_commoncode, NPL 1297: INTEGER FLEND
+    ours  000000 STZ    *0 ; target=035610   | MAC FLEND=*;0
+    image 146101 RCLR   DD   | P-relative shift None
+U02 group 2 at 034332, 87 words, 046-S3S5PIT, NPL 2184: DOUBLE IOFEXIT(0); *IOF; EXIT
+    ours  150401 IOF   | MAC IOF; EXIT
+    image 034210 LDF    *-120 ; target=034142   | P-relative shift None
+U08 group 2 at 055216, 80 words, 065-S3SIPIT, NPL 334: INTEGER 9XFU
+    ours  000000 STZ    *0 ; target=055216   | MAC 9XFU=*;0
+    image 000435 STZ    29,B   | P-relative shift None
+U28 group 0 at 036212, 66 words, resident SINTRAN-DATA_commoncode, NPL 67: @MAC
+    ours  001360 STZ    I *-16 ; target=036172   | MAC 1; 1360; HDIF1;HDOF1;IDHM1;UDHM1;150    
+    image 001362 STZ    I *-14 ; target=036174   | P-relative shift 2

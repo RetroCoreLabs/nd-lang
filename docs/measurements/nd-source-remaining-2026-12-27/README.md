@@ -145,3 +145,93 @@ the real compilers in this round.
 `account.py`, `places.py`, `table.py`, `literal_cells.py` (new); `result-L07.json` (the rerun), `classify.txt`,
 `errs.json`, `groups.txt`, `account.json` (every word with its class and detail), `account.txt`, `table.txt`,
 `places.txt`.
+
+## Rerun on commit 4061f1337, and two classes read (2026-12-27)
+
+**Rerun.** `all_units.py` on all 45 units with a Release build of the working tree at commit 4061f1337 (new WSL
+build folder, deleted after; every npl call under `ulimit -v 2000000` and `timeout 60`; J units in the corpus as
+before): **60,348 of 75,132 words equal, 14,784 different** - the same totals as the commit message. Then
+`classify.py`, `errs.py`, `groups.py` (unchanged), `account.py`, `table.py`, `places.py`, and the two new scripts below.
+Files of this run end in `-4061f` (`result-4061f.json`, `account-4061f.json`, `table-4061f.txt`, ...); the files
+without the suffix are the old run's.
+
+Changes to the scripts of this folder, because they no longer fitted the current `all_units.py`:
+- `account.py` assembled with the version's marks file; `all_units.py` now assembles each unit with the marks its
+  listing proves (`unit_marks_of`). `account.py` now uses `km.unit_marks` with the result's `marks_changed`, as
+  `errs.py` does.
+- `account.py` compiled with the result's `prelude`. `all_units.run_unit` applies the last round's new declarations
+  to it after that round's compare when it stops at its round cap, so for L07 U30 the text compiled was not the text
+  compared (57 label groups against 55: the assert stopped the run). U30 is the only unit with that: its CINDA is
+  `INTEGER POINTER` and `INTEGER` in turn in every one of its 6 rounds. `compared_prelude` puts such a name back to
+  the declaration the round before gave it. `errs.py` (not in this folder, not changed) still compiles U30 with
+  the later prelude, so U30's error records may differ from the compared text: not counted.
+- the detail of a mark event now carries its NPL line (`*"8DBUG line 937`), so the blocks of one mark can be told apart.
+
+| Class | Old run (73c13683f): words | This run (4061f1337): words |
+|---|---|---|
+| 1 after an npl error | 2,562 | 835 |
+| 2 CAMAC block (U43, U37) | 8 | 14 |
+| 2 other library-mark block (position only) | 2,867 | 4,792 |
+| 3 build-file macros | 2,926 | 3,329 |
+| 4 names in no list | 1,043 | 1,320 |
+| 5 unit not placed (U01, U03, U24 by name in account.py) | 336 | 1,302 |
+| unexplained (classes 6-8) | 2,248 | 3,192 |
+| **All different / compared** | **11,990 / 56,211** | **14,784 / 75,132** |
+
+The compared words grew by 18,921 (the @LIB names and marks the listing proves now compile more text), so every
+class but 1 grew. U24 now compares 786 words (43 equal); account.py still puts all of U24, U03 and U01 in
+class 5 (U24 743 words; whether U24 is placed now: not read). Per unit: `table-4061f.txt`. Class 3 by name: CNVBYADR 1,380, LDASG 1,016, CNVWADR 460, LDXSG
+205, LDACM 108, STASG 75, LDXCM 45, the one-word ones 32. The largest unexplained places: `places-4061f.txt`.
+
+### Class 2 "option block": disproved for the 3 largest blocks
+
+`blocks.py` (new): for a block, its L07 length is read in ND's listing (from the `*"EXPR` line to the next `*"` line,
+the address difference: the reading `listing_mark_names` does); ours from our MAC text (`"EXPR` there) assembled again
+as `account.py` does; our words are placed at the distance their result group was compared at and checked against
+the image 16 words before the block and 16 words after it (`blocks-4061f.txt`, 6 largest).
+
+| Block (words put in class 2) | L07 length | Our length | Before the block | Read |
+|---|---|---|---|---|
+| U06 line 937 `*"8DBUG` (475) | 0 | 0 | 16 of 16 equal | **not the block**: no word in either; the different words start after it (6 of 16 equal) |
+| U06 line 306 `*"8MT1+8MT2+8MT3+8MT4 8DTMT` (423) | 469 | 469 | 0 of 16 equal | **not the block**: same length; ours already 3 words later before it (listing 044440, ours placed 044443) |
+| U20 line 2869 `*"8N500 8MTRA` (295) | 691 | 683 | 0 of 16 equal | the block is 8 words longer in L07, but **not the start**: our code is already 2 words off before it (P-relative words 015140 against 015142); inside the block same form, 37 of 683 equal |
+| U31 line 749 `*"8BEX1` (255) | 32 | 32 | 0 of 16 | not the block: same length; at the listing's address 033675 the image has our block (27 of 32 equal, first run of blocks.py), our group is placed at 033557 (placement) |
+| U06 line 193 `*"8MT1+8MT2+8MT3+8MT4` (195) | 187 | 187 | 10 of 16 | not the block: same length, ours 1 word earlier than the image inside it |
+
+So the class is attribution by position only, and for the blocks read it is wrong: a mark block on or off is not
+what moves these words. The class stays in the table under its old name until its words are put elsewhere; what
+moves them: not read (U20 line 2869's 8 words inside the block: not read either). U20 line 429 `*"8N500`: our
+block found, the L07 line not matched (the occurrence count of `8N500` lines differs): not read.
+
+### Class 3 build-file macros: per macro, from the L07 words
+
+`macros.py` (new): every macro line in ND's listings (`*NAME ARG`, and `*LABEL, NAME` for CNV), its length from the
+listing's next address, its words read in the image of the result group at its L07 address (the listing's address
+plus the distance of the nearest label before it with an L07 value: the listings are not always at L07's addresses,
+MP-P2-N500 NNC05 is 133066 in L07, 132666 in the listing). Each word position: the same at every use read, or
+explained by ARG. Words = words `account.py` put under that name (the use itself and the words after it).
+
+| Macro | Uses (units) | Words | Uses read | Length | Expansion read (P = the word's own address) | Same at every use read |
+|---|---|---|---|---|---|---|
+| CNVBYADR | 35 (U02 U04 U20 U23 U39 U44 U45) | 1,380 | 33 | 3 | `SAD 5` 154605; `ADD I (052047` (a literal cell holding 052047, no L07 name has that value); `SAD ZIN -6` 156772 | yes |
+| LDASG ARG | 57 (U13 U41) | 1,016 | 32 | 8 | `STT *7` 010007; `LDT I (004320` (cell value = SEGTB / GLOBP); `SWAP SB DX` 144037; `LDATX` 143300 + 8 x ARG; `SWAP SB DX` 144037; `LDT *2` 050002; `JMP *2` 124002; 0 | yes, ARG's L07 value in bits 3-5 of word 3 |
+| CNVWADR | 13 (U04 U20 U39 U45) | 460 | 10 | 3 | `SAD 6` 154606; `SUB I (052047`; `SAD ZIN -5` 156773 | yes |
+| LDXSG ARG | 16 (U13 U41) | 205 | 6 | 7 | `STT *6` 010006; `LDT I (004320`; `RADD CLD SB DX` 146137; `LDXTX` 143371; `LDT *2`; `JMP *2`; 0 | yes, but all 6 read uses have ARG BPAGL (value 7: 143371 = LDXTX 7, GUESS, NOT VALIDATED as the operand for another ARG) |
+| LDACM ARG | 16 (U13 U41) | 108 | 5 | 6 | `STT *5` 010005; `LDT I (004322` (cell = CORMB); `LDATX` 143300 + 8 x ARG; `LDT *2`; `JMP *2`; 0 | yes |
+| STASG ARG | 10 (U13 U41) | 75 | 7 | 8 | as LDASG with `STATX` 143304 + 8 x ARG as word 3 | yes |
+| LDXCM ARG | 7 (U13) | 45 | 2 | 6 | `STT *5`; `LDT I (004322`; `LDXTX` 143301; `LDT *2`; `JMP *2`; 0 | yes, both uses ARG PAGLI (value 0) |
+| ILDAS ARG | 9 (U13) | 19 | 2 | 1 | `LASB` 140750 | the 2 read are ARG FLAG; other ARGs not read |
+| ILDAC ARG | 8 (U13) | 6 | 6 | 1 | `LACB` 140702 + 8 x ARG | yes |
+| ILDXC ARG | 5 (U13) | 4 | 4 | 1 | `LXCB` 140705 | yes, ARG PAGLI only |
+| ILDXS ARG | 4 (U13) | 3 | 3 | 1 | `LXSB` 140774 | yes, ARG BPAGL only |
+| STACM, STZCM | 3, 1 (U13 U41) | 4, 4 | 0 | 6 | not read (no group or 000000 at the address) | - |
+
+The uses not read: no label with an L07 value before the line, no result group at the address, or only 000000 in
+that group's image (the group is compared in an image that does not hold the code). Every use read of a macro has
+the same words, apart from the ARG field and the place of its literal cell, so the expansions of CNVBYADR,
+CNVWADR, LDASG, LDACM, STASG and ILDAC are fully readable from L07; LDXSG, LDXCM, ILDAS, ILDXC, ILDXS only for the
+ARGs seen. Not done (measure only): writing them as macros for our mac.
+
+**Files of this section:** `blocks.py`, `macros.py` (new); `account.py` changed as above; `result-4061f.json`,
+`classify-4061f.txt`, `errs-4061f.json`, `groups-4061f.txt`, `account-4061f.json`, `account-4061f.txt`,
+`table-4061f.txt`, `places-4061f.txt`, `blocks-4061f.txt`, `macros-4061f.txt`.

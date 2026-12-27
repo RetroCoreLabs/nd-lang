@@ -1,0 +1,255 @@
+LDASG: 57 uses in 2 units (U13 U41), 1016 class-3 words, 32 uses read in an image, lengths [8], ARGs BPAGL FLAG LOGAD MADR SEGLE SEGLI SGSTA
+    word 0: 010007 STT    *7 ; target=034114 at every use
+    word 1: literal cell holding 004320 at every use (L07 list names with that value: GLOBP SEGTB), its place varies (LDT    I *76 ; target=034222)
+    word 2: 144037 SWAP   SB DX at every use
+    word 3: operand: (ARG value << 3) + 143300 at all 32 uses (LDATX)
+    word 4: 144037 SWAP   SB DX at every use
+    word 5: 050002 LDT    *2 ; target=034114 at every use
+    word 6: 124002 JMP    *2 ; target=034115 at every use
+    word 7: 000000 STZ    *0 ; target=034114 at every use
+    readable: yes (32 of 57 uses read; the others: no L07 label before the line, no result group at the address, or 000000 in that group's image)
+    U13 *LDASG LOGAD at 034105 (065-S3SIPIT, ARG value 000002): 010007 051114 144037 143320 144037 050002 124002 000000
+    U13 *LDASG FLAG at 034144 (065-S3SIPIT, ARG value 000005): 010007 051055 144037 143350 144037 050002 124002 000000
+    U13 *LDASG LOGAD at 034155 (065-S3SIPIT, ARG value 000002): 010007 051044 144037 143320 144037 050002 124002 000000
+    U13 *LDASG FLAG at 034237 (065-S3SIPIT, ARG value 000005): 010007 051053 144037 143350 144037 050002 124002 000000
+    U13 *LDASG LOGAD at 034251 (065-S3SIPIT, ARG value 000002): 010007 051041 144037 143320 144037 050002 124002 000000
+    U13 *LDASG LOGAD at 034610 (065-S3SIPIT, ARG value 000002): 010007 051125 144037 143320 144037 050002 124002 000000
+    U13 *LDASG SGSTA at 035704 (065-S3SIPIT, ARG value 000006): 010007 051064 144037 143360 144037 050002 124002 000000
+    U13 *LDASG FLAG at 035721 (065-S3SIPIT, ARG value 000005): 010007 051047 144037 143350 144037 050002 124002 000000
+    U13 *LDASG SEGLI at 035745 (065-S3SIPIT, ARG value 000000): 010007 051023 144037 143300 144037 050002 124002 000000
+    U13 *LDASG LOGAD at 036021 (065-S3SIPIT, ARG value 000002): 010007 051045 144037 143320 144037 050002 124002 000000
+    U13 *LDASG LOGAD at 036111 (065-S3SIPIT, ARG value 000002): 010007 051073 144037 143320 144037 050002 124002 000000
+    U13 *LDASG LOGAD at 036133 (065-S3SIPIT, ARG value 000002): 010007 051051 144037 143320 144037 050002 124002 000000
+    U13 *LDASG LOGAD at 036155 (None, ARG value 000002): not read
+    U13 *LDASG LOGAD at 036251 (065-S3SIPIT, ARG value 000002): 010007 051074 144037 143320 144037 050002 124002 000000
+    U13 *LDASG LOGAD at 036274 (065-S3SIPIT, ARG value 000002): 010007 051051 144037 143320 144037 050002 124002 000000
+    U13 *LDASG LOGAD at 036317 (065-S3SIPIT, ARG value 000002): 010007 051026 144037 143320 144037 050002 124002 000000
+    U13 *LDASG SGSTA at 036466 (065-S3SIPIT, ARG value 000006): 010007 051061 144037 143360 144037 050002 124002 000000
+    U13 *LDASG FLAG at 036736 (065-S3SIPIT, ARG value 000005): 010007 051134 144037 143350 144037 050002 124002 000000
+    U13 *LDASG SEGLE at 036753 (065-S3SIPIT, ARG value 000003): 010007 051117 144037 143330 144037 050002 124002 000000
+    U13 *LDASG LOGAD at 036775 (065-S3SIPIT, ARG value 000002): 010007 051075 144037 143320 144037 050002 124002 000000
+    U13 *LDASG FLAG at 037023 (065-S3SIPIT, ARG value 000005): 010007 051047 144037 143350 144037 050002 124002 000000
+    U13 *LDASG FLAG at 037134 (065-S3SIPIT, ARG value 000005): 010007 051070 144037 143350 144037 050002 124002 000000
+    U13 *LDASG FLAG at 037157 (065-S3SIPIT, ARG value 000005): 010007 051045 144037 143350 144037 050002 124002 000000
+    U13 *LDASG FLAG at 037237 (None, ARG value 000005): not read
+    U13 *LDASG SGSTA at 037262 (None, ARG value 000006): not read
+    U13 *LDASG FLAG at 037353 (None, ARG value 000005): not read
+    U13 *LDASG SGSTA at 037442 (010-S3RTFIL, ARG value 000006): not read
+    U13 *LDASG SEGLI at 037457 (010-S3RTFIL, ARG value 000000): not read
+    U13 *LDASG FLAG at 037474 (010-S3RTFIL, ARG value 000005): not read
+    U13 *LDASG SGSTA at 037713 (None, ARG value 000006): not read
+    U13 *LDASG FLAG at 040225 (065-S3SIPIT, ARG value 000005): 010007 051101 144037 143350 144037 050002 124002 000000
+    U13 *LDASG FLAG at 040704 (010-S3RTFIL, ARG value 000005): not read
+    U13 *LDASG LOGAD at 061021 (010-S3RTFIL, ARG value 000002): not read
+    U13 *LDASG MADR at 061032 (010-S3RTFIL, ARG value 000004): not read
+    U13 *LDASG SGSTA at 061113 (None, ARG value 000006): not read
+    U13 *LDASG SGSTA at 041203 (010-S3RTFIL, ARG value 000006): not read
+    U13 *LDASG SEGLI at 041305 (010-S3RTFIL, ARG value 000000): not read
+    U13 *LDASG LOGAD at 041321 (None, ARG value 000002): not read
+    U13 *LDASG FLAG at 041343 (None, ARG value 000005): not read
+    U13 *LDASG SEGLI at 041517 (None, ARG value 000000): not read
+    U13 *LDASG LOGAD at 041531 (None, ARG value 000002): not read
+    U13 *LDASG SEGLE at 041542 (None, ARG value 000003): not read
+    U13 *LDASG SGSTA at 041615 (None, ARG value 000006): not read
+    U13 *LDASG SEGLI at 041633 (None, ARG value 000000): not read
+    U13 *LDASG SEGLI at 041650 (None, ARG value 000000): not read
+    U13 *LDASG BPAGL at 041673 (None, ARG value 000007): not read
+    U41 *LDASG SEGLE at 066670 (016-S3SRPIT, ARG value 000003): 010007 051054 144037 143330 144037 050002 124002 000000
+    U41 *LDASG LOGAD at 066701 (None, ARG value 000002): not read
+    U41 *LDASG SGSTA at 067017 (016-S3SRPIT, ARG value 000006): 010007 051017 144037 143360 144037 050002 124002 000000
+    U41 *LDASG SGSTA at 067141 (016-S3SRPIT, ARG value 000006): 010007 051160 144037 143360 144037 050002 124002 000000
+    U41 *LDASG SEGLE at 067155 (016-S3SRPIT, ARG value 000003): 010007 051144 144037 143330 144037 050002 124002 000000
+    U41 *LDASG SGSTA at 067232 (016-S3SRPIT, ARG value 000006): 010007 051067 144037 143360 144037 050002 124002 000000
+    U41 *LDASG SEGLI at 067253 (016-S3SRPIT, ARG value 000000): 010007 051046 144037 143300 144037 050002 124002 000000
+    U41 *LDASG SEGLI at 067441 (016-S3SRPIT, ARG value 000000): 010007 051023 144037 143300 144037 050002 124002 000000
+    U41 *LDASG SEGLE at 067514 (016-S3SRPIT, ARG value 000003): 010007 051044 144037 143330 144037 050002 124002 000000
+    U41 *LDASG SGSTA at 070405 (016-S3SRPIT, ARG value 000006): 010007 051116 144037 143360 144037 050002 124002 000000
+    U41 *LDASG SGSTA at 071440 (None, ARG value 000006): not read
+CNVBYADR: 35 uses in 7 units (U02 U04 U20 U23 U39 U44 U45), 1380 class-3 words, 33 uses read in an image, lengths [3], ARGs 
+    word 0: 154605 SAD     5 at every use
+    word 1: literal cell holding 052047 at every use (L07 list names with that value: none), its place varies (ADD    I *52 ; target=034153)
+    word 2: 156772 SAD    ZIN -6 at every use
+    readable: yes (33 of 35 uses read; the others: no L07 label before the line, no result group at the address, or 000000 in that group's image)
+    U02 *CNVBYADR  at 034066 (046-S3S5PIT, ARG value none): 154605 061064 156772
+    U04 *CNVBYADR  at 022616 (resident SINTRAN-DATA_commoncode, ARG value none): 154605 061062 156772
+    U04 *CNVBYADR  at 022647 (resident SINTRAN-DATA_commoncode, ARG value none): 154605 061031 156772
+    U04 *CNVBYADR  at 022747 (resident SINTRAN-DATA_commoncode, ARG value none): 154605 061012 156772
+    U20 *CNVBYADR  at 133066 (017-S3SMPIT, ARG value none): 154605 061067 156772
+    U20 *CNVBYADR  at 134207 (017-S3SMPIT, ARG value none): 154605 061152 156772
+    U20 *CNVBYADR  at 134557 (017-S3SMPIT, ARG value none): 154605 061050 156772
+    U20 *CNVBYADR  at 135147 (017-S3SMPIT, ARG value none): 154605 061030 156772
+    U20 *CNVBYADR  at 135156 (017-S3SMPIT, ARG value none): 154605 061021 156772
+    U20 *CNVBYADR  at 135676 (017-S3SMPIT, ARG value none): 154605 061036 156772
+    U20 *CNVBYADR  at 136200 (017-S3SMPIT, ARG value none): 154605 061102 156772
+    U20 *CNVBYADR  at 136207 (017-S3SMPIT, ARG value none): 154605 061073 156772
+    U20 *CNVBYADR  at 136547 (017-S3SMPIT, ARG value none): 154605 061131 156772
+    U20 *CNVBYADR  at 136640 (017-S3SMPIT, ARG value none): 154605 061040 156772
+    U20 *CNVBYADR  at 136723 (017-S3SMPIT, ARG value none): 154605 061054 156772
+    U20 *CNVBYADR  at 140712 (None, ARG value none): not read
+    U20 *CNVBYADR  at 140763 (None, ARG value none): not read
+    U20 *CNVBYADR  at 144230 (017-S3SMPIT, ARG value none): 154605 061041 156772
+    U20 *CNVBYADR  at 144754 (017-S3SMPIT, ARG value none): 154605 061156 156772
+    U20 *CNVBYADR  at 145104 (017-S3SMPIT, ARG value none): 154605 061026 156772
+    U20 *CNVBYADR  at 145334 (017-S3SMPIT, ARG value none): 154605 061014 156772
+    U20 *CNVBYADR  at 146135 (017-S3SMPIT, ARG value none): 154605 061137 156772
+    U20 *CNVBYADR  at 146335 (017-S3SMPIT, ARG value none): 154605 061107 156772
+    U23 *CNVBYADR  at 126713 (017-S3SMPIT, ARG value none): 154605 061055 156772
+    U23 *CNVBYADR  at 127035 (017-S3SMPIT, ARG value none): 154605 061066 156772
+    U23 *CNVBYADR  at 127630 (017-S3SMPIT, ARG value none): 154605 061057 156772
+    U23 *CNVBYADR  at 127655 (017-S3SMPIT, ARG value none): 154605 061032 156772
+    U39 *CNVBYADR  at 126731 (016-S3SRPIT, ARG value none): 154605 061045 156772
+    U39 *CNVBYADR  at 127414 (016-S3SRPIT, ARG value none): 154605 061062 156772
+    U39 *CNVBYADR  at 130077 (016-S3SRPIT, ARG value none): 154605 061106 156772
+    U39 *CNVBYADR  at 130144 (016-S3SRPIT, ARG value none): 154605 061041 156772
+    U39 *CNVBYADR  at 131107 (016-S3SRPIT, ARG value none): 154605 061133 156772
+    U39 *CNVBYADR  at 131170 (016-S3SRPIT, ARG value none): 154605 061052 156772
+    U44 *CNVBYADR  at 030075 (060-S3SECOM, ARG value none): 154605 061052 156772
+    U45 *CNVBYADR  at 030504 (060-S3SECOM, ARG value none): 154605 061020 156772
+LDXSG: 16 uses in 2 units (U13 U41), 205 class-3 words, 6 uses read in an image, lengths [7], ARGs BPAGL PRESE SEGLI
+    word 0: 010006 STT    *6 ; target=036773 at every use
+    word 1: literal cell holding 004320 at every use (L07 list names with that value: GLOBP SEGTB), its place varies (LDT    I *69 ; target=037073)
+    word 2: 146137 RADD   CLD SB DX at every use
+    word 3: 143371 LDXTX at every use
+    word 4: 050002 LDT    *2 ; target=036773 at every use
+    word 5: 124002 JMP    *2 ; target=036774 at every use
+    word 6: 000000 STZ    *0 ; target=036773 at every use
+    readable: yes (6 of 16 uses read; the others: no L07 label before the line, no result group at the address, or 000000 in that group's image)
+    U13 *LDXSG BPAGL at 036765 (065-S3SIPIT, ARG value 000007): 010006 051105 146137 143371 050002 124002 000000
+    U13 *LDXSG BPAGL at 037277 (None, ARG value 000007): not read
+    U13 *LDXSG BPAGL at 037512 (010-S3RTFIL, ARG value 000007): not read
+    U13 *LDXSG SEGLI at 037550 (010-S3RTFIL, ARG value 000000): not read
+    U13 *LDXSG BPAGL at 037733 (None, ARG value 000007): not read
+    U13 *LDXSG PRESE at 040036 (010-S3RTFIL, ARG value 000001): not read
+    U13 *LDXSG BPAGL at 040243 (065-S3SIPIT, ARG value 000007): 010006 051063 146137 143371 050002 124002 000000
+    U13 *LDXSG BPAGL at 040446 (010-S3RTFIL, ARG value 000007): not read
+    U13 *LDXSG BPAGL at 040523 (None, ARG value 000007): not read
+    U13 *LDXSG BPAGL at 040611 (065-S3SIPIT, ARG value 000007): 010006 051056 146137 143371 050002 124002 000000
+    U13 *LDXSG BPAGL at 041244 (010-S3RTFIL, ARG value 000007): not read
+    U13 *LDXSG BPAGL at 041274 (010-S3RTFIL, ARG value 000007): not read
+    U13 *LDXSG BPAGL at 041555 (None, ARG value 000007): not read
+    U41 *LDXSG BPAGL at 067266 (016-S3SRPIT, ARG value 000007): 010006 051033 146137 143371 050002 124002 000000
+    U41 *LDXSG BPAGL at 067476 (016-S3SRPIT, ARG value 000007): 010006 051062 146137 143371 050002 124002 000000
+    U41 *LDXSG BPAGL at 070432 (016-S3SRPIT, ARG value 000007): 010006 051071 146137 143371 050002 124002 000000
+LDACM: 16 uses in 2 units (U13 U41), 108 class-3 words, 5 uses read in an image, lengths [6], ARGs LOGPA PAGLI PROTE
+    word 0: 010005 STT    *5 ; target=037013 at every use
+    word 1: literal cell holding 004322 at every use (L07 list names with that value: CORMB), its place varies (LDT    I *56 ; target=037077)
+    word 2: operand: (ARG value << 3) + 143300 at all 5 uses (LDATX)
+    word 3: 050002 LDT    *2 ; target=037013 at every use
+    word 4: 124002 JMP    *2 ; target=037014 at every use
+    word 5: 000000 STZ    *0 ; target=037013 at every use
+    readable: yes (5 of 16 uses read; the others: no L07 label before the line, no result group at the address, or 000000 in that group's image)
+    U13 *LDACM LOGPA at 037006 (065-S3SIPIT, ARG value 000003): 010005 051070 143330 050002 124002 000000
+    U13 *LDACM PROTE at 037742 (None, ARG value 000002): not read
+    U13 *LDACM PROTE at 040253 (065-S3SIPIT, ARG value 000002): 010005 051054 143320 050002 124002 000000
+    U13 *LDACM PAGLI at 040273 (None, ARG value 000000): not read
+    U13 *LDACM PROTE at 040302 (None, ARG value 000002): not read
+    U13 *LDACM LOGPA at 040312 (None, ARG value 000003): not read
+    U13 *LDACM PROTE at 040457 (010-S3RTFIL, ARG value 000002): not read
+    U13 *LDACM LOGPA at 040552 (None, ARG value 000003): not read
+    U13 *LDACM PROTE at 040621 (065-S3SIPIT, ARG value 000002): 010005 051047 143320 050002 124002 000000
+    U13 *LDACM PROTE at 061103 (None, ARG value 000002): not read
+    U13 *LDACM PROTE at 041254 (010-S3RTFIL, ARG value 000002): not read
+    U13 *LDACM LOGPA at 041333 (None, ARG value 000003): not read
+    U13 *LDACM LOGPA at 041565 (None, ARG value 000003): not read
+    U13 *LDACM PAGLI at 041602 (None, ARG value 000000): not read
+    U41 *LDACM PAGLI at 071321 (016-S3SRPIT, ARG value 000000): 010005 051036 143300 050002 124002 000000
+    U41 *LDACM LOGPA at 071331 (016-S3SRPIT, ARG value 000003): 010005 051026 143330 050002 124002 000000
+CNVWADR: 13 uses in 4 units (U04 U20 U39 U45), 460 class-3 words, 10 uses read in an image, lengths [3], ARGs 
+    word 0: 154606 SAD     6 at every use
+    word 1: literal cell holding 052047 at every use (L07 list names with that value: none), its place varies (SUB    I *9 ; target=022701)
+    word 2: 156773 SAD    ZIN -5 at every use
+    readable: yes (10 of 13 uses read; the others: no L07 label before the line, no result group at the address, or 000000 in that group's image)
+    U04 *CNVWADR  at 022667 (resident SINTRAN-DATA_commoncode, ARG value none): 154606 065011 156773
+    U20 *CNVWADR  at 134051 (None, ARG value none): not read
+    U20 *CNVWADR  at 136574 (017-S3SMPIT, ARG value none): 154606 065104 156773
+    U20 *CNVWADR  at 141005 (None, ARG value none): not read
+    U20 *CNVWADR  at 142520 (None, ARG value none): not read
+    U20 *CNVWADR  at 143542 (017-S3SMPIT, ARG value none): 154606 065073 156773
+    U20 *CNVWADR  at 145171 (017-S3SMPIT, ARG value none): 154606 065157 156773
+    U39 *CNVWADR  at 130627 (016-S3SRPIT, ARG value none): 154606 065031 156773
+    U39 *CNVWADR  at 131333 (016-S3SRPIT, ARG value none): 154606 065113 156773
+    U39 *CNVWADR  at 131706 (016-S3SRPIT, ARG value none): 154606 065026 156773
+    U39 *CNVWADR  at 131742 (016-S3SRPIT, ARG value none): 154606 065071 156773
+    U39 *CNVWADR  at 132007 (016-S3SRPIT, ARG value none): 154606 065024 156773
+    U45 *CNVWADR  at 030515 (060-S3SECOM, ARG value none): 154606 065007 156773
+STASG: 10 uses in 2 units (U13 U41), 75 class-3 words, 7 uses read in an image, lengths [8], ARGs FLAG SGSTA
+    word 0: 010007 STT    *7 ; target=037044 at every use
+    word 1: literal cell holding 004320 at every use (L07 list names with that value: GLOBP SEGTB), its place varies (LDT    I *29 ; target=037073)
+    word 2: 144037 SWAP   SB DX at every use
+    word 3: operand: (ARG value << 3) + 143304 at all 7 uses (STATX)
+    word 4: 144037 SWAP   SB DX at every use
+    word 5: 050002 LDT    *2 ; target=037044 at every use
+    word 6: 124002 JMP    *2 ; target=037045 at every use
+    word 7: 000000 STZ    *0 ; target=037044 at every use
+    readable: yes (7 of 10 uses read; the others: no L07 label before the line, no result group at the address, or 000000 in that group's image)
+    U13 *STASG FLAG at 037035 (065-S3SIPIT, ARG value 000005): 010007 051035 144037 143354 144037 050002 124002 000000
+    U13 *STASG FLAG at 037051 (065-S3SIPIT, ARG value 000005): 010007 051021 144037 143354 144037 050002 124002 000000
+    U13 *STASG FLAG at 037112 (065-S3SIPIT, ARG value 000005): 010007 051112 144037 143354 144037 050002 124002 000000
+    U13 *STASG FLAG at 037145 (065-S3SIPIT, ARG value 000005): 010007 051057 144037 143354 144037 050002 124002 000000
+    U13 *STASG FLAG at 037171 (065-S3SIPIT, ARG value 000005): 010007 051033 144037 143354 144037 050002 124002 000000
+    U13 *STASG FLAG at 037211 (065-S3SIPIT, ARG value 000005): 010007 051013 144037 143354 144037 050002 124002 000000
+    U13 *STASG FLAG at 037250 (None, ARG value 000005): not read
+    U13 *STASG FLAG at 037365 (None, ARG value 000005): not read
+    U13 *STASG FLAG at 037401 (None, ARG value 000005): not read
+    U41 *STASG SGSTA at 070422 (016-S3SRPIT, ARG value 000006): 010007 051101 144037 143364 144037 050002 124002 000000
+ILDAS: 9 uses in 1 units (U13), 19 class-3 words, 2 uses read in an image, lengths [1], ARGs BPAGL FLAG LOGAD SEGLE SEGLI SGSTA
+    word 0: 140750 LASB at every use
+    readable: yes (2 of 9 uses read; the others: no L07 label before the line, no result group at the address, or 000000 in that group's image)
+    U13 *ILDAS FLAG at 040161 (065-S3SIPIT, ARG value 000005): 140750
+    U13 *ILDAS FLAG at 040341 (065-S3SIPIT, ARG value 000005): 140750
+    U13 *ILDAS SEGLI at 041426 (None, ARG value 000000): not read
+    U13 *ILDAS LOGAD at 041431 (None, ARG value 000002): not read
+    U13 *ILDAS SEGLE at 041433 (None, ARG value 000003): not read
+    U13 *ILDAS SGSTA at 041457 (None, ARG value 000006): not read
+    U13 *ILDAS SEGLI at 041461 (None, ARG value 000000): not read
+    U13 *ILDAS SEGLI at 041467 (None, ARG value 000000): not read
+    U13 *ILDAS BPAGL at 041476 (None, ARG value 000007): not read
+ILDAC: 8 uses in 1 units (U13), 6 class-3 words, 6 uses read in an image, lengths [1], ARGs LOGPA PAGLI PROTE
+    word 0: operand: (ARG value << 3) + 140702 at all 6 uses (LACB)
+    readable: yes (6 of 8 uses read; the others: no L07 label before the line, no result group at the address, or 000000 in that group's image)
+    U13 *ILDAC PROTE at 040172 (065-S3SIPIT, ARG value 000002): 140722
+    U13 *ILDAC PAGLI at 040202 (065-S3SIPIT, ARG value 000000): 140702
+    U13 *ILDAC PROTE at 040204 (065-S3SIPIT, ARG value 000002): 140722
+    U13 *ILDAC LOGPA at 040211 (065-S3SIPIT, ARG value 000003): 140732
+    U13 *ILDAC PROTE at 040353 (065-S3SIPIT, ARG value 000002): 140722
+    U13 *ILDAC LOGPA at 040414 (065-S3SIPIT, ARG value 000003): 140732
+    U13 *ILDAC LOGPA at 041441 (None, ARG value 000003): not read
+    U13 *ILDAC PAGLI at 041451 (None, ARG value 000000): not read
+LDXCM: 7 uses in 1 units (U13), 45 class-3 words, 2 uses read in an image, lengths [6], ARGs PAGLI
+    word 0: 010005 STT    *5 ; target=040270 at every use
+    word 1: literal cell holding 004322 at every use (L07 list names with that value: CORMB), its place varies (LDT    I *36 ; target=040330)
+    word 2: 143301 LDXTX at every use
+    word 3: 050002 LDT    *2 ; target=040270 at every use
+    word 4: 124002 JMP    *2 ; target=040271 at every use
+    word 5: 000000 STZ    *0 ; target=040270 at every use
+    readable: yes (2 of 7 uses read; the others: no L07 label before the line, no result group at the address, or 000000 in that group's image)
+    U13 *LDXCM PAGLI at 037523 (010-S3RTFIL, ARG value 000000): not read
+    U13 *LDXCM PAGLI at 040263 (065-S3SIPIT, ARG value 000000): 010005 051044 143301 050002 124002 000000
+    U13 *LDXCM PAGLI at 040470 (010-S3RTFIL, ARG value 000000): not read
+    U13 *LDXCM PAGLI at 040503 (010-S3RTFIL, ARG value 000000): not read
+    U13 *LDXCM PAGLI at 040542 (None, ARG value 000000): not read
+    U13 *LDXCM PAGLI at 040641 (065-S3SIPIT, ARG value 000000): 010005 051027 143301 050002 124002 000000
+    U13 *LDXCM PAGLI at 041664 (None, ARG value 000000): not read
+ILDXC: 5 uses in 1 units (U13), 4 class-3 words, 4 uses read in an image, lengths [1], ARGs PAGLI
+    word 0: 140705 LXCB at every use
+    readable: yes (4 of 5 uses read; the others: no L07 label before the line, no result group at the address, or 000000 in that group's image)
+    U13 *ILDXC PAGLI at 040177 (065-S3SIPIT, ARG value 000000): 140705
+    U13 *ILDXC PAGLI at 040357 (065-S3SIPIT, ARG value 000000): 140705
+    U13 *ILDXC PAGLI at 040365 (065-S3SIPIT, ARG value 000000): 140705
+    U13 *ILDXC PAGLI at 040411 (065-S3SIPIT, ARG value 000000): 140705
+    U13 *ILDXC PAGLI at 041474 (None, ARG value 000000): not read
+ILDXS: 4 uses in 1 units (U13), 3 class-3 words, 3 uses read in an image, lengths [1], ARGs BPAGL
+    word 0: 140774 LXSB at every use
+    readable: yes (3 of 4 uses read; the others: no L07 label before the line, no result group at the address, or 000000 in that group's image)
+    U13 *ILDXS BPAGL at 040170 (065-S3SIPIT, ARG value 000007): 140774
+    U13 *ILDXS BPAGL at 040350 (065-S3SIPIT, ARG value 000007): 140774
+    U13 *ILDXS BPAGL at 040400 (065-S3SIPIT, ARG value 000007): 140774
+    U13 *ILDXS BPAGL at 041437 (None, ARG value 000007): not read
+STACM: 3 uses in 2 units (U13 U41), 4 class-3 words, 0 uses read in an image, lengths [6], ARGs PROTE
+    readable: no (0 of 3 uses read; the others: no L07 label before the line, no result group at the address, or 000000 in that group's image)
+    U13 *STACM PROTE at 061123 (None, ARG value 000002): not read
+    U13 *STACM PROTE at 041625 (None, ARG value 000002): not read
+    U41 *STACM PROTE at 071450 (None, ARG value 000002): not read
+STZCM: 1 uses in 1 units (U13), 4 class-3 words, 0 uses read in an image, lengths [6], ARGs PROTE
+    readable: no (0 of 1 uses read; the others: no L07 label before the line, no result group at the address, or 000000 in that group's image)
+    U13 *STZCM PROTE at 041361 (None, ARG value 000002): not read

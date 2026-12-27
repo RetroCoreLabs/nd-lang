@@ -149,6 +149,26 @@ def own_class(mac_line, undef):
     return None, names
 
 
+def compared_prelude(r):
+    """The prelude the last compared round was compiled with. all_units.run_unit applies the last round's new_decls
+    to "prelude" after that round's compare when it stops at its round cap (L07 U30: CINDA goes INTEGER POINTER /
+    INTEGER in turn, every round, so round 6 still has a new declaration); each such name is put back to the
+    declaration an earlier round gave it. A name no earlier round gave stops the run (the made prelude is not in the
+    result)."""
+    plines = list(r["prelude"])
+    last = r["rounds"][-1].get("new_decls") or {}
+    if not last:
+        return plines
+    old = {}
+    for nm in last:
+        prev = [rd["new_decls"][nm] for rd in r["rounds"][:-1] if nm in rd.get("new_decls", {})]
+        assert prev, (r["unit"], nm, "no earlier declaration to put back")
+        old[nm] = prev[-1]
+    plines, noroom = km.apply_decls(plines, old)
+    assert not noroom, (r["unit"], noroom)
+    return plines
+
+
 def account_unit(o, r, undef, egroups, marks, values, images):
     work = os.path.join(o.work, r["unit"])
     last = r["rounds"][-1]["groups"]
@@ -159,7 +179,7 @@ def account_unit(o, r, undef, egroups, marks, values, images):
                 words.append(("5 unit not placed", "", a, w, i, st, 0, None))
         return words, []
     src = open(os.path.join(work, "unit.npl"), encoding="latin-1").read().split("\n")
-    plines = r["prelude"]
+    plines = compared_prelude(r)
     text = place.compile_unit(km, o.npl, plines, src[len(plines):], work, values) or ""
     wl, starts = diff_lines(o, r, work, text, marks, values, images)
     g_of = er.group_of_line(o, r, work, text, marks, values)
@@ -173,7 +193,8 @@ def account_unit(o, r, undef, egroups, marks, values, images):
         m = MARK_LINE.match(s)
         if m and m.group(1):
             cls = "2 CAMAC" if m.group(1).startswith("CAMA") else "2 option block (GUESS)"
-            events.append((k, group_at(g_of, k), cls, "*\"" + m.group(1)))
+            # the line number in the detail tells the blocks of one mark apart (blocks.py reads each block)
+            events.append((k, group_at(g_of, k), cls, "*\"%s line %d" % (m.group(1), k)))
     fills = [k for k, t in enumerate(src, 1) if ")FILL" in t]
     for k, t in enumerate(src, 1):
         m = re.match(r"\s*\*([0-9A-Z]+)", t)
@@ -263,7 +284,10 @@ def main():
     for r in json.load(open(o.result)):
         if not r.get("rounds"):
             continue
-        words, places = account_unit(o, r, undef.get(r["unit"], set()), egroups, marks, values, images)
+        # the unit's library marks as all_units.py assembled it (unit_marks_of: what its listing proves), as errs.py
+        ch = r.get("marks_changed", {})
+        umarks = km.unit_marks(marks, ch.get("on", []), ch.get("off", []))
+        words, places = account_unit(o, r, undef.get(r["unit"], set()), egroups, umarks, values, images)
         per = {}
         for w in words:
             per[w[0]] = per.get(w[0], 0) + 1

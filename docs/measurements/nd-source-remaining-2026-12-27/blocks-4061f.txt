@@ -1,0 +1,27 @@
+U06 IP-P2-1.NPL line 937 *"8DBUG: 475 class-2 words; mark is not in the unit's marks
+    L07 block 0 words (ND's listing); ours 0 words, placed at 047605 in 065-S3SIPIT; difference 0
+    16 words before the block: 16 equal; 16 words after it (ours after our end, the image after the L07 length): 6 equal; inside, the first 0 words: 0 equal
+    image from 047605: 
+    ours  from 047605: 
+U06 IP-P2-1.NPL line 306 *"8MT1+8MT2+8MT3+8MT4 8DTMT: 423 class-2 words; mark is in the unit's marks
+    L07 block 469 words (ND's listing); ours 469 words, placed at 044443 in 065-S3SIPIT; difference 0
+    16 words before the block: 0 equal; 16 words after it (ours after our end, the image after the L07 length): 0 equal; inside, the first 469 words: 42 equal
+    image from 044443: 144037 024415 022015 022025 154414 060414 006352 044421 006355 044417
+    ours  from 044443: 144037 024415 022015 022025 154414 060414 006352 044421 006355 044417
+U20 MP-P2-N500.NPL line 2869 *"8N500 8MTRA: 295 class-2 words; mark is in the unit's marks
+    L07 block 691 words (ND's listing); ours 683 words, placed at 143445 in 017-S3SMPIT; difference 8
+    16 words before the block: 0 equal; 16 words after it (ours after our end, the image after the L07 length): 0 equal; inside, the first 683 words: 37 equal
+    image from 143445: 015142 001142 146135 005141 051141 173500 143302 173700 021136 045136
+    ours  from 143445: 015140 001140 146135 005137 051137 173500 143302 173700 021134 045134
+U20 MP-P2-N500.NPL line 429 *"8N500: 267 class-2 words; mark is in the unit's marks
+    not read: L07 block False, our block True
+U31 PH-P2-RESTART.NPL line 749 *"8BEX1: 255 class-2 words; mark is in the unit's marks
+    L07 block 32 words (ND's listing); ours 32 words, placed at 033557 in resident SINTRAN-DATA_commoncode; difference 0
+    16 words before the block: 0 equal; 16 words after it (ours after our end, the image after the L07 length): 0 equal; inside, the first 32 words: 0 equal
+    image from 033557: 135101 131005 146157 046003 175055 124002 054074 050074 135074 174005
+    ours  from 033557: 045070 175245 124036 050066 010400 050400 173004 010400 173377 170420
+U06 IP-P2-1.NPL line 193 *"8MT1+8MT2+8MT3+8MT4: 195 class-2 words; mark is in the unit's marks
+    L07 block 187 words (ND's listing); ours 187 words, placed at 044144 in 065-S3SIPIT; difference 0
+    16 words before the block: 10 equal; 16 words after it (ours after our end, the image after the L07 length): 0 equal; inside, the first 187 words: 2 equal
+    image from 044144: 000201 000000 000000 000000 030375 146156 024423 150417 034371 146142
+    ours  from 044144: 000000 000000 000000 030375 146156 024423 150417 034371 146142 150417
