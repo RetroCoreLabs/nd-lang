@@ -1,0 +1,43 @@
+# MHR-LED39 (MON lane high, 2026-12-27): LED-FORTRAN-A01 on a terminal other than 1, for LED's 334B with error 10033B.
+# On real terminal 1 (boot 643) and on sintranx m34 terminal 1 (WSL ~/mh-keep-led1, ND-500 log #77-#82) LED's EXIT
+# runs 413B, 72B (arg 1), 504B x3, MON 0: no 334B. On sintranx terminal 36 (44B; ~/app-keep/sys-led18-m33, #71-#73)
+# it runs 413B, 72B (arg 44B), then 334B with 10033B. The 72B argument is the terminal 143B wrote (both logs: 143B
+# writes it to 01000124640B, 72B reads it from there). Real on another terminal is not measured: this row runs the
+# MLA-LED1 lines on the telnet line, terminal 39 (47B) on lane 2 (MLB-T39UE, boot 606).
+# SET-UP: exactly as in the header of MLA-LED1.cmds (NLL.IMG copy md5 ea6f132b..., SYSTEM, the five LANE2_FILES and
+#   HELLO500:PLNC, MON trace on), plus LANE2_TELNET_PORT set and LANE2_MON_LOG=20000, no debugger. The compile and
+#   link run on terminal 1; LED runs on terminal 39 as SYSTEM. SET-AVAILABLE first (boot 598: a second terminal gets
+#   "SYSTEM UNAVAILABLE" until then). NOT VALIDATED: that SYSTEM logs in on terminal 39 with a blank password here.
+# READ: terminal 39's screen from ND LED-FORTRAN-A01 to @; in emulator.err, LED's ND-500 calls after EXIT (413B, 72B and
+#   its argument, 334B if any with its answer, 504B, MON 0), and the 143B and 317B before them.
+@	30	SET-AVAILABLE
+@	30	SET-TERMINAL-TYPE ,93
+\*	60	ND PLANC-500-G00
+\*	120	COMPILE HELLO500,"HELLO500:LIST","HELLO500"
+IN:@	30	EXIT
+KEYS	60	ND LINKER-B01\r
+SLEEP	15
+KEYS	30	OPEN-DOMAIN "HELLO500"\r
+SLEEP	10
+KEYS	30	LOAD HELLO500\r
+SLEEP	20
+KEYS	30	CLOSE\r
+SLEEP	30
+IN:@	30	EXIT
+2:KEYS	10	\r
+SLEEP	5
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+2:@	30	WHO-IS-ON
+2:@	30	SET-TERMINAL-TYPE ,93
+2:KEYS	60	ND LED-FORTRAN-A01\r
+SLEEP	20
+2:KEYS	30	HELLO500\r
+SLEEP	20
+2:KEYS	30	HELP\r
+SLEEP	15
+2:KEYS	30	EXIT\r
+SLEEP	30
+2:@	60	WHO-IS-ON
+2:--EXIT--	30	LOGOUT
+@	30	WHO-IS-ON

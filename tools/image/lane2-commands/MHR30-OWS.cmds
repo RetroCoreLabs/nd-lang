@@ -1,0 +1,32 @@
+# MHR30 (MON lane high, 2026-12-27, for MON lane low's debugger chain): (UTILITY)OWS-MAIN-B00, why real SINTRAN gives no @
+#   after ESC. Boot 261 (MLB-LANE7-LOOP; round62-sort-2026-12-25.md section 6.3): no @ after ESC, WHO-IS-ON and the next row
+#   got no answer; sintranx prints USER BREAK AT 314B. The loop is the same on both: MON 34B at 000012B, 33B at 000014B,
+#   27B at 000045B, 323B at 000303B (b261-emulator.err: GMON P=000013, 000015, 000046, 000304; GMON's P is the word after
+#   the MON), plus 34B/312B/33B at 144336B-144470B. Boot 261's trace ends at GMON 323B P=000304 with no GRET (line 541559).
+# GUESS, NOT VALIDATED, which this row is to test: the program goes on looping, the ESC is taken as a plain byte because
+#   323B holds escape off (ndmonlib BUGS M129: 323B sets 5IESC at 071077B on level 1, ESPLRE clears it at 004532B called
+#   from 071055B; the ESCAPE routine ESCAP is 007050B and keeps the byte at 007064B-007067B when 5IESC is set), and nothing
+#   reads the terminal, so it stays silent. The other answer would be a machine that has stopped.
+# Set-up: a fresh copy of base8 (~/mlow-bA/base8.img, md5 76b596e9), ND_WORK_USER=SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), debugger. LANE2_FILES: (UTILITY)OWS-MAIN-B00:PROG, 399360 bytes, md5
+#   7cdeb0fc531a42f0f82b31460ad48b88, from WSL ~/ts62-work/root-src/UTILITY/OWS-MAIN-B00.PROG (make user UTILITY if missing).
+# ARM: set the stops when "WHO-IS-ON" (first row) shows as typed; the SLEEP gives time.
+# DBG, in this order:
+#   1. Instruction stops (level 1, the program's page table) at 000303B (MON 323B) and 000304B (its return). At the first
+#      hit of each read A D T X B L, STS, PCR. Then clear both and let it run (the loop is fast; keep only the first hit).
+#   2. A write watch on the terminal's DFLAG word (the console's; silent lane's run used 146033B, physical 01334033B; which
+#      word belongs to this terminal is NOT VALIDATED, take it from the terminal's datafield) for bit 13 (5IESC): log P and
+#      level of each write, from the SLEEP until 10 s after the ESC.
+#   3. Instruction stops at 007050B (ESCAP) and 007064B (byte kept) in the resident code, armed only in the 5 s before the
+#      ESC row. At each hit read DFLAG and the A register (the byte). Which one fires is the answer to the GUESS.
+#   4. 20 s after the ESC: pause and read P, the interrupt level, PCR, and the program's P from its register block; then
+#      continue, and after WHO-IS-ON pause and read them again. Is the program still running its loop (P in 000012B-000304B
+#      or 144336B-144470B)?
+# Results to MON lane high: dbg.txt, transcript, emulator.err.
+@	30	WHO-IS-ON
+SLEEP	90	
+.	60	(UTILITY)OWS-MAIN-B00
+SLEEP	20
+ESC	20
+SLEEP	20
+@	30	WHO-IS-ON
