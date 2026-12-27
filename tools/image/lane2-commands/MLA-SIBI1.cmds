@@ -1,0 +1,20 @@
+# MLA-SIBI1 (app lane, 2026-12-27): the SIBAS II version E installer SIB2-INSTALL-E10 (floppy ND-10166E-PART1) on real
+#   SINTRAN, started from the floppy as NDInsight Installation/Software/ND-10166/ND-10166E step 2 says, to its first stop.
+#   No lane-2 boot has run it before. The run changes the system; that is fine on the fresh base8 copy.
+# Why: sintranx m34 (WSL ~/app-keep/sys-sibi34-m34): banner, "SIBAS-II VERSION E", the NOTE (all SIBAS processes passive,
+#   the RT-LOADER free), "--> Initializing.", "--> Sintran version L.". Then MON 50B opens (SYSTEM)X-COM-36, two MON 120B
+#   writes go out (the first holds "(SIB-2E)SIB-IN-E10/DUMP" and "(PACK-ONE-ROCK:SIBAS-2E)SIB2-INSTALL-E10:XCOM;1"), and
+#   MON 70B runs "MODE (SYSTEM)X-COM-36:MODE,(SYSTEM)TEMP-FILE-36D:TEMP". Inside that, "(SYSTEM)SIB2-INSTALL-E10" gives
+#   NO SUCH FILE NAME and the run ends at @. This row measures what real does at the same point.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 = ND-10166E-PART1 (catalogue md5 521ae2e26ab5019727f05c5b735f4264, a *-run* copy).
+# READ: every line after "Sintran version L.", the MON 70B command string, whether X-COM-36 / TEMP-FILE-36D exist on
+#   SYSTEM afterwards and their types, and the first question if real gets that far.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+KEYS	30	(ND-10166E-PART1:FLOPPY-USER)SIB2-INSTALL-E10\r
+SLEEP	40
+ESC	15
+@	30	LIST-FILES (SYSTEM)X-COM-36
+@	30	LIST-FILES (SYSTEM)TEMP-FILE-36
+@	30	WHO-IS-ON
