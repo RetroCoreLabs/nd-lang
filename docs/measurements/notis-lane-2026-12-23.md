@@ -892,3 +892,21 @@ m31 md5 da072f1b. Each root made by ~/notis-lane/tools/pack2root.sh from the pac
   program name typed at @ also finds a file of FLOPPY-USER on an entered directory while logged in as SYSTEM. Which
   rule does that is NOT VALIDATED (not carved). This is the command processor's program lookup (ndmonlib
   mon_command_program), not a MON call.
+
+## DRAW0-B04, BG-UI0-EN-C04 on m31, and boots 504 and 509 (2026-12-27)
+
+- **BG-UI0-EN-C04** (run ~/notis-lane/sx/sdg3, root = the root left by sdi1): "Cannot find the BG-PRINTERS file on your
+  user or on user SYSTEM", then the menu "BG: Create  Work-area  Archive  Services". SAME as boot 282.
+- **DRAW0-B04** (run ~/notis-lane/sx/sdg2, same root): **differs by terminal (Q141), not a sintranx defect.** Calls
+  #51-#82 match boot 282. At #83, MON 66B on terminal 1, real answers A=0 and polls until ESC gives "SORRY! THIS IS NOT
+  A TERMINAL WITH A GRAPHIC OPTION"; sintranx answers A=76B and reads the text with MON 1B, then draws the DRAW menu.
+  The core lane found the 62 bytes are the TDV graphics board's identity text ("TD720 FW067 V1.4 ...") sent by the
+  terminal emulation sintranx carries, as the answer to DRAW's ESC " 17 h; lane 2's terminal sends nothing. Question
+  Q141 is for Ronny.
+- **Boot 504 (NOTIS-RE1, a copy of wp1w-ds):** `LIST-REENTRANT BACKUP-SYSTEM` lists one line, `0B 1B 130B
+  BACKUP-SYSTEM-I` (b504 transcript line 80); the full list has BACKUP-SYSTEM-I and DS-BACKUP-EN-C02. So the name
+  IN-DS-ID-EN-A00 asks for is matched by its shortened form, and the sia3 root lacks the BACKUP-SYSTEM-I entry because
+  its SEGMENTS came from the test root.
+- **Boot 509 (NOTIS-RP2, nirpchk's three lines on app-wp1u):** `INST-RP-100-C02` gives `"INST-RP-100-C02"` / NO SUCH
+  FILE NAME, the same as boot 508 and as sintranx srp3. So the two cut-off commands of b508 are not the cause, and
+  nirpchk's start is still unexplained [OPEN]; the next thing to compare is how the floppy was attached at boot.
