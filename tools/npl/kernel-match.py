@@ -1940,6 +1940,51 @@ def name_rows(rows, mac_lines, names, values, getw, line_names=None, equated=Fal
             yield hit[0], addr, ours, img, hit[0] in (quoted_lines or {}).get(macline, ())
 
 
+LISTING_LABEL = re.compile(r"^([0-9A-Z]+)\s*:(?!=)")
+
+
+def listing_labels(listing_lines):
+    """{name (canon5): listing address} of every label ND's listing defines ("ADDRESS   NAME: ...", parity bit off;
+    "NAME:=" is a store, not a label). A name defined on more than one line (U26's two CDELAY) is left out: which
+    one a use means is not known from the listing."""
+    seen = {}
+    for addr, text, _quote in listing_rows(listing_lines):
+        m = LISTING_LABEL.match("".join(chr(ord(c) & 0x7F) for c in text))
+        if m:
+            seen.setdefault(canon5(m.group(1)), []).append(addr)
+    return {n: a[0] for n, a in seen.items() if len(a) == 1}
+
+
+def listing_fit_values(labels, values):
+    """{name: the L07 address to place the label by}, for the labels whose L07 value does
+    not fit ND's listing. LABELS: {name: listing address} (listing_labels); VALUES: {name: L07 value}. Every label
+    with a value has an offset k = value - listing address. In listing order, a label whose k is the k of the label
+    before or after it fits (the listing and L07 agree on the words between them); in a unit of one label, or one
+    where no two neighbours agree, every label is left as it is (nothing to check it against). A label whose k is
+    neither is another program's symbol of the same name (L07 U26 WR500 is N500-SYMBOLS' 105454, listing 055756, the
+    labels round it all k 156; U31 CLADV is FILSYS-SYMBOLS' 035231, listing 032516, the labels round it k 0): when
+    the nearest labels that fit, one each side, agree on one k (or there is one), its address is listing address +
+    that k. When they disagree the label is left as it is: the listing's offset can change inside a unit (U06: 376,
+    0, 13, 16), so a lone k there proves nothing. Labels left as they are, are not in the result."""
+    order = sorted((a, n) for n, a in labels.items() if n in values)
+    ks = [(values[n] - a) & 0xFFFF for a, n in order]
+    fits = [len(order) < 2 or ks[i] in [ks[j] for j in (i - 1, i + 1) if 0 <= j < len(order)]
+            for i in range(len(order))]
+    if not any(fits):
+        return {}   # no two neighbours agree: nothing to judge a label by
+    out = {}
+    for i, (a, n) in enumerate(order):
+        if fits[i]:
+            continue
+        # the nearest labels that fit, one each side (two foreign labels can stand next to each other)
+        near = [ks[j] for j in (next((j for j in range(i - 1, -1, -1) if fits[j]), None),
+                                next((j for j in range(i + 1, len(order)) if fits[j]), None)) if j is not None]
+        # neighbours that disagree (U06: the listing's offset changes 376, 0, 13, 16 inside the unit) prove nothing
+        if near and len(set(near)) == 1 and (a + near[0]) & 0xFFFF != values[n]:
+            out[n] = (a + near[0]) & 0xFFFF
+    return out
+
+
 def place_lone_groups(groups, equal_at):
     """The distance to compare each label group at. GROUPS: [(distance, labels)] in our address order (a group is
     neighbouring labels with one distance, value - our address); EQUAL_AT(i, d): the equal words of group i at

@@ -1096,6 +1096,30 @@ check("lone groups: a one-label group takes the distance before it when that has
       "or a tie keep their own",
       km.place_lone_groups(LG, lambda i, d: LEQ.get((i, d), 0)) == [0o64144, 0o64144, 0o64150, 0o64151])
 
+# a label whose L07 value is another program's symbol of the same name, found by ND's listing (listing_labels,
+# listing_fit_values). Real lines and values: MP-P2-TERM-DRIV.NPL (U26), the L07 lists: TWRIT 055613 -> 055771 and
+# DHIST 055625 -> 056003 (k 156), WR500 055756 -> 105454 (N500-SYMBOLS), DELAY 056553 -> 176302 (N500-SYMBOLS),
+# PRCHA 057102 -> 057260 (k 156); CDELAY is defined twice in U26 (056551, 060473), so it is left out; "NWR500=?"
+# and a ":=" store are no labels. PH-P2-RESTART.NPL (U31): CLADV 032516 -> 035231 (FILSYS-SYMBOLS), SETPT and
+# MNINI k 0.
+FTL = ["055460   INTEGER ARRAY NWR500=?", "055613   TWRITE:CALL SDFWI", "055625   DHIST: 0/\\0; 0/\\0",
+       "055756   WR500: 100=:WRCH", "056551   CDELAY: MIN CBHOL; 0/\\0", "056553   DELAY: CALL RSOUT; GO DRETU",
+       "057102   PRCHA: T:=HDEV+DDW; *IOXT", "060473   CDELAY:", "060500   X:=1"]
+FTV = {"TWRIT": 0o55771, "DHIST": 0o56003, "WR500": 0o105454, "DELAY": 0o176302, "PRCHA": 0o57260, "CDELA": 0o1}
+FTLAB = km.listing_labels(FTL)
+check("listing labels: one address per label defined once; NWR500=? and the twice-defined CDELAY left out",
+      FTLAB == {"TWRIT": 0o55613, "DHIST": 0o55625, "WR500": 0o55756, "DELAY": 0o56553, "PRCHA": 0o57102})
+check("label fit: WR500 and DELAY, other programs' symbols next to each other, placed by the listing + 156",
+      km.listing_fit_values(FTLAB, FTV) == {"WR500": 0o56134, "DELAY": 0o56731})
+check("label fit: U31 CLADV placed at its listing address (k 0 of SETPT and MNINI)",
+      km.listing_fit_values({"CLADV": 0o32516, "SETPT": 0o33272, "MNINI": 0o34631},
+                            {"CLADV": 0o35231, "SETPT": 0o33272, "MNINI": 0o34631}) == {"CLADV": 0o32516})
+check("label fit: a k between two other k's is left as it is; two labels that disagree, or one label, are left",
+      km.listing_fit_values({"A": 0o100, "B": 0o200, "C": 0o300, "D": 0o400, "E": 0o500},
+                            {"A": 0o110, "B": 0o210, "C": 0o350, "D": 0o420, "E": 0o520}) == {}
+      and km.listing_fit_values({"A": 0o100, "B": 0o200}, {"A": 0o110, "B": 0o250}) == {}
+      and km.listing_fit_values({"A": 0o100}, {"A": 0o7777}) == {})
+
 # mac -o image files (src/mac/src/mac.h): "MACIM2" with a 4-byte count holds all 65,536 words (B46); the first
 # form "MACIMG" with a 2-byte count is still read
 FULL = b"".join((((a * 7) ^ 0x5A5A) & 0xFFFF).to_bytes(2, "big") for a in range(65536))

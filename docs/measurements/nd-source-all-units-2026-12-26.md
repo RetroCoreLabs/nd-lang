@@ -1153,3 +1153,60 @@ in PL034 before is gone from the differing words). Why the groups split at PL022
 placement question of rows 5 and 10 of the remaining2 README, not a wrong declaration that was proved.
 
 `ctest -R 'npl|mac' </dev/null` on the same build: 22 of 22 passed.
+
+## Labels whose L07 value is another program's symbol; rows 5 and 10 of remaining2, U30's PL022 (2026-12-27)
+
+**How a unit is placed (read in `all_units.py`):** every label of our listing (`NAME=*`) that has an L07 value
+gives a distance, value - our address. Neighbouring labels with one distance form a group (`label_groups`); a
+group of one label takes the group before's distance only when that gives strictly more equal words
+(`kernel-match.place_lone_groups`). The L07 value is taken from any list, so a label that shares its name with
+another program's symbol votes with that program's address.
+
+**Why each case was wrong:**
+
+| Case | Label and its L07 value | ND's listing | The labels round it | Cause |
+|---|---|---|---|---|
+| Row 5, U26 g5 at 105454 | WR500 = 105454, from N500-SYMBOLS | 055756 | DWRIT, TWRIT, DHIST before, 5CMOR, M5TOR after: value - listing address 156 each | the ND-500 monitor's WR500; the lone-group check kept it (11 words equal there, no more at the group before's distance). DELAY (176302, N500-SYMBOLS, listing 056553) the same, group 6 |
+| Row 10, U31 g1 at 035231 | CLADV = 035231, from FILSYS-SYMBOLS | 032516 | SETPT, MNINI, IPTMA, SCPWF, LOCOS: offset 0 | the file system's CLADV |
+| U30, PL022 515/650 -> 94/211 | PL022 = 050304, PL023 = 050436 (SYMBOL-2-LIST, labels our npl writes too) | not in the listing (no `PL022:` line) | the two agree on one distance (041710 in the last round: 94 equal; 6 at 041706, 1 at 041670) | **not a placement fault**: two labels agree on the place. Measured in the last round: PL020 and PL021 sit at the same address in ours (006135, a group of 0 words) while L07 has PL021 - PL020 = 210 (octal) words. Which code of ND's stands there that ours lacks: not read. Stays open |
+
+**The rule** (`kernel-match.listing_labels`, `listing_fit_values`; used by `all_units.label_groups`): ND's listing
+gives every label `NAME:` its listing address. A label's offset is L07 value - listing address. A label whose
+offset is the offset of the label before or after it (in listing order) fits. One that fits neither is placed at
+listing address + the offset of the nearest fitting labels on both sides, when those two agree; when they disagree
+it is left as it is: the listing's offset changes inside some units (U06: 376, 0, 13, 16), so a lone offset there
+proves nothing. A first version gave those labels no address at all: U06 fell 43 words (CTR2M, CTRMA, MFIN, XFIN),
+so it was changed to leave them. A name the listing defines twice (U26 CDELAY) is left out. No name or address is
+keyed on. The labels moved per unit are in the result's `label_fit`.
+
+Unit tests in `tools/npl/test_kernel_match.py` (4 checks, real U26 and U31 lines and values): 183 ok, 0 failing.
+They were written after the helper, so not seen failing on their own; the failing real case is the run before
+(U26 WR500 compared at 105454, U31 CLADV at 035231).
+
+**Run** (Release build of the working tree in a new WSL `/tmp` folder, deleted after; every npl and mac call under
+`ulimit -v 2000000` and `timeout 60`; J units in the corpus; `--build-macros
+../nd-source-build-macros-2026-12-27/L07-BUILD-MACROS.MAC --rounds 20`). Before = the same tree without the rule:
+**67,022 / 76,678** (not the 66,697 / 76,677 of the section before. Cause, measured: HEAD's kernel-match.py and all_units.py
+run the same way give 67,022 / 76,678 too, and only U06 differs from `result-L07-rows479.json` (2673/3614 there,
+2998/3615 now). That file was written at 15:21, before commit 192c815d1 (15:42, MAC: a line that holds only labels
+writes a word 000000, B51), which is row 3 of the remaining2 README, in U06. The section before measured with the
+MAC before B51). After: **67,549 / 76,677** (+527). Records 433 both. Result: `nd-source-all-units-2026-12-26/result-L07-labelfit.json`.
+No unit worse. Units with a changed number (rounds and records the same in all):
+
+| Unit | Before equal/compared | After | Change | Labels moved |
+|---|---|---|---|---|
+| U14 | 1628/1796 | 1631/1796 | +3 | CALLW, ERR |
+| U20 | 4272/5193 | 4337/5193 | +65 | GETMA, MTRAC, RESEN, SPROC, SWMES |
+| U26 | 1285/2128 | 1301/2128 | +16 | WR500 (now 056134: 28/304 equal), DELAY, ILLPA, ERR |
+| U30 | 5105/7698 | 5152/7697 | +47 | SGBUI, XLOGP, SCODF, END, CSUBR, ZEROE, NOTOK; 56 groups -> 51 |
+| U31 | 1203/1803 | 1488/1803 | +285 | CLADV (now 032516: 285/358 equal, was 0) |
+| U33 | 1413/1869 | 1519/1869 | +106 | CSUBR, FINI |
+| U41 | 1728/1783 | 1733/1783 | +5 | NOVER |
+
+Labels moved with no change in the numbers: U03 VDMAC, U04 ERR, U09 CHSEN, U15 MONER, U16 DMREA, U21 LFSEG,
+U23 BINIT, U25 MSTOR, U29 OCT1, U37 GBUF GETDS ILLPA REMSG, U39 SETAL (why no change: not read).
+
+Still open: U26 WR500's group is now in the right place but only 28 of 304 words equal (why: not read); U30 the
+missing 210 words between PL020 and PL021.
+
+`ctest -R 'npl|mac' </dev/null` on the same build: 23 of 23 passed.

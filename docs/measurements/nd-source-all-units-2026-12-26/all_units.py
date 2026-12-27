@@ -61,10 +61,13 @@ def errs_module():
 LABEL_LINE = re.compile(r"^\s*([0-9A-Z]{1,5})=\*\s*$")
 
 
-def label_groups(rows, mac_lines, values):
+def label_groups(rows, mac_lines, values, fit=None):
     """Groups of labels with one distance: [(distance, first address, end address, [labels])] over our listing at
     origin 0. A label is a MAC line "NAME=*" (how our npl writes a label; a "NAME=value" line is a value, not a place).
-    A label with no L07 value joins the group it sits in."""
+    A label with no L07 value joins the group it sits in. FIT: {label: the address to place it by}
+    (kernel-match.listing_fit_values: labels whose L07 value is another program's symbol, by ND's listing)."""
+    if fit:
+        values = {n: v for n, v in dict(values, **fit).items() if v is not None}
     labs = []
     for ml, addr, _words, sym in rows:
         m = LABEL_LINE.match(mac_lines[ml - 1]) if 0 < ml <= len(mac_lines) else None
@@ -224,6 +227,10 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
     if lst_lines is not None and len(clean) == len(lines) - nstand:
         res["line_words"] = km.listing_line_words(lst_lines, clean)
     res["front"] = len(plines) + len(lib_true)
+    # labels whose L07 value is another program's symbol of the same name, by ND's listing (listing_fit_values)
+    fit = km.listing_fit_values(km.listing_labels(lst_lines), values) if lst_lines is not None else {}
+    if fit:
+        res["label_fit"] = {n: "%06o" % v for n, v in sorted(fit.items())}
     names = set(kinds)
     for rnd in range(o.rounds):
         text = place.compile_unit(km, o.npl, plines, body, work, values)
@@ -232,7 +239,7 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
             return res
         lst0, ml0, _d = place.assemble(km, o.mac, text, "0", marks, values, work, "0")
         rows0 = km.parse_listing(lst0, continued=True)
-        groups = label_groups(rows0, ml0, values)
+        groups = label_groups(rows0, ml0, values, fit)
         lnames, qnames, qsums = line_names(work, names)
         out = []
         decls = {}
