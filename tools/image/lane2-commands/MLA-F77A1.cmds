@@ -1,0 +1,41 @@
+# MLA-F77A1 (app lane, 2026-12-27): FORTRAN-100-F02, the ND-100/NORD-10 ANSI 77 FORTRAN compiler 203053F02 (1.2 MB floppy
+#   210191F02-XX-01D), started from the floppy on real SINTRAN: compile the probe FTNH1, link with BRF-LINKER-C01 and
+#   FORT48-2BANK-F02, run (part 1); then the same object linked with the 1-bank library FORT48-1BANK-F02 (part 2).
+#   No lane-2 boot has run this compiler before.
+# Why: sintranx m34 (WSL ~/app-keep/sys-f10034c-m34, sys-f10034d-m34):
+#   part 1: "FTN: "; COMPILE lists the 5 lines, "- CPU TIME USED: 0.5 SECONDS.  5 LINES COMPILED.", "- NO MESSAGES",
+#     "- PROGRAM SIZE=30 DATA SIZE=29 COMMON SIZE=0"; LIST-FILES FTNH1,TERMINAL shows "FILE 0 : (PACK-ONE:SYSTEM)FTNH1:SYMB;1"
+#     (an earlier run of the same step showed FILE 79) and FILE 211 for FTNH1:BRF; LOAD FTNH1 gives FREE: P 000036-177777
+#     D 000035-177777; the 2-bank library prints "FORTRAN-2BANK-F02 48-BIT FLOATING", "PLANC-2BANK-F00", FREE: P 030272-177777
+#     D 007014-177777; PFTNH1 prints HELLO and "STOP 0".
+#   part 2: the 1-bank library prints "Brl message: Mixed one/two bank routines"; the program then prints nothing and runs
+#     its start-up calls (34B, 312B, 33B, 143B, 321B, 143B, 3B, 4B) over and over (176305 calls in 40 s).
+#   This row measures real for both parts.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 = 210191F02-XX-01D (catalogue md5 5b6a3ad3e72571540755b93d1607ff09, 1310720 bytes, a *-run*
+#   copy). The probe new-planc tools/image/nd100-probes/FTNH1.FTN placed as (SYSTEM)FTNH1:SYMB (CR LF, even parity), as
+#   for MLA-FTN1.
+# READ: the compile summary lines, the LIST-FILES file numbers, every Brl FREE line and message, what each program prints,
+#   and in part 2 whether real loops, stops with a message, or prints HELLO.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+FTN: 	60	(210191F02-XX-01D:FLOPPY-USER)FORTRAN-100-F02
+FTN: 	120	COMPILE FTNH1,1,"FTNH1"
+@	30	EXIT
+@	30	LIST-FILES FTNH1,TERMINAL
+Brl: 	60	BRF-LINKER-C01
+Brl: 	30	PROGRAM-FILE "PFTNH1"
+Brl: 	60	LOAD FTNH1
+Brl: 	60	LOAD (210191F02-XX-01D:FLOPPY-USER)FORT48-2BANK-F02
+@	60	EXIT
+@	60	PFTNH1
+# part 2: the 1-bank library
+Brl: 	60	BRF-LINKER-C01
+Brl: 	30	PROGRAM-FILE "PFTNH2"
+Brl: 	60	LOAD FTNH1
+Brl: 	60	LOAD (210191F02-XX-01D:FLOPPY-USER)FORT48-1BANK-F02
+@	60	EXIT
+KEYS	30	PFTNH2\r
+SLEEP	30
+ESC	15
+@	30	WHO-IS-ON
