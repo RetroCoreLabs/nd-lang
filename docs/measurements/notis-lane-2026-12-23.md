@@ -1731,3 +1731,17 @@ Row NOTIS-UEAL1 stopped in the set-up, before any UE-AUTOMATIC-LOGIN form was ty
                User Environment har INTE startats.
 
 The row then hung at the "Tryck p} valfri tangent" prompt. Why the profile database could not be opened for read and write on this pack is NOT VALIDATED. The row needs that cause found and the set-up fixed before it runs again.
+
+**What differs on the 652 pack (measured by building the same set-up privately).** I copied base8u (md5 47111d9d...), ran the same quota add and `ndtool --xat --put`, and read the files with `ndtool --stat`.
+
+| UE-USER-PROFILE:DATA | Pack where the server started (wp1w-dsid-rg, nwp8), and the b248 source | After the put (the 652 set-up) |
+|---|---|---|
+| PUBLIC | NONE | READ |
+| FRIEND | READ, WRITE, APPEND, DIRECTORY | READ, WRITE, APPEND |
+| OWN | READ, WRITE, APPEND, COMMON, DIRECTORY | the same |
+| Pages | 3 (the rest are holes) | 102 |
+
+- UE-TERM-PROFILE is the same.
+- The `.xat` file carries access_bits 767 and the hole list, but the put kept neither.
+- `ndtool --set-file-access N,RWAD,RWACD` sets the access back as on the source (checked on the private copy).
+- Which of these two differences gives 113B on the open is NOT VALIDATED.
