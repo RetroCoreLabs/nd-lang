@@ -955,6 +955,17 @@ check("image kinds: our SAA/SAT v against the image's LDA/LDT v,B -> DISP v; INT
       "nothing, and a use the image writes as our SAA v too says nothing (the value may be a constant: U16 RTRES)",
       BK == {"MPRFU": "disp", "TDTAF": "disp"} and BK2 == {} and BK3 == {"MPRFU": "disp"} and BC3 == {}
       and km.image_decl("disp", "TDTAF", 0o15, BW["TDTAF"]) == "DISP 15; INTEGER TDTAF; PSID")
+# (4b) a SYMBOL the image loads through a cell: our SAA v where the image has LDA *+d and the cell holds v (L07 U06
+# 044104 "LP5MF"-"MFUNC"+B=:B, LDA 044033, cell 044137 = 177766; real NPL-1896D writes "LP5MF" as SAA 177766 for a
+# SYMBOL and LDA (LP5MF for an INTEGER or a DISP, probes QS01..QS08, nd-source-all-units-2026-12-26.md)
+LK, _c, LW = km.image_kinds([(1, 0o44104, [0o170766], "")], ["SAA           177766"], {"LP5MF"},
+                            {"LP5MF": 0o177766}, {0o44104: 0o044033, 0o44137: 0o177766}.get, {1: {"LP5MF"}})
+LK2, _c, _w = km.image_kinds([(1, 0o44104, [0o170766], "")], ["SAA           177766"], {"LP5MF"},
+                             {"LP5MF": 0o177766}, {0o44104: 0o044033, 0o44137: 0o177765}.get, {1: {"LP5MF"}})
+check("image kinds: our SAA v against the image's LDA through a cell holding v -> DISP v; INTEGER; another cell "
+      "value decides nothing",
+      LK == {"LP5MF": "disp"} and LK2 == {}
+      and km.image_decl("disp", "LP5MF", 0o177766, LW["LP5MF"]) == "DISP 177766; INTEGER LP5MF; PSID")
 
 # (5) a global INTEGER the image uses as a SYMBOL: our ADD I (LPTBS (through the cell holding its address) where the
 # image has AAA 20 and LPTBS's list value is 20 (L07 U30 043620, docs/measurements/nd-source-remaining-2026-12-27): the

@@ -1472,26 +1472,32 @@ def disp_array_kind(ours, image, value):
     return "disparray" if b[2] == value & 0o377 else None
 
 
-# Argument instructions our npl writes for a SYMBOL (its value in the instruction) and the memory reference operation
-# the image has in their place for a DISP name: "cell", P-relative direct through a cell holding the value (A:=X+"QQ"
-# is ADD (QQ for a DISP QQ, AAA 3 for SYMBOL QQ=3: real NPL probes SH07, SH08); "b", ",B" direct with displacement =
-# the value (a DISP variable: U12 SUSI3 SAT/LDT 26,B, U21 MPRFU SAA/LDA 20,B, U42 TDTAF SAT/LDT 15,B, TDTAL SAX/LDX
-# 16,B, read in docs/measurements/nd-source-shifts-2026-12-26).
-ARG_OPS = {"AAA": (0o060000, "cell"), "SAA": (0o044000, "b"), "SAT": (0o050000, "b"), "SAX": (0o054000, "b")}
+# Argument instructions our npl writes for a SYMBOL (its value in the instruction), the memory reference operation
+# the image has in their place for a DISP name, and the forms of it that are measured: "cell", P-relative direct
+# through a cell holding the value (A:=X+"QQ" is ADD (QQ for a DISP QQ, AAA 3 for SYMBOL QQ=3: real NPL probes SH07,
+# SH08; "LP5MF"-"MFUNC"+B=:B is SAA 177766 for SYMBOL LP5MF=177766 and LDA (LP5MF for an INTEGER or a DISP LP5MF:
+# real NPL probes QS01..QS08, docs/measurements/nd-source-all-units-2026-12-26.md, L07 U06 044104); "b", ",B" direct
+# with displacement = the value (a DISP variable: U12 SUSI3 SAT/LDT 26,B, U21 MPRFU SAA/LDA 20,B, U42 TDTAF SAT/LDT
+# 15,B, TDTAL SAX/LDX 16,B, read in docs/measurements/nd-source-shifts-2026-12-26). The "cell" form of SAT and SAX
+# was not run on the real compiler, so it is not taken.
+ARG_OPS = {"AAA": (0o060000, ("cell",)), "SAA": (0o044000, ("b", "cell")), "SAT": (0o050000, ("b",)),
+           "SAX": (0o054000, ("b",))}
 
 
 def arg_kind(op, image, addr, value, cell):
     """The kind one use of a SYMBOL in an argument instruction gives. OP: our MAC operation (ARG_OPS); IMAGE: the image word at ADDR; VALUE: the list value; CELL(a): the image word at a. "disp" when the image
-    has ARG_OPS' operation in the form it names and that form holds the value; else None. An image word equal to
+    has ARG_OPS' operation in one of the forms it names and that form holds the value; else None. An image word equal to
     ours says nothing: the row is found by the value alone (arg_rows), so "1=:MTOR" on a line naming RTRES (value 1)
     is SAA 1 in both, and taking that as "RTRES is a SYMBOL" made L07 U16's DISP RTRES a SYMBOL (first try)."""
     want = ARG_OPS.get(op)
     b = _mri(image)
     if want is None or b is None or b[0] != want[0]:
         return None
-    if want[1] == "b":
-        return "disp" if b[1] == MRI_B and b[2] == value & 0o377 else None
-    return "disp" if b[1] == 0 and cell(_cell_target(addr, b[2])) == value else None
+    if "b" in want[1] and b[1] == MRI_B and b[2] == value & 0o377:
+        return "disp"
+    if "cell" in want[1] and b[1] == 0 and cell(_cell_target(addr, b[2])) == value:
+        return "disp"
+    return None
 
 
 # The argument instruction the image has in place of our memory reference word for a SYMBOL: the reverse of ARG_OPS.

@@ -790,3 +790,59 @@ under `ulimit -v 2000000` and `timeout 60`; J units in the corpus as before). Eq
 
 U06 compares 81 words fewer (27 calls x 3 words that were written twice), U28 60 fewer (6 calls x 10 words). No unit
 is worse.
+
+## A quoted name loaded through a cell; the 8BACS marks of U30 (2026-12-27)
+
+Follows `nd-source-drift-2026-12-27/README.md` rows 7 and 6.
+
+**Row 7, rule added.** U06 line 182 `FELS: "LP5MF"-"MFUNC"+B=:B`: the prelude has `SYMBOL LP5MF=177766`, ours writes
+`SAA 177766`, L07 `LDA` through a cell holding 177766. Probes on the real NPL-1896D (`tools/oracle/run-probes-npl.sh`,
+nine texts, each `SUBR FELS` and the one statement, 0 errors each; our npl writes the same MAC text for all nine):
+
+| Declarations | Real NPL writes `"LP5MF"-"MFUNC"+B=:B` as |
+|---|---|
+| `SYMBOL LP5MF=177766, MFUNC=6` | `SAA 177766`, `AAA 177772` |
+| `SYMBOL LP5MF=177766`, `INTEGER MFUNC` | `SAA 177766`, `SUB (MFUNC` |
+| `INTEGER LP5MF`, `SYMBOL MFUNC=6` | `LDA (LP5MF`, `AAA 177772` |
+| `DISP 177766; INTEGER LP5MF; PSID`, `SYMBOL MFUNC=6` | `LDA (LP5MF`, `AAA 177772` |
+| both DISP | `LDA (LP5MF`, `SUB (MFUNC` |
+| `SYMBOL LP5MF=12, MFUNC=6` | `SAA 12`, `AAA 177772` |
+
+(`"LP5MF"+B=:B` and `A:="LP5MF"` with the SYMBOL: `SAA 177766`; `A:=177766`: `SAA 177766`.) So a quoted SYMBOL is
+written as its value, whatever the value; a quoted INTEGER or DISP name goes through a cell. The image's LDA through a
+cell holding the value therefore says "not a SYMBOL". Rule: `kernel-match.arg_kind` now takes, for our `SAA v`, the
+image's LDA P-relative direct through a cell holding v as `disp` (the form AAA already had); `ARG_OPS` names the
+measured forms per operation. The cell form of SAT and SAX was not probed and is not taken. Test:
+`test_kernel_match.py` (4b), seen failing before the change; 170 of 170 checks pass.
+
+**Row 6, not fixed: stays open.** Why our build has 8BACS set: U30's listing names it both ways with words after each
+(`*"-8BACS` at 047527, 047737, 052140, 057555; `*"8BACS` at 050216), so `listing_mark_names` gives "both: proves
+nothing" and the marks file's `^8BACS` stays. The `-NAME` term is already read; that is not the gap. What L07 did:
+the listing address and the L07 value of every PL label from PL019 to PL034 differ by the same 066 (PL020 047527 /
+047615 ... PL033 052224 / 052312), and the L07 resident image has the `*"8BACS` code at 050304 (`LDA`, `SUB`, `SAT 7`,
+`RDIV ST`, ...). So L07 assembled the `8BACS` region and the `-8BACS` regions in one unit. A real-MAC probe (FMAC-1408D,
+`ORACLE_MAC=2`, 0 diagnostics) of `JMP 8P1`, `8P3=5`, then regions `-8P1 -8P2 -8P3 8P3 8P2 8P1 -P1`, `JMP P1`, `-P1 P1`
+gave SAA 2, 3, 6, 7, 11: `-` is NOT for names starting with a digit too, and a name is not a mark before its first
+reference (`-P1` true before `JMP P1`, false after). Our mac's `-m NAME` makes a mark from the start, which differs
+from that, but it does not explain U30: no line of U30 names 8BACS other than the five mark lines, so nothing in the
+unit text makes it a mark at 050216 and not one at 052140. What changes 8BACS between those regions in ND's build: not
+known. No per-region switch was written (it would copy the result, not the mechanism).
+
+**Run** (Release build of the working tree in a new `/tmp` folder, deleted after; every npl call under
+`ulimit -v 2000000` and `timeout 60`; J units in the corpus as before). The "before" run of today's tree gives
+61,063/75,826, 440 records, not the 60,586/74,991, 442 of the section above; the cause was not looked at (no npl, mac
+or tools/npl change was committed in between). Equal/compared, records:
+
+| Unit | Before | After | New declaration from the image |
+|---|---|---|---|
+| U02 | 4505/4921, 0 | 4529/4923, 0 | `DISP 61; INTEGER AMEMT` |
+| U06 | 2481/3613, 0 | 2673/3614, 0 | `DISP 177766; INTEGER LP5MF`, and MWRIN 177742, MWSTA 177743, MLOAD 177744 |
+| U14 | 1617/1795, 0 | 1628/1796, 0 | `DISP 177766; INTEGER LP5MF` |
+| U16 | 1643/1800, 0 | 1657/1801, 0 | `DISP 7; INTEGER PRHIE` |
+| U17 | 714/751, 0 | 748/752, 0 | `DISP 20; INTEGER DSVER` |
+| U37 | 6352/6739, 0 | 6394/6740, 0 | `DISP 25; INTEGER A3PLI` |
+| U39 | 1299/1986, 0 | 1325/1988, 0 | `DISP 61; INTEGER AMEMT` |
+| other 38 | | same | |
+| **All 45** | **61,063/75,826, 440** | **61,406/75,835, 440** | |
+
+No unit is worse.
