@@ -1,0 +1,26 @@
+# MHR31 (MON lane high, 2026-12-27, for MON lane low's debugger chain): LOAD-BINARY (BPUN-FILES)DB-SEGMENT-D on real
+#   SINTRAN, never reached on lane 2 (boot 261 ran it after OWS-MAIN-B00, whose terminal stayed silent; round62-sort section
+#   6.3). sintranx (WSL ~/silent-lane/sx-loop-dbseg, MON-LOG/LOAD-BINARY-20261226-202819-T37-1.LOG and screens.txt): 223572
+#   calls, all MON 34B (return to 000005B, A=0) and MON 33B (return to 000007B, A=000210B), D T X L B all 0 in the first
+#   calls; ESC gives USER BREAK AT 12B and @. So the MON words are 000004B (34B) and 000006B (33B); "return to" is the word
+#   after the MON, as boot 73 showed for 220B.
+# Read: the screen, the MON trace (how many rounds, the in-registers of round 1 and a later one, any other call), the USER
+#   BREAK line after ESC.
+# Set-up: a fresh copy of base8 (md5 76b596e9), ND_WORK_USER=SYSTEM, MON trace on, debugger. LANE2_FILES:
+#   (BPUN-FILES)DB-SEGMENT-D:BPUN, 112172 bytes, md5 6f676358750c4c6174c8ac4fa2c79d32, from WSL
+#   ~/ts62-work/root-src/BPUN-FILES/DB-SEGMENT-D.BPUN (make user BPUN-FILES if missing). Run it FIRST after log-in, not
+#   after OWS-MAIN-B00.
+# ARM: set the stops when "WHO-IS-ON" (first row) shows as typed.
+# DBG:
+#   1. Instruction stops at 000004B and 000006B (level 1). At the first hit of each: A D T X B L, STS, PCR, and words
+#      000000B-000020B in both I-space and D-space (the code of the loop). Step one instruction past each MON, read P.
+#   2. Clear them; turn the CPU ring on for 200 instructions from the next hit of 000004B and save it (what runs between
+#      the two calls and where it jumps back).
+#   3. Let it run; at the ESC read P and the level; after the USER BREAK line read the program's saved P.
+# Results to MON lane high: dbg.txt, transcript, emulator.err.
+@	30	WHO-IS-ON
+SLEEP	90	
+.	60	LOAD-BINARY (BPUN-FILES)DB-SEGMENT-D
+SLEEP	20
+ESC	20
+@	30	WHO-IS-ON

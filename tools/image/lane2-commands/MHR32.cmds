@@ -1,0 +1,29 @@
+# MHR32 (MON lane high, 2026-12-27, for MON lane low's debugger chain): LOAD-BINARY DS-DSSEG-D04 as NOTIS, its MON 220B
+#   and 262B loop, as boot 73 (row MLB73) did for DS-BSSEG-D04. Boot 73 disconnected before DS-DSSEG-D04's 220B came.
+# sintranx, round 69 (res-r69-2.json, row DS-DSSEG-D04:BPUN; the MON log's end only, the run folder is gone): prints
+#   nothing, ESC gives USER BREAK AT 20655B and @. Calls #108789-#108791 are MON 220B "return to 164440B", so the MON word
+#   is 164437B (as boot 73: stop at 163675B, back at 163676B). Two lists: A=003136B X=002736B (D=1 T=2 L=164607B B=003115B)
+#   and A=003576B X=003376B (B=003555B); the word at A is 023440B ("' ") or the words at X hold only 0, 042B and 023400B,
+#   and each answers P+1, error 21B. Call #108792 is MON 262B "return to 102624B" (MON word 102623B), A=0 D=13B T=X=002577B.
+#   Not known: what the first calls of the run are; they may differ from these late ones.
+# Question: does real SINTRAN pass the same empty names, and does it answer 21B (then the loop is the same as real), or does
+#   the program build a real name there?
+# Set-up: a fresh copy of base8u (~/mlow-bA/base8u.img, md5 47111d9d; user NOTIS), ND_WORK_USER=NOTIS, MON trace on,
+#   debugger. LANE2_FILES: (NOTIS)DS-DSSEG-D04:BPUN, 119993 bytes, md5 973d1ac8a656985381b30cbb696fd263, from WSL
+#   ~/ts62-work/root-src/NOTIS/DS-DSSEG-D04.BPUN. NOT VALIDATED: that this file is the one round 69 ran (the root-src copy
+#   is dated 13 December).
+# ARM: set the stops when "WHO-IS-ON" (first row) shows as typed.
+# DBG:
+#   1. Instruction stops (level 1) at 164437B (MON 220B), 164440B and 164441B (its two returns), and 102623B (MON 262B).
+#   2. At the first 3 hits of 164437B: A D T X B L, STS, PCR; the 16 D-space words at A and at X, and the byte text there.
+#      At 164440B/164441B: which return, and A.
+#   3. At the first hit of 102623B: A D T X, and after it the 12 words at T.
+#   4. Then clear the stops and let it run to the ESC; read the USER BREAK line.
+#   If 164437B is never hit in 60 s: pause, read P and the level, and turn the ring on for 500 instructions.
+# Results to MON lane high: dbg.txt, transcript, emulator.err.
+@	30	WHO-IS-ON
+SLEEP	90	
+KEYS	20	LOAD-BINARY DS-DSSEG-D04\r
+SLEEP	60	
+ESC	20	
+@	30	WHO-IS-ON
