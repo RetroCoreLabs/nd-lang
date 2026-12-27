@@ -1,0 +1,8 @@
+# MLC74-PL1: PLANC-100-C as SYSTEM on base8, 120 s of quiet before HELP, with the guest MON trace, to see whether real
+# reaches its * prompt and what it waits in at 2176B (round62-sort-2026-12-25 section 9.13).
+# Run: ND_WORK_USER=SYSTEM, LANE2_FILES PLANC-100-C:PROG md5 284b53c6348ef0989f6cc4bcb5a9c7a7 on SYSTEM,
+# ND100X_GUEST_MON_TRACE=1.
+KEYS	60	PLANC-100-C\r
+KEYS	120	HELP\r
+ESC	20
+IN:@	30	WHO-IS-ON
