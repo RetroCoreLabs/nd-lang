@@ -1,0 +1,16 @@
+# NOTIS-TF1 (NOTIS lane, 2026-12-27): start NOTIS-TF N09 on the pack left by boot 389 (NOTIS-DS D04 installed), up to
+# its first question, so sintranx m30 run ~/notis-lane/sx/stf2 has a lane-2 record on the same set-up.
+# Pack: a COPY of ~/mlow-keep/b389-pack/ND5000.IMG.gz (boot 389's pack after the install; wp1w-ds + NOTIS-DS D04).
+# Check its md5 after gunzip and write it to the run's inputs file. No floppy. Logged in as SYSTEM on terminal 1.
+# MON trace on, LANE2_MON_LOG not set, no debugger.
+# The program and its files are already on that pack: (NOTIS)TF-MAIN-N09:PROG, TF-UTIL-N09, TF-LIB-COMPRESS,
+# NOTIS-NTX-WP:INIT and :NEW (ndtool -t of the wp1w-ds pack, which boot 389 started from). Nothing is put by hand.
+# sintranx (stf2) printed: "Failed to read Conversation Language from User Environment", "NOTIS-TF version N09
+# ND-210079  1988-12-06", "Drawer name:". Boot 217 (base8) stopped earlier on "AMBIGUOUS FILE NAME" for UE-ERMSG-EN-C;
+# this pack has one UE-ERMSG-EN-C (C06), so that is not expected here (NOT VALIDATED).
+# What to read: the screen up to the first question, and the MON calls from the program's start to that question.
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+KEYS	20	(NOTIS)TF-MAIN-N09\r
+SLEEP	30
+ESC	15
+@|[:?] *$	30	WHO-IS-ON

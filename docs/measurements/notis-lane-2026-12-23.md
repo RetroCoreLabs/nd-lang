@@ -851,3 +851,20 @@ Root: ~/notis-lane/sx/rwp1w/root (above). Same floppies and answers as boot 389 
   (transcript line 234). That file came into the root from the pack with ndtool (an indexed file); the copy the
   installer wrote, (NOTIS)DS-SERVICE-D04:PROG, gives its statistics on sintranx. Not yet compared field by field [OPEN].
 - So the 213B stop of sds30 is confirmed as the set-up difference: with the pack's reservations it does not happen.
+
+## The FILE-STATISTICS difference after the DS D04 install, and NOTIS-TF on m30 (2026-12-27)
+
+**FILE-STATISTICS (SYSTEM)DS-SERVICE-D04:PROG** [V]: that file is not from the pack. The installer makes it with
+COPY-FILE from (NOTIS)DS-SERVICE-D04:PROG (sds31 run.log line 14347). The .xat COPY-FILE wrote has no
+ndfs.pages_in_file, bytes_in_file or holes (only rights, owner, dates, file_type_flags 8 = indexed, open count), so
+ndmonlib prints "not done: the pages of an indexed file are not kept" (mon_file_table.c line 6256). The source's .xat
+has pages_in_file 84; the data bytes are the same (cmp). Real prints "84 PAGES , 172032 BYTES IN FILE" for the copy
+(b389 transcript lines 234-243). So the missing field is the page count of a file made by COPY-FILE, in ndmonlib;
+there is no ndtool part. Sent to MON lane low.
+
+**NOTIS-TF N09 on m30, root = the root left by sds31** (run ~/notis-lane/sx/stf2) [V]: "(NOTIS)TF-MAIN-N09" prints
+"Failed to read Conversation Language from User Environment", "NOTIS-TF version N09 ND-210079  1988-12-06" and waits at
+"Drawer name:"; ESC gives "USER BREAK AT 2176B". No stop. The program and NOTIS-NTX-WP:INIT come from the pack. The
+only lane-2 TF record (boot 217, base8) stopped before the banner on "AMBIGUOUS FILE NAME" (base8 has two
+UE-ERMSG-EN-C files; this root has one, C06), so it is not the same set-up. A lane-2 row on boot 389's pack is written:
+tools/image/lane2-commands/NOTIS-TF1.cmds.
