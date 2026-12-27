@@ -10,9 +10,11 @@
 # Logged in as SYSTEM. LANE2_MON_LOG NOT set. The guest MON trace (ND100X_GUEST_MON_TRACE=1) is on. No debugger.
 # PUT BY HAND, NOT PART OF ANY REAL INSTALL: put SYSTEM/OEC-EDIT-A00:PROG from the sintranx test root
 # (ND-OPERATIONS/OEC-EDIT-A00.PROG, 409600 bytes, md5 84a953c6e2c54cd1a122f4fc1cb3dc62) and SYSTEM/OES-NEXT-A00:PROG
-# (ND-OPERATIONS/OES-NEXT-A00.PROG, 397312 bytes, md5 f71f5bb633b8399521b380c4052faf8b), with their .xat. They go
+# (ND-OPERATIONS/OES-NEXT-A00.PROG, 397312 bytes, md5 f71f5bb633b8399521b380c4052faf8b). They go
 # under SYSTEM because ND-OPERATIONS does not exist on the pack until the row makes it; COPY-FILE then moves them to it
 # on the running system.
+# No side file: the test root has no .xat for either (checked by MON lane low, 2026-12-27), and lane2-commands.sh puts
+#   with a plain ndtool --put, which reads a .xat only with --xat (norskdata-ndfs ndfs-c/tools/ndtool/cmd_put.c line 97).
 # The two files are 200 and 194 pages; the user gets 500. Whether base8u has 500 unreserved pages on PACK-ONE is NOT
 # VALIDATED: if GIVE-USER-SPACE answers NOT SO MUCH SPACE UNRESERVED, the copies fail and the transcript shows it.
 # Each program is typed at @, the run waits until the console is quiet 2 s (at most 120 s), then one ESCAPE and up to
