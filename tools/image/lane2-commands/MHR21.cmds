@@ -1,8 +1,9 @@
 # MHR21 (MON lane high, 2026-12-26): MONTO with ESCAPE in place of the typed line, no debugger.
 # Question (ndmonlib BUGS M68): what does real SINTRAN do when ESCAPE is typed during an armed MON 267B TimeOut
 # wait (307B TerminalNoWait on for device 1 input, then a MON 1 that misses, then 267B (764B,1) = 10 s)?
-# ndmonlib today ends the program with USER BREAK. Lane 2 may instead end the wait as if a byte came in. This row
-# measures it.
+# (Corrected 2026-12-27: when this row was written, ndmonlib STOPPED BY NAME in this armed case; only the unarmed wait
+# ended with USER BREAK.) Lane 2 might instead have ended the wait as if a byte came in. Boot 269 measured it:
+# "USER BREAK AT 44B" (the word after the 267B MON), then @ (~/mlow-keep/b269-*).
 # Pack: a base8 copy. Put (SYSTEM)MONTO:MAC from tools/image/nd100-probes. User SYSTEM. RUN WITH: ND100X_GUEST_MON_TRACE=1.
 # MONTO is built in the boot (FMAC-1408D ASSM, then BRF-LINKER-C01 PROGRAM-FILE + LOAD), as MHR20 does.
 # Timing, NOT VALIDATED: cases 1-4 together are taken to last about 3 s (1 unit, 62B units, 0, 1 unit of type 2),
