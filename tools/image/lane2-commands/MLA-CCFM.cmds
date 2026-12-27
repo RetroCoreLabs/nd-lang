@@ -1,0 +1,22 @@
+# MLA-CCFM (app lane, 2026-12-27): CC-COM-100 and FMAC-1920C each started on a fresh log-in, then ESCAPE, MON trace on.
+# Why: their USER BREAK address differs between runs and between lane 2 and sintranx (CC-COM-100: 154020B in LB6R,
+#   2176B in boot 330 after TCCOM; FMAC-1920C: 160066B in boot 330, 12027B, 16370B, 43136B in other runs). Boot 330
+#   ran them after other programs, so the calls cannot be told apart. Here each is alone, so its GMON lines are the
+#   ones between its start and the USER BREAK, and sintranx m26 runs the same lines for a call-by-call compare.
+# SET-UP: fresh base8 (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   NO LANE2_MON_LOG, no debugger, no floppy. Terminal type left as the pack starts it (0).
+#   LANE2_FILES as in boot 330: (SYSTEM)CC-COM-100:PROG from the test root (md5 b4c5191257dc242fbed6d56a522a22bf) and
+#   (SYSTEM)FMAC-1920C:PROG from the test root (md5 6067c485ebbfe1910d499585b7e4939c; this is the root copy of
+#   Question 116, not a floppy file, the same copy sintranx runs).
+# READ: the GMON lines from each program's start to its USER BREAK, the USER BREAK address, and whether each program
+#   printed anything.
+SLEEP	10
+@	30	WHO-IS-ON
+KEYS	30	CC-COM-100\r
+SLEEP	15
+ESC	30	
+@	30	WHO-IS-ON
+KEYS	30	FMAC-1920C\r
+SLEEP	15
+ESC	30	
+@	30	WHO-IS-ON
