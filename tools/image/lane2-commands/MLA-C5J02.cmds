@@ -1,0 +1,50 @@
+# MLA-C5J02 (app lane, 2026-12-27): COBOL-500 J02 on real SINTRAN: COPY-DOMAIN from its floppy, the library copied,
+#   compile HI (one DISPLAY), link, run. Neither lane has run COBOL-500 J02 before.
+# The floppy 210177J02-XX-01D (catalogue md5 7ac060f5f683d8504ef735abd8c56479) has no installer. It holds, as
+#   FLOPPY-USER: DESCRIPTION-FILE:DESC, SCRATCH-SEG-01, the COBOL-500-J02 domain (:PSEG 92 pages, :DSEG 49 pages but
+#   612853 bytes, :LINK), COBOL-LIB-J02:NRF and :MODE, IS-MULTI-K00:NRF and :MODE, ISAM-SERVICE-K01 and ISAM-INTER-K01.
+#   COBOL-LIB-J02:MODE ("Example mode file to define the COBOL library as a LINK library") loads COBOL-LIB-J02 and
+#   EXCEPT-LIB. So the steps are COBOL-85 K01's (lane 2, ~/app-keep/cob and cobhi: the ND-500 Loader Monitor manual
+#   ND-60.136.04 6.1.8 COPY-DOMAIN, then the library copied with COPY-FILE), with the linker started as
+#   ND LINKAGE-LOADER (boot 350: ND LINKAGE-LOAD-H02 as SYSTEM answers NO SUCH DOMAIN).
+# SET-UP: a copy of ~/laneH-keep/nll/NLL.IMG (md5 ea6f132b32aeab714eb9de3c3deb1671), user SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), NO LANE2_MON_LOG, no debugger, keep the file list before and after.
+#   LANE2_FILES: (SYSTEM)EXCEPT-LIB-D02:NRF from floppy 210511D02-XX-01D (image md5 a1ffea6503f22440d06217873f3c0039,
+#   file md5 ffe9771e3cd3dd00d05350afc551f3b5), and WSL ~/app-keep/cobhi/HI.SYMB as (SYSTEM)HI:SYMB
+#   (md5 10704917655cd1c2456a4f321a6bdefa, put on with ndtool -p as in cobhi).
+#   Floppy unit 0 = 210177J02-XX-01D (md5 7ac060f5f683d8504ef735abd8c56479).
+# The COBOL-500 compiler's prompt and COMPILE form are not known (no earlier run), so its lines use KEYS and SLEEP;
+#   the COMPILE form is COBOL-85 K01's.
+# READ: the COPY-DOMAIN answer (the 612853-byte DSEG), the files made, LIST-STANDARD-DOMAINS, the compiler's banner
+#   and answer, LIST-ENTRIES-UNDEFINED before and after the libraries, and what ND HI-J prints.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY 210177J02-XX-01D,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@	30	LIST-FILES (210177J02-XX-01D:FLOPPY-USER),TERMINAL
+Nll:	60	ND LINKAGE-LOADER
+Nll:	300	COPY-DOMAIN (210177J02-XX-01D:FLOPPY-USER)COBOL-500-J02,"COBOL-500-J02"
+@	30	EXIT
+@	60	LIST-FILES (SYSTEM)COBOL-500,TERMINAL
+@	120	COPY-FILE "COBOL-LIB-J02:NRF",(210177J02-XX-01D:FLOPPY-USER)COBOL-LIB-J02:NRF
+ND-5000: *$	60	ND-500-MONITOR
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN COBOL-500-J02 (SYSTEM)COBOL-500-J02
+ND-5000: *$	60	LIST-STANDARD-DOMAINS
+@	30	EXIT
+KEYS	30	ND COBOL-500-J02\r
+SLEEP	20
+KEYS	30	COMPILE HI,"HI-L","HI-O"\r
+SLEEP	60
+KEYS	30	EXIT\r
+SLEEP	10
+@	30	LIST-FILES (SYSTEM)HI-,TERMINAL
+Nll:	60	ND LINKAGE-LOADER
+Nll:	30	SET-DOMAIN "HI-J"
+Segment-attributes	30	OPEN-SEGMENT "HI-J"
+Nll:	30	
+Nll:	60	LOAD-SEGMENT HI-O
+Nll:	30	LIST-ENTRIES-UNDEFINED
+Nll:	120	LOAD-SEGMENT (SYSTEM)COBOL-LIB-J02
+Nll:	60	LOAD-SEGMENT (SYSTEM)EXCEPT-LIB-D02
+Nll:	30	LIST-ENTRIES-UNDEFINED
+@	60	EXIT
+@	60	ND HI-J
