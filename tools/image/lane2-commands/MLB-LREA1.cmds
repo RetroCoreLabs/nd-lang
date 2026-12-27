@@ -1,0 +1,21 @@
+# MLB-LREA1 (MON lane low, 2026-12-27): LIST-REENTRANT with a name that fits more than one subsystem, and with parts
+#   abbreviated. Boot 504 (NOTIS-RE1, this pack) listed BACKUP-SYSTEM-I for "LIST-REENTRANT BACKUP-SYSTEM", so real
+#   takes the name as an abbreviation. ndmonlib (run_list_reentrant, mon_sintran_comps) does the same, but a name
+#   that fits two entries stops by name: not measured. The names are from boot 504's full list on this pack.
+# SET-UP: a copy of ~/notis-lane/base/wp1w-ds.img (md5 b5eeb338e2f78058c6b72b5260a5a67f), user SYSTEM, MON trace on,
+#   no debugger, no floppy.
+# READ: for each line, the lines listed (or the error text) and what follows before the @.
+#   UE-       fits UE-MENU-C, UE-RUN-C, UE-LOGIN-C, UE-FUNC-C, UE-PMAN-C, UE-ME-C (six)
+#   NOTIS     fits NOTIS-WP, NOTIS-TF, NOTIS-DS (three)
+#   U-M       fits UE-MENU-C and UE-ME-C part by part (two)
+#   UE-ME-C   is all of UE-ME-C and a part-by-part fit of UE-MENU-C (one exact, one abbreviation)
+#   BACK-SYS  fits BACKUP-SYSTEM-I part by part (one)
+#   ZZNONE    fits nothing
+@	30	SET-TERMINAL-TYPE ,93
+@	30	LIST-REENTRANT UE-
+@	30	LIST-REENTRANT NOTIS
+@	30	LIST-REENTRANT U-M
+@	30	LIST-REENTRANT UE-ME-C
+@	30	LIST-REENTRANT BACK-SYS
+@	30	LIST-REENTRANT ZZNONE
+@	30	WHO-IS-ON
