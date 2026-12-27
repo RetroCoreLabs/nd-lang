@@ -119,6 +119,80 @@ def listing_quote_lines(listing_lines):
     return {i + 1 for i, ln in enumerate(listing_lines) if LISTING_QUOTE.match(ln.rstrip("\r"))}
 
 
+MCDEF_LINE = re.compile(r"^\)MCDEF\s+([0-9A-Z]+)(.*)$")
+MACRO_PARAM = re.compile(r"\$[0-9A-Z]+")
+MACRO_WORD = re.compile(r'(?:^|(?<=[\s,;"]))([0-9A-Z]+)(?=[\s;]|$)')
+
+
+def _listing_row(raw):
+    """(has an address, the text after the address column, parity bit and CR off) of one listing line"""
+    line = "".join(chr(ord(c) & 0x7F) for c in raw.rstrip("\r"))
+    m = LISTING_ADDR.match(line)
+    return (True, m.group(3) or "") if m else (False, line)
+
+
+def _folded(text):
+    """text with every blank taken out: ND's listing prints a body line with its parameter put in, and the blanks
+    round it moved ("$IDNO ;" printed "150          ;", PH-P2-CONFG-TAB.NPL)"""
+    return "".join(text.split())
+
+
+def listing_macro_expansions(listing_lines):
+    """(the 1-based numbers of the listing lines that are a macro call's printed expansion, the 1-based numbers of the
+    call lines whose following lines do not read as one).
+
+    A macro is defined in the unit by a ")MCDEF NAME $P1,$P2" line (with an address); its body is the following lines,
+    printed with no address, up to a "]" line. Under each call of it the listing prints: an empty line with no
+    address, then every body line with the call's arguments put in for the $ parameters, each with an address, then
+    one empty line with an address (where the "]" line stood). Read in the 45 L07 units (NDInsight
+    SINTRAN/NPL-SOURCE/NPL): UIOX (IP-P2-1.NPL, 32 calls, body 6 lines), 11HDX (PH-P2-CONFG-TAB.NPL, 6 calls, body 2
+    lines) and 0XXCC (the same file, 2 calls inside the one-line mark form '"8C1X2; 0XXCC'); 11HDF is defined there
+    and not called. A macro of the build files (CNVBYADR, MP-P2-N500.NPL) has no printed expansion. A call is an
+    addressed line, after the definition, with the macro's name as a word in its code (before a "%"), followed by the
+    empty unaddressed line. The expansion is taken only when every line reads as the body (blanks not counted);
+    otherwise the call line is named in the second list and nothing is taken."""
+    rows = [_listing_row(x) for x in listing_lines]
+    macros = {}            # name: (params, body lines)
+    drop, bad = [], []
+    i = 0
+    while i < len(rows):
+        addressed, text = rows[i]
+        code = text.split("%", 1)[0]
+        d = MCDEF_LINE.match(code.strip()) if addressed else None
+        if d:
+            end = next((k for k in range(i + 1, len(rows)) if rows[k][1].strip() == "]"), len(rows))
+            macros[d.group(1)] = (MACRO_PARAM.findall(d.group(2).split("%", 1)[0]),
+                                  [t for _a, t in rows[i + 1:end]])
+            i = end + 1
+            continue
+        nxt = rows[i + 1] if i + 1 < len(rows) else (True, "")
+        if not addressed or nxt[0] or nxt[1].strip() or not macros:
+            i += 1
+            continue
+        call = next((m for m in MACRO_WORD.finditer(code) if m.group(1) in macros), None)
+        if call is None:
+            i += 1
+            continue
+        params, body = macros[call.group(1)]
+        args = [a.strip() for a in code[call.end():].split(",")]
+        # the longer parameter name first, so $NNO is not put in inside a longer $NNOX
+        order = sorted(range(len(params)), key=lambda k: len(params[k]), reverse=True)
+        want = []
+        for b in body:
+            for k in order:
+                b = b.replace(params[k], args[k] if k < len(args) else "")
+            want.append(_folded(b))
+        want.append("")
+        got = rows[i + 2:i + 2 + len(want)]
+        if len(got) == len(want) and all(a and _folded(t.split("%", 1)[0]) == w for (a, t), w in zip(got, want)):
+            drop.extend(range(i + 2, i + 3 + len(want)))
+            i += 2 + len(want)
+            continue
+        bad.append(i + 1)
+        i += 1
+    return drop, bad
+
+
 def strip_listing_quotes(unit_lines, linemap, qlines):
     """The unit lines with the leading quote taken off each line whose original line (linemap: unit line ->
     original line, both 1-based) is in qlines (listing_quote_lines). One line for one line."""

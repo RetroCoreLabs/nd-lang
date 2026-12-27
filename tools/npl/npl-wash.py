@@ -53,9 +53,11 @@ WORD_LIST = re.compile(r"^(INTEGER|DOUBLE|TRIPLE|REAL|BYTE)\s+ARRAY\s+\S+\s*:=\s
 
 def read_source_bytes(data):
     """the lines of a listing file (bytes): kernel-match clean_line on each (parity, CR, address column, control
-    characters off)"""
-    text = data.decode("latin-1")
-    return [KM.clean_line(x) for x in text.replace("\r\n", "\n").split("\n")]
+    characters off); a macro call's expansion that the listing prints under the call (kernel-match
+    listing_macro_expansions) is not source, and each of its lines is an empty line"""
+    lines = data.decode("latin-1").replace("\r\n", "\n").split("\n")
+    drop = set(KM.listing_macro_expansions(lines)[0])
+    return ["" if no in drop else KM.clean_line(x) for no, x in enumerate(lines, 1)]
 
 
 def read_source(path):

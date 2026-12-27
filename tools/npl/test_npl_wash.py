@@ -55,6 +55,15 @@ def main():
     check("a * after a label runs to the end of the line", w[11:14] == ["FINDINDEX:", "X:=:L", "*EXIT"])
     check("parity bit is taken off", nw.wash(nw.read_source_bytes(b"\xb0\xb0\xb0\xb0\xb0\xb0   A:=1\r\n")) == ["A:=1"])
 
+    # IP-P2-1.NPL (U06) 881-888, 896-906: the UIOX call's printed expansion is not source
+    mx = (b"047207  )MCDEF UIOX  $FUNIX\r\n\r\n        LDT   HDEV ,B\r\n        AAT  $FUNIX\r\n\r\n        IOXT\r\n"
+          b"\r\n]\r\n047215          UIOX  RSTAT\r\n\r\n047215\r\n047215          LDT   HDEV ,B\r\n"
+          b"047216          AAT   RSTAT\r\n047216\r\n047217          IOXT\r\n047220\r\n047220\r\n"
+          b"047220          STA   USTAT ,B\r\n")
+    check("a macro call's printed expansion is washed away, the definition and the call kept",
+          nw.wash(nw.read_source_bytes(mx)) == [")MCDEF UIOX $FUNIX", "LDT HDEV ,B", "AAT $FUNIX", "IOXT", "]",
+                                                "UIOX RSTAT", "STA USTAT ,B"])
+
     toks = nw.tokens("T:=##%;A:=:L")
     check("tokens keep ##% and :=: whole", toks == ["T", ":=", "##%", ";", "A", ":=:", "L"])
 

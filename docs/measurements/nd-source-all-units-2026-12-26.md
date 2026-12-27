@@ -753,3 +753,40 @@ not a placement, so the word lost was a chance match (the group's real place: no
 
 U36 is at 3 records, as the README probe: PASST is decided (`DISP 177637; INTEGER PASST; PSID`); BPIUS and BC1SE
 not (why not: not looked at).
+
+## A macro call's printed expansion is not source (2026-12-27)
+
+Follows `nd-source-drift-2026-12-27/README.md` row 1: U06 kept the 3 lines `LDT HDEV ,B` / `AAT RSTAT` / `IOXT`
+that ND's listing prints under `UIOX RSTAT`, so our mac wrote UIOX's words twice.
+
+**How ND's listing marks it** (read in all 45 units): under a call of a macro the unit defines with `)MCDEF NAME $P,..`
+(body: the lines after it, printed with no address, up to a `]` line) the listing prints one empty line with no
+address, then each body line with the call's arguments put in for the `$` parameters, each with an address (the
+call's address on), then one empty line with an address where the `]` stood. Macros defined in the 45 units: UIOX
+(IP-P2-1, 27 calls, body 6 lines), 11HDX (PH-P2-CONFG-TAB, 6 calls, body 2), 0XXCC (the same file, 2 calls in the
+one-line mark form `"8C1X2; 0XXCC`), 11HDF (defined, not called). Call forms seen: `UIOX RSTAT`, a label before it
+(`FINWA,  UIOX  RSTAT`, `PIOININT,UIOX DRDAT`), `11HDX 1360,1,150`, `"8C1X2; 0XXCC`. A build-file macro (CNVBYADR,
+MP-P2-N500) has no printed expansion. Every empty line with no address in the 45 listings follows an `@MAC` line, a
+macro definition line or one of these calls.
+
+**The rule** (`tools/npl/kernel-match.py` `listing_macro_expansions`): a call is an addressed line after the
+definition with the macro's name as a word of its code, followed by the empty line with no address; the lines are
+taken only when every one reads as the body with the arguments put in (blanks not counted), else the call is named and
+nothing is taken. `tools/npl/clean-unit.py` (the cleaning step all_units.py uses through place.py) makes each such
+line empty, one line for one line; `tools/npl/npl-wash.py` `read_source_bytes` does the same. In the 45 units: 216
+lines in U06, 30 in U28, no call named. Tests: `test_kernel_match.py` (real lines of U06 and U28; seen failing with
+`AttributeError` before the helper existed, plus a clean-unit.py output case), `test_npl_wash.py` (seen with the helper
+turned off: the body line comes out twice). 169 + 17 cases pass.
+
+**Run** (one Release build of the working tree at 167eaf663 in a new `/tmp` folder, deleted after; every npl call
+under `ulimit -v 2000000` and `timeout 60`; J units in the corpus as before). Equal/compared, records:
+
+| Unit | Before | After |
+|---|---|---|
+| U06 | 2249/3694, 0 | 2481/3613, 0 |
+| U28 | 334/410, 0 | 340/350, 0 |
+| other 43 | | same |
+| **All 45** | **60,348/75,132, 442** | **60,586/74,991, 442** |
+
+U06 compares 81 words fewer (27 calls x 3 words that were written twice), U28 60 fewer (6 calls x 10 words). No unit
+is worse.

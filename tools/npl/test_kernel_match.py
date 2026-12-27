@@ -327,6 +327,7 @@ def lst_row(pos, addr, words, label="", text=""):
                                                 label, text)
 
 
+import subprocess  # noqa: E402
 import tempfile  # noqa: E402
 
 LST = ["%-16s %-7s %-*s %-14s %-8s %s" % ("source", "addr", 41, "emitted words (octal)", "ascii", "symbol",
@@ -1036,5 +1037,34 @@ with tempfile.TemporaryDirectory() as td:
 check("image file: MACIM2 reads all 65,536 words; MACIMG (2-byte count) still reads",
       len(full) == 65536 and full[0] == 0x5A5A and full[0xFFFF] == ((0xFFFF * 7) ^ 0x5A5A) & 0xFFFF
       and old == {0o1000: 1, 0o1001: 0x8002})
+
+# A macro call's printed expansion (listing_macro_expansions): under a call of a macro the unit defines with )MCDEF,
+# ND's listing prints an empty line with no address, then the macro's body lines with the parameters put in, each with
+# an address, then one empty line with an address (where the "]" line was). Those lines are listing, not source: kept,
+# our mac writes the macro's words twice (docs/measurements/nd-source-drift-2026-12-27 row 1). Real lines:
+# IP-P2-1.NPL (U06) 881-888 and 896-906, UIOX defined at 047207 and called at 047215; PH-P2-CONFG-TAB.NPL (U28)
+# 102-112, 0XXCC called in the one-line mark form "8C1X2; 0XXCC, and a second call with no expansion printed. The last
+# call (made up) is followed by a line that is not the body: it is named, nothing is taken away.
+MXL = ['047207  )MCDEF UIOX  $FUNIX', '', '        LDT   HDEV ,B', '        AAT  $FUNIX', '', '        IOXT', '', ']',
+       '047207  %', '047214          2BANK', '047215          UIOX  RSTAT', '', '047215',
+       '047215          LDT   HDEV ,B', '047216          AAT   RSTAT', '047216', '047217          IOXT', '047220',
+       '047220', '047220          STA   USTAT ,B       % SAVE IN DATA FIELD',
+       '036274  )MCDEF 0XXCC', '0ZZZX=0XXXX+1;)KILL 0XXXX;0XXXX=0ZZZX;)KILL 0ZZZX', ']', '036274  0XXXX=0',
+       '036274  "8C1X2; 0XXCC    % X21 #1.', '', '036274  0ZZZX=0XXXX+1;)KILL 0XXXX;0XXXX=0ZZZX;)KILL 0ZZZX', '036274',
+       '036274  "8C2X2; 0XXCC    % X21 #2.', '036274  "8C3X2; 0XXCC', '', '036274  OTHER TEXT', '036274']
+MXD, MXBAD = km.listing_macro_expansions(MXL)
+check("macro expansions: the empty unaddressed line, the body lines and the closing empty line under each call; "
+      "the definition and the calls kept; a call followed by other text named",
+      MXD == list(range(12, 20)) + [26, 27, 28] and MXBAD == [30])
+with tempfile.TemporaryDirectory() as td:
+    mp = os.path.join(td, "U.NPL")
+    with open(mp, "wb") as f:
+        f.write("\r\n".join(MXL[:20]).encode("latin-1"))
+    mout = subprocess.run([sys.executable, "-I", os.path.join(HERE, "clean-unit.py"), mp], capture_output=True,
+                          text=True).stdout.split("\n")
+check("clean-unit.py: the call UIOX RSTAT and the definition kept, the printed LDT/AAT/IOXT lines empty, one line "
+      "for one line",
+      len(mout) == 21 and mout[10].strip() == "UIOX  RSTAT" and mout[11:19] == [""] * 8
+      and mout[19].strip().startswith("STA") and mout[2].strip() == "LDT   HDEV ,B")
 
 sys.exit(1 if FAILS else 0)
