@@ -1486,6 +1486,59 @@ applies in the other mode; NOT VALIDATED.
 Next step, if needed: read 000526B/000527B, and stop once in 7SC1
 (037732B, the LDATX) to read T, X and the two entry words for n = 32B (free) and n = 35B (not free).
 
+### LIST-FREE-SEGMENTS: the table entries read on lane 2 (boot 645, row NOTIS-LFSDBG3, 2026-12-27)
+
+From MON lane low's report and record WSL `~/mlow-keep/b645-lfsdbg3.txt` (base8, SYSTEM):
+- **Segment 32B** (X = 100320B): LDATX 6 and LDATX 5 both gave 0, so 000463B/000464B = 0 0 -> free (it is printed).
+- **Segment 35B** (X = 100350B): LDATX 6 gave 162010B, LDATX 5 gave 000111B -> not free (it is not printed;
+  word 5 bit 10 is clear).
+- **Where LDATX reads:** physical word (T << 16 | X) + n with T = 5: at the 35B stop physical words 0x580ED/0x580EE
+  held 000111B/162010B (5<<16 + 0x80E8 = 0x580E8, +5 and +6). At the 32B stop 0x580D0-0x580D7 were all 0. So the
+  table is 8 words per segment at physical 0x58000 + n*8 (base ,B -10 = 100000B in bank ,B -11 = 5). [measured]
+- **The range 7FFSE steps over:** 000526B/000527B = 000400B/001703B, so 400B-1703B are never listed. With 377B also
+  stepped over, that is the gap boot 527 printed ("... 376", then "1704 ..."). [measured; the match with 527 is mine]
+- **The end:** ,B -22 = 132620B; (132620B - 100000B)/10B = 3262B, so the last number tried is 3261B, the last number
+  boot 527 printed. [computed from measured words]
+- Also measured: ,B -5 = 130B, ,B -101 = 0 (mode word), PCR 044206B, PVL 2 at both stops.
+
+NOT VALIDATED: what entry words 5 and 6 mean (which SINTRAN table this is), who writes 000526B/000527B and why that
+range is kept out, and what ,B -5 = 130B does in 7FFSE.
+
+**Build plan for MON lane low (LIST-FREE-SEGMENTS in ndmonlib's RT-LOADER; proposed, nothing built):**
+1. Rule, from LFSEG/7FFSE as read: for n = 1, 2, ... up to the table end: skip 377B; skip the range [526B]..[527B];
+   list n when segment n's entry word 6 is 0 (or word 5 bit 10 is set); print each in octal through OCTUT, 8 to a
+   line, the line layout as boot 527's file bytes (`~/mlow-keep/b527-out/LFS1-OUT.TEMP`, 6470 bytes, md5
+   dcda34c13aca21843dc5e7081332b273).
+2. Facts sintranx must carry for this (new data, so the coordinator decides how): the table end (3261B on base8),
+   the kept-out range (400B-1703B on base8), and which numbers below 130B SINTRAN itself uses (the entries with word
+   6 non-zero; SEGMENTS.JSON holds only segments from 130B up, BUGS M64). One lane-2 dump of physical
+   0x58000-0x5DFFF (3262B entries * 8 words) on base8 would give every entry at once.
+3. Test first: input = that dumped table plus the two range words; expected = the bytes of LFS1-OUT.TEMP on the same
+   pack (boot 527 used wp1w-ds, boot 645 base8: the dump and the expected output must come from the same pack).
+4. Open before building: the meaning of words 5/6 (so a segment sintranx makes gets the right word 6), the source of
+   000526B/000527B, and the ,B -5 branch.
+
+### UE-AUTOMATIC-LOGIN on sintranx m34 (runs swp6-swp8, 2026-12-27 evening)
+
+Set-up as swp5: a private copy of the test root, plus the 8 lane-2 UE files from `~/notis-lane/uefiles` and without the
+five NO-B programs; m34 (`~/m34-sxpin/sintranx`, md5 1323b9931d393e188a19742e63567f75, checked), MCP port 5941
+checked free, XMSG link removed. Steps: SET-TERMINAL-TYPE ,93; `@MODE (USER-ENVIRONMENT)UE-LOAD:MODE,,,`;
+`UE-FUNC-C START-PROFILE-MANAGER`; a key; ` UE-AUTOMATIC-LOGIN N,1,0`; WHO-IS-ON; LOGOUT; ESC.
+- UE-LOAD and START-PROFILE-MANAGER as in swp5 ("UE P.server is started").
+- **Stop:** `UE-AUTOMATIC-LOGIN: not done: UE-AUTOMATIC-LOGIN at @ with other than two parameters (one terminal) is not
+  built` (swp8 transcript). ndmonlib (`src/support/mon_command_line.c`, ue_automatic_login_off) builds only `Y 0`
+  (all terminals, off): its comment says turning it on and the one-terminal form stop by name because "ndmonlib never
+  logs in into UE by itself". So the missing part is not a file or a MON call but the UE log-in itself: on lane 2,
+  `N,1,n` sets a bit for terminal n, and at the next ESC there SINTRAN runs the command `UE-LOGIN` by MON 317B as user
+  USER-ENVIRONMENT (runs nwp5, nwp11 above). After LOGOUT and ESC sintranx gives the normal ENTER prompt.
+- swp6 and swp7 lost the first letter to the "Press any key" prompt ("E-AUTOMATIC-LOGIN" -> TOO LONG PARAMETER, the
+  not-found case); swp8 typed a leading space. That is my driver's timing, not a sintranx difference.
+- **Where UE-AUTOMATIC-LOGIN comes from:** a SINTRAN command, not a file: L07 command table row 239, routine 115537B
+  UELGN in 003-S3CP (carve above; also ndmonlib's generated table `mon_s3cp_cmdtable_gen.c` line 247). The floppy
+  catalogue (norskdata-software-archive `catalog/floppies.json`) has no file named UE-AUTOMATIC*; it has the UE log-in
+  programs UE-LOGIN-C01/C02/C03:PROG (volumes 210518C01-XX-01D, 210518C02-XX-01D, 210518C03-XX-01D) and
+  UE-LOGIN-C21:PROG (211090C01-EN-01D).
+
 ### LIST-FREE-SEGMENTS: what the L07 carve shows (NOTIS lane, read-only, 2026-12-27)
 
 Asked: find RT-LOADER's LIST-FREE-SEGMENTS worker in the L07 carve, and say what it prints and from which table.
