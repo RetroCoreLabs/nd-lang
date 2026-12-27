@@ -1,0 +1,19 @@
+# MLA-UNIQ1 (app lane, 2026-12-27): the ND/UNIQUE installer INSTALL-UNIQ (1.2 MB floppy 210729C03-XX-01D) on real SINTRAN,
+#   started from the floppy by its full name, to its first question or first stop. The run changes the system; that is fine on
+#   the fresh base8 copy. Boot 98 (MLB98) typed the bare name INSTALL-UNIQ; which floppy it ran from is not written in that
+#   record, so this row names the floppy and uses the same keys as the sintranx run.
+# Why: sintranx m34 (WSL ~/app-keep/sys-uniq34-m34, kept root ~/app-keep/root-uniq34): after "On user SYSTEM" the program
+#   prints "XCOM error has occured report to / ND/UNIQUE customer support ." with "XCOM ERROR CODE: 17045B", "COMPLETION CODE: 0D",
+#   "SSI CODE : 0D" and ends by itself (MON 0B). Before it, MON 44B for the user DIALOG-SYS answers error 47B (no such user).
+#   Boot 98 instead printed "Illegal user name / ^ENTER def_user" and then asked "On which directory do you want to give
+#   DIALOG-SYS pages." This row measures what real does with this floppy and this start.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 = 210729C03-XX-01D (catalogue md5 1ac309231c1f2bc5ff45641178a960f2, 1261568 bytes, a *-run* copy).
+# READ: every line after "On user SYSTEM", whether real prints an XCOM error (and its codes) or a question, and the [GMON]/[GRET]
+#   lines from the MON 44B for DIALOG-SYS to the stop.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+KEYS	30	(210729C03-XX-01D:FLOPPY-USER)INSTALL-UNIQ\r
+SLEEP	40
+ESC	15
+@	30	WHO-IS-ON
