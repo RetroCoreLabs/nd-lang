@@ -3,7 +3,9 @@
 # The m26 run is WSL ~/app-keep/sys-c85-m26 (n.txt and the five ND-500-MONITOR-*.LOG). The lane-2 run that printed HI,
 #   ~/app-keep/cobhi/transcript.txt, has no MON log and its pack is not known.
 #
-# Pack: a fresh copy of ~/mlow-bA/base8.img (md5 76b596e9). User SYSTEM. RUN WITH: ND100X_GUEST_MON_TRACE=1. Do NOT set
+# Pack: a fresh copy of ~/laneH-keep/nll/NLL.IMG (md5 ea6f132b32aeab714eb9de3c3deb1671), which has the Linkage-Loader
+#   and the ND-500 monitor. NOT base8: boot 342 ran on base8, where "ND LINKAGE-LOAD-H02" gave NO SUCH DOMAIN and
+#   "ND-500-MONITOR" gave NO SUCH FILE NAME, so it measured nothing (~/mlow-keep/b342-transcript.txt). User SYSTEM. RUN WITH: ND100X_GUEST_MON_TRACE=1. Do NOT set
 #   LANE2_MON_LOG=100000 (boots 330-335 ran with it, and one of them, 332, behaved differently; NOT VALIDATED that it
 #   was the cause).
 # Floppy unit 0 (LANE2_FLOPPY): 210177K01-XX-01D, archive nd-210177-k01-d1-6a774ca2
@@ -11,11 +13,12 @@
 # LANE2_FILES:
 #   - ~/app-keep/cobhi/HI.SYMB as SYSTEM/HI:SYMB (md5 10704917655cd1c2456a4f321a6bdefa, the same source m26 compiled);
 #   - EXCEPT-LIB-D02:NRF as SYSTEM/EXCEPT-LIB-D02:NRF. Take it off floppy 210511D02-XX-01D (catalogue md5 a1ffea65...)
-#     with ndtool -x. Neither base8 nor the test root holds it; m26's LOAD-SEGMENT of it gave 56B, and cobhi's pack
-#     printed "EXCEPT-LIB-204157-D02". Record the md5 of the extracted file in images.txt.
-# Known root difference (not a MON fix): base8 has (SYSTEM)SCRATCH-SEG-01:PSEG and :DSEG (objects 73B and 74B) and no
-#   :LINK. The test root's SYSTEM has none of them; only DOMAIN-USER has :PSEG, :DSEG and :LINK. m26's #161 opens
-#   (PACK-ONE:SYSTEM)SCRATCH-SEG-01:LINK and gets 56B. This boot shows what real base8 does at that open.
+#     with ndtool -x. Neither NLL.IMG (ndtool -t, 2026-12-27) nor the test root holds it; m26's LOAD-SEGMENT of it
+#     gave 56B, and cobhi's pack printed "EXCEPT-LIB-204157-D02". Record the md5 of the extracted file in images.txt.
+# Known root difference (not a MON fix): NLL.IMG, like base8, has (SYSTEM)SCRATCH-SEG-01:PSEG and :DSEG (objects 73B
+#   and 74B) and no (SYSTEM) :LINK; DOMAIN-USER has :LINK, :DSEG and :PSEG (objects 3002B-3004B) (ndtool -t). The test
+#   root's SYSTEM has none of them. m26's #161 opens (PACK-ONE:SYSTEM)SCRATCH-SEG-01:LINK and gets 56B. This boot
+#   shows what real SINTRAN does at that open.
 # Results to MON lane high (and the 114B lines to MON lane low): transcript, and the emulator.err with every GMON/GRET
 #   and MFbus MON line.
 @	30	SET-TERMINAL-TYPE ,93
