@@ -1,0 +1,30 @@
+# NOTIS-LFSDUMP1 (NOTIS lane, 2026-12-27, queued by MON lane low): the whole segment table that RT-LOADER
+#   LIST-FREE-SEGMENTS reads, and that command's output file, from the SAME pack at the same moment, as the test data
+#   for building LIST-FREE-SEGMENTS (plan: new-planc docs/measurements/notis-lane-2026-12-23.md, "LIST-FREE-SEGMENTS:
+#   the table entries read on lane 2"; question Q147).
+# WHY: boot 645 showed 7SC1 (037710B) reads entry words 6 and 5 of segment n at physical word (5 << 16 | 100000B) +
+#   n*8 + 6/5, i.e. a table at physical 0x58000 with 8 words per segment, up to n = 3261B (end word ,B -22 =
+#   132620B). 0x58000 + 3262B*8 = 0x5B590, so 0x58000-0x5DFFF holds it all with room to spare (24K words; phys: counts in words, boot 645). How
+#   much one phys: read returns is not measured: read it in pieces if needed and join them in address order.
+# SET-UP: as NOTIS-LFSDBG2/3 (boots 633, 645): a fresh copy of base8, user SYSTEM, MON trace on, nothing put, debugger
+#   on MON lane low's own port. Keep the file (SYSTEM)LFSD-OUT:TEMP after the run (ndtool -x --xat, bytes as they are).
+# WHAT TO DO: during the SLEEP set an instruction breakpoint at 037732B (the LDATX 6 in 7SC1) with condition
+#   B == 0xAD (hex; never "255B"). It first hits inside the first LIST-FREE-SEGMENTS. At that stop, before anything
+#   else runs:
+#   1. dump physical words 0x58000-0x5DFFF to WSL ~/mlow-keep/b<N>-segtab.bin (big-endian words, no gaps);
+#   2. read and save D space 000055B-000454B (B-200..B+177) and 000526B, 000527B; and the registers, PCR, PVL;
+#   3. remove the breakpoint and let it run on (one stop only, so the output file is the whole list).
+#   Results: ~/mlow-keep/b<N>-lfsdump1.txt (what was read, and the md5 of the .bin), to the NOTIS lane and MON lane low.
+# A row line types its text and then waits for its pattern: LIST-FREE-SEGMENTS waits for "OUTPUT FILE:", the file
+#   name then waits for "*". The second LIST-FREE-SEGMENTS (no stop any more) types the same list on the terminal,
+#   so the transcript shows what went into the file.
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+\*	60	RT-LOADER
+SLEEP	600
+FILE: *$	60	LIST-FREE-SEGMENTS
+\*	1800	"LFSD-OUT:TEMP"
+FILE: *$	60	LIST-FREE-SEGMENTS
+\*	120	TERMINAL
+@	60	EXIT-LOADER
+@|[:?] *$	30	LIST-FILES "LFSD-OUT:TEMP"
+@|[:?] *$	30	WHO-IS-ON
