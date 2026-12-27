@@ -1,0 +1,35 @@
+# MLC74-OE1 (lane 7, 2026-12-27): the two ND-OPERATIONS silent rows of round 74, OEC-EDIT-A00 and OES-NEXT-A00, run
+# on lane 2 as user ND-OPERATIONS, one at a time, with the usual quiet wait and one ESCAPE. No clean lane-2 ESCAPE
+# answer exists for either as ND-OPERATIONS (round 11's record ran them as user LANE2).
+# Why not the real install: ND-211068 A00's INSTAL-OE-A00 stops on lane 2 with "Wrong revision of Sintran (must be
+# revision 2300b or later)" (boot 424, round62-sort section 7.2). So the user is made here by hand, with SINTRAN III's
+# own commands as SYSTEM (CREATE-USER, GIVE-USER-SPACE). It stands for the install script's own
+# "^@CREATE-USER ND-OPERATIONS" (INSTAL-OE-EN-A00:XCOM, round62-sort section 7.1). The header says so; it is not part of
+# any real install.
+# Pack: base8u.img md5 47111d9d3d6fada3047bb7153b14b54e (no user ND-OPERATIONS; ndtool -u, 2026-12-27).
+# Logged in as SYSTEM. LANE2_MON_LOG NOT set. The guest MON trace (ND100X_GUEST_MON_TRACE=1) is on. No debugger.
+# PUT BY HAND, NOT PART OF ANY REAL INSTALL: put SYSTEM/OEC-EDIT-A00:PROG from the sintranx test root
+# (ND-OPERATIONS/OEC-EDIT-A00.PROG, 409600 bytes, md5 84a953c6e2c54cd1a122f4fc1cb3dc62) and SYSTEM/OES-NEXT-A00:PROG
+# (ND-OPERATIONS/OES-NEXT-A00.PROG, 397312 bytes, md5 f71f5bb633b8399521b380c4052faf8b), with their .xat. They go
+# under SYSTEM because ND-OPERATIONS does not exist on the pack until the row makes it; COPY-FILE then moves them to it
+# on the running system.
+# The two files are 200 and 194 pages; the user gets 500. Whether base8u has 500 unreserved pages on PACK-ONE is NOT
+# VALIDATED: if GIVE-USER-SPACE answers NOT SO MUCH SPACE UNRESERVED, the copies fail and the transcript shows it.
+# Each program is typed at @, the run waits until the console is quiet 2 s (at most 120 s), then one ESCAPE and up to
+# 20 s for @. IN:@ then types WHO-IS-ON without the runner's recovery keys, so the screen shows whether the terminal was
+# given back. sintranx m31 (md5 da072f1b): both print nothing and run the 27B, 323B, 34B, 33B loop; ESCAPE gave
+# OEC-EDIT still running and OES-NEXT USER BREAK AT 316B (round62-sort section 7, ESCAPE in this loop varies by run).
+@	30	CREATE-USER ND-OPERATIONS
+@	30	GIVE-USER-SPACE PACK-ONE:ND-OPERATIONS 500
+@	60	COPY-FILE "(ND-OPERATIONS)OEC-EDIT-A00:PROG",(SYSTEM)OEC-EDIT-A00:PROG
+@	60	COPY-FILE "(ND-OPERATIONS)OES-NEXT-A00:PROG",(SYSTEM)OES-NEXT-A00:PROG
+@	30	LIST-FILES (ND-OPERATIONS),TERMINAL
+--EXIT--	30	LOGOUT
+KEYS	5	\033
+KEYS	15	ND-OPERATIONS\r\r
+KEYS	120	OEC-EDIT-A00\r
+ESC	20
+IN:@	30	WHO-IS-ON
+KEYS	120	OES-NEXT-A00\r
+ESC	20
+IN:@	30	WHO-IS-ON
