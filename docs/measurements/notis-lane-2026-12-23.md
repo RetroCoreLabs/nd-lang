@@ -1002,3 +1002,34 @@ written yet.
 a file (bytes kept with ndtool -x --xat), the same to TERMINAL, and the installer's `LIST-FREE-SEGMENT,,` form; plus
 `ndtool --segments` of the pack after the run, to match each listed number against the segment table. Test cases for
 MON lane low follow from that boot: input = the segment table of that pack, expected = that file's bytes.
+
+## Q125 facts: LOOK-AT in BACKUP-SYSTEM I05's load mode file (2026-12-27)
+
+Research only; nothing built. Q125 (test-system-layout-2026-12-13.md): may ndmonlib give sintranx a second dialogue,
+for LOOK-AT? Options (A) build the SEGMENT form as a dialogue like RT-LOADER's, (B) leave it stopping by name.
+
+**What real prints** (no new row needed): boot 244's output file (SYSTEM)BACKUP-LOAD-I:OUT, already in
+look-at-carve-2026-12-26.md: `@LOOK-AT SEGMENT DMASEG` / `READY:` / `10/ 000000 1` / ` 000503 .` / `-END`. The carve of
+L07 LOOKA (112134B) is on the same page.
+
+**What the mode file feeds it** [V, (SYSTEM)BACKUP-LOAD-I:MODE as the installer wrote it, sintranx run sbs1 root]: only
+"MODIFICATION PATCH 2" is active: `@LOOK-AT SEGMENT DMASEG`, `10/1`, `.` ("enables the DMA-Server to allocate its
+buffers in the lower part of memory"). PATCH 1 (`132337/0`) is commented out with @CC. LOOK-AT is the file's last
+command; only @CC lines follow it.
+
+**What the installer reads from it: nothing seen.** The installer (INST-BASY-I05:PROG, compiled, so its text cannot be
+read as XCOM) works like this on both sides [V, sbs1 MON logs INST-BASY-I05-*-T1-1, INST-BASY-I-*-T1-2, -T1-3; boot 244
+transcript]: it writes the mode file (MON 120B), sets termination handling (MON 206B), runs
+`@MODE (SYSTEM)BACKUP-LOAD-I:MODE "BACKUP-LOAD-I:OUT"` with MON 70B, and ends with MON 0B; the termination handling
+starts it again afterwards. On real, the next start prints "--> Directory 210337I05-XX-01D released.", "Remove floppy
+... and type CR", the termination-handling note, "Press RETURN to continue.", the two IMPORTANT boxes and "<< Installation
+finished >>". None of that names the mode job's result, and the installer's MON calls after the 70B are 0B only, so
+there is no sign it opens BACKUP-LOAD-I:OUT (whether a later start reads it is NOT VALIDATED: the program text is
+compiled and no third start happens on sintranx).
+
+**So what Q125 decides:** whether LOOK-AT runs through. On sintranx the mode job aborts at the LOOK-AT line
+("LOOK-AT: not done ... (question Q125)", then `10/1` gives ILLEGAL COMMAND and "BATCH JOB ABORTED"), and the installer's
+final start (the "released ... Installation finished" part) never comes. What LOOK-AT must do for this install, from
+the measured record: accept `SEGMENT <name>` for an RT-loader segment, print READY:, take `10/`, print the word at 10
+(000000), take `1` + RETURN, store 1, print the next word (000503), take `.`, save the segment, print -END. The bytes
+it writes go into DMASEG (word 10 := 1), which matters only when the DMA server runs, not to the installer.
