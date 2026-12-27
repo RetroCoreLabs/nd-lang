@@ -131,10 +131,15 @@ agrees with the NPL.
   with 4 PITs). It does not look at the machine.
 - MULTI-FUNCTION:PROG on lane 2 prints `Computer : Commercial extended with "micro-segadm" (CX)` after its 262B
   call (`measurements/321b-262b-263b-312b-lane2-2026-12-17.md`). Which byte it prints that from was not read.
-- Lane 2 runs nd100x with `cpu = 100` (the plain ND100 model), `fpp` 48 and `mms` 2 left at their defaults, and
-  SINTRAN answers byte 3 = 2, the 4-PIT form. Explained since: SYSEVAL counts instructions that do not trap
-  (CE set, ICLEP, WGLOB, then VERSN), and nd100x gives WGLOB to the ND-110/ND-120 models only, so any ND-100
-  model answers 2 whatever the paging system (top of page).
+- Lane 2 does not run the plain ND100 model. `tools/image/lane2-lib.sh` (`lane2_machine_ini`) writes `cpu = ND120CX`
+  and `fpp = 48` (`mms` left at its default) unless `LANE2_CPU` is set for one run. ND120CX came in on
+  2026-12-01 (commit 40ffc92f9: with `cpu = 100` the NUCLEUS server stopped after every boot), `fpp` went from 32
+  to 48 on 2026-12-21 (the owner's decision, comment in the script). The boots print `CPU TYPE: 110` (boot 484's
+  session log; boots 161, 302 and 304 by lane 7). An earlier version of this line said lane 2 ran `cpu = 100`; that was out of date when it was
+  written. SINTRAN answers byte 3 = 2, the 4-PIT form. Explained since: SYSEVAL counts instructions that do not
+  trap (CE set, ICLEP, WGLOB, then VERSN). Why ND120CX, which nd100x gives WGLOB, still answers 2 is NOT VALIDATED
+  here; the explanation above (WGLOB to the ND-110/ND-120 models only, so any ND-100 model answers 2) covers the
+  ND-100 models only.
 
 ## 2. The plan
 
