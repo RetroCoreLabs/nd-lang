@@ -1,0 +1,16 @@
+# MLA-SDBM1 (app lane, 2026-12-27): SIB2-DBM-E10, the SIBAS II version E database program (floppy ND-10166E-PART6), on real
+#   SINTRAN: started from its floppy, HELP, ESCAPE. No lane-2 boot has run it before.
+# Why: sintranx m34 (WSL ~/app-keep/sys-dbm34-m34): the program prints "S I B A S  I I , version E", "SIB2-DBM , revision
+#   10" and "EXPLANATION ?"; HELP typed there leads to "INTERACTIVE ?"; ESCAPE gives USER BREAK AT 104136B. This row
+#   measures real's screen and MON calls for the same keys.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 = ND-10166E-PART6 (catalogue md5 87f16ee97c2d3bf960c9e341d59ffcaf, a *-run* copy;
+#   FLOPPY-USER's SIB2-DBM-E10:PROG and SIB2-LOOKLOG-E00:PROG).
+# READ: the banner, what HELP at "EXPLANATION ?" gives, the next question, the USER BREAK address.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+?	60	(ND-10166E-PART6:FLOPPY-USER)SIB2-DBM-E10
+KEYS	30	HELP\r
+SLEEP	10
+ESC	15
+@	30	WHO-IS-ON
