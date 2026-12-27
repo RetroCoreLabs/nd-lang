@@ -1,0 +1,15 @@
+# MLC74-OE3: OEC-EDIT-A00 and OES-NEXT-A00 as ND-OPERATIONS with terminal type 93, on boot 573's set-up. Boot 533
+# (MLC74-OE1) never had them: COPY-FILE as SYSTEM into ND-OPERATIONS gave NOT DIRECTORY ACCESS
+# (round62-sort-2026-12-25 section 9.15).
+# Run: base8 copy with user ND-OPERATIONS added by ndtool (as boot 573), ND_WORK_USER=ND-OPERATIONS, files put on the
+# copy by ndtool under ND-OPERATIONS: OEC-EDIT-A00:PROG md5 84a953c6e2c54cd1a122f4fc1cb3dc62,
+# OES-NEXT-A00:PROG md5 f71f5bb633b8399521b380c4052faf8b (from the test root's ND-OPERATIONS).
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	OEC-EDIT-A00\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	OES-NEXT-A00\r
+KEYS	20	HELP\r
+ESC	20
+IN:@	30	WHO-IS-ON
