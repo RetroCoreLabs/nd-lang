@@ -807,3 +807,12 @@ m30 (md5 6f57a4d5, checked) carries M244. Same floppies and answers [V, transcri
 - Real (boot 389) runs the mode file to "* The installation of NOTIS-DS for ND-500 version D04 completed. *". No 213B
   at P=130530 is in b389-emulator.err (the only 213B there is at P=073366), so the lane-2 answer to this call is not in
   the trace [OPEN]. 213B is 200B or more: MON lane high.
+
+**Correction (2026-12-27): the m29 and m30 DS D04 runs (sds21, sds30) and the earlier m27 run (sds1) used the wrong
+user reservations.** Their roots are copies of ~/sintranx-test/root, where NOTIS-DS has pages_reserved 0 and NOTIS 0
+(15 of its 33 users have 0 reserved; its USERS.JSON comment: "sintranx test root (SYSTEM, GUEST, RONNY)"). The installer
+then gave NOTIS 8136 pages itself ("Giving PACK-ONE:NOTIS 8136 pages"). Boot 389 started from wp1w-ds (md5 b5eeb338),
+where `ndtool -u` gives NOTIS-DS 400 reserved / 1 used and NOTIS 9400 / 8188 [V]. With 0 reserved, USER-STATISTICS gives
+"0 PAGES USED OUT OF 0 PAGES" for NOTIS-DS, DS-XCOM leaves the default directory empty, the mode file gets
+"SET-PAR DATABASE.DEFAULT-DIRECTORY-DATABASE" with no value, and DS-SERVICE reads the next mode lines as answers (MON
+lane high's trace). So the 213B "SET-PAR:@DA'" stop of sds30 is a set-up difference, not a MON-call defect.
