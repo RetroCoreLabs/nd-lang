@@ -1,0 +1,34 @@
+# MHR41 (MON lane high, 2026-12-27; ndmonlib BUGS M247): where real SINTRAN gets error code 000260 for 213B
+#   GetDirUserIndexes with a "." in the name (SY.STEM' gave A 260B at P+1 in boot 460, row MHR39). The answer comes
+#   from routine 13 of segment 22B (5FIUS, carve L07 022-S3RFAC, load base 26000B), which is not carved: the code
+#   at 110000B has no symbols, and the table that picks routine 13 was not found by reading. This row reads it live.
+# What the carve gives (L07 006-S3FS, NDInsight tools/sintran-segment-carver/versions/L-VSX-500/re/006-S3FS.dis):
+#   MUIDI 105012B; REMCH 061451B called at 105036B finds the "."; FLPAR kind SF at 105044B; then 105056B SAX 13,
+#   105057B JPL I 17 -> word 105076B = 020274B = FILUS (SYMBOL-2-LIST: FILUS 20274B). FILUS returns to 105060B
+#   (P+1, JMP I to 105243B, the error path) or 105061B (the skip). FILUS's own code in L07 is NOT in the carve files
+#   (the NPL listing 07-SINB-X puts FILUS at 062300 and TOFENTRY at 062257, a different version: those addresses
+#   are NOT to be used). By that listing FILUS calls PT3FUSER, which enters the file-user segment through TOFENTRY
+#   (switch to page table 0, JPL I (110000B), back to page table 3); NOT VALIDATED for L07 until read below.
+# Probe: nd100-probes/M213A.MAC (already in git, the boot 460 probe). Build with lane2-nd100.sh
+#   nd100-probes/M213A.MAC, put as SYSTEM/PM213A:PROG (LANE2_FILES). Its cases 1-4 have no "." and never reach
+#   105057B; case 5 is SY.STEM', the first FILUS call from the probe.
+# Set-up: a base8 copy (md5 76b596e9), ND_WORK_USER=SYSTEM, ND100X_GUEST_MON_TRACE=1, NO hdlc, eth or telnet (as
+#   boots 455/461), debugger on port 4756 (given by MON lane low).
+# DBG (set the stops after log-in, before PM213A is typed):
+#   1. Instruction stop at 105057B, condition X = 13 (decimal 11 = 13B; the SAX 13 at 105056B). At the hit read:
+#      A D T X B L P, the interrupt level, PCR (the page table in use); words 105070B-105077B (expect 105076B =
+#      020274B); the 8 words at X+20B to X+27B and at B+150B to B+160B (the name and the B+156 flag set at 105012B).
+#   2. Then instruction stops at 020274B (FILUS), 110000B, 105060B and 105061B, and turn the CPU trace ring on.
+#      a. At 020274B: read PCR; disassemble 020274B-020400B as the machine has it (FILUS, PT3FUSER, TOFENTRY in L07).
+#      b. At 110000B (the first hit after 1.): read PCR and A D T X B L; the page-table words that map pages 44B-47B
+#         (110000B-117777B) in the page table now in use, and the same pages in page table 3; disassemble
+#         110000B-110200B. Then step one instruction at a time until a jump through a table indexed by 13 (or by a
+#         value derived from X = 13): record each P, the instruction, A X T and the table's words.
+#      c. At 105060B or 105061B: read A (expect 000260B at 105060B), D T X, PCR; then dump the CPU trace ring, and
+#         find the last instruction that put 260B in A (its P, and which segment it is in).
+#   3. Clear every stop and let the probe print its 8 lines.
+# Results to MON lane high: dbg.txt (every read above), the trace ring dump, transcript, emulator.err. Nothing is
+#   built for "." in ndmonlib until this has run.
+@	30	WHO-IS-ON
+@	120	PM213A
+@	30	WHO-IS-ON
