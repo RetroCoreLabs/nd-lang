@@ -15,7 +15,7 @@ the build it was last run on is named. "Boot n" = a lane-2 boot not yet compared
 | NPL-1896D (NORD PL, November 1979) with MAC-1415C | compile NHEL (prints HI), assemble, link, run | m32 (run sys-npl32-m32): "- END OF COMPILATION", "0 ERRORS DETECTED"; MAC 0 diagnostics; BRF-LINKER-C01 "FREE: P 000016-177777"; PNHEL prints HI. The same as m19 (sys-npl17c-m19). The source must be in SINTRAN text form (CR LF, even parity): put as plain LF text, NPL answers "TOO LONG INPUT LINE" | none | nothing |
 | ND C (NC-A06, CAT-CAT5-B06, LINKER-B01) | `NC-A`, `compile HW,"HW","HW"`, EXIT, `ND LINKER-B01` (terminal type 2), OPEN-DOMAIN "HW", LOAD HW, CLOSE, EXIT, `ND HW` prints HELLO WORLD (lane-2 record nc-hello-2026-11-30.md section 1; source tools/image/nd500-probes/HW.C) | m31 (run sys-nc1-m31): `NC-A` stops at once, before its banner. The link alone, from lane 2's compiled HW:NRF (963 bytes, md5 1a453657, from the p19-2026-12-02 pack, run sys-hwl1-m31): LINKER-B01 starts with no terminal-type question, LOAD HW gives Program 155B P01, Data 204B D01; CLOSE runs the auto job (it opens LINKER-AUTO-FORT:JOB, which prints "C Auto Job") with NC-LIB-A06 and CAT-LIB-B06; with the test root's NC-LIB (A06.FROM.890116, md5 aa7c8c02, the one on FORTRAN500.IMG, NLL.IMG and base8) HW:DOM is 6313428 bytes against lane 2's 6313608. With the p19 pack's NC-LIB (A06.FROM.891117, md5 9b366bc1, taken with ndtool from the lane-2 pack p19-2026-12-02 ND5000.IMG into a private root, run sys-hwl3-m31) NC-LIB loads as 41654B P01 / 24110B D01 as on lane 2, and HW:DOM is equal to lane 2's (md5 08d35baf) byte for byte except bytes 0-1, the link lock: the m31 linker is shown right. `ND HW` stops before HELLO WORLD: the program's first 114B GetTimeUsed halts, and 60B function 12B reports that as "the domain HW stopped other than by its own end" (run sys-hwl2-m31, run.log) m32 (run sys-hwl3-m32, the m31 set-up rerun): the LINKER-B01 load of HW gives the same screen as m31. | MON 114B GetTimeUsed from the ND-500, for the compiler and for the linked program | question 43, its 114B sub-point (ND-500 CPU time); 60B function 12B with MON lane low (boot 530) |
 | FORTRAN-500 K02 | install from floppy 210190K02; compile, link, run HI | m31: stops at DEFINE-STANDARD-DOMAIN FORTRAN-500-K02 (60B 127B with a 15-character name). m32 (run sys-k2m32-m32): past 127B, both standard domains defined and listed (FORTRAN-500-K02 segment 1, LINKAGE-LOADER segment 22), the compiler prints "ND-500 ANSI 77 FORTRAN COMPILER - 210190K02" and FTN:, then COMPILE HI stops: the compiler's first 114B GetTimeUsed (after 50B and 76B on its files) halts, and 60B function 12B reports it as the domain stopping other than by its own end | MON 114B GetTimeUsed from the ND-500 | question 43, its 114B sub-point (ND-500 CPU time) |
-| COBOL-500 J02 | install from floppy 210177J02-XX-01D (md5 7ac060f5); compile, link, run HI | m32 (run sys-c5j02-32-m32): COPY-DOMAIN and DEFINE-STANDARD-DOMAIN work, the banner "ND-500 COBOL Compiler - Version J02" prints; COMPILE HI stops after 50B, 76B and 113B at its first 114B (call #88), reported by 60B function 12B | MON 114B GetTimeUsed from the ND-500 | question 43 (114B) |
+| COBOL-500 J02 | install from floppy 210177J02-XX-01D (md5 7ac060f5); compile, link, run HI | m32 (run sys-c5j02-32-m32): COPY-DOMAIN and DEFINE-STANDARD-DOMAIN work, the banner "ND-500 COBOL Compiler - Version J02" prints; COMPILE HI stops after 50B, 76B and 113B at its first 114B (call #88), reported by 60B function 12B | MON 114B GetTimeUsed from the ND-500 | question 43 (114B) m33 (run sys-c5j33-m33): the same; COPY-DOMAIN, COPY-FILE and DEFINE-STANDARD-DOMAIN work (segment 1), the banner prints, COMPILE HI stops at the first 114B (call #88). Real record: none yet; MLA-C5J02 is queued as boot 596 |
 | COBOL-85 K01 | install from floppy 210177K01-XX-01D (md5 6a774ca2, as boot 458); compile, link, run HI | m32 (run sys-c85-32-m32): the banner "ND COBOL-85 Compiler - Version K01" prints; COMPILE HI stops after 76B, 113B and 504B at its first 114B (call #101), reported by 60B function 12B | MON 114B GetTimeUsed from the ND-500 | question 43 (114B) |
 | ADA A00 | library partition, compile HI-SRC, link, run | m32 (run sys-ada-32-m32, private root ~/app-keep/root-ada): LIBRARY, CREATE-LIBRARY-PARTITION HI and EXIT work; OPEN-LIBRARY-PARTITION HI then answers "LIBRARY : THERE IS ALREADY A CURRENTLY OPEN LIBRARY PARTITION" (not compared with real); COMPILE HI-SRC 0 stops after 214B and 113B at its first 114B (call #208), reported by 60B function 12B | MON 114B GetTimeUsed from the ND-500 | question 43 (114B); the OPEN-LIBRARY-PARTITION answer, not compared |
 | DMAC-1915E / MAC-1628C | assemble, link, run a program that reads a name and writes a data file | m31: all steps work (A=12 B=34 S=46, the data file 7 bytes); 133B ILLEGAL MONITOR CALL as on real m32 (run sys-rdm2-m32, replayed): the same screen as m31 (A=12 B=34 S=46 C=415 Q=138 R=1, N=[RONNY HELLO]). Real, boot 538 (MLA-DMAC2C, source framed once): the same as sintranx m31 and m32. )9ASSM gives 0 diagnostics, )9TSS gives "ERROR 00 AT 136723; ILLEGAL MONITOR CALL 133" on both (sintranx traces 133B ExitFromSegment returning to 136723B), the link gives "No main entry", and PAPPM2 prints A=12 B=34 S=46 C=415 Q=138 R=1 and N=[RONNY HELLO]. Real also prints the console ERROR report (BAK01.136723B, monitor call number 133B), because its terminal is the console (terminal 1). So the first-floppy stop of boot 502 was the double frame. | none | boot 502 (MLA-DMAC2B: 133B after a good assembly; ERROR 24 at )9ASSM or not) |
@@ -111,3 +111,83 @@ asks for an instructions-a-second figure instead.
   114B is NOT VALIDATED; the run library's calls were not read.
 - **Seen so far, in these runs:** the value is only printed in a statistics line. No run was seen to take another path
   because of it. That nothing else uses it is NOT VALIDATED.
+
+## Run folders deleted on 27 December 2026
+
+On 27 December the application lane deleted its run folders in WSL `~/app-keep` that no row of this table named. Row files, boot scripts and other pages in docs/measurements still name the folders below as evidence or input. The record in each is deleted; rerun to reproduce. Two inputs were rebuilt byte for byte (same md5) and are not in the list: `simrow/HELLO.SYMB` (119ad7d9, for MLA-SIM4) and `cobhi/HI.SYMB` (10704917, for MLA-C5H00 and MLA-C5J02).
+
+| Folder in ~/app-keep | State | Named by |
+|---|---|---|
+| ada-m3 | record deleted; rerun to reproduce | test-system-layout-2026-12-13.md |
+| adad | record deleted; rerun to reproduce | connect-to-sintranx-lane2-run2-2026-12-08.md nd500-registers-2026-12-23.md retroserver-sintranx-2026-12-08.md tad-login-lane2-2026-12-07.md tad-output-loop-lane2-2026-12-13.md tadadm-fd-local-lane2-2026-12-08.md tadadm-fd-no-ack-lane2-2026-12-08.md tadadm-fd-step-lane2-2026-12-08.md tadadm-fd-xfwtf-lane2-2026-12-08.md tadadm-hold-loop-lane2-2026-12-08.md xmsg-background-wake-2026-12-06.md xmsg-role-frame-flags-lane2-2026-12-10.md xmsg-rt-xfprv-xfwak-2026-12-06.md xmsg-tadadm-functions-2026-12-06.md xsgni-own-name-lane2-2026-12-12.md |
+| adahi | record deleted; rerun to reproduce | nd500-registers-2026-12-23.md test-system-layout-2026-12-13.md |
+| adahi-a | record deleted; rerun to reproduce | nd500-registers-2026-12-23.md test-system-layout-2026-12-13.md |
+| adr | record deleted; rerun to reproduce | notis-lane-2026-12-23.md test-system-layout-2026-12-13.md |
+| bgc-m8 | record deleted; rerun to reproduce | test-system-layout-2026-12-13.md |
+| bks-m7 | record deleted; rerun to reproduce | MLB4.cmds |
+| ccn-m7 | record deleted; rerun to reproduce | test-system-layout-2026-12-13.md |
+| ccn2-m7 | record deleted; rerun to reproduce | test-system-layout-2026-12-13.md |
+| cobhi-b | record deleted; rerun to reproduce | test-system-layout-2026-12-13.md |
+| cobol-m3 | record deleted; rerun to reproduce | test-system-layout-2026-12-13.md |
+| dmac-src | record deleted; rerun to reproduce | MLA-DMAC2C.cmds |
+| ef6-m7 | record deleted; rerun to reproduce | test-system-layout-2026-12-13.md |
+| f5-nd5000 | record deleted; rerun to reproduce | test-system-layout-2026-12-13.md |
+| f5-nll | record deleted; rerun to reproduce | MLA-K2ERR.cmds MLA-K2ESC.cmds MLA-K2MOD.cmds test-system-layout-2026-12-13.md |
+| f5hi | record deleted; rerun to reproduce | MLA-K2ERR.cmds MLA-K2ESC.cmds MLA-K2MOD.cmds nd500-registers-2026-12-23.md test-system-layout-2026-12-13.md |
+| f5hi-b | record deleted; rerun to reproduce | test-system-layout-2026-12-13.md |
+| f5hi-c | record deleted; rerun to reproduce | MLA-K2ERR.cmds MLA-K2ESC.cmds MLA-K2MOD.cmds test-system-layout-2026-12-13.md |
+| fb-x | record deleted; rerun to reproduce | boot input lists in ~/mlow-keep only |
+| fortran-m3 | record deleted; rerun to reproduce | test-system-layout-2026-12-13.md |
+| gdir | record deleted; rerun to reproduce | m207-244b-build-draft-2026-12-25.md notis-lane-2026-12-23.md |
+| l2cf | record deleted; rerun to reproduce | test-system-layout-2026-12-13.md |
+| l2cg-in | record deleted; rerun to reproduce | MLA-FTNH.cmds |
+| lkb3-m7 | record deleted; rerun to reproduce | test-system-layout-2026-12-13.md |
+| ndprow | record deleted; rerun to reproduce | MLA-NDP.cmds |
+| plg | record deleted; rerun to reproduce | MLA-PLGNLL.cmds MLB4.cmds MLB5.cmds core-round30-2026-12-14.md nd500-registers-2026-12-23.md test-system-layout-2026-12-13.md |
+| plg-m3 | record deleted; rerun to reproduce | test-system-layout-2026-12-13.md |
+| plg-m6 | record deleted; rerun to reproduce | MLB4.cmds MLB5.cmds |
+| plg-m7 | record deleted; rerun to reproduce | nd500-registers-2026-12-23.md |
+| plhi | record deleted; rerun to reproduce | test-system-layout-2026-12-13.md |
+| q5echo | record deleted; rerun to reproduce | MLA-LKESC.cmds MLA-Q5ECHO.cmds |
+| sib-m3 | record deleted; rerun to reproduce | test-system-layout-2026-12-13.md |
+| sib3 | record deleted; rerun to reproduce | test-system-layout-2026-12-13.md |
+| sys-a-ins2-m18 | record deleted; rerun to reproduce | nd500-monitor-description-file-2026-12-26.md |
+| sys-ada11-m11 | record deleted; rerun to reproduce | nd500-s125-domain-place-2026-12-25.md |
+| sys-bs31-m31 | record deleted; rerun to reproduce | MLA-BAS1.cmds |
+| sys-c5h00b-m26 | record deleted; rerun to reproduce | MLA-C5H00.cmds MLA-C5H00B.cmds MLA-NDLOOK.cmds |
+| sys-c85-m26 | record deleted; rerun to reproduce | MHR29B.cmds |
+| sys-chbs-m21 | record deleted; rerun to reproduce | MLA-BS5.cmds |
+| sys-chnll-m21 | record deleted; rerun to reproduce | MLA-NLL.cmds |
+| sys-cob11-m11 | record deleted; rerun to reproduce | boot input lists in ~/mlow-keep only |
+| sys-cob13-m13 | record deleted; rerun to reproduce | boot input lists in ~/mlow-keep only |
+| sys-cob15-m15 | record deleted; rerun to reproduce | boot input lists in ~/mlow-keep only |
+| sys-cob16-m16 | record deleted; rerun to reproduce | MLA-PAPPKB1.cmds MLA-PAPPKB1B.cmds |
+| sys-dm1-m31 | record deleted; rerun to reproduce | MLA-DMAC2.cmds MLA-DMAC2B.cmds |
+| sys-dm2-m31 | record deleted; rerun to reproduce | MLA-DMAC2B.cmds |
+| sys-dt15c-m15 | record deleted; rerun to reproduce | boot input lists in ~/mlow-keep only |
+| sys-eof-m8 | record deleted; rerun to reproduce | test-system-layout-2026-12-13.md |
+| sys-f5k26b-m26 | record deleted; rerun to reproduce | MLB-DSD14.cmds MLB-DSD15.cmds MLB-DSD16.cmds MLB-DSD19.cmds |
+| sys-fn1-m30 | record deleted; rerun to reproduce | MLA-UFN.cmds MLA-UFNB.cmds |
+| sys-inl3-m19 | record deleted; rerun to reproduce | MLA-ILK.cmds |
+| sys-inll-m19 | record deleted; rerun to reproduce | mon-215b-carve-2026-12-26.md |
+| sys-k2m29-m29 | record deleted; rerun to reproduce | MLB-DSD17.cmds |
+| sys-led17-m17 | record deleted; rerun to reproduce | MHR5.cmds |
+| sys-lkra-m28 | record deleted; rerun to reproduce | MLA-LKESC.cmds |
+| sys-ndp24-m24 | record deleted; rerun to reproduce | MLA-NDP.cmds |
+| sys-nll19-m19 | record deleted; rerun to reproduce | MLA-NLL.cmds N500-LSD.cmds |
+| sys-nllc22-m22 | record deleted; rerun to reproduce | MHR22.cmds |
+| sys-p100b-m25 | record deleted; rerun to reproduce | MLA-P100C.cmds MLA-P100CB.cmds |
+| sys-plg26c-m26 | record deleted; rerun to reproduce | MLA-PLGNLL.cmds test-system-layout-2026-12-13.md |
+| sys-q522-m22 | record deleted; rerun to reproduce | MLA-Q5ECHO.cmds |
+| sys-qed1-m31 | record deleted; rerun to reproduce | MLA-QED2.cmds |
+| sys-reent21-m21 | record deleted; rerun to reproduce | MLA-FTNH.cmds |
+| sys-sd1-m30 | record deleted; rerun to reproduce | MLB-DSD18.cmds |
+| sys-sim23-m23 | record deleted; rerun to reproduce | MLA-SIM.cmds MLA-SIM2.cmds |
+| sys-sim25-m25 | record deleted; rerun to reproduce | MLA-SIM3.cmds |
+| sys-tf1-m17 | record deleted; rerun to reproduce | MLB124.cmds |
+| sys-ue19-m19-m19 | record deleted; rerun to reproduce | MLA-UST.cmds |
+| sys-uei-m26 | record deleted; rerun to reproduce | test-system-layout-2026-12-13.md |
+| sys-ulong-m27 | record deleted; rerun to reproduce | MLA-K2ESC.cmds MLA-UESC.cmds MLA-UESCF.cmds |
+| t3-m7 | record deleted; rerun to reproduce | test-system-layout-2026-12-13.md |
+| ue-m3 | record deleted; rerun to reproduce | test-system-layout-2026-12-13.md |
+| uer1 | record deleted; rerun to reproduce | notis-lane-2026-12-23.md test-system-layout-2026-12-13.md |
