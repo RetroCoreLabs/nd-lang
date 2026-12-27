@@ -1,0 +1,41 @@
+# MLB-T39UE (MON lane low, 2026-12-27, coordinator): 143B ExecutionInfo on a terminal other than 1. Boot 564 (MUELG)
+#   ran UE-LOGIN-NO-B00 on terminal 1 (the console): its two 143B calls at P 100574B answered D 1, T 1, X 12B
+#   (~/mlow-keep/b564-emulator.err lines 552522-552529). sintranx round 76 runs it on terminal 37 (45B) and gets
+#   D 45B, T 45B, X 22B (MON lane high's read), and the program then takes another branch (13B with A 45B, 263B, 16B,
+#   an empty 317B). Both loop with no output. Whether X 22B is right off terminal 1 is NOT VALIDATED: this row measures
+#   it on the telnet line, which is terminal 39 (47B) on lane 2 (WHO-IS-ON there shows "===>     39" in boots 25, 26
+#   and 28, ~/mlow-keep/b25-term2.log). SIMULA's notice follows 143B's terminal answers too, so SIMULA's first command
+#   (SIMULA, at @) is also typed on terminal 39.
+# SET-UP: a copy of base8u (md5 47111d9d3d6fada3047bb7153b14b54e, the pack of boot 564, which has user
+#   USER-ENVIRONMENT), terminal 1 user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1), LANE2_TELNET_PORT set, no
+#   debugger. Floppy unit 0 = ND-10058O (md5 9835fd230b057293aa95307064e70ce3) for SIMULA's reentrant subsystem.
+#   LANE2_FILES: (SYSTEM)UE-LOGIN-NO-B00:PROG from ~/ts62-work/root-src/USER-ENVIRONMENT (md5
+#   f5ea159e2800726e01032a30c62d6276), as in boot 564.
+# NOT VALIDATED: that USER-ENVIRONMENT and SYSTEM log in on terminal 39 with a blank password on this pack (the run
+#   logs terminal 1 in that way; the transcript shows it).
+# READ: in emulator.err, every 143B with its GRET D, T and X, and which terminal's program made it (terminal 1's calls
+#   come first, before the 2: lines); what terminal 39 shows for UE-LOGIN-NO-B00 and for SIMULA; the MON calls right
+#   after each 143B on terminal 39, to compare with sintranx round 76.
+@	120	DUMP-REENT SIMULA 0 0 (ND-10058O:SYSTEM)N10-SIMULA:BPUN
+@	30	LIST-REENTRANT
+2:KEYS	10	\r
+SLEEP	5
+2:ESC	20	ENTER
+2:KEYS	15	USER-ENVIRONMENT\r\r
+2:@	30	WHO-IS-ON
+2:KEYS	60	UE-LOGIN-NO-B00\r
+2:KEYS	10	\033
+2:ESC	20
+2:@	20	WHO-IS-ON
+2:--EXIT--	30	LOGOUT
+2:KEYS	10	\r
+SLEEP	5
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+2:>|@	60	SIMULA
+2:KEYS	10	EXIT\r
+2:KEYS	10	\033
+2:ESC	20
+2:@	20	WHO-IS-ON
+2:--EXIT--	30	LOGOUT
+@	30	WHO-IS-ON
