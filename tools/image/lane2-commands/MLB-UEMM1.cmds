@@ -1,0 +1,15 @@
+# MLB-UEMM1 (MON lane low, 2026-12-27): which MON call UE-MEMAIN-C03 waits in at its start on real SINTRAN. Round 74
+#   (sintranx m31): as USER-ENVIRONMENT it waits in MON 310B In8AndFlag in its start phase, then (after the runner's
+#   ESC) writes with 22B, makes 72B and ends with 0B. The only other note (215b-lane2-2026-12-17.md) is from a
+#   sintranx round (ts19), with the ESCAPE landing in 1B InByte; there is no lane-2 record of this program.
+# SET-UP: a base8u copy (md5 47111d9d3d6fada3047bb7153b14b54e; it has user USER-ENVIRONMENT), log-in as
+#   USER-ENVIRONMENT, MON trace on (ND100X_GUEST_MON_TRACE=1), no debugger, no floppy.
+#   LANE2_FILES: the test root's USER-ENVIRONMENT/UE-MEMAIN-C03.PROG (md5 bcc4a0ebb30b11cf7b6c139ac0b1b270) as
+#   (USER-ENVIRONMENT)UE-MEMAIN-C03:PROG. Whether USER-ENVIRONMENT logs in with an empty password on base8u is
+#   NOT VALIDATED; the transcript shows it.
+# READ: the screen at the start, and the MON call (number, T, registers) it waits in before the ESC; then what the
+#   ESCAPE gives and the calls after it.
+@	60	UE-MEMAIN-C03
+SLEEP	15
+ESC	30
+@	30	WHO-IS-ON

@@ -1,0 +1,15 @@
+# MLB-PICL1 (MON lane low, 2026-12-27): what PICASSO-LINKER asks for at its start on real SINTRAN. Round 74 (sintranx
+#   m31, ~/ts62-work/res-r74-*.json): as SYSTEM it writes ": " (MON 2B 072B 040B) and waits in MON 1B InByte on its
+#   own terminal, in the start and the help phases; the runner's ESC then ends it. No lane-2 record of its prompt
+#   exists (only monb9-2026-12-14.md, which names a data file PICASSO-DABAS:DATA it lacks).
+# SET-UP: a base8 copy, user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1), no debugger, no floppy.
+#   LANE2_FILES: the test root's SYSTEM/PICASSO-LINKER.PROG (md5 8343397a1fd1562cabe241c4a17ed07a) as
+#   (SYSTEM)PICASSO-LINKER:PROG.
+# READ: the text before its first wait and the MON call it waits in (from the trace), the answer to HELP, and what
+#   ESCAPE prints.
+@	60	PICASSO-LINKER
+SLEEP	10
+IN:@	30	HELP
+SLEEP	10
+ESC	30
+@	30	WHO-IS-ON
