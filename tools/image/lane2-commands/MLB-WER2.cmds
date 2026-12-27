@@ -1,0 +1,20 @@
+# MLB-WER2 (MON lane low, 2026-12-27): does nd100x's instruction stop miss an instruction it runs? Boot 651 (MLC74-WER1)
+#   armed a stop at 120150B (PIL == 1) before WERRA-TEXT-PROC was typed, and it never hit, though WERRA reached its spin.
+# READ FROM THE FILE (WERRA-TEXT-PROC:PROG md5 fea745ab20012bddb3b248ad8786f437, :PROG header 026242 026242 026231
+#   120676, Bank 1 from file offset 512; nd100-dis on the words 120140B-120157B):
+#     120146B MON 34   120147B RADD CM1 CLD 0 DX   120150B LDA ,X 3   120151B BSKP ONE 20 DA   120152B JMP 0 (to itself)
+#   b651-emulator.err line 9918-9919: [GMON 34B] P=120147, [GRET 34B] P+1. So 120150B runs ONCE, just after the 34B
+#   returns, and the spin is the one word 120152B. A miss at 120150B is either a stop armed after that one pass, or the
+#   check skipped on that instruction (NOT VALIDATED which).
+# SET-UP: as MLC74-WER1 (boot 651): user OTS-CRS-SOURC-1 with WERRA-TEXT-PROC on the pack, guest MON trace on,
+#   debugger on MON lane low's own port.
+# DEBUGGER: arm BEFORE the log-in (at connect): instruction stops with NO condition at 120150B, 120147B and 120152B.
+#   Record every hit (P, PIL, PCR, B) for 120147B and 120150B; at 120152B record the first hit and clear that one.
+#   Then note the time and the transcript line of WERRA-TEXT-PROC against the arming time.
+#   If 120147B hits on level 1 and 120150B does not: the check skips 120150B (a debugger fault, core lane).
+#   If neither hits but 120152B does: the stop misses the instructions after a MON return. Results to lane 7 and main.
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	WERRA-TEXT-PROC\r
+SLEEP	300
+ESC	20
+IN:@	30	WHO-IS-ON
