@@ -46,6 +46,20 @@ instruction lane (running, boot 7 of 11), ND-500 lane, then MON lane low (assemb
 - Pins: ndmonlib 0398972 is pinned through nd500x 440695d and nd100x 9e7922f (CI green, checked); sintranx is being
   pushed; test build `~/m7-sxpin` is being built from it.
 
+## Debugger rows on lane 2 (rule from 2026-12-27)
+
+Every lane-2 row that is watched with the nd100x debugger follows two steps:
+
+1. Arm the stops early: at connect, before the log-in.
+2. Once the target program's page-table register (PCR) is known, add a PCR condition to every stop. Take the PCR
+   from the program's first hit at its start, or from its first GMON line.
+
+Why: an nd100x stop matches only the 16-bit virtual address of the next instruction. It does not check the page
+table or the level. In boot 672 (row MLB-WER2), another level-1 program with PCR 004404B hit WERRA's stops at
+120147B, 120150B and 120152B before WERRA was typed. Once the condition `PCR != 0x904` was set, only WERRA hit them:
+PCR 004204B, 120147B once, 120150B twice and 120152B twice. This also explains the 120150B miss in boot 651: the
+stop was armed too late. It was not a fault in the debugger.
+
 ## Living plan (from 2026-12-17; this page is the plan)
 
 
