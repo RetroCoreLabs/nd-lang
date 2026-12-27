@@ -1210,3 +1210,44 @@ Still open: U26 WR500's group is now in the right place but only 28 of 304 words
 missing 210 words between PL020 and PL021.
 
 `ctest -R 'npl|mac' </dev/null` on the same build: 23 of 23 passed.
+
+## Rows 1 and 8 of remaining2: U06's 8DTMT words, U30's IFILL macro (2026-12-27)
+
+**Row 1, U06 g1 (424 words).** L07 at `CTRMAGT:` (044440) has 3 words, `045064 142035 125063`: `LDA I (005307`
+(DTMTD in SYMBOL-1-LIST), a skip, `JMP I` through a second cell. Those are the 2 extra cells at the front of
+the line-324 pool (044524 005307, 044525 046153). The same 3-word form is at 045373 and 045640, after two more
+`*"8MT1+8MT2+8MT3+8MT4 8DTMT` lines (measured in 065-S3SIPIT and 066-S3IIPIT). In ND's listing, `CTRMAGT:` and
+`CTR2MAGT:` are both at 044440, so the source gives 0 words there. K05 has no 8DTMT mark (NDInsight
+NPL-SOURCE/README) and no such words: K05 017-S3SMPIT 052750 goes from the pool straight to CTR2MAGT's
+`144037 024415 022015`. **Cause:** the code of L07's direct-task tape option (8DTMT) is not in ND's source. No
+npl or mac rule can write it. Not fixed, and the row stays open.
+
+**Row 8, U30 g9 (224 words), two causes.**
+- (a) **`*IFILL` is a build-file macro: a jump over a literal pool.** L07 045035 has `124005` (JMP *5), then 4
+  cells (000071, the cell of 045016 `LDA I *16` for HENTFLAG, 057655, 000215, 000200), and the code goes on at
+  045042. ND's listing: `*IFILL` takes 044747 to 044754, 5 words. U30 has 15 `*IFILL` lines and no other unit
+  has any. Ours wrote one word 000000 (an undefined name), so the cells went to the next pool. Rebuilt as
+  `IFILL-MACRO.MAC` in this folder: `JMP IFIL9`, `)FILL`, `IFIL9=*`, `)KILL IFIL9`. Proved on the real MAC
+  (FMAC-1408D, ND-100 oracle lane, `ORACLE_MAC=2 tools/oracle/run-probes-npl.sh`): tests/mac/macro XM16 (the
+  macro called twice) and XM17 (the same lines written out) both give 0 diagnostics and the same words. Our mac
+  gives the same words (ctest mac_brf_macro, now 16 pairs). These tests passed the first time they ran, because
+  no mac code changed. They were never seen failing.
+- (b) **The cells at 045014/045015, from `IF "CTRNSF"="BDISK" OR ="SCSWD"`:** L07 holds 074436 and 102020.
+  Ours holds 074613 (BDISK in SYMBOL-2-LIST) and 000000 (SCSWD is in no list). U30's resident code in L07 uses
+  074436 and 102020 at every use (BBDIS/SCDIS 041520, 041524, 041525, 042523, 042641, 046116). The segment
+  images (044-S3IDPIT, 053-S3SDPIT, 065/066 IPIT, 120/121 PRMA) use 074613. So the build assembled U30 with
+  BDISK=074436, which is EN999's list value. Why: not known, not fixed.
+
+**Run** (Release build of the working tree in a new WSL `/tmp` folder, deleted after; every npl and mac call
+under `ulimit -v 2000000` and `timeout 60`; J units in the corpus; `--build-macros
+../nd-source-build-macros-2026-12-27/L07-BUILD-MACROS.MAC --build-macros
+nd-source-all-units-2026-12-26/IFILL-MACRO.MAC --rounds 20`). Before: `result-L07-labelfit.json`, 67,549 / 76,677
+(rerun now for U06 and U30, the same numbers). After: `result-L07-ifill.json`, **68,139 / 76,690** (+590). Only
+U30 changed: 5152/7697 -> 5742/7710. No unit got worse. Group 8 of U30 (PL009, PL010): 144/370 -> 205/444.
+Its first remaining difference after (b) is at 045077, where the literal cells of the next pool are 1 to 3 later
+in L07 (why: not read).
+
+IFILL-MACRO.MAC belongs with the other rebuilt macros. It sits here because
+../nd-source-build-macros-2026-12-27/L07-BUILD-MACROS.MAC was outside this task's files.
+
+`ctest -R 'npl|mac' </dev/null` on the same build: 23 of 23 passed.

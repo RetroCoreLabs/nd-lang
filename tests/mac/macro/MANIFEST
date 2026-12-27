@@ -15,6 +15,9 @@
 # line left open at the end of a macro body is dropped, the source lines after the call are read as usual; XM13 the
 # open line does not run into the body of the next macro call; XM14 XM06 with a data word after the second call; XM15 a
 # call "MP 3 ; C" with a comment writes one LR 0 word (the cause not read; ours gives the same).
+# XM16 a macro that jumps over a literal pool: JMP to a label, )FILL, the label, )KILL the label (the build-file
+# macro IFILL of ND's U30, docs/measurements/nd-source-all-units-2026-12-26.md); called twice; XM17 the same words
+# written out with no macro. Both 0 diagnostics, the same words (measured 2026-12-27).
 XM01
 XM02
 XM04
@@ -29,3 +32,5 @@ XM12
 XM13
 XM14
 XM15
+XM16
+XM17

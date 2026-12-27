@@ -1,0 +1,15 @@
+LDA (12
+JMP X1
+)FILL
+X1=*
+)KILL X1
+LDA (34
+SAA 1
+JMP X1
+)FILL
+X1=*
+SAA 2
+EXIT
+%
+)LINE
+%

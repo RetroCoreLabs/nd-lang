@@ -1,0 +1,14 @@
+% IFILL-MACRO:MAC - REBUILT FROM THE L07 IMAGE WORDS. THIS IS NOT ND'S ORIGINAL BUILD FILE.
+%
+% ND's U30 (PH-P2-OPPSTART) has 15 lines *IFILL, a macro of ND's build file (not in the sources, in no symbol list).
+% L07 at U30's *IFILL of listing line 044747 (L07 045035): 124005 (JMP *5), then the 4 literal cells of the code
+% before it (000071 used by 045016 LDA I *16, ...), then the code goes on at 045042. ND's listing: 044747 to 044754,
+% 5 words. So the macro is a jump over a literal pool: JMP past the pool, )FILL.
+% The MAC form is ours (the label name IFIL9 is in no NPL unit and no L07 list). The real MAC (FMAC-1408D, ND-100
+% oracle lane) writes the same words for it as for the lines written out: tests/mac/macro XM16, XM17.
+)MCDEF IFILL
+JMP IFIL9
+)FILL
+IFIL9=*
+)KILL IFIL9
+]
