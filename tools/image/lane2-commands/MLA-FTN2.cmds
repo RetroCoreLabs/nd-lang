@@ -1,0 +1,17 @@
+# MLA-FTN2 (app lane, 2026-12-27): LOAD-BINARY of the other version of FTN-2090I:BPUN (md5 9029fd1d, 64550 bytes) from
+#   floppy ND-10023K copy 2aab8d05 on real SINTRAN.
+# Why: the catalogue holds FTN-2090I:BPUN in two versions of the same size: 931b1316 (floppies 3ee862f4, 57957c86,
+#   d5799ff4, 48cb2648; loads and compiles on sintranx m34, row MLA-FTN1) and 9029fd1d (floppies 2aab8d05, a33597b5).
+#   sintranx m34 answers LOAD-BINARY of the 9029fd1d copy with "CHECKSUM ERROR" and @ (WSL ~/app-keep/sys-ftn34-m34). If
+#   real also says CHECKSUM ERROR, the 9029fd1d file is damaged; if real loads it (banner and "$"), sintranx's BPUN
+#   checksum check is wrong.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 = ND-10023K (catalogue md5 2aab8d05920dfc4785d66952ab032c44, a *-run* copy).
+# READ: LOAD-BINARY's answer (CHECKSUM ERROR, or the banner "NORD-10/ND-100 FORTRAN COMPILER FTN-2090I" and "$").
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+KEYS	30	LOAD-BINARY (ND-10023K:FLOPPY-USER)FTN-2090I\r
+SLEEP	20
+KEYS	30	EXIT\r
+SLEEP	5
+@	30	WHO-IS-ON
