@@ -5504,6 +5504,7 @@ in ndmonlib and then in sintranx; (b) keep the stop by name. It changes how ndmo
 Ronny's. Blocks: any ND command that names a user without a description file (BUGS S125).
 
 **Q101 (new, 25 Dec): may the host give ndmonlib an entered floppy's directory entry (MON 244B)?** UE-INSTALL-C
+   **Q101 note (27 Dec, NOTIS lane):** RG's 244B and 245B calls are the same case as Q67's (FLOPPY-DISC-1 unit 0, directory 50B, the same registers, real skips the same way; only the floppy differs, 210193C02-EN-01D). Words 5-20 for RG's floppy are its own first-page bytes 2016-2047 (checked), words 0-4 are the same as UE's (probe MONRJ, ndmonlib BUGS M207). So Q67's answer covers RG, and this question can be answered with Q67. Record: new-planc docs/measurements/notis-lane-2026-12-23.md, section "Q101 is the same case as Q67".
 asks SINTRAN for the directory entry of an entered floppy (ndmonlib BUGS M207). Most of the answer (words 5-20) is
 on the floppy's first page; the rest (words 0-4 and A) is SINTRAN's own running state for that unit, already
 measured on real SINTRAN. ndmonlib cannot read the floppy image itself, so today it stops by name. Options:
