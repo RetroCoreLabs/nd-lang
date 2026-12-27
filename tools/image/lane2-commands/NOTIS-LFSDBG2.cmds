@@ -7,7 +7,8 @@
 #   JPL I ,B 161; 037552B JMP I ,B -176), so the carve does match the running loader at these addresses.
 # SET-UP: as MLB-LFSDBG: a fresh copy of base8, user SYSTEM, MON trace on, nothing put, debugger on MON lane low's own
 #   port.
-# WHAT TO DO: during the SLEEP set an instruction breakpoint at 037450B with condition A == 63B and B == 255B ("3",
+# WHAT TO DO: during the SLEEP set an instruction breakpoint at 037450B with condition A == 0x33 && B == 0xAD (63B and
+#   255B; a debugger condition takes decimal, 0-prefixed octal or 0x hex, never "63B") ("3",
 #   the first digit printed by LIST-FREE-SEGMENTS; the earlier prints at that address are other texts). At the first
 #   stop read and save:
 #   1. P, A, D, T, X, B, L, STS, level, PCR (page table and ring), PID/PIE;
@@ -15,7 +16,7 @@
 #      B+154, B+161, B-176, B-177, B-200 (the SFRSY/SFRS1 loop in the carve calls through B+134, B+145, B+154);
 #   3. the CPU trace ring at the stop (what ran before the print: the number source), then let it run 2 s and save
 #      the ring again (the loop to the next number);
-#   4. optional, if 2 points into it: stop once at 063615B (SFRSY) and 063655B (SFRS1) with B == 255B to see whether
+#   4. optional, if 2 points into it: stop once at 063615B (SFRSY) and 063655B (SFRS1) with B == 0xAD to see whether
 #      LIST-FREE-SEGMENTS runs through them.
 #   Then remove the breakpoints and let it run on. Results: WSL ~/mlow-keep/b<N>-lfsdbg2.txt, to the NOTIS lane.
 # The waits after LIST-FREE-SEGMENTS are long because the machine is held at the stop while it is read.
