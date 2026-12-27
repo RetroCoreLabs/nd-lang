@@ -1294,3 +1294,16 @@ Notes:
 - Each load-mode file is to be run as SYSTEM after the product's files are on the pack (header of each file:
   "Include the following command in the DUMP-REENTRANT file: @MODE (PACK-ONE:NOTIS)...:MODE,,,,,").
   PG's is a :XCOM command file and asks for a language (default EN) unless run as user RELEASE-NTX.
+
+## RP4 result: boot 531 (2026-12-27)
+
+Records WSL ~/mlow-keep/b531-* (row NOTIS-RP4; set-up in the row). Read in the transcript:
+- ENTER-DIRECTORY,,FLOPPY-DISC-1,0 worked: `DIR INDEX 40 : FLOPPY-DISC-1 UNIT 0 : 211065C02-EN-01D`.
+- `LIST-FILES (211065C02-EN-01D:FLOPPY-USER),,` lists INST-RP-100-C02:PROG, RP-SETUP-C02:XCOM, NOTIS-RP0-EN-C02:PROG,
+  NOTIS-RP1-EN-C02:PROG, UE-ERMSG-EN-B03:ERR.
+- `LIST-FILES INST-RP,,` (no directory, no user) lists nothing; the plain `INST-RP-100-C02` gives `NO SUCH FILE NAME`.
+- So on real SINTRAN as SYSTEM, a bare name does not reach FLOPPY-USER's files on the entered floppy. The earlier NO
+  SUCH FILE NAME in 508, 509 and 526 is this, not a missing floppy. Why l2/nirpchk started the installer from the plain
+  line is still not explained (its set-up differs; NOT VALIDATED which part).
+- Next: row NOTIS-RP5 (tools/image/lane2-commands/NOTIS-RP5.cmds) starts it as
+  `(211065C02-EN-01D:FLOPPY-USER)INST-RP-100-C02`, same set-up.

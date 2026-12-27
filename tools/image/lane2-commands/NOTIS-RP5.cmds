@@ -1,0 +1,15 @@
+# NOTIS-RP5 (NOTIS lane, 2026-12-27): NOTIS-RP4 (boot 531) with the installer started by its full name.
+# Boot 531 (WSL ~/mlow-keep/b531-transcript.txt): the floppy was entered (DIR INDEX 40 : FLOPPY-DISC-1 UNIT 0 :
+# 211065C02-EN-01D), LIST-FILES (211065C02-EN-01D:FLOPPY-USER),, listed 5 files with INST-RP-100-C02:PROG as FILE 0,
+# LIST-FILES INST-RP,, (no directory, no user) listed nothing, and the plain INST-RP-100-C02 gave NO SUCH FILE NAME.
+# So this row types the full name LIST-FILES printed. Set-up exactly as NOTIS-RP4 (copy of app-wp1u md5
+# 149ab2db8a6bee9b62c7c2d0b75ad69a, floppy unit 0 a copy of 211065C02-EN-01D md5 4c149ba1966d2810c323d63772767265,
+# nothing put on the pack, SYSTEM on terminal 1, MON trace on). What to read: the installer's first screen and
+# the MON calls up to its first question; then ESC.
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+@|[:?] *$	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@|[:?] *$	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@|[:?] *$	30	(211065C02-EN-01D:FLOPPY-USER)INST-RP-100-C02
+SLEEP	120
+ESC	15
+@|[:?] *$	30	WHO-IS-ON
