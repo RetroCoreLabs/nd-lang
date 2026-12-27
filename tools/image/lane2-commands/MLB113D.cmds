@@ -31,8 +31,11 @@ KEYS	60	\r
 SLEEP	240	
 MOUNT	30	0
 SLEEP	10	
-# RETURN for the language floppy, then up to 600 s for @. A further question is not answered (not listed): the
-# row times out with the screen as it is, and ESC follows.
-IN:@	600	
+# RETURN for the language floppy, then up to 600 s for the installer's "Do you want to install another language?
+# (Def: No) @:", answered with RETURN (the default No). Boot 337: without this line the IN:@ wait was met by that
+# question's "@:" and the ESC below stopped the install there (lane 7). Then up to 600 s for @; a further question is
+# not answered (not listed): the row times out with the screen as it is, and ESC follows.
+another language	600
+IN:@	600
 ESC	20	
 @	30	WHO-IS-ON
