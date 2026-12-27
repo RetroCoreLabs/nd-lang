@@ -1,0 +1,16 @@
+# MLA-PED1 (app lane, 2026-12-27): PED-ENG-J started, a few letters typed, left, on real SINTRAN. No row has run PED before.
+# SET-UP: a fresh copy of base8 (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), NO LANE2_MON_LOG, no debugger, no floppy. Terminal type 93.
+#   LANE2_FILES from the test root: (SYSTEM)PED-ENG-J:PROG (md5 b477447bbef339e256219338eb1fb5a9) and
+#   (SYSTEM)PED-ENG-J:HELP (its help file, which holds "*** WELCOME TO PED ***").
+# PED is a screen editor. Its exit key is EXIT or FUNC # (PED User's Guide ND-60.121.4, 2.10), and what those keys
+#   send at terminal type 93 is not known here, so the row leaves with ESC. NOT VALIDATED: that ESC ends PED.
+# READ: the screen bytes PED sends at the start (raw console stream), the echo of the typed letters, and what ESC does.
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	PED-ENG-J\r
+SLEEP	15
+KEYS	20	ABC
+SLEEP	5
+ESC	20	
+SLEEP	5
+@	30	WHO-IS-ON
