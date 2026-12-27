@@ -1,0 +1,7 @@
+# M3EA: 317B starting another program; are the caller's files still open afterwards? (ndmonlib BUGS M42; probe
+# nd100-probes/M3EA.MAC). ND_WORK_USER=SYSTEM, LANE2_FILES with PM3EA:PROG and M3EA:MAC. LIST-OPENED-FILES before
+# the probe is the baseline; after the linker's EXIT, the answer is whether M3EA:MAC is listed.
+@ *$	20	LIST-OPENED-FILES
+[:@] *$	60	PM3EA
+@ *$	30	EXIT
+@ *$	20	LIST-OPENED-FILES

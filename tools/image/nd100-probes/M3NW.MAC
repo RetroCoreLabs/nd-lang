@@ -1,0 +1,186 @@
+% M3NW - ND-100 probe: 307B TerminalNoWait in the cases ndmonlib answers without a measurement (ndmonlib BUGS M17,
+% 2026-12-27): an open file's number, two device numbers not asked before, and No Wait flags 2 and 3 on the own
+% terminal. Run as SYSTEM on terminal 1; it opens its own source file M3NW:MAC (put there by lane2-nd100.sh).
+% A is the list address (device, IOFlag, flag); 307B gives A 0 (done) or 177777B (error), never a skip.
+% Each line: CR LF, the case letter, then the numbers after the call, in octal:
+%   O  50B open M3NW:MAC, T 0: N or S, A (the file number)
+%   a  307B of that file number, IOFlag 0, flag 1: A
+%   b  307B of device 5, IOFlag 0, flag 1: A        c  307B of device 41B, IOFlag 0, flag 1: A
+%   d  307B of device 1, IOFlag 0, flag 2: A        e  1B of device 1 (T 1): N or S, A
+%   f  307B of device 1, IOFlag 0, flag 0: A
+%   g  307B of device 1, IOFlag 0, flag 3: A        h  1B of device 1: N or S, A
+%   i  307B of device 1, IOFlag 0, flag 0: A
+% lane2-commands/M3NW.cmds types X about 8 s in and Y about 8 s after that. If flag 2 (or 3) puts the input in No
+% Wait, e (or h) comes back at once at P+1 with the error in A (a 1B miss); if not, it waits for the X (or Y) and
+% comes back with the skip and the byte. Made from MONTW.MAC and M327F.MAC.
+START,  JPL I   KNL
+        SAA     117
+        JPL I   KOUT
+        LDA     (FTY
+        SAT     0
+        LDX     (FNM
+        MON     50
+        JMP     ON
+        STA     FNO
+        JPL I   KYES
+        JMP     CA
+ON,     STA     FNO
+        JPL I   KNO
+CA,     SAA     141
+        STA     LET
+        LDA     FNO
+        STA     DEV
+        SAA     1
+        JPL     NW
+        SAA     142
+        STA     LET
+        SAA     5
+        STA     DEV
+        SAA     1
+        JPL     NW
+        SAA     143
+        STA     LET
+        SAA     41
+        STA     DEV
+        SAA     1
+        JPL     NW
+        SAA     144
+        STA     LET
+        SAA     1
+        STA     DEV
+        SAA     2
+        JPL     NW
+        SAA     145
+        JPL     IN1
+        SAA     146
+        STA     LET
+        SAA     0
+        JPL     NW
+        SAA     147
+        STA     LET
+        SAA     3
+        JPL     NW
+        SAA     150
+        JPL     IN1
+        SAA     151
+        STA     LET
+        SAA     0
+        JPL     NW
+        JPL I   KNL
+        MON     0
+% NW: 307B of DEV, IOFlag 0, flag A; prints CR LF, LET, A after
+NW,     STA     FLG
+        COPY    SL DA
+        STA     NWR
+        JPL I   KNL
+        LDA     LET
+        JPL I   KOUT
+        JPL I   KSPC
+        SAA     0
+        STA     FLA
+        LDA     (PAR
+        MON     307
+        JPL I   KP1
+        JMP I   NWR
+% IN1: CR LF, the letter in A, then 1B of device 1: N or S, A
+IN1,    STA     LET
+        COPY    SL DA
+        STA     INR
+        JPL I   KNL
+        LDA     LET
+        JPL I   KOUT
+        JPL I   KSPC
+        SAT     1
+        MON     1
+        JMP     IN
+        JPL I   KYES
+        JMP I   INR
+IN,     JPL I   KNO
+        JMP I   INR
+NWR,    0
+INR,    0
+LET,    0
+FNO,    0
+PAR,    DEV
+        FLA
+        FLG
+DEV,    0
+FLA,    0
+FLG,    0
+FNM,    'M3NW'''
+FTY,    'MAC'''
+KNL,    NL
+KOUT,   OUT
+KSPC,   SPC
+KP1,    P1
+KYES,   YES
+KNO,    NO
+)FILL
+YES,    STA     RA
+        COPY    SL DA
+        STA     SRT
+        SAA     123
+        JMP     SHOW
+NO,     STA     RA
+        COPY    SL DA
+        STA     SRT
+        SAA     116
+SHOW,   JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     P1
+        JMP I   SRT
+P1,     STA     PX
+        COPY    SL DA
+        STA     PRT
+        LDA     PX
+        JPL     POCT
+        JPL     SPC
+        JMP I   PRT
+RA,     0
+PX,     0
+SRT,    0
+PRT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

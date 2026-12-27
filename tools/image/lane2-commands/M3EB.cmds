@@ -1,0 +1,8 @@
+# M3EB: 317B of an empty program file (NO SUCH PAGE, the caller ends); are the caller's files still open afterwards?
+# (ndmonlib BUGS M42; probe nd100-probes/M3EB.MAC, like G31E). ND_WORK_USER=SYSTEM, LANE2_FILES with PM3EB:PROG and
+# M3EB:MAC. The row makes QQEMP:PROG with no pages first and deletes it at the end.
+@ *$	20	CREATE-FILE QQEMP:PROG,0
+@ *$	20	LIST-OPENED-FILES
+@ *$	60	PM3EB
+@ *$	20	LIST-OPENED-FILES
+@ *$	20	DELETE-FILE QQEMP:PROG

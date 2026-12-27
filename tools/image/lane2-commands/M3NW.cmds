@@ -1,0 +1,10 @@
+# M3NW: 307B TerminalNoWait in the cases ndmonlib answers without a measurement (ndmonlib BUGS M17): an open file's
+# number, devices 5 and 41B, and flags 2 and 3 on the own terminal, each followed by a 1B (probe nd100-probes/M3NW.MAC).
+# ND_WORK_USER=SYSTEM, LANE2_FILES with PM3NW:PROG and M3NW:MAC (the probe opens its own source). X is typed about
+# 8 s in (for the 1B of case e), Y about 8 s after that (case h). If a 1B came back at once, the letter typed for it
+# shows up later, at the @ prompt or in the next 1B: read the order of the lines, not only the last one.
+KEYS	8	PM3NW\r
+KEYS	8	X
+KEYS	8	Y
+SLEEP	20
+@ *$	10
