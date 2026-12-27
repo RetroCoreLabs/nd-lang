@@ -1,0 +1,20 @@
+# MLB-ACCSHORT (MON lane low, 2026-12-27): a program name with a short directory name AND a short user name in a
+#   floppy directory. sintranx m34 stops at "(210185:F-U)INST-ACC-100-E:PROG" with "a program name with a user the
+#   directory does not have (not measured)" (app lane, WSL ~/app-keep/sys-acc34r-m34): ndmonlib looks for a host folder
+#   named F-U. That the installer runs this name is NOT VALIDATED (it is in (SYSTEM)X-COM-036:SAVE twice); this row
+#   types it at @ to measure what real SINTRAN does with it, then the same with the full user name and a short one.
+# SET-UP: as MLA-ACC1 (fresh base8, SYSTEM, MON trace on, no debugger, floppy unit 0 INST-ACC-100-E02,
+#   catalogue md5 d8a8a930e8234ad26698a4a1f2539ae0).
+# READ: what each name prints (the program starting, or an error text), and the [GMON] lines after it.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+KEYS	30	(210185:F-U)INST-ACC-100-E:PROG\r
+SLEEP	40
+ESC	15
+KEYS	30	(210185:FLOPPY-USER)INST-ACC-100-E:PROG\r
+SLEEP	40
+ESC	15
+KEYS	30	(210185:F)INST-ACC-100-E:PROG\r
+SLEEP	40
+ESC	15
+@	30	WHO-IS-ON
