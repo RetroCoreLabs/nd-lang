@@ -1,0 +1,33 @@
+# MLB-TPE2 (MON lane low, 2026-12-27; ndmonlib BUGS M225): TPE-MON-100-B00 run on a SECOND terminal and left with
+#   EXIT, to measure the 123B ReleaseResource of the program's own terminal (sintranx m8 stopped there at P=054527B,
+#   device 45B). Pack: a base8 copy (md5 76b596e9), user SYSTEM, ND100X_GUEST_MON_TRACE=1, LANE2_TELNET_PORT=auto,
+#   no debugger, no floppy. LANE2_FILES: the test root's ND5000-SEMICS/TPE-MON-100-B00.PROG as
+#   (SYSTEM)TPE-MON-100-B00:PROG (base8 has no TPE-MON; record its md5). The lines are M225's: ESC, an empty line,
+#   the program, HELP, RETURN, RETURN, PROGRAM-STATUS, EXIT, all on terminal 2.
+# Read: in emulator.err the [GMON 123B] with P=054527 (or the 123B nearest the EXIT) and its [GRET 123B]: the skip
+#   or P+1, A after; what terminal 2 printed after EXIT (term2.log); WHO-IS-ON on terminal 1 afterwards.
+@ *$|[:?] *$	10	SET-AVAILABLE
+2:KEYS	10	\r
+SLEEP	5	
+2:KEYS	10	\033
+2:KEYS	15	SYSTEM\r\r
+SLEEP	5	
+2:KEYS	10	\r
+SLEEP	3	
+2:KEYS	10	TPE-MON-100-B00\r
+SLEEP	20	
+2:KEYS	10	HELP\r
+SLEEP	5	
+2:KEYS	10	\r
+SLEEP	5	
+2:KEYS	10	\r
+SLEEP	5	
+2:KEYS	10	PROGRAM-STATUS\r
+SLEEP	5	
+2:KEYS	10	EXIT\r
+SLEEP	20	
+2:KEYS	10	WHO-IS-ON\r
+SLEEP	5	
+@ *$|[:?] *$	10	WHO-IS-ON
+2:KEYS	10	LOGOUT\r
+SLEEP	5	
