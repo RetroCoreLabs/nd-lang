@@ -836,3 +836,18 @@ whether such a converter should become a sintranx tool) [V]:
   SEGMENTS.JSON. **The segments therefore come from the test root, not from the pack's SEGFIL files**, so which
   reentrant subsystems and segments exist differs from boot 389 (the pack's SEGFIL0-2 files are in SYSTEM as plain
   files only). This may matter to the DS load step.
+
+## NOTIS-DS D04 on sintranx m30 from the wp1w-ds root (2026-12-27, run ~/notis-lane/sx/sds31)
+
+Root: ~/notis-lane/sx/rwp1w/root (above). Same floppies and answers as boot 389 [V, transcript.bin].
+- The check: `USER-STATISTICS NOTIS-DS,TERMINAL` gives "1 PAGES USED OUT OF 400 PAGES" and NOTIS "8188 PAGES USED OUT
+  OF 9400 PAGES", as `ndtool -u` gives for the pack.
+- **The install runs to the end**, as on boot 389: "* The installation of NOTIS-DS for ND-500 version D04 completed. *",
+  then the LOAD-MODE lines and "Delete the file (SYSTEM)DS-INSTALL:XCOM". The "Illegal user name / ^ENTER
+  'ND-OPERATION'" lines after floppy 02D are on both sides (b389 transcript line 118): the pack has no user
+  ND-OPERATIONS.
+- First difference after the install, in the checks typed afterwards: `FILE-STATISTICS (SYSTEM)DS-SERVICE-D04:PROG`
+  gives "not done: the pages of an indexed file are not kept" on sintranx; boot 389 prints the file's statistics
+  (transcript line 234). That file came into the root from the pack with ndtool (an indexed file); the copy the
+  installer wrote, (NOTIS)DS-SERVICE-D04:PROG, gives its statistics on sintranx. Not yet compared field by field [OPEN].
+- So the 213B stop of sds30 is confirmed as the set-up difference: with the pack's reservations it does not happen.
