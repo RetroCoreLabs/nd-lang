@@ -1,0 +1,19 @@
+# MLB-DF16 (MON lane low, 2026-12-27): DELETE-FRIEND with a 16-character friend name, as SYSTEM, on real SINTRAN.
+# sintranx m26 stops "DELETE-FRIEND: not done: a friend name of 14 to 16 characters (not measured)" at the UE C03
+# install's CE5_4 step "DELETE-FRIEND USER-ENVIRONMENT" (app lane, ~/app-keep/uec03m26b.out). b248's transcript does
+# not show that line, so what real SINTRAN does with it is not measured.
+# Set-up: fresh base8u (users GAMES, USER-ENVIRONMENT [012], NOTIS, CVS added), user SYSTEM, MON trace on.
+@	20	LIST-FRIENDS ,,
+@|[:?] *$	20	DELETE-FRIEND USER-ENVIRONMENT
+@	20	LIST-FRIENDS ,,
+@|[:?] *$	20	CREATE-FRIEND USER-ENVIRONMENT
+@	20	LIST-FRIENDS ,,
+@|[:?] *$	20	DELETE-FRIEND USER-ENVIRONMENT
+@	20	LIST-FRIENDS ,,
+@|[:?] *$	20	CREATE-FRIEND USER-ENVIRONMENT,RW
+@|[:?] *$	20	CREATE-FRIEND GAMES
+@	20	LIST-FRIENDS ,,
+@|[:?] *$	20	DELETE-FRIEND USER-ENV
+@	20	LIST-FRIENDS ,,
+@|[:?] *$	20	DELETE-FRIEND GAMES
+@	20	LIST-FRIENDS ,,

@@ -1,0 +1,8 @@
+# MLB-TNCT (MON lane low, 2026-12-27): ESCAPE while MON 50B reads a file name from the terminal, on real SINTRAN.
+# sintranx round 69 (core lane, res-r69-2.json row TNCT-2039B:BPUN): HELP at "SPECIFY FILE-NAME FOR NCT:" gave
+# NO SUCH FILE NAME and the prompt again; the ESCAPE after it printed nothing and the program stayed in 50B.
+# Set-up: fresh base8, user BPUN-FILES, MON trace on, BPUN-FILES/TNCT-2039B:BPUN from the sintranx test root.
+KEYS	30	LOAD-BINARY TNCT-2039B\r
+KEYS	20	HELP\r
+ESC	20
+@	20	WHO-IS-ON
