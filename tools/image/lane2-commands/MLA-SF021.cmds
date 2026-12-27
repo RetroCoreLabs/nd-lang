@@ -1,0 +1,22 @@
+# MLA-SF021 (app lane, 2026-12-27): the SIBAS II F02 installer INST-SIB-100-F02 (1.2 MB floppy 210166F02-XX-01D) on real
+#   SINTRAN, started from the floppy, to its first question or first stop. No lane-2 boot has run it before. The run
+#   changes the system; that is fine on the fresh base8 copy.
+# Why: sintranx m34 (WSL ~/app-keep/sys-sf0234-m34): banner, "SIBAS-II FOR ND-100, VERSION F02", the 5-point NOTE,
+#   "--> Initializing.", "--> Sintran version L.", "--> Copying from (210166F02-XX-01D:FLOPPY-USER)INST-SIB-100-F02:PROG",
+#   "-->           to (SYSTEM)INST-SIB-100-F02:PROG.", "--> OK.". Then MON 70B runs SET-FILE-ACCESS on (SYSTEM)X-COM-036:MODE
+#   and :SAVE, the program writes (SYSTEM)X-COM-036, and MON 70B runs "MODE (SYSTEM)X-COM-036:MODE,(SYSTEM)TEMP-FILE-36D:TEMP".
+#   After that the screen shows only "@" twice: no question is asked. What the mode file holds and what real does next
+#   are NOT VALIDATED; this row measures them.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 = 210166F02-XX-01D (catalogue md5 0e334415f81dc6b1121776bc4cbf55bb, 1261568 bytes, a *-run*
+#   copy).
+# READ: every line after "--> OK.", the MON 70B command strings, the first question if one comes, and the file lists below.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+KEYS	30	(210166F02-XX-01D:FLOPPY-USER)INST-SIB-100-F02\r
+SLEEP	60
+ESC	15
+@	30	LIST-FILES (SYSTEM)X-COM-036
+@	30	LIST-FILES (SYSTEM)TEMP-FILE-36
+@	30	LIST-FILES (SYSTEM)INST-SIB-100-F02
+@	30	WHO-IS-ON
