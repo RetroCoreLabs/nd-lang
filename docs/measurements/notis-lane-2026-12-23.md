@@ -928,3 +928,48 @@ m31 md5 da072f1b. Each root made by ~/notis-lane/tools/pack2root.sh from the pac
   not built." and "*** BATCH JOB ABORTED ***"; nothing more is printed and the menu does not come back. nida5 goes on to
   "There is enough continous pages free on SEGFILE." So it waits on Q70 (DUMP-SEGFILE-BITMAP), the same stop as DS C02
   (sdc3).
+
+## Q70 facts: what DUMP-SEGFILE-BITMAP prints on real SINTRAN and how IN-DS-ID-EN-A00 reads it (2026-12-27)
+
+Research only; nothing built. Q70 is in test-system-layout-2026-12-13.md ("what should RT-LOADER's DUMP-SEGFILE-BITMAP
+print on sintranx?", options a, b, c).
+
+**What real prints** (no new row needed; lane-2 records already hold it) [V]: the short form inside RT-LOADER,
+`DUMP-SEGFIL-BITMAP,,,`, lane-2 boot 77 (WSL `~/mlow-keep/b77-session.log` lines 133-237): per file `SEGMENT FILE NO:  n`,
+the in-use bitmap rows, then three lines
+
+```
+NUMBER OF PAGES IN SEGMENT FILE:  23420
+FREE PAGES ON SEGMENT FILE:         336
+NUMBER OF CONTINUOUS FREE PAGES:    277
+```
+
+for file 0; file 1 764/764/764; file 2 1750/1750/1750 (all octal); then `SEGMENT FILE NO.   3 NOT DEFINED`. The long form
+`DUMP-SEGFILE-BITMAP,,,,` prints the same layout (run l2/nrg3, transcript lines 65-160).
+
+**How the ID installer reads it** [V, read from the installer's own mode text on floppy 211093A00-EN-01D,
+`(FLOPPY-USER)IN-DS-ID-EN-A00:PROG` lines 3825-3889 and `:INIT` lines 192-195, taken out with `ndtool -x --xat` from a
+copy of the floppy (md5 checked)]:
+- `:INIT`: `^seg_cont_need == 515` ("number of continuous pages on the segment file needed") and `^need_free_seg == 6`.
+- `check_segment`: it writes `@DISABLE-ESCAPE-FUNCTION,,` / `@RT-LOADER` / `DUMP-SEGFIL-BITMAP,,,` / `EXIT` as a mode
+  job with output to `(<_user>)TEMP-FILE-<_terminalnumber>:TEMP`, runs it, then reads that file line by line.
+  - It skips every line without the text `NUMBER OF CONTINUOUS`.
+  - On such a line it takes the text from the first digit on (`_find(xbuffer,'^d')`), reads it as an OCTAL number
+    (`^octal` / `^oct_no = <fr_str>` / `^decimal`), and compares it with 515 (decimal).
+  - The first segment file with at least 515 continuous free pages makes it pass ("There is enough continous pages free
+    on SEGFILE.", message 311). If none has, it prints message 315 "The segfile has NOT enough continuous pages free."
+    and stops the install.
+  - Nothing else in the output is read: not the bitmap rows, not the page totals, not the NOT DEFINED line.
+  - On boot 77's pack: file 0 has 277B = 191 (too few), file 1 764B = 500 (too few), file 2 1750B = 1000 (enough).
+- `check_free_seg` (the next step): RT-LOADER `LIST-FREE-SEGMENT,,` to the same TEMP file; it counts the numbers on the
+  lines (each found after a space, `_find(xbuffer,' ^d')`) and needs 6 (`need_free_seg`); message 323 "There is enough
+  free segments." or 322 "There is NOT enough free segments.".
+
+**What this means for Q70's options (from the text above, not run):**
+- (b) as written (file 0 sized to sintranx's own RT-loader pages, files 1-3 NOT DEFINED) passes only if file 0 then shows
+  515 or more continuous free pages; with file 0 "sized to the pages given out" it would show few or none, and ID stops
+  with message 315. So (b) unblocks ID only if the file it prints has at least 515 (1003B) continuous free pages.
+- (a) (lane 2's sizes) passes: file 2 has 1000.
+- The DS C02 and RG installers read the same output from compiled programs (DS-XCOM, INST-RG-100-C02:PROG); their
+  reading rule is not in plain text and is NOT VALIDATED. DS printed "This system requires 1114 pages on the segment
+  files." (see Q70's own text).
