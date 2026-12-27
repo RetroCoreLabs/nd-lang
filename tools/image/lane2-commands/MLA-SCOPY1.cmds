@@ -1,0 +1,18 @@
+# MLA-SCOPY1 (app lane, 2026-12-27): SCREEN-COPY-K ("NSHS PICTURE COPY FUNCTION", floppy ND-10013K-PART3) on real
+#   SINTRAN, started from its floppy, HELP at its first question, ESCAPE. No lane-2 boot has run it before.
+# Why: sintranx m34 (WSL ~/app-keep/sys-scopy34-m34): LOAD-BINARY prints the banner and "SOURCE      FILE   :"; HELP
+#   typed there is echoed, then the screen shows a long run of blanks and "SOURCE      FILE   :HELP" again (screen-mode
+#   output: the bytes are in the session log); ESCAPE gives USER BREAK AT 12465B. This row measures real's screen bytes
+#   and MON calls for the same keys.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 = ND-10013K-PART3 (catalogue md5 8c71debfa2b2d5da079f5ccf6cebbefe, a *-run* copy;
+#   FLOPPY-USER's SCREEN-COPY-K:BPUN, SCREEN-DEMO-K:SYMB, SCREEN-UCONT-K:SYMB, SCREEN-SYMB-K:SYMB).
+# READ: the banner, the question, the bytes after HELP (session log), the USER BREAK address.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+KEYS	30	LOAD-BINARY (ND-10013K-PART3:FLOPPY-USER)SCREEN-COPY-K\r
+SLEEP	15
+KEYS	30	HELP\r
+SLEEP	10
+ESC	15
+@	30	WHO-IS-ON
