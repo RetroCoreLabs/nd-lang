@@ -1,0 +1,27 @@
+# MLA-DMAC2 (app lane, 2026-12-27): the DMAC-1915E workflow on real SINTRAN with a good source: assemble, leave with
+#   )9TSS, link with BRF-LINKER-C01, run. Open on docs/measurements/moncall-164b-dmac-lane2-2026-12-22.md: there real
+#   also printed "ERROR 00 AT 136723; ILLEGAL MONITOR CALL / 133" after )9TSS, but its assembly had failed (ILL.
+#   CHARACTER on every line, source without parity), so whether 133B follows a good assembly was not measured.
+# SET-UP: a fresh copy of base8, user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1), no debugger, no floppy.
+#   LANE2_FILES: (SYSTEM)DMAC-1915E:PROG from the test root (md5 9fb4a3a3b50b18193c2146e920774f30); source
+#   tools/image/nd100-probes/APPM2.MAC (md5 of the repository file 9f546e6cfde14da03b74f45e041f8c40) as (SYSTEM)APPM2:MAC, put with CR LF and
+#   even parity like APPF2. Keep the file list before and after; take (SYSTEM)APPM2D:DATA off with ndtool -x if it exists.
+# sintranx m31 (2026-12-27, WSL ~/app-keep/sys-dm1-m31): banner "* DMAC-1915E *"; )9ASSM gives " **** 000000 DIAGNOSTICS ****";
+#   )9TSS gives "ERROR 00 AT 136723; ILLEGAL MONITOR CALL / 133", @; BRF-LINKER LOAD APPM2 gives FREE: P 000656-177777;
+#   EXIT gives "Brl message: No main entry"; PAPPM2 prints "ERR 000056" (its OPEN 50B of APPM2D:DATA, access 0, got 56B).
+# READ: each of those lines on real, the MON calls around )9TSS (133B registers), whether PAPPM2 asks NAME?.
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	20	DMAC-1915E\r
+SLEEP	5	
+KEYS	60	)9ASSM APPM2:MAC,,"APPM2:BRF"\r
+SLEEP	30	
+IN:@	30	)9TSS
+Brl:	60	BRF-LINKER-C01
+Brl:	30	PROGRAM-FILE "PAPPM2"
+Brl:	30	LOAD APPM2
+IN:@	30	EXIT
+KEYS	20	PAPPM2\r
+SLEEP	10	
+KEYS	20	RONNY\r
+SLEEP	10	
+@	30	WHO-IS-ON
