@@ -1,0 +1,18 @@
+# MLB-LSD0 (MON lane low, 2026-12-27): LIST-STANDARD-DOMAINS (MON 60B 132B) with no standard domain defined, on real SINTRAN.
+# ndmonlib stops "N500M (60B) function 132B with no standard domain defined: not measured" (src/handlers/mon_60B_N500M.c).
+# No record has an empty list: every LIST-STANDARD-DOMAINS in WSL ~/mlow-keep (boots 17, 22, 121, 131, 149, 200, 241 ...) is
+# on base8, which lists CAT-CAT5-B (and NC-A). So this row deletes them first with DELETE-STANDARD-DOMAIN (the ND-500
+# monitor command NDInsight's install descriptions use: ND-210793-3-EN.md "N500:DELETE-STANDARD-DOMAIN NOTIS-BG"), lists,
+# defines one back, and lists again. The pack is a fresh base8 copy, so the deletes do not outlast the boot.
+# Set-up: fresh base8, user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1), no LANE2_MON_LOG, no debugger.
+# READ: the bytes LIST-STANDARD-DOMAINS prints with none defined (session log, byte for byte, up to "ND-5000: "), and the
+#   GMON 60B 132B / GRET in the MON trace (skip or not, A); also what each DELETE-STANDARD-DOMAIN answers.
+.	60	ND-500-MON-J
+.	60	LIST-STANDARD-DOMAINS
+.	60	DELETE-STANDARD-DOMAIN CAT-CAT5-B
+.	60	DELETE-STANDARD-DOMAIN NC-A
+.	60	LIST-STANDARD-DOMAINS
+.	60	DELETE-STANDARD-DOMAIN CAT-CAT5-B
+.	60	LIST-STANDARD-DOMAINS
+@	60	EXIT
+@	30	WHO-IS-ON
