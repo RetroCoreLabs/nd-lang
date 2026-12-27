@@ -14,7 +14,14 @@
 #     055324B); then the user lookup 053740B in that directory. Which of these lets FLOPPY-USER in: NOT VALIDATED.
 # Set-up: a copy of ~/app-l2/wp1u.img (md5 149ab2db), floppy 211065C02-EN-01D (md5 4c149ba1) as FLOPPY.IMG in the
 #   run folder, ND_WORK_USER=SYSTEM, no network, debugger on a port MON lane low gives.
-# DBG (set after ENTER-DIRECTORY and LIST-DIRECTORIES-ENTERED, before the program line is typed):
+# Commands before the debugger part (both in ndmonlib metadata/sintran_commands.txt, lines 149-150):
+#   LIST-DIRECTORIES-ENTERED shows the floppy's directory name as SINTRAN has it, and whether it is a default
+#   directory. DUMP-DIRECTORY-ENTRY is typed with no parameters, so SINTRAN asks for them; its parameter form is
+#   NOT VALIDATED. Answer its questions by hand with the directory name from that listing, so that word 0 of the
+#   entry (bits 14 and 13, the ones GDEFD tests) is read from SINTRAN itself. (The catalogue's volume name is
+#   211065C02-EN-01D; the earlier nirp record says "211065C". Neither is used in a command line until the listing
+#   shows it.)
+# DBG (set after ENTER-DIRECTORY, LIST-DIRECTORIES-ENTERED and DUMP-DIRECTORY-ENTRY, before the program line):
 #   1. Instruction stops on level 1 at 057263B and 057443B (the two GOBJI calls) and at 055351B (GDEFD's found
 #      return). At each hit: A D T X B L P, PCR, and the 8 words at B+40B..B+47B. Note which scan finds the file:
 #      the GOBJI return (+0 at 057264B / 057444B means not found).
@@ -23,5 +30,5 @@
 # Results to MON lane high: dbg.txt, transcript, emulator.err. Nothing is built until this has run.
 @	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
 @	30	LIST-DIRECTORIES-ENTERED
-@	30	LIST-USERS 211065C02-EN-01D:
+@	60	DUMP-DIRECTORY-ENTRY
 @	120	INST-RP-100-C02
