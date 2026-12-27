@@ -170,6 +170,15 @@ startup)
         [ $rc -eq 2 ] && exit 2
         txt="$(since_mark)"
         printf '%s' "$txt" | grep -a -q -E '^ +1 ACTIVE' && active=1
+        # LANE2_STARTUP_PASSIVE_OK (off unless set): a pack whose batch process 1 is PASSIVE at the first look has
+        # no start-up job, and the wait ends. PASSIVE is printed when word 0 of the batch table entry is 0, and word 0
+        # is 0 when the batch process is free (ND-60.062.01D SINTRAN III System Documentation, LIST-BATCH-PROCESS and
+        # BATCH command routines; NDInsight Operations/SINTRAN). Seen on cv/BD.IMG (boot 455, row MLA-AIM1C):
+        # batch 1-5 PASSIVE for 300 s.
+        if [ -n "${LANE2_STARTUP_PASSIVE_OK:-}" ] && [ $active -eq 0 ] && printf '%s' "$txt" | grep -a -q -E '^ +1 PASSIVE'; then
+            echo "start-up job: none, batch 1 PASSIVE at the first look (LANE2_STARTUP_PASSIVE_OK)"
+            exit 0
+        fi
         if printf '%s' "$txt" | grep -a -q -E '^ +1 IDLE'; then
             if [ $active -eq 1 ]; then echo "start-up job: seen running, now ended"
             else echo "start-up job: batch 1 was already idle at the first look"; fi
