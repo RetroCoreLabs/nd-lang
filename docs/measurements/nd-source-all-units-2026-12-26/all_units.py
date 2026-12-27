@@ -22,7 +22,9 @@ before the unit is cleaned). New here:
   - the image rules: kernel-match.image_kinds on every group's words against its image, refused_decls at the refused
     statements, and base_decls (names of a base field) over the whole unit; the declarations they give
     replace the prelude's (apply_decls), and the unit is compiled again, until no new declaration comes (at most 6
-    rounds). No rule looks at a name or an address of its own: only the words and the list values.
+    rounds). No rule looks at a name or an address of its own: only the words and the list values;
+  - the @LIB names the listing proves true (kernel-match.listing_lib_names: the address goes on after a plain
+    "@LIB N" and never after "@LIB N-,") get an "@STLIB N" line after the prelude.
 """
 import argparse
 import importlib.util
@@ -182,14 +184,17 @@ def made_preludes(o, unit_files, base, extra, marks):
     return out
 
 
-def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work):
-    """LINES: the unit's place.standin_text lines; PRE_LINES: the prelude lines that replace its stand-in lines."""
+def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work, lib_true=()):
+    """LINES: the unit's place.standin_text lines; PRE_LINES: the prelude lines that replace its stand-in lines;
+    LIB_TRUE: the @LIB names the listing proves the build took (kernel-match.listing_lib_names), each set by an
+    "@STLIB NAME" line after the prelude (real NPL-1896D, probes SL01-SL03 in the 2026-12-27 section: an @STLIB
+    before the first SUBR writes no words and holds through RBUS)."""
     res = {"unit": key, "file": os.path.basename(unit), "rounds": [], "image_decls": {}, "conflicts": {}}
     nstand = len(km.prelude_names(lines))
     if len(pre_lines) != nstand:
         res["error"] = "prelude has %d lines, the unit %d stand-in lines" % (len(pre_lines), nstand)
         return res
-    plines, body = list(pre_lines), lines[nstand:]
+    plines, body = list(pre_lines), ["@STLIB " + n for n in lib_true] + lines[nstand:]
     names = set(kinds)
     for rnd in range(6):
         text = place.compile_unit(km, o.npl, plines, body, work, values)
@@ -349,7 +354,9 @@ def main():
         text = place.standin_text(src, work)
         upath = os.path.join(o.work, "_units", key + ".npl")
         open(upath, "w", encoding="latin-1", newline="").write(text)
-        units[key] = (f, upath, text.split("\n"), added, still_open)
+        lib_true, lib_why = km.listing_lib_names(open(os.path.join(o.src, f), "rb").read().decode("latin-1")
+                                                 .split("\n"))
+        units[key] = (f, upath, text.split("\n"), added, still_open, lib_true, lib_why)
     if o.prelude:
         pre = json.load(open(o.prelude))["units"]
     else:
@@ -360,13 +367,15 @@ def main():
     for key in sorted(units):
         if o.only and key not in o.only:
             continue
-        f, _upath, lines, added, still_open = units[key]
+        f, _upath, lines, added, still_open, lib_true, lib_why = units[key]
         work = os.path.join(o.work, key)
         if pre.get(key) is None:
             r = {"unit": key, "file": f, "rounds": [], "image_decls": {}, "error": "no prelude made"}
         else:
             r = run_unit(o, key, os.path.join(o.src, f), lines, pre[key]["lines"], pre[key]["kinds"], values, marks,
-                         images, work)
+                         images, work, lib_true)
+        if lib_why:
+            r["lib_names"] = lib_why
         if added:
             r["mac_ends_added"] = added
         if still_open:

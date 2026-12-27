@@ -568,6 +568,20 @@ UNEW, UADDED, UOPEN = km.listing_mac_ends(UL)
 check("@MAC ends in a listing unit: '@' after the )9SLPL line, before the NPL line; an open block is named",
       UNEW == UL[:4] + ["@"] + UL[4:] and UADDED == [4] and UOPEN == [7])
 
+# @LIB names the build took (listing_lib_names): a plain "@LIB N" region whose listing address goes on proves N true,
+# a "@LIB N-," region whose address goes on proves it false; both seen proves nothing; a name met in the unit's code
+# is left to the compiler. Real shapes: MP-P2-2.NPL (U15) "@LIB OLD" with no @ELIB, addresses 070624 -> 070636;
+# RP-P2-MON-ADP.NPL (U36) "@LIB CXCPU" 123541 -> 123544 and "@LIB CXCPU-," 123544 -> 123545.
+LL = ['070613   MPRINT: *IOF', '070624   @LIB OLD', '070624          CALL CSBUWINDOW', '070636   @LIB OLD',
+      '070636   OUT:   -1=:TMR', '123541   @LIB CXCPU', '123541               *IOF', '123544   @ELIB',
+      '123544   @LIB CXCPU-,', '123544               GO RETXIT', '123545   @LIB SEEN', '123545   X:=1',
+      '123546   @ELIB', '123546   CALL SEEN  % OLD IN A COMMENT', '123547   @LIB EMPTY', '123547   % NOTHING',
+      '123547   @ELIB', '123547   @LIB NOT-,', '123547   @ELIB', '123550   @DEV 1']
+LT, LWHY = km.listing_lib_names(LL)
+check("listing_lib_names: OLD true; CXCPU both ways, SEEN met in the code, EMPTY and NOT no words: not defined",
+      LT == ["OLD"] and LWHY["CXCPU"].startswith("both") and LWHY["SEEN"].startswith("met")
+      and LWHY["EMPTY"].startswith("no words") and LWHY["NOT"].startswith("no words"))
+
 # The evidence from every unit for mode uses --corpus (corpus_of): unit_uses results in, the corpus kinds of the
 # names each unit does not declare (corpus_kinds), and the quote-stored names and SUBR entries of all units joined.
 # prelude_entry: what prelude-<v>.json holds for a compiled unit (its prelude lines and the first part of each kind).

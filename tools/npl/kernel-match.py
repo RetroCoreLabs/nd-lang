@@ -204,6 +204,58 @@ def listing_mac_ends(listing_lines):
     return close_mac_blocks(listing_lines, {i + 1: i + 1 for i in range(len(listing_lines))}, listing_lines)
 
 
+LISTING_ADDR = re.compile(r'^("*)([0-7]{6})(?:\s+(.*))?$')
+LIB_LINE = re.compile(r"^@(LIB|ELIB)\b\s*([0-9A-Z]*)(-,)?\s*$")
+NPL_WORD = re.compile(r"[0-9A-Z]+")
+
+
+def listing_lib_names(listing_lines):
+    """The @LIB names the build that made a listing took as true, read from the listing's address column: the text
+    from an "@LIB N" line (no quote before its address) to the next @LIB/@ELIB line or the end of the file is a
+    region; a region whose address goes on wrote words. Words after a plain "@LIB N" prove N true, words after an
+    "@LIB N-," prove it false; a name with both proves nothing (J17 and RP-P2-MON-ADP show both,
+    npl-lib-blocks-2026-12-20.md section 5). A name met in the unit's code outside @LIB lines (before a "%") is
+    left to the compiler's own rule (true while undefined). Only one-name conditions are read.
+    Returns ([the names proved true, in order of first @LIB], {every @LIB name: why it is or is not defined})."""
+    rows = []      # (address, text, is a listing-quote line)
+    for raw in listing_lines:
+        m = LISTING_ADDR.match(raw.rstrip("\r"))
+        if m:
+            rows.append((int(m.group(2), 8), (m.group(3) or "").strip(), bool(m.group(1))))
+    met = set()
+    regions = {}   # {name: [(negated, words written)]}
+    order = []
+    for i, (addr, text, quoted) in enumerate(rows):
+        lm = LIB_LINE.match(text)
+        if lm is None:
+            met.update(NPL_WORD.findall(text.split("%", 1)[0].upper()))
+            continue
+        if quoted or lm.group(1) != "LIB" or not lm.group(2):
+            continue
+        end = next((a for a, t, _q in rows[i + 1:] if LIB_LINE.match(t)), rows[-1][0])
+        nm = lm.group(2)
+        if nm not in regions:
+            regions[nm] = []
+            order.append(nm)
+        regions[nm].append((lm.group(3) is not None, end > addr))
+    taken, why = [], {}
+    for nm in order:
+        plain = any(w for neg, w in regions[nm] if not neg)
+        negw = any(w for neg, w in regions[nm] if neg)
+        if nm in met:
+            why[nm] = "met in the unit's code: the compiler decides"
+        elif plain and negw:
+            why[nm] = "both: words after @LIB %s and after @LIB %s-," % (nm, nm)
+        elif negw:
+            why[nm] = "false: words after @LIB %s-," % nm
+        elif plain:
+            why[nm] = "true: words after @LIB %s" % nm
+            taken.append(nm)
+        else:
+            why[nm] = "no words in any of its regions"
+    return taken, why
+
+
 def listing_unit_source(path, src_path, lst_path, work):
     """The text the unit file PATH is compiled from, given the original file SRC_PATH it was cleaned from and the
     listing LST_PATH with the address column: the unit file itself, or a copy WORK/<its file name> with the listing

@@ -642,3 +642,52 @@ with `STX XREG`, the last statement before line 191. In ND's listing the address
 regions (070624, 070625 ...), so the compile that made L07 took that text (the same as J17's `@LIB` regions,
 `npl-j17-listing-build-2026-12-21.md`). This is also why the five names' uses (lines 432-633) write no words here:
 they are all after line 191.
+
+## The @LIB names ND's build took (2026-12-27)
+
+**Every @LIB / @ELIB in the 45 units** (20 lines, all read in the listing files). No name below is met anywhere in its
+unit's code outside the @LIB lines (only in comments), so under the measured rule (never met = false) our npl
+skips all of them.
+
+| Unit | Name | @LIB lines | @ELIB | Listing addresses after it | Decided |
+|---|---|---|---|---|---|
+| U02 5P-P2-MON60 | FALSE | 437 | none | 026314 on to 037475 (end of file) | true |
+| U15 MP-P2-2 | OLD | 73, 81, 89, 106 | none | 070624 -> 070636 -> 070665 -> 070714 -> 072706 | true |
+| U33 RP-P2-1 | OLD | 53 | none | 072063 on to 073131 | true |
+| U33 RP-P2-1 | JZK | 302 | none | 073131 on to 076223 | true |
+| U36 RP-P2-MON-ADP | OLD | 184 | (199 closes the inner CXCPU) | 123770 -> 124010 | true |
+| U36 RP-P2-MON-ADP | CXCPU | 16, 101, 177, 197 plain; 22, 106, 180, 200 `-,` | 21, 105, 179, 199 | words after plain (123541: 3, 123756: 5, 124010: 4) and after `-,` (123544 `GO RETXIT`, 123763 ...) | not defined: both |
+
+CXCPU is the J17 case again (`npl-lib-blocks-2026-12-20.md` section 5): the listing has words in both senses, which
+no single compile gives. It stays undefined (as before).
+
+**The form, measured on the real NPL-1896D** (nd100x lane, probes kept outside the repo): `@STLIB NAME` before the
+first SUBR, after INTEGER lines, writes no word and holds through RBUS and nested @LIB with no @ELIB:
+SL01 `INTEGER QQ|@STLIB ZZ|SUBR S|@LIB ZZ|A:=1|@ELIB|T:=4|RBUS` -> `QQ=*;0 SAA 1 SAT 4`; SL02 the @LIB in a second
+SUBR after an RBUS -> `SAA 3 SAA 1 SAT 4`; SL03 `@STLIB OLD`, two nested `@LIB OLD` and one in a later SUBR, no @ELIB
+-> `SAA 3 SAA 1 SAA 2 SAT 4`, 0 errors; SL04 the same without @STLIB -> END OF FILE. Our npl wrote the same MAC text on
+all four.
+
+**The rule** (`tools/npl/kernel-match.py` `listing_lib_names`, used by `all_units.py`): from an `@LIB N` line to the
+next @LIB/@ELIB line (or end of file) is a region; its listing address going on means words were written. Words after
+a plain `@LIB N` and none after `@LIB N-,` prove N true; words after both prove nothing; a name met in the unit's
+code is left to the compiler. Each proved name gets an `@STLIB N` line after the prelude; the result JSON holds every
+@LIB name and why (`lib_names`). Test: one case in `tools/npl/test_kernel_match.py`, seen failing first
+(`AttributeError: ... no attribute 'listing_lib_names'`); 164 of 164 checks pass.
+
+**The run** (one Release build of the working tree, every npl call under `ulimit -v 2000000` and `timeout 60`;
+"before" = the same code with the rule switched off, the four units):
+
+| Unit | Before: equal/compared, records | After |
+|---|---|---|
+| U02 | 168/169, 1 | 3971/4447, 2 |
+| U15 | 58/68, 6 | 917/1096, 0 |
+| U33 | 39/45, 3 | 1413/1869, 8 |
+| U36 | 17/216, 5 | 17/436, 5 |
+| other 41 | unchanged | unchanged (50,666/63,146, 450 records both) |
+| **All 45** | **50,948/63,644, 465** | **56,984/70,994, 465** |
+
+**U15's five names now get their DISP from the image.** With the text after line 191 compiled, the base-field rule
+(`base_decls`, the U14 way) gives `DISP 177600 PERR`, `177601 ACTLV`, `177602 IBITN`, `177603 PESER`, `177604 PEAER`
+(and `177607 14MON`); U15 has 0 npl records. No DISP line was dropped, so U44 is unchanged (433/605).
+Not looked at: U02's and U33's new records (1 -> 2, 3 -> 8), and why U36 stays at 17 equal words.
