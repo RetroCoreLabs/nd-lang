@@ -1,0 +1,59 @@
+# MLC74-PRV1 (lane 7, 2026-12-27): the eight round-77 "SINTRAN error" programs with no real record (ERROR 24
+#   PRIVILEGED INSTRUCTION on sintranx m34; round62-sort-2026-12-25 section 9.18, group 1b), plus DMAC-1915E with
+#   HELP typed (group 7: sintranx answers HELP with ERROR 24 AT 126311; ILLEGAL INSTRUCTION; real never typed HELP).
+#   On real with the guest MON trace on. Read for each: the start text, the error and its address, and the MON calls.
+#   sintranx m34 addresses: COP-VERIFY-H00 11512, MCOPY-HP-1650G 5725, WINCH-TO-FLO-E00 54214, F32-MAC-1628C 145316,
+#   DS-DDSEG-D04 72235, COS-TADADM 110211, FLOPP-TO-WIN-E00 60037, FLOPPY-MON-H01 3.
+# SET-UP: base8, user SYSTEM (ND_WORK_USER=SYSTEM); guest MON trace on; no debugger, no floppy.
+#   Only COS-TADADM is on the base8 pack ((SYSTEM)COS-TADADM:BPUN, 7469 bytes, from boot 354's file list); it is not
+#   known to be the same file as the test root's, so the test root's copy is put on over it.
+#   LANE2_FILES, all under SYSTEM, from the test root (the round's user in brackets):
+#     COP-VERIFY-H00:BPUN   a1e64162e30cde849cdce75b065e1057 (FLOPPY-USER)
+#     MCOPY-HP-1650G:BPUN   280200c8b87a128d9f28a31380dfafd9 (BPUN)
+#     WINCH-TO-FLO-E00:BPUN 5b59bc0708d6c318e834385f77dbed3d (FLOPPY-USER)
+#     F32-MAC-1628C:BPUN    9f9a5ba9c4bfd673b93a3409f0175ebc (BPUN-FILES)
+#     DS-DDSEG-D04:BPUN     41eee4f3884c83af60207acfc97ce7b5 (NOTIS)
+#     COS-TADADM:BPUN       1a81e3de9e706f4e252e38fd6f1ac7d5 (SYSTEM)
+#     FLOPP-TO-WIN-E00:BPUN 4292b74f3b5090b8ed76eb26360a28dd (FLOPPY-USER)
+#     FLOPPY-MON-H01:BPUN   4228f2eecb8b6d205be2389d633f700a (FLOPPY-USER)
+#     DMAC-1915E:PROG       9fb4a3a3b50b18193c2146e920774f30 (SYSTEM)
+#   The round (runner_lo.py) types, for each: "LOAD-BINARY NAME" for a :BPUN or "NAME" for a :PROG, then HELP, then
+#   ESCAPE. It types no SET-TERMINAL-TYPE: its 93 comes from the test root's DEVICES.JSON. Here SET-TERMINAL-TYPE ,93
+#   is typed before each so real has the same type as sintranx. Here all run as SYSTEM, not the round's user.
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	LOAD-BINARY COP-VERIFY-H00\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	LOAD-BINARY MCOPY-HP-1650G\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	LOAD-BINARY WINCH-TO-FLO-E00\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	LOAD-BINARY F32-MAC-1628C\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	LOAD-BINARY DS-DDSEG-D04\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	LOAD-BINARY COS-TADADM\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	LOAD-BINARY FLOPP-TO-WIN-E00\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	LOAD-BINARY FLOPPY-MON-H01\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	DMAC-1915E\r
+KEYS	20	HELP\r
+ESC	20
+IN:@	30	WHO-IS-ON
