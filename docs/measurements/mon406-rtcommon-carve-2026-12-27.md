@@ -61,8 +61,10 @@ the segment's own code, so they are probably in another segment (GUESS, NOT VALI
 
 ## The probe
 
-- `tools/image/nd500-probes/M406R.PLNC`: six calls, each printing R or N, ERRCODE and the 8 buffer bytes in octal:
-  read at 164000B, write 101B..110B there, read it back, read at 177776B (running past the end), read at 100B
+- `tools/image/nd500-probes/M406R.PLNC`: a direct monitor call (`DEFINE-ENTRY RW 37000000406B P`, as G206A), so the
+  Monitor Call Package cannot refuse it with -2 as it does 321B and 432B. Six calls, each printing R or N, ERRCODE,
+  the routine value and the two buffer words (8 bytes) in octal:
+  read at 164000B, write the words 10111213B and 14151617B there, read it back, read at 177776B (running past the end), read at 100B
   (outside RT common), and function 2.
 - `tools/image/lane2-commands/MHR-406R.cmds`: the RT LOADER's `WRITE-SEGMENT 0,,` before and after `ND M406R`, on a
   fresh base8 as SYSTEM with the MON trace on.

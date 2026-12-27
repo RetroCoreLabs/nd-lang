@@ -4,8 +4,10 @@
 #   RCHDM, GETBY and ends at EINMC or MONZR (docs/measurements/mon406-rtcommon-carve-2026-12-27.md). What each step
 #   does is NOT VALIDATED; this row is the measurement.
 # SET-UP: a fresh copy of base8 (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on, LANE2_FILES
-#   (SYSTEM)M406R:DOM, built from nd500-probes/M406R.PLNC by lane2-probes.sh (LANE2_LINK_ALL=1) on base8 first.
-# READ: the six rows M406R prints (row, R/N, ERRCODE, the 8 bytes); the MON trace of each 406B (A and what the ND-500
+#   (SYSTEM)M406R:DOM, built from nd500-probes/M406R.PLNC by lane2-probes.sh (LANE2_LINK_ALL=1) on base8 first, with
+#   LANE2_LINK_PRE='DEFINE-ENTRY RW 37000000406B P' (a direct monitor call, as G206A; the Monitor Call Package refuses
+#   some calls itself with -2, and whether 406B is one is not known).
+# READ: the six rows M406R prints (row, R/N, ERRCODE, the routine value, the two buffer words); the MON trace of each 406B (A and what the ND-500
 #   got back); the RT LOADER lines before and after (they should not change: they list the area, not its contents).
 \*	60	RT-LOADER
 \*	60	WRITE-SEGMENT 0,,
