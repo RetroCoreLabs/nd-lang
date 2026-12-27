@@ -1,0 +1,26 @@
+# MHR36 (MON lane high, 2026-12-27; ndmonlib BUGS M122): 306B GetTerminalMode of a terminal nobody is logged in on.
+#   Known (GTM2, docs/measurements/get-terminal-mode-other-terminal-2026-12-12.md): terminal 39 (47B) gave 10B before
+#   anyone logged in there, 50B gave 33B at P+1. ndmonlib keeps no start mode for a free terminal and stops by name.
+#   Not known: whether every free terminal gives 10B, which numbers are terminals at all, and what terminal 39 gives
+#   after a log-in that changed its mode and a LOGOUT.
+# Probe: nd100-probes/GTMF.MAC (new; T = 1 to 77B in one run). Build it with lane2-nd100.sh nd100-probes/GTMF.MAC and
+#   put it as SYSTEM/PGTMF:PROG (LANE2_FILES).
+# Set-up: a base8 copy (md5 76b596e9), ND_WORK_USER=SYSTEM, LANE2_TELNET_PORT=auto (terminal 39 is the "2:" lines),
+#   ND100X_GUEST_MON_TRACE=1, no debugger. A third telnet terminal is not used: the runner has only the "2:" one
+#   (as far as MON lane high has read; if it has more, add the same steps for it).
+# Runs: 1 with terminal 39 never used; 2 while SYSTEM is logged in on 39 with TERMINAL-MODE,Y,Y,Y,Y typed there;
+#   3 after LOGOUT on 39. Read every line "T N|S A T" of the three runs, and compare 39 (47B) across them.
+# Results to MON lane high: transcript, term2.log, emulator.err.
+^@	30	SET-AVAILABLE
+^@	90	PGTMF
+2:KEYS	10	\r
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+SLEEP	5
+2:KEYS	10	TERMINAL-MODE,Y,Y,Y,Y\r
+SLEEP	5
+^@	90	PGTMF
+2:--EXIT--	30	LOGOUT
+SLEEP	10
+^@	90	PGTMF
+^@	30	WHO-IS-ON

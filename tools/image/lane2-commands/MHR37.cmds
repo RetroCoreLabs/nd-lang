@@ -1,0 +1,27 @@
+# MHR37 (MON lane high, 2026-12-27; ndmonlib BUGS M113): which programs call 331B (MSYSU) from SINTRAN's own RT
+#   programs at start-up, with which function word, and what they get back. ndmonlib stops by name for 331B from
+#   any RT program. That PROMAN is one of the callers is NOT VALIDATED: it was a helper's note, and no record read
+#   so far names the caller.
+# What the trace already shows (boot 100, WSL ~/mlow-keep/b100-emulator.err, also boots 101-107): four 331B calls soon
+#   after start, none from a terminal program:
+#     line   92: GMON P=004076 A=004057 (list), B=0, L=004015 -> GRET skip A=0 (line 99)
+#     line  102: GMON P=004204 A=004127, B=126514, L=004016    -> GRET skip A=0 (line 103)
+#     line 4337: GMON P=113127 A=031535 D=1 T=2, B=031726        -> no GRET logged
+#     line 4854: GMON P=030212 A=030177 D=32B T=3, B=030156      -> no GRET logged
+#   The trace has no memory, so the function word (the first word the list points to, read by MSYSU at 132620B with
+#   LDA ,B 20 after the fetch; BUGS M113) and the caller's name are not in it.
+# Set-up: a base8 copy (md5 76b596e9), ND_WORK_USER=SYSTEM, ND100X_GUEST_MON_TRACE=1, debugger.
+# ARM: the stops must be in BEFORE SINTRAN starts its RT programs (the first 331B is at trace line 92). Start the
+#   machine held, set the stops, then let it run. If the runner cannot start held, say so and do not run the row.
+# DBG:
+#   1. Instruction stop at 132621B (the word after MSYSU's LDA ,B 20 at 132620B; NDInsight
+#      SINTRAN/OS/31-MON-CALL-HANDLER-TABLE.md gives MSYSU's entry 132567B). At each hit read A (the function word),
+#      B, X, the interrupt level, PCR, and RTREF (resident 004007B, the caller's RT description). From that address
+#      read 30B words (the RT description; its name is found by matching the address in LIST-RT-DESCRIPTION below).
+#   2. Instruction stop at 132567B (MSYSU's entry): at each hit read A (the list address) and the 4 words it points to
+#      (in the caller's page table), then continue.
+#   3. Keep every hit of both up to the log-in; then clear them.
+# Results to MON lane high: dbg.txt, transcript, emulator.err.
+@	30	WHO-IS-ON
+@	60	LIST-RT-DESCRIPTION,,
+@	30	WHO-IS-ON
