@@ -1,0 +1,10 @@
+# MLB-GREP1B (MON lane low, 2026-12-27; plan P2-1, ndmonlib M187/M211): GREP's own MON 1B and the read inside MONED.
+#   sintranx round 73: GREP's 1B at P=033253B (return 033254B) with T=1, ESCAPE gave USER BREAK AT 33253B; lane 2 gave
+#   2176B, and its trace (WSL ~/laneB-keep/qgrep) shows only a 1B with T=1 at P=027064B (D=026125B, ETCI in S3CP).
+# SET-UP: a base8 copy, user SYSTEM, MON trace on, debugger on (MON lane low attaches), no network; LANE2_FILES: the
+#   test root's SYSTEM/GREP.PROG as (SYSTEM)GREP:PROG. Stops: GREP's MON at 033253B (record P, A, D, T, X, B, L and
+#   the word at 033253B), then the 1B at 027064B (registers), step a few instructions into MONED; then continue.
+# READ: GREP's MON number and T; whether 027064B's 1B comes from it; the ESCAPE line (USER BREAK AT ...) and the @.
+^@ *$	120	GREP
+ESC	30	
+@	30	WHO-IS-ON
