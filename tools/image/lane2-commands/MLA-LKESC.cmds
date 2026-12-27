@@ -1,0 +1,22 @@
+# MLA-LKESC (app lane, 2026-12-27): LINKER-B01 at terminal type 93, ESC typed at NDL(ADV):, with the ND-500 MON-call
+#   log on, for MON lane high. Boot 316 (MLA-Q5ECHO part A) showed real answering the ESC with CR LF, "EXIT", CR LF, @;
+#   sintranx m28 (WSL ~/app-keep/sys-lkra-m28) sends nothing back and the linker waits in 503B InputString after 71B
+#   DisableEscape. Boot 316 had no ND-500 MON log, so what real calls around the ESC is not known.
+# SET-UP: as MLA-Q5ECHO: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), SYSTEM, no debugger, no floppy,
+#   MON trace on (ND100X_GUEST_MON_TRACE=1), and the ND-500 call log on (LANE2_MON_LOG=100000, as in MHR11/MHR29B).
+#   LANE2_FILES: WSL ~/app-keep/q5echo/APPQ5.PLNC=SYSTEM/APPQ5:PLNC (md5 4323385236be5cff419c87e3385b898e).
+#   Keep the console byte stream as nd100x sends it.
+# READ: the ND-500 MON calls of LINKER-B01 from OPEN-DOMAIN to its end (is 71B called, what answers the ESC, which call
+#   ends the linker), and the bytes after the ESC.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	CREATE-FILE APPQ5D:DATA,0
+\*	60	ND PLANC-500-G00
+\*	120	COMPILE APPQ5:PLNC,"APPQ5:LIST","APPQ5:NRF"
+IN:@	30	EXIT
+KEYS	60	ND LINKER-B01\r
+SLEEP	20
+KEYS	20	OPEN-DOMAIN "APPQX"\r
+SLEEP	20
+ESC	20	
+SLEEP	10
+@	30	WHO-IS-ON
