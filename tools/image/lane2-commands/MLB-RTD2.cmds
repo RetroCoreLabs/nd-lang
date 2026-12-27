@@ -1,0 +1,16 @@
+# MLB-RTD2 (MON lane low, 2026-12-27; plan P2-3, Q139, ndmonlib BUGS M251): name the SINTRAN program that writes the ND-500
+#   start text to the console, second try. Boots 501 and 506: its MON 2B is at 061405B, level 1, B=176200B, RTREF
+#   (004007B) = 147421B, PCR 025606B. 147421B read physically, through page table 0 and in the data space was not an
+#   RT description (the symbol lists name 147421B CSTCK), and LIST-RT-DESCRIPTION ALL is ILLEGAL PARAMETER.
+# SET-UP: a base8 copy, user SYSTEM, MON trace on, debugger on (MON lane low attaches; one debugger boot at a time, under
+#   ~/mlow-keep/debugger.lock), no files.
+# DBG (every stop set while nd100x holds the CPU at boot, before the first continue):
+#   1. 061405B, condition A == 015 (the CR), first hit only: registers, PCR, RTREF (004007B) in the default view and
+#      physically. Then 30B words at the RTREF address through the level-1 page table (@1) and the word 004007B
+#      through @0 and @1, to see which view holds the RT description; then follow its first word (the RT chain link)
+#      once and read 30B words there the same way. Then clear the stop and continue.
+# READ: an RT description's name, matched against the commands below, which list programs by name.
+#   Whether LIST-RT-PROGRAMS exists on this SINTRAN is NOT VALIDATED; the transcript shows it.
+@	60	LIST-RT-PROGRAMS
+@	60	LIST-RT-DESCRIPTION
+@	30	WHO-IS-ON
