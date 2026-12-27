@@ -463,6 +463,66 @@ static int lex_number_tail(const char *ln, size_t *p, char *out, size_t cap)
     return 1;
 }
 
+/* A command at ln[p] ('@'): a TK_CMD token with the command name and a TK_STR token with the rest of the line (blanks and
+ * ;s at its end taken off). The TK_CMD token also keeps where the line after it starts (next_off) and the lexer's line
+ * counter and modes before it, so that lose_command can read the rest again from there. Every command token needs
+ * these: with next_off 0 a lost command read the whole source again from its start and met itself once more, without
+ * end (measured: unit U15 MP-P2-2, ;@CR; in text skipped by a false @LIB; probes LE01..LE05). Returns the TK_CMD token. */
+static Tok *lex_command(Toks *ts, const char *ln, size_t p, int line, size_t next_off, int dec, int icr)
+{
+    Tok *k = tok_new(ts, TK_CMD, line);
+    size_t q = p + 1, w = 0;
+    while (ln[q] && ln[q] != ' ' && ln[q] != ';' && w < 20)
+    {
+        k->text[w++] = (char)toupper((unsigned char)ln[q++]);
+    }
+    k->text[w] = 0;
+    while (ln[q] == ' ')
+    {
+        q++;
+    }
+    int ki = (int)(k - ts->t); /* tok_new may move the token array: k is taken again by its index */
+    Tok *r = tok_new(ts, TK_STR, line);
+    k = &ts->t[ki];
+    size_t rw = 0;
+    while (ln[q] && rw < sizeof r->text - 1)
+    {
+        r->text[rw++] = ln[q++];
+    }
+    while (rw && (r->text[rw - 1] == ' ' || r->text[rw - 1] == ';'))
+    {
+        rw--;
+    }
+    r->text[rw] = 0;
+    k->next_off = next_off;
+    k->next_line = line;
+    k->next_extra = ts->extra_lines;
+    k->lexdec = dec;
+    k->lexicr = icr;
+    return k;
+}
+
+/* The lexer modes a command sets while it reads: @DEC, @OCT, @ICR, @CR; other commands leave them as they are. */
+static void lex_command_mode(const char *name, int *dec, int *icr)
+{
+    if (!strcmp(name, "DEC"))
+    {
+        *dec = 1;
+    }
+    else if (!strcmp(name, "OCT"))
+    {
+        *dec = 0;
+    }
+    else if (!strcmp(name, "ICR"))
+    {
+        *icr = 1;
+    }
+    else if (!strcmp(name, "CR"))
+    {
+        *icr = 0;
+    }
+}
+
 static void lex_source(const char *src, size_t len, Toks *ts)
 {
     lex_source_from(src, len, ts, 0, 0, 0, 0);
@@ -797,38 +857,8 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
         }
         if (ln[p] == '@')
         {
-            Tok *k = tok_new(ts, TK_CMD, line);
-            size_t q = p + 1, w = 0;
-            while (ln[q] && ln[q] != ' ' && ln[q] != ';' && w < 20)
-            {
-                k->text[w++] = (char)toupper((unsigned char)ln[q++]);
-            }
-            k->text[w] = 0;
-            /* rest of the line in a second token of type TK_STR; tok_new may move the token array, so k is taken again
-             * by its index afterwards */
-            while (ln[q] == ' ')
-            {
-                q++;
-            }
-            int ki = (int)(k - ts->t);
-            Tok *r = tok_new(ts, TK_STR, line);
-            k = &ts->t[ki];
-            size_t rw = 0;
-            while (ln[q] && rw < sizeof r->text - 1)
-            {
-                r->text[rw++] = ln[q++];
-            }
-            while (rw && (r->text[rw - 1] == ' ' || r->text[rw - 1] == ';'))
-            {
-                rw--;
-            }
-            r->text[rw] = 0;
             int was_icr = icr, has_semi = strchr(ln + p, ';') != NULL;
-            k->next_off = i;
-            k->next_line = line;
-            k->next_extra = ts->extra_lines;
-            k->lexdec = dec;
-            k->lexicr = icr;
+            Tok *k = lex_command(ts, ln, p, line, i, dec, icr);
             if (icr)
             {
                 /* under @ICR a command inside a declaration list that has not ended is lost with the error it makes: it does
@@ -862,26 +892,14 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                 free(ln);
                 continue;
             }
-            else if (!strcmp(k->text, "DEC"))
-            {
-                dec = 1;
-            }
-            else if (!strcmp(k->text, "OCT"))
-            {
-                dec = 0;
-            }
-            else if (!strcmp(k->text, "ICR"))
-            {
-                icr = 1;
-            }
-            else if (!strcmp(k->text, "CR"))
-            {
-                icr = 0;
-            }
             else if (!strcmp(k->text, "MAC"))
             {
                 in_mac = 1;
                 mac_line = line;
+            }
+            else
+            {
+                lex_command_mode(k->text, &dec, &icr);
             }
             k->val = line;
             if (was_icr && !has_semi && !in_mac)
@@ -931,50 +949,8 @@ static void lex_source_from(const char *src, size_t len, Toks *ts, size_t start,
                 ts->t[ts->n - 1].line == line)
             {
                 /* a command right after a ; is a command too, and the line ends with it: ;@CR; (measured: Y269, Y270, U35) */
-                Tok *k = tok_new(ts, TK_CMD, line);
-                size_t q = p + 1, w = 0;
-                while (ln[q] && ln[q] != ' ' && ln[q] != ';' && w < 20)
-                {
-                    k->text[w++] = (char)toupper((unsigned char)ln[q++]);
-                }
-                k->text[w] = 0;
-                while (ln[q] == ' ')
-                {
-                    q++;
-                }
-                {
-                    int ki =
-                        (int)(k -
-                              ts->t); /* tok_new may move the token array: k is taken again by index */
-                    Tok *r = tok_new(ts, TK_STR, line);
-                    k = &ts->t[ki];
-                    size_t rw = 0;
-                    while (ln[q] && rw < sizeof r->text - 1)
-                    {
-                        r->text[rw++] = ln[q++];
-                    }
-                    while (rw && (r->text[rw - 1] == ' ' || r->text[rw - 1] == ';'))
-                    {
-                        rw--;
-                    }
-                    r->text[rw] = 0;
-                }
-                if (!strcmp(k->text, "DEC"))
-                {
-                    dec = 1;
-                }
-                else if (!strcmp(k->text, "OCT"))
-                {
-                    dec = 0;
-                }
-                else if (!strcmp(k->text, "ICR"))
-                {
-                    icr = 1;
-                }
-                else if (!strcmp(k->text, "CR"))
-                {
-                    icr = 0;
-                }
+                Tok *k = lex_command(ts, ln, p, line, i, dec, icr);
+                lex_command_mode(k->text, &dec, &icr);
                 break;
             }
             if (c == '*' && !ts->in_quote &&

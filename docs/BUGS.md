@@ -9710,3 +9710,18 @@ tools/npl/kernel-match.py (that reader went in with commit 667fa124f), read MACI
 (a 65,536-word round trip and an old-form file; 3 checks failed before the fix) and a case in
 tools/npl/test_kernel_match.py. All 134 segment texts give an -o image equal to the carved words; the 9 full ones
 read back 65,536 of 65,536 words.
+
+## B47 - npl: grew without end on a command after ; in text skipped by a false @LIB (CLOSED 2026-12-27, found 2026-12-27)
+
+What: the input `@LIB OLD` (false) then `;@CR;` - also `A;@DEC;`, `;@MAC`, or the file ending there - made our
+npl read the file again and again until it ran out of memory. Found on ND's unit U15 (MP-P2-2) once the `@` that
+closes its `@MAC` block was put back (ND's listings never print that `@`).
+
+Cause: the lexer's branch for a command right after a `;` (src/npl/compiler/npl.c) did not record where the next
+line starts. Inside a false `@LIB` such a command is thrown away by lose_command, which reads the source again
+from that place - 0, the start of the file - so it met the same `@LIB` and command again, forever.
+
+Fixed 2026-12-27: one helper lex_command used by both command branches always records the place; lex_command_mode
+holds the @DEC/@OCT/@ICR/@CR switch once. Probes tests/npl/probes LE01..LE05, equal to the real NPL-1896D (the
+lost command does nothing; `A:=1;@ELIB` ends the skip; the file ending in the skip gives END OF FILE and no MAC
+text). Four of them ran out of memory before the fix.
