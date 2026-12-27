@@ -1401,6 +1401,24 @@ words from SINTRAN's own part (0-3) as well as from the floppy name. Whether rea
 NOT VALIDATED. Record: WSL `~/mlow-keep/b584-dbg.txt`. Plan summary: Q67, in
 `docs/measurements/test-system-layout-2026-12-13.md`.
 
+### The 17-character name: real looks it up first (lane 2 boot 585, row NOTIS-UE1C, 2026-12-27)
+
+Set-up as NOTIS-UE1B/boot 425 (NCALC dumped as reentrant NOTIS-CALC-SW-D03 on segment 143B, RESTART 1B; LIST-REENTRANT
+transcript line 262). Read from WSL `~/mlow-keep/b585-transcript.txt`:
+
+| Typed at @ (17 characters) | Real SINTRAN L (boot 585) | sintranx (sue11) |
+|---|---|---|
+| `NOTIS-CALC-SW-D03` (in the reentrant list) | the program starts and prints `QPL10\PL20\PL30\PL40\UE-ERRORMESSAGES not available - Contact System Supervisor  ERRCODE = 56B`, then @ (lines 266-267; the same after LOGOUT and a new login, lines 307-308) | `TOO LONG PARAMETER` |
+| `QQQQQ-CALC-SW-D03` (not in the list) | `"QQQQQ-CALC-SW-D03"` / `TOO LONG PARAMETER` (lines 274-276, again 315-317) | not run |
+
+**So real SINTRAN does not refuse a 17-character name by its length.** It finds a reentrant subsystem of that name and
+runs it; only a name that is not found gets TOO LONG PARAMETER. sintranx's rule in ndmonlib `mon_command.c` (name part
+over 16 characters -> TOO LONG PARAMETER before the reentrant lookup) is therefore wrong for this case; the lookup must
+come first. That is the first non-set-up difference sue11 found. The ERRCODE = 56B is the program's own message after
+it started (the UE error-message file it looks for); which MON call gave 56B is not read yet (MON trace:
+`~/mlow-keep/b585-emulator.err`). Whether the name rule is "lookup, then TOO LONG for any name over 16" or something else
+for names that are not found is NOT VALIDATED beyond these two names.
+
 ### LIST-FREE-SEGMENTS: what the L07 carve shows (NOTIS lane, read-only, 2026-12-27)
 
 Asked: find RT-LOADER's LIST-FREE-SEGMENTS worker in the L07 carve, and say what it prints and from which table.
