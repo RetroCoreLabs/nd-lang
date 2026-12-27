@@ -743,3 +743,14 @@ batch job is aborted (root/SYSTEM/BACKUP-LOAD-I.OUT). Real goes on to the termin
 "<< Installation finished >>". Waits on Q125. Before that point the mode job's RT-LOADER part ran (DMASEG made as
 segment 216). The four `@abort dmasl/dmafr/dmato/dmasrv` lines give ILLEGAL PARAMETER on sintranx; what real prints there
 is not read yet [OPEN].
+
+## INSTALL-DS-C C02 again on m28, root copy without user NOTIS-DS (2026-12-27, run ~/notis-lane/sx/sdc2)
+
+Root: a private copy of the test root with the NOTIS-DS folder and its USERS.JSON entry taken out (14 files; the list is
+in ~/notis-lane/sx/rds-base/NOTIS-DS-files-removed.txt). Answers as on lane 2, with Enter for the 400 pages [V].
+- The installer now prints "Creating user NOTIS-DS ...", "needs at least 70 free pages" and asks for the pages, as on
+  lane 2; DS-XCOM's #1918 44B GetUserEntry now answers P+1 A=000047B, as on lane 2.
+- **The #1938 split is gone.** The paths now split at **#2323**: lane 2 makes 43B at P=103173 (emulator.err line 16725,
+  in A=000103 D=000007 T=000103 X=000312 B=000503); sintranx makes another 66B at P=103357. The first register
+  differences after #1918 are 66B D values from #2317 (sintranx D=1, lane 2 D=7). The #1277 file length (35 against 33)
+  is still there; MON lane high has it. The screen is unchanged: "@" after the segment-file check.
