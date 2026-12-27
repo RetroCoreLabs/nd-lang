@@ -1,0 +1,21 @@
+# MLB-TNCT141 (MON lane low, 2026-12-27, for the coordinator): what MON 141B DeviceControl (IOSET) does to the terminal
+#   for TNCT-2039B's call (DeviceNo 1, IOFlag 1, RTProgram 0, CtrlFlag 0 = ASCII mode). Boot 478 (MLA-TNCT1, WSL
+#   ~/mlow-keep/b478-dbg.txt) measured only the answer: A 0 at P+1. The effect is not in the sources read: IOSET calls the
+#   device's SETDV, data field word 11B (NDInsight Operations/SINTRAN/ND-60062-01D-EN lines 4649, 8095), and the NPL
+#   tree has no SETDV for a local terminal's output part.
+# SET-UP: as MLA-TNCT1 (boot 478): a fresh copy of base8, user SYSTEM, MON trace on, (SYSTEM)TNCT-2039B:BPUN
+#   (md5 163ac579a1444dc6bc365c2eeb9911a2), debugger on MON lane low's own port.
+# DEBUGGER STEPS (MON lane low, by hand; results to WSL ~/mlow-keep/b<N>-dbg.txt):
+#   1. stop at 000147B on PIL 1 (the MON 141, word 153141B); read the registers and the list at A.
+#   2. breakpoint on LOGPH 010376B (L07 SYMBOL-1-LIST; the logical-to-data-field routine of the 122B carve,
+#      NDInsight mon-analysis/122B-ReserveResource/RPIT-WORKER-AND-SERVER-ADM-2026-12-25.md) on any level but 1;
+#      at the hit read A (the number), then stop at its return (L) and read A and D: the input and output data fields.
+#   3. read the output data field words 0-77B (before), and its word 11B (SETDV); breakpoint on SETDV, trace ring on.
+#   4. at SETDV read the registers; then stop at 000150B on PIL 1 (the return); save the ring; read the data field
+#      words 0-77B again (after). The difference is the effect.
+# The waits are long because the machine is held at the stops while they are read.
+NCT:	60	LOAD-BINARY TNCT-2039B
+KEYS	30	TERMINAL\r
+SLEEP	900	
+ESC	20	
+@	30	WHO-IS-ON
