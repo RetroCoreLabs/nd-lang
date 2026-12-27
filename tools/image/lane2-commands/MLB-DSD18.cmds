@@ -1,0 +1,19 @@
+# MLB-DSD18 (MON lane low, 2026-12-27): two sintranx m30 leads from the app lane (WSL ~/app-keep/sys-sd1-m30).
+# (a) LIST-STANDARD-DOMAINS printed (PACK-ONE:SYSTEM)CAT-CAT5-B06:DOM:DOM;1 for DEFINE-STANDARD-DOMAIN CAT-CAT5-B
+#     (SYSTEM)CAT-CAT5-B06:DOM: ndmonlib adds :DOM to the file text as given (mon_60B_N500M.c line 187). Real base8
+#     (boot 382 lines 370-376) prints ...CAT-CAT5-B06:DOM;1, but how base8s two were defined is not known. Here the
+#     same :DOM file is defined once with the type typed and once without, to read what real prints for each.
+# (b) LIST-REENTRANT with no name while standard domains are defined stops in sintranx (the order of the two kinds).
+#     Boot 449 showed base8s two domains first, then BACKUP-SYSTEM-I and PLANC-100-I01; boot 22 (FORTRAN500 pack)
+#     showed the kinds mixed. Here two domains are defined AFTER the reentrant programs exist, to read whether a new
+#     entry goes at the end (the order made) or the domains stay first.
+# SET-UP: a fresh copy of base8 (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on, no files, no debugger.
+# READ: the Program/Data segment lines of DSDTYPED and DSDBARE; the order of the LIST-REENTRANT lines before and after.
+@	30	LIST-REENTRANT
+ND-5000: *$	60	ND-500-MONITOR
+ND-5000: *$	60	LIST-STANDARD-DOMAINS
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN DSDTYPED (SYSTEM)CAT-CAT5-B06:DOM
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN DSDBARE (SYSTEM)CAT-CAT5-B06
+ND-5000: *$	60	LIST-STANDARD-DOMAINS
+IN:@	30	EXIT
+@	30	LIST-REENTRANT
