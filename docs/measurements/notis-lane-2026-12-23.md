@@ -791,3 +791,19 @@ m29 (md5 cf3fda6b) has the 317B LIST-DIRECTORIES fix; the same floppies and answ
 - Lane 2 (b389-emulator.err line 15977, the same registers, the same call 5 times): `[GRET 44B] skip A=000330`, so
   real SINTRAN takes "ND-OPERATION" as the one user it fits (the test root has user ND-OPERATIONS). The words real
   writes into the user entry are not in the trace [OPEN]. 44B is below 200B: MON lane low.
+
+## NOTIS-DS D04 on sintranx m30 against boot 389 (2026-12-27, run ~/notis-lane/sx/sds30)
+
+m30 (md5 6f57a4d5, checked) carries M244. Same floppies and answers [V, transcript.bin].
+- The 44B "ND-OPERATION'" stop is gone: DS-SUBSTITUTE:PROG is copied to (ND-OPERATIONS), and the rest of floppy 02D,
+  the Norwegian language floppy, "writing the file DS-LOAD-D04:MODE" and "make NOTIS-DS ready for use" all match boot 389.
+- **Next stop: inside `@MODE (NOTIS)DS-LOAD-D04:MODE,(NOTIS)DS-LOAD-D04:LIST`, at line 56-58 of that mode file**
+  (`@(NOTIS)DS-SERVICE-D04`, then `SET-PAR LOGGING-LANGUAGE NO`, `SET-PAR DATABASE.DEFAULT-DIRECTORY-DATABASE `):
+  DS-SERVICE-D04 call #345, **MON 213B GetDirUserIndexes** with the text "SET-PAR:@DA'" (in A=000047 D=000001 T=006061
+  X=006061 B=006245, return to 130531B): "stopped: ... the character 100 (not measured)"
+  (monlog/DS-SERVICE-D04-20261227-074640-T1-5.LOG).
+- The [STOP] printed on screen is the next one, 321B UEAdministrator function 7 in the following program ("after a
+  program that ended neither by 0B, 65B nor a user break"); it follows from the 213B stop.
+- Real (boot 389) runs the mode file to "* The installation of NOTIS-DS for ND-500 version D04 completed. *". No 213B
+  at P=130530 is in b389-emulator.err (the only 213B there is at P=073366), so the lane-2 answer to this call is not in
+  the trace [OPEN]. 213B is 200B or more: MON lane high.
