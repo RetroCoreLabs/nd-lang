@@ -768,3 +768,14 @@ Root: a copy of run sbs1's root (BACKUP-SYSTEM-I loaded). Same answers as sid16 
   emulator.err by return address puts its start at line 21128 and a path difference already at its call #53 (2B on
   sintranx, 66B at P=103357 on lane 2, line 21371); that early point may be another program on lane 2 with the same
   addresses (NOT VALIDATED).
+- **The parting call, matched by program (2026-12-27).** The lane-2 trace line has no RT description or terminal
+  field, so programs were told apart by their start and end: each of the installer's background programs starts with
+  34B at P=103724 and ends with 0B at P=104321, and the D at the 0B is the same on both sides for each (156B, 45B,
+  75B, 107B). The 4th program is lane-2 lines 48488-51301. Calls from other programs inside that window (base register
+  B of 10000B or more, and the SINTRAN-internal 113B/131B) were left out. On that one program [V]:
+  - the first different ANSWER is call #127, 62B GetBytesInFile at P=103341 on file 103B: sintranx 243B bytes, lane 2
+    245B (line 48877). The file is (PACK-ONE:SYSTEM)TEMP-FILE-1D:TEMP (opened at #117);
+  - that file holds the output of the installer's mode job, and on sintranx it ends with
+    `*DUMP-SEGFIL-BITMAP,,,` / `RT-LOADER: the command DUMP-SEGFILE-BITMAP is not built` (root/SYSTEM/TEMP-FILE-1D.TEMP).
+  So the SEGFILE check fails on the RT-LOADER command DUMP-SEGFILE-BITMAP, the same gap as the DS rerun sds4 above
+  (2026-12-24). The program then leaves its check loop early (66B D values part from #208, paths from #240).
