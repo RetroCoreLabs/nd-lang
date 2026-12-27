@@ -1,0 +1,13 @@
+# MLA-AIM1 (app lane, 2026-12-27): what real SINTRAN does with AIM:PROG, a :PROG file shorter than its own header says.
+# SET-UP: a fresh copy of base8, user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1), no debugger.
+#   LANE2_FILES: (SYSTEM)AIM:PROG from the sintranx test root (md5 08d7451c17a52a26f0f22226a9349970, 10240 bytes,
+#   binary, no parity). Its header asks for bank 1 words 0-025260B and a bank 2 of 10930 words; the file holds only
+#   4864 bank-1 words and no bank 2 (mon-usage-ranking-2026-12-17.md).
+# sintranx refuses to load it: "Could not load the :PROG file - not running. Bank1 needs words 000000B to 025260B;
+#   the file ends at word 011400B, 6065 words short."
+# READ: what AIM prints or which error SINTRAN gives, how the program ends, the MON calls in the trace.
+@	30	LIST-FILES AIM,TERMINAL
+KEYS	60	AIM\r
+SLEEP	20
+ESC	20	
+@	30	WHO-IS-ON
