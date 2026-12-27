@@ -868,3 +868,7 @@ there is no ndtool part. Sent to MON lane low.
 only lane-2 TF record (boot 217, base8) stopped before the banner on "AMBIGUOUS FILE NAME" (base8 has two
 UE-ERMSG-EN-C files; this root has one, C06), so it is not the same set-up. A lane-2 row on boot 389's pack is written:
 tools/image/lane2-commands/NOTIS-TF1.cmds.
+- **Checked on m31** (md5 da072f1b, ndmonlib 80ab8f2 with M246; run ~/notis-lane/sx/sds32, the same root and input as
+  sds31) [V]: the install completes again, and FILE-STATISTICS (SYSTEM)DS-SERVICE-D04:PROG gives "84 PAGES , 172032
+  BYTES IN FILE", as boot 389. The access lines and "OPENED 1 TIME" are the same as boot 389's. The file number (109
+  against 113) and the dates differ, as the clocks and the packs' file order do.
