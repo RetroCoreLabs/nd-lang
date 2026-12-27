@@ -1,0 +1,33 @@
+# MLA-DMAC2B (app lane, 2026-12-27): MLA-DMAC2 with CREATE-FILE APPM2D:DATA,0 before PAPPM2 and the answer RONNY HELLO,
+#   as in the MAC-1628C compare (sintranx sx104 / lane 2 run16). APPM2 opens its data file with access 0, which does
+#   not make a missing file, so without CREATE-FILE it prints ERR 000056 (56B NO SUCH FILE NAME), as m31 did.
+#   sintranx m31 WITH the step (WSL ~/app-keep/sys-dm2-m31): after the 133B at )9TSS and "No main entry" (both also
+#   with MAC-1628C's byte-identical BRF, md5 a618b99f), PAPPM2 prints NAME?, "A=12 B=34 S=46 C=415 Q=138 R=1",
+#   "N=[RONNY HELLO]"; APPM2D:DATA is 7 bytes "12 34" CR LF (md5 ec4b15ce08acc7d85a36bec453ba961f).
+#   )9TSS, link with BRF-LINKER-C01, run. Open on docs/measurements/moncall-164b-dmac-lane2-2026-12-22.md: there real
+#   also printed "ERROR 00 AT 136723; ILLEGAL MONITOR CALL / 133" after )9TSS, but its assembly had failed (ILL.
+#   CHARACTER on every line, source without parity), so whether 133B follows a good assembly was not measured.
+# SET-UP: a fresh copy of base8, user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1), no debugger, no floppy.
+#   LANE2_FILES: (SYSTEM)DMAC-1915E:PROG from the test root (md5 9fb4a3a3b50b18193c2146e920774f30); source
+#   tools/image/nd100-probes/APPM2.MAC (md5 of the repository file 9f546e6cfde14da03b74f45e041f8c40) as (SYSTEM)APPM2:MAC, put with CR LF and
+#   even parity like APPF2. Keep the file list before and after; take (SYSTEM)APPM2D:DATA off with ndtool -x if it exists.
+# sintranx m31 (2026-12-27, WSL ~/app-keep/sys-dm1-m31): banner "* DMAC-1915E *"; )9ASSM gives " **** 000000 DIAGNOSTICS ****";
+#   )9TSS gives "ERROR 00 AT 136723; ILLEGAL MONITOR CALL / 133", @; BRF-LINKER LOAD APPM2 gives FREE: P 000656-177777;
+#   EXIT gives "Brl message: No main entry"; PAPPM2 prints "ERR 000056" (its OPEN 50B of APPM2D:DATA, access 0, got 56B).
+# READ: each line on real, the 133B registers at )9TSS, APPM2D:DATA's bytes (ndtool -x, no -p).
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	20	DMAC-1915E\r
+SLEEP	5	
+KEYS	60	)9ASSM APPM2:MAC,,"APPM2:BRF"\r
+SLEEP	30	
+IN:@	30	)9TSS
+Brl:	60	BRF-LINKER-C01
+Brl:	30	PROGRAM-FILE "PAPPM2"
+Brl:	30	LOAD APPM2
+IN:@	30	EXIT
+@	30	CREATE-FILE APPM2D:DATA,0
+KEYS	20	PAPPM2\r
+SLEEP	10	
+KEYS	20	RONNY HELLO\r
+SLEEP	10	
+@	30	WHO-IS-ON
