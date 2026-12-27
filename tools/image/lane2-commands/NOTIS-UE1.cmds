@@ -3,7 +3,8 @@
 # SYSTEM on terminal 1, MON trace on. Terminal type 93 first, as in MLB169B/C/D.
 # On sintranx m18 both stopped for want of UE. This shows what they do with it on real SINTRAN.
 # Files to put, from ~/sintranx-test/root, user NOTIS, as they are: WP-MAIN-N09:PROG, NCALC-DMP-SW-D03:MODE,
-# NCALC-S1-SW-D03:PROG, NCALC-S2-SW-D03:PROG, NCALC-SW-D03:NDPF.
+# NCALC-S1-SW-D03:PROG, NCALC-S2-SW-D03:PROG; and user SYSTEM: NCALC-SW-D03:NDPF (it is on SYSTEM in the test root,
+# md5 0372ccf2ac712b8ed2a7df9853304838, 51200 bytes; boot 264 looked for it on NOTIS).
 # NCALC is first made reentrant with its own mode file (DUMP-PROGRAM-REENTRANT NOTIS-CALC-SW-D03 ... NC1SWD,
 # LOAD-REENTRANT-SEGMENT ... NC2SWD), then started by that name. WP-MAIN-N09 is run as the file, as on sintranx m18.
 # Each program runs first after a fresh log-in; ESCAPE after the wait.
