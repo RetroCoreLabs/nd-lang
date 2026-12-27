@@ -52,10 +52,15 @@ KEYS	20	@GIVE-USER-SPACE PACK-ONE:USER-ENVIRONMENT 1230\r
 SLEEP	20	
 KEYS	20	\r
 SLEEP	30	
+# MON lane low (runner owner): a wait line types a RETURN BEFORE it waits (lane2-commands.sh lines 12-13, 227-229),
+#   and the text it waits for must come after that RETURN. So no wait line may stand at the "Insert floppy" question:
+#   its RETURN would answer it with the old floppy (boot 515: "Wrong floppy inserted !!!"). The order is therefore:
+#   wait for "remove floppy" (its RETURN falls while files are copied, as the blind RETURNs of boot 515 did), change
+#   the floppy, then one RETURN for "Type CR and remove floppy" and one for "Insert floppy ... type CR" (515 lines 316-319).
 remove floppy 210518C02-EN	1800	
-KEYS	20	\r
-Insert floppy 210518C02-XX-01	600	
 MOUNT	60	0
+KEYS	20	\r
+SLEEP	20	
 KEYS	20	\r
 SLEEP	600	
 @	30	WHO-IS-ON
