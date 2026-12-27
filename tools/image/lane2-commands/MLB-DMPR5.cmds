@@ -1,0 +1,16 @@
+# MLB-DMPR5 (MON lane low, 2026-12-27): DUMP-REENTRANT typed by hand with the floppy's real directory name ND-10058O,
+# without the mode file. Boots 319, 325 and 327 (the mode file's line "(ND-10058:SYSTEM)N10-SIMULA:BPUN"): three empty
+# lines and "@", no SIMULA. In boot 327 none of the stops at 046421B-046533B fired. Boot 324 (stops also at 046114B,
+# 046273B, 046313B) reached the RT-loader return with A = 132B. The transcripts of 324 and 327 are the same, word for
+# word, up to the DUMP-REENT line (checked with diff, times left out).
+# Set-up as MLA-SIM: fresh base8, SYSTEM, MON trace on, floppy unit 0 = ND-10058O (md5 9835fd230b057293aa95307064e70ce3).
+# Debugger (stops set after ENTER-DIRECTORY): 046114B and 046273B only, condition PCR == 045606B. At each stop read A,
+# T, X, B and B-200..B-171, then continue at once.
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@	30	LIST-FILES (ND-10058O:SYSTEM)N10-SIMULA:BPUN,,
+@	20	WHO-IS-ON
+SLEEP	30
+@	600	DUMP-REENT SIMULA 0 0 (ND-10058O:SYSTEM)N10-SIMULA:BPUN
+@	30	LIST-REENTRANT
+@	30	WHO-IS-ON
