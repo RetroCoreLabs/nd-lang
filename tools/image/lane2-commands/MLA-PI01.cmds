@@ -1,0 +1,16 @@
+# MLA-PI01 (app lane, 2026-12-27): PLANC-100-I01 made a reentrant subsystem the way SINTRAN K's HENT-MODE-C3.MODE does
+#   it (DUMP-PROGRAM-REENTRANT of the A part, LOAD-REENTRANT-SEGMENT of the B part), then a compile of HELLO:PLNC.
+# SET-UP: a fresh copy of base8, user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1), no debugger.
+#   LANE2_FILES: (SYSTEM)PLANC-100-A-I01:PROG and (SYSTEM)PLANC-100-B-I01:PROG from the sintranx test root (binary, no
+#   parity); tests/oracle100/HELLO.PLNC as (SYSTEM)HELLO:PLNC with CR LF line ends and even parity.
+# sintranx m28 with the same keys: both commands answer @, LIST-REENTRANT shows PLANC-100-I01 start 0B restart 1B
+#   segment 213B, the banner "- ND-100 Planc Compiler - July 22, 1988   Version I", then "8 Lines compiled.  No diagnostics.".
+# READ: the two install answers, the LIST-REENTRANT line (segment number), the banner, the compile line, HELLO:LIST and
+#   HELLO:BRF sizes.
+@	60	DUMP-PROGRAM-REENTRANT PLANC-100-I01 (SYSTEM)PLANC-100-A-I01,XPLANC1
+@	60	LOAD-REENTRANT-SEGMENT (SYSTEM)PLANC-100-B-I01,XPLANC2
+@	30	LIST-REENTRANT
+\*	60	PLANC-100-I01
+\*	120	COMPILE HELLO:PLNC,"HELLO:LIST","HELLO:BRF"
+@	30	EXIT
+@	30	LIST-FILES HELLO,TERMINAL
