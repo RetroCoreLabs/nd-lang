@@ -1463,8 +1463,35 @@ Caution (MON lane low, from boot 561): the code running on lane 2 is not 004-S3R
 063615B/063655B may not be where SFRSY/SFRS1 sit when the command runs. Boot 587 dumps all of I and D space at that
 MON 2 stop; MON lane low will look for SFRSY/SFRS1's words in it and give the real addresses first.
 
-Next step that would settle it: a debugger boot that stops at 063615B (and 063655B) during LIST-FREE-SEGMENTS, reads B
-there and the words B+134, B+145, B+154, and follows the call that reads the table. Files used: NDInsight
+**Boot 587 (MON lane low, 2026-12-27):** the full I and D space dump at the RT LOADER's first MON 2 (return address
+061406B; word 061405B = 153002B, so the right program) does not hold SFRSY or SFRS1: words 063615B and 063655B are
+177777B in I space and 0 in D space, and neither routine's first five carved words is found anywhere in the dump
+(WSL `~/mlow-keep/b587-lfs-dump.bin`). So the carve addresses do not match the loader running on base8. Whether
+LIST-FREE-SEGMENTS runs from another segment that the dump does not hold is NOT VALIDATED. The worker is still not
+found.
+
+**Command table and what boot 587's dump holds (NOTIS lane, read-only, 2026-12-27 evening):**
+- SINTRAN's own command table (NDInsight `re/command-processor/cmdtable-L07.generated.md`) has no LIST-FREE-SEGMENTS.
+  It has `RT-LOADER` (entry 10, record 052147B, routine 071325B XRTLO, class 1). LIST-FREE-SEGMENTS is a command
+  of the RT LOADER, typed at its `*` prompt, so it is matched by the RT LOADER, not by SINTRAN's table. [read]
+- In the carve, each RT LOADER command name is found exactly once, and only in its HELP text (037-S3RTD words
+  3002B-3760B: CLEAR-SEGMENT 3002B, DUMP-SEGFILE-BITMAP 3456B, EXIT-LOADER 3520B, LIST-FREE-RT-DESCRIPTIONS 3671B,
+  LIST-FREE-SEGMENTS 3716B, LIST-SEGMENT-NAMES 3756B; the same text again in the resident `MACM-AREA-DATA_rtloader.bin`
+  at 141002B-141756B). 004-S3RTL holds none of them. How the RT LOADER matches a typed name (walking the HELP text
+  or another table) is NOT VALIDATED.
+- **Boot 587's dump is not the RT LOADER's memory.** I matched every 2K-word block of the dump against all carved
+  binaries (16-byte samples every 100B words): I space 000000B-023777B is SINTRAN's resident common code, 024000B-037777B
+  is segment 046-S3S5PIT, and 040000B-103777B (and 140000B-147777B, 154000B-157777B) is segment 030-S3SM5 at its own
+  load address 40000B (shift 0 against the routine map's "loaded at 40000B"). So the MON 2 at 061405B is code in
+  030-S3SM5 (named in NDInsight as the ND-500 System Monitor), not in the RT LOADER; D space holds 044-S3IDPIT and
+  resident data, and no RT LOADER HELP text. No 16-byte sample of 004-S3RTL is in the dump. [read, by matching words]
+- So "the MON 2 at 061405B during LIST-FREE-SEGMENTS" (boots 561, 587) is not the RT LOADER printing. Whether the
+  RT LOADER was the program running at all when that stop hit is NOT VALIDATED.
+
+Next step: the stops at 063615B/063655B and at 061405B are no use (boot 587). Instead, in a debugger boot, stop at
+any MON call made while LIST-FREE-SEGMENTS prints (for example the first output call whose A is "3", the first
+digit of "32"), and at that stop read the page table (PCR, PIT) to learn which segment the caller's code is in; then
+match that code against the carve as above and follow it to the table it reads. Files used: NDInsight
 `tools/sintran-segment-carver/versions/L-VSX-500/segments/037-S3RTD.bin`,
 `re/segments-ref/004-S3RTL/004-S3RTL.asm`, `SINTRAN/NPL-SOURCE/SYMBOLS/L07/RTLO-SYMBOLS.SYMB.TXT`; the boot 561 stop
 record WSL `~/mlow-keep/b561-stop.txt`.
