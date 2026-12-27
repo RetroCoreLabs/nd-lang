@@ -1401,3 +1401,45 @@ SET-UP PROBE ONLY, as sue9: copy of rb8ue/root with UE-LOAD:MODE's access word 7
     tables carry the WP segments (WPMAINN 164B ...), base8u's do not; so the program gets further on sintranx.
 - So this root cannot take the comparison further. A fair root needs base8u's own segment table, RT programs and
   reentrant list (with the two standard domains); pack2root.sh takes them from the test root today.
+
+## sue11: boot 425's steps on a root built by the partial converter (m33, 2026-12-27)
+
+**Converter** ~/notis-lane/tools/pack2root2.sh (pack2root.sh kept unchanged). Root ~/notis-lane/sx/rb8b/root from base8u
+(md5 47111d9d3d6fada3047bb7153b14b54e):
+- SEGMENTS.JSON "segments": from `ndtool --segments` of the pack, every segment from 130B up: 130B (no name, 120 pages)
+  and 131B DMASEG (58 pages). "file" is written as `UNKNOWN-NOT-ON-PACK` (the pack's segment table has no file).
+- SEGMENTS.JSON "reentrant": BACKUP-SYSTEM-I, start 0B, restart 1B, segment 130B - **source: boot 520** LIST-REENTRANT on
+  base8u (~/mlow-keep/b520-transcript.txt lines 60-63).
+- **Known difference 1, ND-500 standard domains:** boot 520 lists `ND-500 STANDARD DOMAIN: CAT-CAT5-B` and `NC-A` (lines
+  61-62), but SINTRANX/STANDARD-DOMAINS.json needs p, tha and file for each, and no record gives them for this pack
+  (base8u's DOMAIN-USER has no description file). Not written; so sintranx's LIST-REENTRANT lacks these two lines.
+- **Known difference 2, RT programs:** SINTRANX/RT-LOADER.json is written empty (`{"programs": [], "segments": []}`).
+  SINTRAN's own RT programs (DUMMY, STSIN, RTERR, 1SWAP ... in boot 425) are not carried: that would be new sintranx
+  structure.
+- SEGMENTS/ page images: none. DEVICES.JSON and SINTRANX settings/services/initial-commands: still from a copy of the
+  test root.
+- Added, as in rb8ue (sources and md5s in the rb8ue section above): the 31 USER-ENVIRONMENT files, the 4 NOTIS files,
+  (SYSTEM)NCALC-SW-D03:NDPF, USERS.JSON. Every USER-ENVIRONMENT and NOTIS file compared equal to rb8ue's by md5.
+- SET-UP PROBE, as sue9/sue10: UE-LOAD:MODE access word 767 -> 1791 (public R), until boot 539 measures the SYSTEM case.
+
+**Result** (sintranx m33 md5 5857483048e6c7ca46bd451cd437b797; ~/notis-lane/sx/sue11):
+- The segment numbers now match boot 425: `NEW SEGMENT NO: 132` for UESEG; UE-MENU-C 133B, UE-RUN-C 134B, UE-LOGIN-C 135B,
+  UE-FUNC-C 136B, UE-PMAN-C 140B, UE-ME-C 142B; later NOTIS-CALC-SW-D03 143B. Every line of UE-LOAD and of the NCALC mode
+  file matches boot 425, including the four `SEGMENT NAME NOT DEFINED` for NC1SWD/NC2SWD (sue8-10 cleared them from the
+  test root's table instead).
+- Differences seen and named, not counted: UESEG's MASS ADDR. 0 (real 17763: no segment file pages model); LIST-REENTRANT
+  lacks the two domain lines (known difference 1); LIST-RT-PROGRAMS shows only UEXPS at 100000B (real: SINTRAN's own
+  programs plus UEXPS; known difference 2).
+- `(NOTIS)WP-MAIN-N09`: `NO SUCH SEGMENT NAME` - **same as boot 425** now.
+- **First difference that is not from the set-up:** typing `NOTIS-CALC-SW-D03` (listed by LIST-REENTRANT on 143B).
+  - Real (boot 425, after LOGOUT and a new log-in as SYSTEM, SET-TERMINAL-TYPE ,93): the program runs: `QPL10\PL20\PL30\PL40\`
+    and `UE-ERRORMESSAGES not available - Contact System Supervisor  ERRCODE = 56B`.
+  - sintranx (no LOGOUT between, which sue11 does not do): `"NOTIS-CALC-SW-D03"` / `TOO LONG PARAMETER`.
+  - ndmonlib's rule (src/support/mon_command.c, around line 1927): a name part of more than 16 characters gives TOO LONG
+    PARAMETER before the reentrant table is looked at; its comment cites a lane-2 record where NOTIS-CALC-SW-D03 gave TOO
+    LONG PARAMETER too (application lane, ~/app-l2/nclseg, 2026-12-23). So two real records disagree: nclseg refused the
+    17-character name, boot 425 started it. What differs between them (the log-in after UE was loaded, UE being active
+    on the terminal, how the line was typed, or the system state) is NOT VALIDATED. I have not read the nclseg record.
+  - Checked: ~/app-l2/nclseg does not exist any more, and no transcript under ~/app-l2 contains NOTIS-CALC-SW-D03; so the
+    record behind ndmonlib's comment could not be read. A lane-2 row that types NOTIS-CALC-SW-D03 in boot 425's state
+    and once without the log-in after UE-LOAD would settle which rule holds.
