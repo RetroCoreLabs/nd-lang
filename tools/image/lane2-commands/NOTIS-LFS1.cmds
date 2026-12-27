@@ -8,15 +8,19 @@
 # inside RT-LOADER with output to its TEMP file and counts the numbers that follow a space; it needs 6. What is measured
 # so far (reentrant-segments-2026-12-04.md section 2) is the content in words only ("octal, 8 a line, 32 33 34 132 ... to
 # 3261"); the exact spacing, the line ends, and why 32B-34B are listed (ndmonlib BUGS M64) are not.
+# Checked by MON lane low against lane 2: the question is "OUTPUT FILE: " then the answer (b511/b436 transcripts), so
+#   "FILE: *$" matches; a quoted new name in the own user ("RTSYM:TEXT") was taken there and * came back
+#   (rt-brf-load-lane2-2026-12-06.md line 53), so the answer is "LFS1-OUT:TEMP" with SYSTEM logged in; the loader is
+#   left with EXIT-LOADER, as measured there (line 59).
 # Rows: the command with its measured OUTPUT FILE: question answered by a file name (rt-loading-lane2-2026-12-05.md
 # section 2 measured that question), then answered by TERMINAL, then the installer's own form `LIST-FREE-SEGMENT,,`
 # typed at the terminal (what the empty parameters do outside a mode job is NOT VALIDATED; read whatever it prints).
 @|[:?] *$	30	SET-TERMINAL-TYPE ,93
 @|[:?] *$	30	RT-LOADER
 \*	30	LIST-FREE-SEGMENTS
-FILE: *$	30	"(SYSTEM)LFS1-OUT:TEMP"
+FILE: *$	30	"LFS1-OUT:TEMP"
 \*	30	LIST-FREE-SEGMENTS
 FILE: *$	30	TERMINAL
 \*	30	LIST-FREE-SEGMENT,,
-\*	30	EXIT
+\*	30	EXIT-LOADER
 @|[:?] *$	30	WHO-IS-ON
