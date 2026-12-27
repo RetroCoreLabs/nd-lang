@@ -1,0 +1,36 @@
+# MLC74-CTL1 (lane 7, 2026-12-27): the six round-77 "prints nothing" programs that write only line ends or control
+#   bytes on sintranx m34 (round62-sort-2026-12-25 section 9.16), on real with the guest MON trace on, so their 2B
+#   bytes can be compared one by one. m34 wrote: CC-COM-100 CR LF CR LF; TELEFIX-A-RECE-C and -TRAN-C ACK ACK ACK,
+#   then NAK DEL DEL ETX repeated; Z ESC 031; UE-PMAN-NO-B00 and UE-RUN-NO-B02 48 NUL bytes to device 37B (the terminal).
+# SET-UP: base8u (user USER-ENVIRONMENT), log in as USER-ENVIRONMENT (ND_WORK_USER=USER-ENVIRONMENT); guest MON trace on.
+#   LANE2_FILES under SYSTEM: CC-COM-100:PROG md5 b4c5191257dc242fbed6d56a522a22bf, TELEFIX-A-RECE-C:PROG
+#   c2c742ed68b7aa5f61575c784a24c58b, TELEFIX-A-TRAN-C:PROG e0b6cbae697c653a5eece46cc2f920de, Z:PROG
+#   ee44fd62dbd7e9555d84aa75c444ae3b. Under USER-ENVIRONMENT: UE-PMAN-NO-B00:PROG 55f70497de3507e304508c4ea98aa1df,
+#   UE-RUN-NO-B02:PROG 2f7ce78197f496454e6553f798385775. The round ran the first four as SYSTEM; here they run as
+#   USER-ENVIRONMENT, found through (SYSTEM). Each program as in the round: name, HELP, ESCAPE; SET-TERMINAL-TYPE ,93
+#   before each, since a program can change the type.
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	CC-COM-100\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	TELEFIX-A-RECE-C\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	TELEFIX-A-TRAN-C\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	Z\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	UE-PMAN-NO-B00\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	UE-RUN-NO-B02\r
+KEYS	20	HELP\r
+ESC	20
+IN:@	30	WHO-IS-ON
