@@ -1,0 +1,23 @@
+# MLA-UEP39 (app lane, 2026-12-27): UE-PMAN-NO-B00 started on terminal 39 (47B), not the console, with the MON trace on.
+# Why: boot 339 ran it at the console (terminal 1). Calls #1-#7 match sintranx; at #8 real calls 312B (A=321) and 321B,
+#   sintranx (terminal 37) calls 263B. In the program, the caller of the 143B stub (111645B) tests a stored 143B word
+#   against 1 at 111722B; read as D, the terminal number. NOT fully validated (decode of the COPY word 146116B).
+# What it proves: if this run takes the 263B path (263B at P=133647B after 13B at P=126271B), the branch is the
+#   terminal-1 test and UE-PMAN is a set-up difference, not a MON-call gap. If it still calls 312B/321B, the
+#   terminal number is not the cause.
+# Set-up as boot 339: pack ~/mlow-bA/base8u.img (holds USER-ENVIRONMENT, index 12B). LANE2_FILES: the test root's
+#   USER-ENVIRONMENT/UE-PMAN-NO-B00.PROG as USER-ENVIRONMENT/UE-PMAN-NO-B00:PROG. RUN WITH: ND100X_GUEST_MON_TRACE=1.
+# Terminal 39 logs in straight after SET-AVAILABLE, copied from MLB160.
+@ *$	30	SET-AVAILABLE
+@	30	SET-TERMINAL-TYPE 39,93
+2:KEYS	10	\r
+SLEEP	5
+2:ESC	20	ENTER
+2:KEYS	15	USER-ENVIRONMENT\r\r
+SLEEP	5
+2:@	30	WHO-IS-ON
+2:KEYS	60	UE-PMAN-NO-B00\r
+SLEEP	30
+2:ESC	20
+2:@	30	WHO-IS-ON
+@	30	WHO-IS-ON
