@@ -1,0 +1,16 @@
+# NOTIS-RE1 (NOTIS lane, 2026-12-27): list the reentrant subsystems on the pack IN-DS-ID-EN-A00 ran on (lane-2 run
+# l2/nida5), so sintranx run ~/notis-lane/sx/sia3 can be compared with the real list.
+# Pack: a COPY of ~/notis-lane/base/wp1w-ds.img (md5 b5eeb338e2f78058c6b72b5260a5a67f; check it and write it to the
+# run's inputs file). No floppy. Logged in as SYSTEM on terminal 1. MON trace on, LANE2_MON_LOG not set, no debugger.
+# Why: IN-DS-ID-EN-A00 decides "Subsystem BACKUP-SYSTEM exist." by running the command
+# "@LIST-REENTRANT BACKUP-SYSTEM" from a temporary mode file (the install's own text, read in sia3's MON log
+# IN-DS-ID-EN-A00-20261227-105204-T1-5.LOG). nida5 printed "exist"; sintranx sia3 printed "The subsystem
+# BACKUP-SYSTEM is not found." The sia3 root's SEGMENTS.JSON (from the test root) has no BACKUP-SYSTEM entry.
+# ndtool --segments of this pack shows no segment named after BACKUP, but it does not print the reentrant list, so
+# whether this pack really has BACKUP-SYSTEM reentrant is NOT VALIDATED - this row measures it.
+# What to read: the full output of both commands (names, segment numbers), and on the second one, whether the reply is
+# a listed line or an error message, and the MON calls between the command and the next @.
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+@|[:?] *$	30	LIST-REENTRANT
+@|[:?] *$	30	LIST-REENTRANT BACKUP-SYSTEM
+@|[:?] *$	30	WHO-IS-ON
