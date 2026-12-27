@@ -1,0 +1,34 @@
+# MLA-SIL1 (app lane, 2026-12-27): three silent rows whose only output is MON 2B with T=2, started on terminal 39.
+# Why: round 69 has NFS-FSTAD-A00, XBU0001R and TCCOM in "prints nothing". Their MON 2B calls all use T=2
+#   (TCCOM: 308 of 308, WSL ~/ts62-work/mon-logs-r69/g5897-07/TCCOM-20261227-014307-T37-4.LOG); ndmonlib sends
+#   device 2 from a terminal above 1 to the console (rule from lane-2 M55; XMSG-FIDO-L03 same as real by boot 75,
+#   round62-sort 3.3). Boot 330 ran TCCOM at the console and its text ("Reading from socket 0 / SLrecv data error ...")
+#   came on the console screen, which does not tell console from own terminal. Here each runs on terminal 39:
+#   if real puts the text on the console and nothing on terminal 39, all three are the same as sintranx.
+# SET-UP: fresh base8 (md5 76b596e9e24c9029ed741b1387aa7eae), console user SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), NO LANE2_MON_LOG, no debugger, no floppy. Keep the console log and terminal 39's log.
+#   LANE2_FILES, all from the sintranx test root, put under SYSTEM: SYSTEM/NFS-FSTAD-A00.PROG (e70881ab...),
+#   UTILITY/XBU0001R.PROG as (SYSTEM)XBU0001R:PROG (f11e78a3...), SYSTEM/TCCOM.PROG (5fdabbc0...).
+#   Round 69 ran XBU0001R as UTILITY; here it runs as SYSTEM (the user is NOT VALIDATED to make no difference).
+# READ: what each prints on terminal 39 and on the console, its GMON 2B calls (T), and how it ends.
+@ *$	30	SET-AVAILABLE
+@	30	SET-TERMINAL-TYPE 39,93
+2:KEYS	10	\r
+SLEEP	5
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+SLEEP	5
+2:@	30	WHO-IS-ON
+2:KEYS	60	NFS-FSTAD-A00\r
+SLEEP	20
+2:ESC	20	
+2:@	30	WHO-IS-ON
+2:KEYS	60	XBU0001R\r
+SLEEP	20
+2:ESC	20	
+2:@	30	WHO-IS-ON
+2:KEYS	60	TCCOM\r
+SLEEP	20
+2:ESC	20	
+2:@	30	WHO-IS-ON
+@	30	WHO-IS-ON

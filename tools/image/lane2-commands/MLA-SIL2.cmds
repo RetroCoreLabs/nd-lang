@@ -1,0 +1,23 @@
+# MLA-SIL2 (app lane, 2026-12-27): three User Environment programs that end silently in sintranx, as USER-ENVIRONMENT.
+# Why: round 69 "prints nothing", round62-sort 3.4 says "[I] (a silent end, not measured)":
+#   UE-MEMAIN-NO-B01 (9 calls, ends MON 0), UE-RUN-NO-B02 (79 calls, ends MON 0), UE-FUNC-NO-B01 (19 calls, ends MON 65B).
+#   MON 65B is an error message call, so real may print a text where sintranx shows none.
+# SET-UP: fresh base8u (USER-ENVIRONMENT is [012] there), ND_WORK_USER=USER-ENVIRONMENT, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), NO LANE2_MON_LOG, no debugger, no floppy. Started at the console, as round 69's
+#   sintranx rows were started on their own terminal: NOT VALIDATED that the terminal makes no difference
+#   (UE-PMAN-NO-B00 branches on terminal 1, boot 341).
+#   LANE2_FILES from the sintranx test root, under USER-ENVIRONMENT: UE-MEMAIN-NO-B01.PROG (ea598a76...),
+#   UE-RUN-NO-B02.PROG (2f7ce781...), UE-FUNC-NO-B01.PROG (e4848637...).
+# READ: what each prints, the GMON calls to its end, and the 65B's text for UE-FUNC-NO-B01.
+@	60	UE-MEMAIN-NO-B01
+SLEEP	10
+ESC	15	
+@	30	WHO-IS-ON
+@	60	UE-RUN-NO-B02
+SLEEP	10
+ESC	15	
+@	30	WHO-IS-ON
+@	60	UE-FUNC-NO-B01
+SLEEP	10
+ESC	15	
+@	30	WHO-IS-ON
