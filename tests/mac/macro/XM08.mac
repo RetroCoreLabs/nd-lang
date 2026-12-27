@@ -1,0 +1,12 @@
+
+)MCDEF MQ $FLD
+SAA 1
+SWAP SB DX
+SAA $FLD
+SWAP SB DX
+]
+MQ 3
+EXIT
+%
+)LINE
+%

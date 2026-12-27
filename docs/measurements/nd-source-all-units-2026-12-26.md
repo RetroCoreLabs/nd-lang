@@ -846,3 +846,73 @@ or tools/npl change was committed in between). Equal/compared, records:
 | **All 45** | **61,063/75,826, 440** | **61,406/75,835, 440** | |
 
 No unit is worse.
+
+## The build-file macros rebuilt from the L07 words (2026-12-27)
+
+ND's units call macros of ND's build file (`*LDASG FLAG`, `*NNC40,   CNVBYADR`, ...); that file is not in the
+sources. Owner decision 2026-12-27: rebuild them from the L07 words as ND MAC text in one file, saying plainly that
+it is rebuilt and not ND's original, listing every use each macro was read from; only macros proved the same at
+every use (apart from the operand) go in. The file: `nd-source-build-macros-2026-12-27/L07-BUILD-MACROS.MAC`.
+
+**Every use read.** `../nd-source-remaining-2026-12-27/macros.py`, two changes: a label's distance to L07 counts only
+when at least two labels of the listing give it (IP-P2-SEGADM `ERR:` at 040755 has the L07 value of another unit's
+ERR, 060724, distance 017747; every other label of the file has distance 0, so the uses after it were read at
+0610xx); a use whose group image has no word there is read in the unit's main image (the image with most group
+words). Before: 110 of the 184 uses were read; now all 184. Every use of every macro has the same words apart from
+its ARG field and the place of its literal cell:
+
+| Macro | Uses | ARG values seen | Words |
+|---|---|---|---|
+| CNVBYADR | 35 | none | 154605, `ADD I` a cell holding 052047, 156772 |
+| CNVWADR | 13 | none | 154606, `SUB I` a cell holding 052047, 156773 |
+| LDASG | 57 | 7 | 010007, `LDT I` a cell 004320, 144037, 143300 + 8 x ARG, 144037, 050002, 124002, 0 |
+| STASG | 10 | 2 | as LDASG, 143304 + 8 x ARG |
+| LDXSG | 16 | 3 (0, 1, 7) | 010006, `LDT I` a cell 004320, 146137, 143301 + 8 x ARG, 050002, 124002, 0 |
+| LDACM | 16 | 3 | 010005, `LDT I` a cell 004322, 143300 + 8 x ARG, 050002, 124002, 0 |
+| ILDAC | 8 | 3 | 140702 + 8 x ARG |
+| ILDAS | 9 | 6 | 140700 + 8 x ARG |
+| LDXCM, ILDXC, ILDXS, STACM, STZCM | 7, 5, 4, 3, 1 | 1 each | the same at every use; **left out**: with one ARG value, how an ARG enters is not proved |
+
+No other ARG of the five left out is in any NDInsight SINTRAN file (parity off, all files searched). The literal
+cells: 004320 is SEGTB and GLOBP in the L07 lists, 004322 CORMB; no NPL unit names them, so which name ND wrote is
+not known: numbers. 052047 is in no symbol list (L07, K03, K05, M06, J); the one 052047 in the sources is an address
+in IP-P2-1.
+
+**The real MAC** (FMAC-1408D, ND-100 oracle lane, `tests/mac/macro`, 9 probes, BRF kept): it knows no LDATX, STATX,
+LDXTX, LACB, LASB, LXCB, LXSB, STZTX (XM01, XM02: `LDATX 5` writes 000005) and `*` is no multiply (XM07), so a field
+word is written as its number plus `$FLD` eight times. A parameter followed by the line end takes the line end with
+it (XM06: no word; XM08: the next line joins), so every `$FLD` in the file has a blank after it (XM10). XM09 is the
+file as it is plus every macro called with two ARG values: 0 diagnostics, every word as L07.
+
+Our mac against the 9 goldens (`mac_brf_tests tests/mac/macro 9`): XM01 XM02 XM04 XM05 XM09 XM10 equal; **XM06, XM07,
+XM08 differ** - our mac keeps the line end after a parameter (writes SAA 3 and SAA 5 for XM06, 4 words for XM08)
+and reads `5*10` as one undefined name (XM07). Not fixed here (src/mac); no `add_test` line was added for the folder.
+`tools/npl/test_build_macros.py MAC` (new): every macro of the file with every ARG value seen, our words against
+L07's, the cell by its value: 27 cases, 0 failed. Failing first: with the file's `$FLD ` changed to `$FLD` at the
+line end it fails only its check that XM09.mac holds the file, because of the XM06/XM08 difference above.
+
+**Run.** Release build of the working tree in a new `/tmp` folder (deleted after), every npl and mac call under
+`ulimit -v 2000000` and `timeout 60`, J units in the corpus as before; `all_units.py --build-macros
+../nd-source-build-macros-2026-12-27/L07-BUILD-MACROS.MAC` (new option: the file goes to our mac in front of every
+unit, `place.assemble` takes the mac as a list of program and files; the preludes are made as before, without it).
+Before = the same tree without the option:
+
+| Unit | Before | After | Change |
+|---|---|---|---|
+| U02 | 4529/4923, 0 | 4208/4931, 0 | -321 |
+| U04 | 912/989, 0 | 985/999, 0 | +73 |
+| U13 | 916/2194, 2 | 2062/2727, 2 | +1146 |
+| U20 | 2915/5135, 6 | 4272/5193, 6 | +1357 |
+| U23 | 2220/2429, 0 | 2419/2440, 0 | +199 |
+| U39 | 1325/1988, 0 | 1751/2020, 0 | +426 |
+| U41 | 1120/1609, 0 | 1728/1783, 0 | +608 |
+| U44 | 433/605, 0 | 608/608, 0 | +175 |
+| U45 | 112/127, 0 | 132/132, 0 | +20 |
+| other 36 | | same | |
+| **All 45** | **61,406/75,835, 440** | **65,089/76,669, 440** | **+3,683** |
+
+**U02 is worse.** Its one use, `*NNC40, CNVBYADR` (5P-P2-MON60 line 1815, L07 034066), now writes L07's 3 words, and
+the group it is in gains (PARAN 3,012 to 3,259 equal). The groups after it lose: FUNCS 498/510 to 12/513 (ours starts
+at 034535, L07 034534: one word later), NNT41 980/995 to 6/139. So before, the 2 words the macro did not write hid a
+place after it where our code is longer than L07's; that place: not
+read.

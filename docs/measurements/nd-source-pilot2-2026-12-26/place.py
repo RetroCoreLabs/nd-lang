@@ -125,13 +125,24 @@ def compile_unit(km, npl, plines, body, work, values):
     return km.rewrite_mac(text, ints, values)
 
 
+def mac_parts(mac):
+    """(the mac program, [the MAC texts assembled in front of a unit]) of MAC: a program path, or a list of the
+    program and those texts (assemble)."""
+    return (mac, []) if isinstance(mac, str) else (mac[0], list(mac[1:]))
+
+
 def assemble(km, mac, text, origin, marks, values, work, tag):
     """Step 5: ORIGIN/ in front, our mac with every library mark, -u, -L; names left undefined get their list value
-    by -d. Returns (listing path, MAC lines as listed, -d options)."""
+    by -d. MAC is the mac program, or a list: the program, then MAC texts assembled in front of the unit (the
+    rebuilt build-file macros, ../nd-source-build-macros-2026-12-27; they write no word, so the unit's addresses
+    and the line numbers of its listing rows stay as they are). Returns (listing path, MAC lines as listed,
+    -d options)."""
     w = lambda n: os.path.join(work, n)
     src = w("unit-%s.symb" % tag)
     open(src, "w", encoding="latin-1", newline="\n").write(origin + "/\n" + text)
-    macargs = [mac] + km.mark_args(marks) + ["-u", "-L", w("listing-%s.txt" % tag), "-o", w("unit-%s.img" % tag), src]
+    prog, before = mac_parts(mac)
+    macargs = [prog] + km.mark_args(marks) + ["-u", "-L", w("listing-%s.txt" % tag), "-o", w("unit-%s.img" % tag)] + \
+        before + [src]
     out = run(macargs)
     defs = []
     for n in re.findall(r"^UNDEFINED: (\S+)", out, re.M):

@@ -1,0 +1,20 @@
+# Macros ()MCDEF) and the words of the rebuilt L07 build-file macros: MAC texts and the BRF the real MAC (FMAC-1408D)
+# made of each, ND-100 oracle lane, 2026-12-27: ORACLE_MAC=2 tools/oracle/run-probes-npl.sh tests/mac/macro/XM*.mac.
+# NAME.log is the console of the )9ASSM run (every probe 0 diagnostics), NAME.groups the BRF groups in octal
+# (docs/measurements/nd-source-shifts-2026-12-26/brfgroups.py). Read by mac_brf_tests.
+# XM01 LDATX LDXTX STATX STZTX LASB LACB LXCB LXSB with a number: the real MAC knows none of them (the word is the
+# number alone, as a relocatable word); XM02 the same with a symbol; XM04 two macros with no parameter, 8-character
+# names, a label before a call, one shared literal cell; XM05 SWAP SB DX, RADD CLD SB DX, STT *+7, LDT *+2,
+# JMP *+2, LDT I (4320; XM06 a parameter with the line end after it: the line end is dropped, the call writes no
+# word; XM07 "*" in an expression is not a multiply; XM08 a parameter with the line end after it joins the next
+# line; XM09 docs/measurements/nd-source-build-macros-2026-12-27/L07-BUILD-MACROS.MAC as it is, then every macro
+# in it called with two ARG values; XM10 a parameter with a blank after it.
+XM01
+XM02
+XM04
+XM05
+XM06
+XM07
+XM08
+XM09
+XM10

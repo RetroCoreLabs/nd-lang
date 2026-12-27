@@ -1,0 +1,260 @@
+% L07-BUILD-MACROS:MAC - REBUILT FROM THE L07 IMAGE WORDS. THIS IS NOT ND'S ORIGINAL BUILD FILE.
+%
+% ND's NPL units of SINTRAN III L07 call macros that ND's build file defined (*LDASG FLAG, *NNC05, CNVBYADR, ...).
+% That build file is not in the sources. Every macro below is written from the words the L07 image holds at
+% EVERY use of it in the 45 units (NDInsight SINTRAN/NPL-SOURCE/NPL), read with
+% docs/measurements/nd-source-remaining-2026-12-27/macros.py: the listing gives each use's address, the nearest
+% label with an L07 value gives the distance to L07, and the words are read in the carved L07 image (the image of
+% the unit's group at that address, else the unit's main image). Every use of each macro below has the same words,
+% apart from its ARG field and the place of its literal cell. The MAC forms are ours: what ND wrote is not known,
+% only the words. The words of each form are proved on the real MAC (FMAC-1408D, ND-100 oracle lane) by
+% tests/mac/macro (XM01, XM02, XM04-XM10; MANIFEST there).
+%
+% Forms used, and why:
+% - The real MAC knows no LDATX, STATX, LDXTX, LACB, LASB (tests/mac/macro XM01, XM02: LDATX 5 gives the word
+%   000005), and has no multiply. So a word of that kind is written as its number plus ARG eight times: ARG
+%   sits in bits 3-5 (L07: LDASG LOGAD, value 2, gives 143320; LDASG FLAG, value 5, 143350).
+% - A parameter is replaced only when a blank or the line end follows it, and that character is dropped
+%   (manual ND-60.096.01 section 4.2.9.2; XM06, XM08 on the real MAC): every $FLD here has a blank after it.
+% - Literal cells. 004320 is named SEGTB and GLOBP in the L07 lists, 004322 CORMB; no NPL unit names any of
+%   them, so which name ND's macro used is not known: written as numbers. 052047 is a name in no symbol list
+%   (L07, K03, K05, M06, J); the only 052047 in the sources is an address in IP-P2-1: written as a number.
+%
+% Left out (the same words at every use, but every use has the same ARG, so how an ARG enters is not proved):
+%   LDXCM (7 uses, ARG PAGLI), ILDXC (5, PAGLI), ILDXS (4, BPAGL), STACM (3, PROTE), STZCM (1, PROTE).
+%
+% The uses each macro was read from (unit, line in its NDInsight listing file, L07 address, ARG):
+%   CNVBYADR (35 uses): unit listing-line L07-address ARG
+%     U02  1815 034066 -
+%     U04   246 022616 -
+%     U04   257 022647 -
+%     U04   302 022747 -
+%     U20   232 133066 -
+%     U20   467 134207 -
+%     U20   583 134557 -
+%     U20   710 135147 -
+%     U20   712 135156 -
+%     U20   936 135676 -
+%     U20  1041 136200 -
+%     U20  1043 136207 -
+%     U20  1127 136547 -
+%     U20  1151 136640 -
+%     U20  1174 136723 -
+%     U20  1654 140712 -
+%     U20  1666 140763 -
+%     U20  2593 144230 -
+%     U20  2768 144754 -
+%     U20  2819 145104 -
+%     U20  2903 145334 -
+%     U20  3132 146135 -
+%     U20  3199 146335 -
+%     U23   427 126713 -
+%     U23   476 127035 -
+%     U23   699 127630 -
+%     U23   710 127655 -
+%     U39    45 126731 -
+%     U39   209 127414 -
+%     U39   362 130077 -
+%     U39   376 130144 -
+%     U39   670 131107 -
+%     U39   693 131170 -
+%     U44   293 030075 -
+%     U45    88 030504 -
+%   CNVWADR (13 uses): unit listing-line L07-address ARG
+%     U04   263 022667 -
+%     U20   434 134051 -
+%     U20  1134 136574 -
+%     U20  1672 141005 -
+%     U20  2173 142520 -
+%     U20  2474 143542 -
+%     U20  2860 145171 -
+%     U39   562 130627 -
+%     U39   751 131333 -
+%     U39   830 131706 -
+%     U39   843 131742 -
+%     U39   855 132007 -
+%     U45    90 030515 -
+%   ILDAC (8 uses): unit listing-line L07-address ARG
+%     U13  1341 040172 PROTE
+%     U13  1346 040202 PAGLI
+%     U13  1348 040204 PROTE
+%     U13  1350 040211 LOGPA
+%     U13  1412 040353 PROTE
+%     U13  1430 040414 LOGPA
+%     U13  1706 041441 LOGPA
+%     U13  1709 041451 PAGLI
+%   ILDAS (9 uses): unit listing-line L07-address ARG
+%     U13  1336 040161 FLAG
+%     U13  1404 040341 FLAG
+%     U13  1696 041426 SEGLI
+%     U13  1699 041431 LOGAD
+%     U13  1701 041433 SEGLE
+%     U13  1714 041457 SGSTA
+%     U13  1716 041461 SEGLI
+%     U13  1721 041467 SEGLI
+%     U13  1730 041476 BPAGL
+%   LDACM (16 uses): unit listing-line L07-address ARG
+%     U13  1065 037006 LOGPA
+%     U13  1244 037742 PROTE
+%     U13  1372 040253 PROTE
+%     U13  1377 040273 PAGLI
+%     U13  1379 040302 PROTE
+%     U13  1381 040312 LOGPA
+%     U13  1452 040457 PROTE
+%     U13  1470 040552 LOGPA
+%     U13  1507 040621 PROTE
+%     U13  1597 041134 PROTE
+%     U13  1639 041254 PROTE
+%     U13  1658 041333 LOGPA
+%     U13  1753 041565 LOGPA
+%     U13  1756 041602 PAGLI
+%     U41   932 071321 PAGLI
+%     U41   934 071331 LOGPA
+%   LDASG (57 uses): unit listing-line L07-address ARG
+%     U13    93 034105 LOGAD
+%     U13   110 034144 FLAG
+%     U13   112 034155 LOGAD
+%     U13   127 034237 FLAG
+%     U13   129 034251 LOGAD
+%     U13   333 034610 LOGAD
+%     U13   692 035704 SGSTA
+%     U13   698 035721 FLAG
+%     U13   704 035745 SEGLI
+%     U13   743 036021 LOGAD
+%     U13   792 036111 LOGAD
+%     U13   802 036133 LOGAD
+%     U13   812 036155 LOGAD
+%     U13   849 036251 LOGAD
+%     U13   858 036274 LOGAD
+%     U13   866 036317 LOGAD
+%     U13   942 036466 SGSTA
+%     U13  1055 036736 FLAG
+%     U13  1059 036753 SEGLE
+%     U13  1063 036775 LOGAD
+%     U13  1071 037023 FLAG
+%     U13  1096 037134 FLAG
+%     U13  1100 037157 FLAG
+%     U13  1119 037237 FLAG
+%     U13  1123 037262 SGSTA
+%     U13  1153 037353 FLAG
+%     U13  1177 037442 SGSTA
+%     U13  1179 037457 SEGLI
+%     U13  1186 037474 FLAG
+%     U13  1237 037713 SGSTA
+%     U13  1367 040225 FLAG
+%     U13  1532 040704 FLAG
+%     U13  1578 041052 LOGAD
+%     U13  1580 041063 MADR
+%     U13  1600 041144 SGSTA
+%     U13  1624 041203 SGSTA
+%     U13  1649 041305 SEGLI
+%     U13  1655 041321 LOGAD
+%     U13  1662 041343 FLAG
+%     U13  1743 041517 SEGLI
+%     U13  1746 041531 LOGAD
+%     U13  1748 041542 SEGLE
+%     U13  1761 041615 SGSTA
+%     U13  1763 041633 SEGLI
+%     U13  1768 041650 SEGLI
+%     U13  1777 041673 BPAGL
+%     U41   148 066670 SEGLE
+%     U41   150 066701 LOGAD
+%     U41   189 067017 SGSTA
+%     U41   255 067141 SGSTA
+%     U41   257 067155 SEGLE
+%     U41   275 067232 SGSTA
+%     U41   277 067253 SEGLI
+%     U41   309 067441 SEGLI
+%     U41   325 067514 SEGLE
+%     U41   645 070405 SGSTA
+%     U41   946 071440 SGSTA
+%   LDXSG (16 uses): unit listing-line L07-address ARG
+%     U13  1061 036765 BPAGL
+%     U13  1125 037277 BPAGL
+%     U13  1188 037512 BPAGL
+%     U13  1200 037550 SEGLI
+%     U13  1243 037733 BPAGL
+%     U13  1272 040036 PRESE
+%     U13  1370 040243 BPAGL
+%     U13  1448 040446 BPAGL
+%     U13  1465 040523 BPAGL
+%     U13  1505 040611 BPAGL
+%     U13  1637 041244 BPAGL
+%     U13  1647 041274 BPAGL
+%     U13  1751 041555 BPAGL
+%     U41   280 067266 BPAGL
+%     U41   317 067476 BPAGL
+%     U41   648 070432 BPAGL
+%   STASG (10 uses): unit listing-line L07-address ARG
+%     U13  1073 037035 FLAG
+%     U13  1077 037051 FLAG
+%     U13  1084 037112 FLAG
+%     U13  1098 037145 FLAG
+%     U13  1103 037171 FLAG
+%     U13  1108 037211 FLAG
+%     U13  1121 037250 FLAG
+%     U13  1155 037365 FLAG
+%     U13  1159 037401 FLAG
+%     U41   647 070422 SGSTA
+
+% SAD 5; ADD I (052047; SAD ZIN SHR 6 - 35 uses, words 154605, a literal cell 052047, 156772
+)MCDEF CNVBYADR
+SAD 5
+ADD I (52047
+SAD ZIN SHR 6
+]
+% SAD 6; SUB I (052047; SAD ZIN SHR 5 - 13 uses, words 154606, a literal cell 052047, 156773
+)MCDEF CNVWADR
+SAD 6
+SUB I (52047
+SAD ZIN SHR 5
+]
+% 8 words, 57 uses: STT *+7; LDT I (004320; SWAP SB DX; LDATX ARG (143300 + 8 x ARG); SWAP SB DX; LDT *+2; JMP *+2; 0
+)MCDEF LDASG $FLD
+STT *+7
+LDT I (4320
+SWAP SB DX
+143300+$FLD +$FLD +$FLD +$FLD +$FLD +$FLD +$FLD +$FLD 
+SWAP SB DX
+LDT *+2
+JMP *+2
+0
+]
+% 8 words, 10 uses: as LDASG with STATX ARG (143304 + 8 x ARG)
+)MCDEF STASG $FLD
+STT *+7
+LDT I (4320
+SWAP SB DX
+143304+$FLD +$FLD +$FLD +$FLD +$FLD +$FLD +$FLD +$FLD 
+SWAP SB DX
+LDT *+2
+JMP *+2
+0
+]
+% 7 words, 16 uses: STT *+6; LDT I (004320; RADD CLD SB DX; LDXTX ARG (143301 + 8 x ARG); LDT *+2; JMP *+2; 0
+)MCDEF LDXSG $FLD
+STT *+6
+LDT I (4320
+RADD CLD SB DX
+143301+$FLD +$FLD +$FLD +$FLD +$FLD +$FLD +$FLD +$FLD 
+LDT *+2
+JMP *+2
+0
+]
+% 6 words, 16 uses: STT *+5; LDT I (004322; LDATX ARG (143300 + 8 x ARG); LDT *+2; JMP *+2; 0
+)MCDEF LDACM $FLD
+STT *+5
+LDT I (4322
+143300+$FLD +$FLD +$FLD +$FLD +$FLD +$FLD +$FLD +$FLD 
+LDT *+2
+JMP *+2
+0
+]
+% 1 word, 8 uses: LACB ARG (140702 + 8 x ARG)
+)MCDEF ILDAC $FLD
+140702+$FLD +$FLD +$FLD +$FLD +$FLD +$FLD +$FLD +$FLD 
+]
+% 1 word, 9 uses: LASB ARG (140700 + 8 x ARG)
+)MCDEF ILDAS $FLD
+140700+$FLD +$FLD +$FLD +$FLD +$FLD +$FLD +$FLD +$FLD 
+]

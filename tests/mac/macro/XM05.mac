@@ -1,0 +1,12 @@
+
+SWAP SB DX
+RADD CLD SB DX
+STT *+7
+LDT *+2
+JMP *+2
+LDT I (4320
+)FILL
+EXIT
+%
+)LINE
+%

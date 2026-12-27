@@ -5,7 +5,7 @@ automatic outside-name prelude and the image-word rules, compiled with our npl +
   python3 -I all_units.py --src <NDInsight>/SINTRAN/NPL-SOURCE/NPL --symdir <NDInsight>/SINTRAN/NPL-SOURCE/SYMBOLS/L07
                           --carve <NDInsight>/tools/sintran-segment-carver/versions/L-VSX-500
                           --corpus-units <junits>:<NDInsight>/SINTRAN/NPL-SOURCE-2/NPL-CLEAN:<NDInsight>/SINTRAN/NPL-SOURCE-2/NPL
-                          [--prelude prelude-<v>.json] [--open] [--prelude-out FILE]
+                          [--prelude prelude-<v>.json] [--open] [--prelude-out FILE] [--build-macros FILE]
                           --npl NPL --mac MAC --work DIR --out RESULT.json [--only U43]
 
 The pieces are the pilot 2 pipeline (../nd-source-pilot2-2026-12-26/place.py: unit_lines, compile_unit, assemble) and
@@ -187,10 +187,11 @@ def made_preludes(o, unit_files, base, extra, unit_marks):
     keys = sorted(unit_files)
     paths = [unit_files[k] for k in keys] + corpus_unit_files(o)
     corpus, corpus_q, corpus_e = km.corpus_of([km.unit_uses(o.npl, p) for p in paths])
-    macwords = km.mac_words(o.mac)
+    mac = place.mac_parts(o.mac)[0]   # the program alone: the preludes are made without the --build-macros texts
+    macwords = km.mac_words(mac)
     out = {}
     for k in keys:
-        cu = km.compile_unit(o.npl, o.mac, unit_files[k], os.path.join(o.work, "_prelude"), unit_marks[k], "uses", base,
+        cu = km.compile_unit(o.npl, mac, unit_files[k], os.path.join(o.work, "_prelude"), unit_marks[k], "uses", base,
                              "default", corpus, True, corpus_q, corpus_e, macwords, extra_values=extra)
         out[k] = None if cu is None else km.prelude_entry(cu)
     return out
@@ -354,7 +355,13 @@ def main():
                     help="more kernel-match unit files for the corpus only (made_preludes): the units, the files they "
                          "were cleaned from, the listings")
     ap.add_argument("--only", action="append")
+    ap.add_argument("--build-macros", action="append", metavar="FILE",
+                    help="a MAC text assembled in front of every unit (place.assemble), e.g. the rebuilt build-file "
+                         "macros ../nd-source-build-macros-2026-12-27/L07-BUILD-MACROS.MAC; not used by the "
+                         "prelude maker (made_preludes), which runs as before")
     o = ap.parse_args()
+    if o.build_macros:
+        o.mac = [o.mac] + [os.path.abspath(f) for f in o.build_macros]
     files = sorted(f for f in os.listdir(o.src) if f.upper().endswith(".NPL"))
     base, extra = place.symbol_lists(km, o.symdir)
     values = place.merged_values(base, extra)
