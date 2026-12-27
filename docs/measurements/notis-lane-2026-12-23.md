@@ -676,7 +676,7 @@ Both sides print the banner "Installation of NOTIS-RG & NOTIS-RP version C on ND
   `[GRET 244B] skip A=000003 D=000027 T=000050 X=000667`; the next call is 245B at P=074116.
 - sintranx (monlog INST-RG-100-C02-20261227-050936-T1-1.LOG #406): in A=000667 D=000027 T=000050 X=000667 L=004001
   B=001141, the same registers; out A=000000, "stopped: ... the host gives no directory record for an entered directory".
-This is the same 244B stop as for directory 50B in the UE installs (b248, b263). MON lane high owns it (244B for
+This is the same 244B stop as for directory 50B in the UE installs (b248, b263). It waits on Q67 (M207), parked for Ronny (244B for
 entered directories). After the stop, the program's later answers (EN, C) went to the command processor ("AMBIGUOUS
 COMMAND"). Nothing beyond 244B is learned from this run.
 
