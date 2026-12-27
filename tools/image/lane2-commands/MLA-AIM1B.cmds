@@ -1,0 +1,15 @@
+# MLA-AIM1B (app lane, 2026-12-27): MLA-AIM1 with the ORIGINAL AIM:PROG instead of the test-root copy.
+#   The test-root SYSTEM/AIM.PROG (10240 bytes, md5 08d7451c) is the original plus 1920 bytes of last-page slack (1878 of
+#   them non-zero). The only AIM on 366 readable ND images is (EMULATOR)AIM:PROG on cv/BD.IMG: 8320 bytes, 5 pages,
+#   md5 efb256df (first 8 hex). The root copy's first 8320 bytes equal it.
+# SET-UP: a fresh copy of base8, user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1), no debugger.
+#   LANE2_FILES: (EMULATOR)AIM:PROG from cv/BD.IMG copied byte-exact (ndfs read_file parity none, 8320 bytes) as
+#   (SYSTEM)AIM:PROG; binary, no parity.
+# sintranx refuses to load it: "Could not load the :PROG file - not running. Bank1 needs words 000000B to 025260B;
+#   the file ends at word 011400B, 6065 words short."
+# READ: what AIM prints or which error SINTRAN gives, how the program ends, the MON calls in the trace.
+@	30	LIST-FILES AIM,TERMINAL
+KEYS	60	AIM\r
+SLEEP	20
+ESC	20	
+@	30	WHO-IS-ON
