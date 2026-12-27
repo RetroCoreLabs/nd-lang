@@ -1,0 +1,11 @@
+# MLLF0 (MON lane low, 2026-12-27): LIST-FILE with no file name, for a logged-in user with 0 pages reserved and no
+# files. UE-INSTALL-C:COM does "ENTER 'USER-ENVIRONMENT'", some DELETE-USERS-FILES, then "@list-file,,,,"; real (boot 578)
+# printed nothing there, sintranx m33 prints NO SPACE IN DEFAULT DIRECTORIES (ndmonlib mon_command.c, BUGS M170, which
+# was measured with a user named: (RT),TERMINAL). This row tells the cases apart.
+# Run: base8 copy with user ZZ0 added by ndtool with quota 0 pages, logged in as ZZ0 (blank password), nothing put.
+@	30	LIST-FILE,,,,
+@	30	LIST-FILE (ZZ0),,,,
+@	30	LIST-FILE (ZZ0)
+@	30	LIST-FILE ,TERMINAL
+@	30	DELETE-USERS-FILES UE-ME N
+@	30	LIST-FILE UE-,,,,
