@@ -1,0 +1,31 @@
+# MLC74-U01 (lane 7, 2026-12-27): UE-MEMAIN-C03 run as its own user, USER-ENVIRONMENT, with the round's terminal type.
+# The only lane-2 run so far was as SYSTEM with DDBTABLES-E:VTM put on the pack, and it stopped earlier, at "What is
+# your terminal type?" (215b-lane2; round54-vs-lane2 row UE-MEMAIN-C03).
+# Round 74 (sintranx m31, as USER-ENVIRONMENT): "UE Menu Editor. Error in: Open NDPF file", "Status: SSI-code: D
+# Status code: 46D", NO SUCH FILE NAME, "Press any key to continue --->", and it waits in 310B.
+# Its calls, in order (WSL ~/ts62-work/mon-logs-r74/g5897-07/UE-MEMAIN-C03-20261227-115545-T37-8.LOG):
+# - #15 16B GetTerminalType answers 135B in the low byte (type 93);
+# - #16 50B opens "DDBTABLES-E:VTM" (test root (SYSTEM)DDBTABLES-E, md5 67bd2e8c), ok;
+# - #22 17B SetTerminalType;
+# - #59 50B "(USER-ENVIRONMENT)UE-ME-EN-C:NDPF", error 56B;
+# - then 2B and 22B (the message), 310B (waits for a key).
+# Pack: base8u.img md5 47111d9d3d6fada3047bb7153b14b54e: user USER-ENVIRONMENT with 0 files and 1000 pages; no
+# UE-ME-*:NDPF; (SYSTEM)DDBTABLES-E11:VTM, 30610 bytes, the same size as the test root's DDBTABLES-E (ndtool -u and -t,
+# 2026-12-27). Whether real's open of "DDBTABLES-E:VTM" finds DDBTABLES-E11 as an abbreviation is NOT VALIDATED;
+# the transcript shows it.
+# Put USER-ENVIRONMENT/UE-MEMAIN-C03:PROG from the sintranx test root, md5 bcc4a0ebb30b11cf7b6c139ac0b1b270 (401408
+# bytes).
+# Log in as USER-ENVIRONMENT. LANE2_MON_LOG NOT set. The guest MON trace (ND100X_GUEST_MON_TRACE=1) is on. No debugger.
+# Boot 522 (MLB-UEMM1, as USER-ENVIRONMENT, terminal type not set) [V, ~/mlow-keep/b522-emulator.err line 10068]:
+# 16B at P=166721 with T=1 answered A=0, and the program listed the terminal types and asked "What is your terminal
+# type?"; ESCAPE gave USER BREAK AT 134212B. sintranx's 16B (T=45B, its terminal 37) answered type 135B (93). So the
+# two runs part at the 16B answer, from the terminal's type, which is set-up. This row sets the type and so asks what
+# real does after the 16B answer the round's terminal gives.
+# The terminal type is set to 93 first, as the round's terminal has it (16B answers 135B) and as qstar3 did for
+# STAR-TREK (round54-vs-lane2).
+# The program is typed at @, the run waits until the console is quiet 2 s (at most 120 s), then one ESCAPE and
+# WHO-IS-ON with IN:@ (no recovery keys).
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	120	UE-MEMAIN-C03\r
+ESC	20
+IN:@	30	WHO-IS-ON

@@ -1,0 +1,40 @@
+# MLC74-P01 (lane 7, 2026-12-27): PICDISP-07, -08 and -09 with the test root's set-up. The test root holds
+# TAG-NAMES-07, -08 and -09:TAGN under user RT, and the programs under OTS-CRS-SOURC-1. Lane 2 has run these programs
+# only with the TAG-NAMES files put under SYSTEM (monb6: 07 waits, 08 and 09 stop on NORA-nn:NORA).
+# Round 74 (sintranx m31): each prints "PICDnn:  Open error of TAG-NAMES-nn:TAGN" / NO SUCH FILE NAME and @.
+# Its calls, in order (WSL ~/ts62-work/mon-logs-r74, PICDISP-07..09 logs): 34B 312B 33B 143B, then 312B and 321B three
+# times, 143B 3B 4B (07 also 122B) 113B, then 50B with error 56B, a run of 2B (the message), 64B 43B 104B 143B 43B 0B.
+# What this row asks: does real SINTRAN III also not find a file under RT from a program of OTS-CRS-SOURC-1 (the own
+# user, then SYSTEM only, L07 carve of GFILI, round62-sort section 4), with the same message and calls?
+# Pack: base8.img md5 76b596e9e24c9029ed741b1387aa7eae. It has user RT (0 files, 0 pages) and no user OTS-CRS-SOURC-1
+# (ndtool -u, 2026-12-27). Logged in as SYSTEM first.
+# PUT BY HAND from the sintranx test root:
+#   RT/TAG-NAMES-07:TAGN md5 c72a5d14cd585a82777bb88866c238ed, RT/TAG-NAMES-08:TAGN md5 bc31a8830cadd9038f7cd23ec493f5a0,
+#   RT/TAG-NAMES-09:TAGN md5 8633d4afc9ddd8b2e5d08b7bc94670ec (under RT, as in the test root);
+#   SYSTEM/PICDISP-07:PROG md5 07420a57ba8a05ee586dd948a4ac7200, SYSTEM/PICDISP-08:PROG md5 a44175e87a04a2f6c40d95fe1666dd52,
+#   SYSTEM/PICDISP-09:PROG md5 48c5a4f8f63aa77046c820b126e9d465 (under SYSTEM, because OTS-CRS-SOURC-1 does not exist on
+#   the pack until the row makes it; COPY-FILE then moves them to it). Each program is 128 pages; the user gets 450.
+#   Whether base8 has 450 unreserved pages is NOT VALIDATED; the transcript shows it.
+# The user is made with SINTRAN III's own commands as SYSTEM; this is a set-up step, not part of any real install.
+# LANE2_MON_LOG NOT set. The guest MON trace (ND100X_GUEST_MON_TRACE=1) is on. No debugger.
+# Each program is typed at @, the run waits until the console is quiet 2 s (at most 120 s), then one ESCAPE and
+# WHO-IS-ON with IN:@ (no recovery keys).
+@	30	CREATE-USER OTS-CRS-SOURC-1
+@	30	GIVE-USER-SPACE PACK-ONE:OTS-CRS-SOURC-1 450
+@	60	COPY-FILE "(OTS-CRS-SOURC-1)PICDISP-07:PROG",(SYSTEM)PICDISP-07:PROG
+@	60	COPY-FILE "(OTS-CRS-SOURC-1)PICDISP-08:PROG",(SYSTEM)PICDISP-08:PROG
+@	60	COPY-FILE "(OTS-CRS-SOURC-1)PICDISP-09:PROG",(SYSTEM)PICDISP-09:PROG
+@	30	LIST-FILES (OTS-CRS-SOURC-1),TERMINAL
+@	30	LIST-FILES (RT),TERMINAL
+--EXIT--	30	LOGOUT
+KEYS	5	\033
+KEYS	15	OTS-CRS-SOURC-1\r\r
+KEYS	120	PICDISP-07\r
+ESC	20
+IN:@	30	WHO-IS-ON
+KEYS	120	PICDISP-08\r
+ESC	20
+IN:@	30	WHO-IS-ON
+KEYS	120	PICDISP-09\r
+ESC	20
+IN:@	30	WHO-IS-ON
