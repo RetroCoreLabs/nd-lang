@@ -1,0 +1,19 @@
+# MLC74-WER1 (lane 7, 2026-12-27, for the coordinator and the core lane): what WERRA-TEXT-PROC finds at address 2
+#   after its MON 34 (round62-sort-2026-12-25 section 9.16). Code (WERRA-TEXT-PROC.PROG md5
+#   fea745ab20012bddb3b248ad8786f437, user OTS-CRS-SOURC-1): 120146B MON 34; 120147B RADD CM1 CLD 0 DX (X := 177777B);
+#   120150B LDA ,X 3 (address 2); 120151B BSKP ONE 20 DA = 175225B: the operation field (bits 7-10) is 5, BSKP ONE;
+#   the bit field (bits 3-6) is 2; the register field (bits 0-2) is 5, A. So it skips if bit 2 of A is one (decoded
+#   from the word with the BOPS field layout in the nd100-asm reference). 120152B JMP 0 (spins while bit 2 is 0).
+#   sintranx m34 spins there; real (boot 123) went on and stopped with ERROR 24 AT 120312 (IOT 3 at 120311B).
+# SET-UP: as boot 123 (user OTS-CRS-SOURC-1 with WERRA-TEXT-PROC on the pack), guest MON trace on, debugger on MON
+#   lane low's own port.
+# AT THE STOP: an instruction breakpoint at 120150B (hex 0xA068), condition PIL == 1; check that B and the PCR match the
+#   program's 34B [GMON] line (return 120147B) just before. Read P, A, D, T, X, B, L, STS and the page-table
+#   register; step one instruction and read A (the word loaded from address 2); read the page-table entry that maps
+#   page 0 for that PCR, and the physical words 0 to 7 of that page. Then step past 120151B to see whether it skips,
+#   remove the breakpoint and let it run on.
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	WERRA-TEXT-PROC\r
+SLEEP	300
+ESC	20
+IN:@	30	WHO-IS-ON
