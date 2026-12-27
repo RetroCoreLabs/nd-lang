@@ -59,6 +59,19 @@ Not found in this body: the 164000B-177777B range, a Func 0/1 test, or any physi
 unnamed routines at 036003B, 004414B, 166654B and 036545B, or on the ND-100 side. Those four addresses are below
 the segment's own code, so they are probably in another segment (GUESS, NOT VALIDATED). That is the next carve.
 
+## Where the four unnamed routines are (looked for, not found)
+
+- 030-S3SM5's disassembly covers 040000B-177777B. 036003B, 004414B and 036545B are below it, so they are code that
+  another segment puts on the same page table.
+- In `resident/SINTRAN-DATA_commoncode.dis`, the only other carve that has those addresses, the words there are 000000B,
+  150401B (IOF) and 177777B. Those are not the starts of routines, so that file is not what runs there.
+- Which segment fills 000000B-037777B under 030-S3SM5 was not found in the carve's notes.
+- 166654B is inside 030-S3SM5 (166654B-166717B, with its own address words from 166720B). Other code calls it too:
+  166646B is `JPL I` to it. It was not read further.
+- The way to settle it is a measurement: a debugger stop at 135154B (the 406B entry; the 413B entry stop at 133020B
+  worked in boot 649), then the page-table register at the stop and the code at 036003B, 004414B and 036545B read
+  through that page table.
+
 ## The probe
 
 - `tools/image/nd500-probes/M406R.PLNC`: a direct monitor call (`DEFINE-ENTRY RW 37000000406B P`, as G206A), so the
