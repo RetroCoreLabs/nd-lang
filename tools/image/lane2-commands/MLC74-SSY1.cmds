@@ -1,0 +1,30 @@
+# MLC74-SSY1 (lane 7, 2026-12-27): SSY-SERVER-A05 on lane 2 set up as in the sintranx round. The user is
+# ND-OPERATIONS with 0 pages, and (SYSTEM)UE-ERMSG-EN-D00:ERR is on the pack. round62-sort section 9.4 says why.
+# sintranx m32 (md5 3805bfdf), run as ND-OPERATIONS on a copy of the test root:
+# - the first call is 237B SetFileAccess on "(ND-OPERATIONS)SSY-SYSF-A05:DATA", which answers 73B;
+# - the program then opens UE-ERMSG-EN-D:ERR (it gets UE-ERMSG-EN-D00) and prints "000073B: No space in default
+#   directories" and "SPRINT server error in routine Fetch_backup.";
+# - next come 133B and 174B, then "timeout in ssyse_waitreq" again and again.
+# Lane 2 SSY2T (base pack, ND-OPERATIONS at 0 pages, run as SYSTEM) printed the bare codes "SPRINT server error:"
+# 73, 73, 73, 133, 174, ... and the same timeout loop (ue-installer-commands-lane2 section 5.22). base8 holds only
+# UE-ERMSG-EN-C05:ERR and no EN-D00 (ndtool -t, 2026-12-27). This row checks whether real prints the message texts
+# once EN-D00 is there.
+# Pack: base8.img md5 76b596e9e24c9029ed741b1387aa7eae. No user ND-OPERATIONS on it (SSY1T and SSY2T added one).
+# Logged in as SYSTEM. LANE2_MON_LOG NOT set. The guest MON trace (ND100X_GUEST_MON_TRACE=1) is on. No debugger.
+# PUT BY HAND, NOT PART OF ANY REAL INSTALL:
+#   SYSTEM/SSY-SERVER-A05:PROG from the sintranx test root (ND-OPERATIONS/SSY-SERVER-A05.PROG,
+#     md5 342fbba3017f37a58e3c6ddba14044a2). It goes under SYSTEM because ND-OPERATIONS has no space; it is typed
+#     with its full name.
+#   SYSTEM/UE-ERMSG-EN-D00:ERR from the sintranx test root (SYSTEM/UE-ERMSG-EN-D00.ERR, 127 pages,
+#     md5 ad15fc0abd83f517f1c8b96f03892db4).
+# Whether SYSTEM has room for both on base8 is NOT VALIDATED; the put would fail before the boot if not.
+# CREATE-USER makes ND-OPERATIONS with no space, as the test root has it (USERS.JSON: pages_reserved 0). The program
+# loops without end, so the run takes the quiet wait (at most 120 s), then one ESCAPE and WHO-IS-ON.
+@	30	CREATE-USER ND-OPERATIONS
+@	30	LIST-USERS ND-OPERATIONS,TERMINAL
+--EXIT--	30	LOGOUT
+KEYS	5	\033
+KEYS	15	ND-OPERATIONS\r\r
+KEYS	120	(SYSTEM)SSY-SERVER-A05\r
+ESC	20
+IN:@	30	WHO-IS-ON
