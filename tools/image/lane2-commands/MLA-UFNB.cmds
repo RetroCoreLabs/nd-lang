@@ -1,0 +1,35 @@
+# MLA-UFNB (app lane, 2026-12-27): MLA-UFN with its linker EXIT fixed. In boot 479 the line after LOAD FORT32 was
+#   "@ 30 EXIT": the runner looks for @ before typing a "@" line, found Brl:, recovered with ESCAPE (USER BREAK AT
+#   2176B), so the linker never got EXIT and PAPPFN gave NO SUCH PAGE. Here that line is IN:@. All else as MLA-UFN.
+#   Boot 479 already matched sintranx m30 for the compile and both LOAD lines.
+# From MLA-UFN: Phase 3 use "a file named by the user at run time", FORTRAN-100-F02 with
+#   BRF-LINKER-C01 and FORT32-2BANK-G02 (plan page Phase 3: "Not measured, no row yet"). Program APPFN asks
+#   "FILE?", takes the typed name, writes 12 and 34 to it (OPEN STATUS='UNKNOWN'), reads them back ('OLD') and prints
+#   F=[name] I= 12 J= 34.
+# SET-UP: as MLA-U2MOD: a copy of ~/laneH-keep/nll/NLL.IMG (md5 ea6f132b32aeab714eb9de3c3deb1671), user SYSTEM,
+#   MON trace on (ND100X_GUEST_MON_TRACE=1), NO LANE2_MON_LOG, no debugger, keep the file list before and after.
+#   LANE2_FILES from the test root: (SYSTEM)FORTRAN-100-F02:PROG (md5 4004c2ba5d0c22964a0072cf503885c3) and
+#   (SYSTEM)FORT32-2BANK-G02:BRF (md5 dfb63939a32695a205e67e5d517a6908). Source nd100-probes/APPFN.FTN as
+#   (SYSTEM)APPFN:SYMB, put with CR LF and even parity like APPF2.
+#   After the boot, take (SYSTEM)APPFND:DATA off with ndtool -x (no -p) and give its md5 and bytes.
+# sintranx m30 (2026-12-27, WSL ~/app-keep/sys-fn1-m30 and sys-fn2-m30): 21 LINES COMPILED, NO MESSAGES; FREE: P 000131
+#   D 000235, then P 034156 D 007765; PAPPFN prints FILE?, then F=[APPFND:DATA         ] I=  12 J=  34, STOP 0;
+#   LIST-FILES shows (PACK-ONE:SYSTEM)APPFND:DATA;1; the file is 14 bytes "    12    34" CR LF, no parity bits
+#   (md5 798cef0716cfa75049fd978df91c7410).
+# READ: each line above on real; the data file's bytes; WHO-IS-ON (terminal 1 against sintranx 36 is by design).
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	30	FORTRAN-100-F02\r
+SLEEP	10	
+KEYS	30	COMPILE APPFN:SYMB,0,"APPFN:BRF"\r
+SLEEP	30	
+KEYS	30	EXIT\r
+SLEEP	10	
+Brl:	60	BRF-LINKER-C01
+Brl:	30	PROGRAM-FILE "PAPPFN"
+Brl:	30	LOAD APPFN
+Brl:	30	LOAD FORT32-2BANK-G02
+IN:@	30	EXIT
+FILE\?	60	PAPPFN
+IN:@	60	APPFND:DATA
+@	30	LIST-FILES APPFND,TERMINAL
+@	30	WHO-IS-ON
