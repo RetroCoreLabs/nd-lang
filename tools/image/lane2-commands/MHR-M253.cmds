@@ -1,0 +1,20 @@
+# MHR-M253 (MON lane high, 2026-12-27): MON 334B GetErrorMessage with a bad buffer, for ndmonlib BUGS M253. By the
+# NPL source, SINTRAN's GETXM checks the buffer with CHLIM (100B words from X) and gives A 153B with no skip when it
+# is bad; never measured. Probe nd100-probes/M253.MAC: A 56B with X 177701B, X 2000B, X 0 (pre-filled 177777B).
+# Needs LANE2_FILES: M253:MAC (with )9BEG ... )LINE, parity; tools/image/lane2-mac-text.sh) as SYSTEM.
+# The answer: O, then per call CR LF, N or S, a space and A in octal (and 4 buffer words after the X 0 call), then E;
+# or SINTRAN ending the program at a call (nothing after it).
+# m34 (sintranx pin m34, 2026-12-27, WSL ~/mh-keep-m253/n.txt): MAC 0 diagnostics; BRF-LINKER FREE: P 000277-177777, so
+#   the probe takes 0-276B and X 2000B is past it. Output O, then S 000056 three times (skip, A as loaded, for
+#   X 177701B, 2000B and 0), the X 0 buffer 047117 020123 052503 044040 ("NO SUCH "), then E. m34 has no buffer
+#   check: ndmonlib BUGS M253 (its stop at X above 177700B is not in the m34 pin).
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM M253:MAC,,"M253:BRF"
+@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM253"
+Brl: 	120	LOAD M253
+@	60	EXIT
+@	60	PM253
+@ *$	20	WHO-IS-ON

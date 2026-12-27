@@ -1,0 +1,196 @@
+% M253 - ND-100 probe: 334B GetErrorMessage with a bad buffer (ndmonlib BUGS M253). SINTRAN's GETXM checks the
+% buffer with CHLIM (100B words from X) and, by the NPL source, gives A 153B with no skip when it is bad; this
+% was never measured. Run as SYSTEM. Three calls with A 56B (NO SUCH FILE NAME): X 177701B (runs past 177777B),
+% X 2000B (past the probe's own page, if SINTRAN gives it one page: NOT VALIDATED), X 0 (the probe's own first
+% 100B words, pre-filled with 177777B; the code starts above them). After each call it prints CR LF, N (P+1) or
+% S (skip), a space and A in octal; after the X 0 call also the first 4 buffer words in octal. If SINTRAN ends the
+% program at a call, nothing after it is printed. Then E. The buffer is not pre-filled for 177701B and 2000B:
+% the probe itself writing there could fault before 334B runs. Made from M3EE.MAC.
+START,  JMP     MAIN
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+        0
+MAIN,   JPL     NL
+        SAA     117
+        JPL     OUT
+        LDX     (177701
+        JPL     CALL
+        LDX     (2000
+        JPL     CALL
+        SAA     -100
+        STA     FCN
+        SAX     0
+FL,     LDA     (177777
+        STA ,X  0
+        COPY    SX DA
+        AAA     1
+        COPY    SA DX
+        MIN     FCN
+        JMP     FL
+        SAX     0
+        JPL     CALL
+        SAX     0
+        LDA ,X  0
+        JPL     WOCT
+        SAX     1
+        LDA ,X  0
+        JPL     WOCT
+        SAX     2
+        LDA ,X  0
+        JPL     WOCT
+        SAX     3
+        LDA ,X  0
+        JPL     WOCT
+        JPL     NL
+        SAA     105
+        JPL     OUT
+        JPL     NL
+        MON     0
+CALL,   COPY    SL DA
+        STA     CRET
+        SAA     56
+        MON     334
+        JMP     RN
+        STA     RA
+        SAA     123
+        JMP     RS
+RN,     STA     RA
+        SAA     116
+RS,     STA     RL
+        JPL     NL
+        LDA     RL
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JMP I   CRET
+RA,     0
+RL,     0
+CRET,   0
+FCN,    0
+)FILL
+WOCT,   STA     WV
+        COPY    SL DA
+        STA     WRET
+        JPL     SPC
+        LDA     WV
+        JPL     POCT
+        JMP I   WRET
+WV,     0
+WRET,   0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
