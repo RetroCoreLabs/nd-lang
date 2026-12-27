@@ -1,0 +1,20 @@
+# MLA-UEDEL1 (app lane, 2026-12-27): SYSTEM deletes its own file whose own access is R only. Fresh base8 copy, user SYSTEM,
+#   MON trace on, no debugger. Floppy unit 0: 10536C00-1D, catalogue md5 674e0780a9837536110ee3775a2987bd (it holds
+#   (FLOPPY-USER)UE-ERMSG-EN-B00:ERR, 82688 bytes, access R,R,R by ndtool --stat).
+# Why: INST-BASY-H00 on sintranx m34 prints "Someone is using the file UE-ERMSG-EN-B00:ERR" because its
+#   "@DELETE-FILE (SYSTEM)UE-ERMSG-EN-B00:ERR" fails (the installer's own text: "if <kode> .neq. 0D then ^type >> Someone is
+#   using ..."). Typed at @ as SYSTEM on m34, that DELETE-FILE answers NOT DIRECTORY ACCESS and the file stays: in the test
+#   root the file has access R,R,R (2041B), the same as on this floppy, and ndmonlib gives the owner only the own tier.
+#   base8 has no UE-ERMSG-EN-B00:ERR (ndtool -t -u SYSTEM base8: only UE-ERMSG-EN-C05:ERR), so MLA-BASYH00 cannot show this.
+# READ: the access COPY-FILE gives the new file (first LIST-FILES ... and FILE-STATISTICS), the answer to DELETE-FILE after
+#   SET-FILE-ACCESS R,R,R (NOT DIRECTORY ACCESS, or nothing), and whether the last LIST-FILES still lists the file.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	LIST-FILES (10536C00-1D:FLOPPY-USER)UE-ERMSG,TERMINAL
+@	120	COPY-FILE "(SYSTEM)UE-ERMSG-EN-B00:ERR",(10536C00-1D:FLOPPY-USER)UE-ERMSG-EN-B00:ERR
+@	30	FILE-STATISTICS (SYSTEM)UE-ERMSG-EN-B00:ERR,TERMINAL
+@	30	SET-FILE-ACCESS (SYSTEM)UE-ERMSG-EN-B00:ERR R,R,R
+@	30	FILE-STATISTICS (SYSTEM)UE-ERMSG-EN-B00:ERR,TERMINAL
+@	30	DELETE-FILE (SYSTEM)UE-ERMSG-EN-B00:ERR
+@	30	LIST-FILES (SYSTEM)UE-ERMSG,TERMINAL
+@	30	WHO-IS-ON
