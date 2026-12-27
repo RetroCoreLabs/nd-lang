@@ -1,0 +1,146 @@
+% M134D - ND-100 probe: 64B WarningMessage, D after the call for codes above 377B and for D loaded
+% small (ndmonlib BUGS M134; MPAL kept D 2 for 41102B, boot 138 kept D 24B for 2102B, MONPC put the code in D
+% for 400B with D 123456B). Each case: CR LF, the case number, ':', MON 64 with A = the code, D as listed,
+% T 1234B, X 4321B, then ' N' and A D T X after the call (octal). Cases: 01 400B D 123456B, 02 400B D 2,
+% 03 41102B D 123456B, 04 41102B D 2, 05 2102B D 123456B, 06 2102B D 24B, 07 1000B D 123456B, 08 56B D 2,
+% 09 33712B D 123456B.
+START,  SAA     0
+        STA     CN
+        LDA     (123456
+        STA     DIN
+        LDA     (400
+        JPL     CASE
+        LDA     (2
+        STA     DIN
+        LDA     (400
+        JPL     CASE
+        LDA     (123456
+        STA     DIN
+        LDA     (41102
+        JPL     CASE
+        LDA     (2
+        STA     DIN
+        LDA     (41102
+        JPL     CASE
+        LDA     (123456
+        STA     DIN
+        LDA     (2102
+        JPL     CASE
+        LDA     (24
+        STA     DIN
+        LDA     (2102
+        JPL     CASE
+        LDA     (123456
+        STA     DIN
+        LDA     (1000
+        JPL     CASE
+        LDA     (2
+        STA     DIN
+        LDA     (56
+        JPL     CASE
+        LDA     (123456
+        STA     DIN
+        LDA     (33712
+        JPL     CASE
+        JPL I   (NL
+        MON     0
+% CASE: A = the code. Prints the case line and makes the call.
+CASE,   STA     CODE
+        COPY    SL DA
+        STA     CRET
+        MIN     CN
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        LDA     DIN
+        COPY    SA DD
+        LDT     (1234
+        LDX     (4321
+        LDA     CODE
+        MON     64
+        JMP     NRM
+        SAA     123
+        JMP     SHOW
+NRM,    STD     RD
+        STA     RA
+        STT     RT
+        STX     RX
+        SAA     116
+SHOW,   STA     NS
+        LDA     NS
+        SUB     (123
+        JAF     *+5
+        STD     RD
+        STA     RA
+        STT     RT
+        STX     RX
+        JPL I   (SPC
+        LDA     NS
+        JPL I   (OUT
+        JPL I   (SPC
+        LDA     RA
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RD
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RT
+        JPL I   (POCT
+        JPL I   (SPC
+        LDA     RX
+        JPL I   (POCT
+        JMP I   CRET
+CN,     0
+DIN,    0
+CODE,   0
+CRET,   0
+RA,     0
+RD,     0
+RT,     0
+RX,     0
+NS,     0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
