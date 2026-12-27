@@ -1,0 +1,55 @@
+# MLA-K2MOD (app lane, 2026-12-27): Phase 3 use "two modules compiled apart and linked with the libraries",
+#   FORTRAN-500-K02. The same sources as MLA-U2MOD's F02 half (tools/image/nd100-probes/APPFM.FTN as APPFM:SYMB,
+#   APPFS.FTN as APPFS:SYMB); the program should print K= 42. READ: both compile end lines, the linker lines,
+#   LIST-ENTRIES-UNDEFINED after each load, and what ND APPFM-F prints.
+# SET-UP (the same for MLA-K2ERR, MLA-K2MOD and MLA-K2ESC): a copy of ~/laneH-keep/nll/NLL.IMG
+#   (md5 ea6f132b32aeab714eb9de3c3deb1671; reentrant ND-500 monitor and LINKAGE-LOAD-H02 installed), user SYSTEM,
+#   MON trace on (ND100X_GUEST_MON_TRACE=1), NO LANE2_MON_LOG, no debugger, keep the file list before and after.
+#   LANE2_FILES: (SYSTEM)EXCEPT-LIB-D02:NRF from floppy 210511D02-XX-01D (image md5 a1ffea6503f22440d06217873f3c0039,
+#   file md5 ffe9771e3cd3dd00d05350afc551f3b5), as in ~/app-keep/f5-nll, plus the sources named below, put as (SYSTEM)
+#   files with CR LF and even parity like APPF2.
+#   Floppy unit 0 = 210190K02-XX-01D (md5 7cde7e416ca1ec59c9698dc06896d4a0).
+# Part 1 is the K02 install with the answers of ~/app-keep/f5-nll (drv-answers.txt), as MLA-NLLF5K2 part 2 types it.
+#   On this base the installer's environment check passed (f5-nll) and the standard domain FORTRAN-500-K02 is there
+#   after the install (f5hi: LIST-STANDARD-DOMAINS). Part 2 is this row's own use; its compile and link lines follow
+#   the clean sequence of ~/app-keep/f5hi-c (FORTRAN-LIB-K02, then EXCEPT-LIB-D02, SET-IO-BUFFER 30D).
+@	30	SET-TERMINAL-TYPE ,93
+# part 1: FORTRAN-500 K02 install
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+Press "CR" to continue	60	(210190K02-XX-01D:FLOPPY-USER)IN-FORT-XX-K02
+Select module \(default:'1'\)	60
+On which user do want	60
+Give your choice	60
+Select module \(default:'2'\)	60
+delete previous version	60
+delete former revision	60	N
+delete current version	60	N
+Select module \(default:'3'\)	60	N
+Select module \(default:'4'\)	600
+Press "CR" to continue	900
+Press "CR" to continue	300
+Select module \(default:'5'\)	300
+save the installation parameters	60
+IN:@	60	N
+ND-5000: *$	60	ND-500-MONITOR
+ND-5000: *$	60	LIST-STANDARD-DOMAINS
+@	30	EXIT
+# part 2: two modules
+FTN:	60	ND FORTRAN-500-K02
+FTN:	120	COMPILE APPFM,0,"APPFM-O"
+FTN:	120	COMPILE APPFS,0,"APPFS-O"
+@	30	EXIT
+Nll:	60	ND LINKAGE-LOADER
+Nll:	60	SET-DOMAIN "APPFM-F"
+Nll:	30	SET-IO-BUFFER 30D
+Segment-attributes	30	OPEN-SEGMENT "APPFM-F"
+Nll:	30	
+Nll:	60	LOAD-SEGMENT APPFM-O
+Nll:	60	LOAD-SEGMENT APPFS-O
+Nll:	30	LIST-ENTRIES-UNDEFINED
+Nll:	60	LOAD-SEGMENT (SYSTEM)FORTRAN-LIB-K02
+Nll:	60	LOAD-SEGMENT (SYSTEM)EXCEPT-LIB-D02
+Nll:	30	LIST-ENTRIES-UNDEFINED
+@	60	EXIT
+@	60	ND APPFM-F
