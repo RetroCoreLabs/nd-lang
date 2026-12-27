@@ -4,8 +4,11 @@
 # words 13B-22B before and at 000003B after. Answer: the X count printed, then A in octal, then E.
 # Boot 647: the waits after )9TSS and EXIT looked for a bare @ while the linker showed "Brl:", so the runner broke it
 #   with ESCAPE and PM141W was never written (NO SUCH PAGE); the waits now match MLB-M134D.
+# Boots 655 and 667: the image file was typed in quotes ("MLAMACIMG:DATA" = make a new file), but the runner puts
+#   MLAMACIMG:DATA on the pack, so MAC said FILE ALREADY EXISTS and every later line went to the wrong prompt (667:
+#   ILLEGAL CHARACTER IN PARAMETER, NO SUCH FILE NAME, WRONG FORMAT IN FILE). The name is now typed without quotes.
 IMAGE	60	FMAC-1408D
-.	30	"MLAMACIMG:DATA"
+.	30	MLAMACIMG:DATA
 DIAGNOSTICS	120	)9ASSM M141W:MAC,,"M141W:BRF"
 IN:@	30	)9TSS
 Brl: 	120	BRF-LINKER-C01

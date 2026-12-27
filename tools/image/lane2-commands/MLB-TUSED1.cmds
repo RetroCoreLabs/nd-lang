@@ -22,8 +22,11 @@
 #   ticks of 1/50 s (20 ms) charged to the running program, and sintranx can build 114B from its own 20 ms clock
 #   charged per program, with no instructions-a-second figure. If the step is not 1, the unit is read from it.
 #   The ND-500 side (5MON TUSED 112650B: the double word at ,B -67 - 10) is a second measurement, not this row.
+# Boots 655 and 667: the image file was typed in quotes ("MLAMACIMG:DATA" = make a new file), but the runner puts
+#   MLAMACIMG:DATA on the pack, so MAC said FILE ALREADY EXISTS and every later line went to the wrong prompt (667:
+#   ILLEGAL CHARACTER IN PARAMETER, NO SUCH FILE NAME, WRONG FORMAT IN FILE). The name is now typed without quotes.
 IMAGE	60	FMAC-1408D
-.	30	"MLAMACIMG:DATA"
+.	30	MLAMACIMG:DATA
 DIAGNOSTICS	120	)9ASSM MONPD:MAC,,"MONPD:BRF"
 IN:@	30	)9TSS
 Brl: 	120	BRF-LINKER-C01
