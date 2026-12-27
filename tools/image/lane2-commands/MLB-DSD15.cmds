@@ -1,0 +1,26 @@
+# MLB-DSD15 (MON lane low, 2026-12-27): MLB-DSD14 again, with the linker started as ND LINKAGE-LOADER. Boot 349 showed that on real SINTRAN "ND LINKAGE-LOAD-H02" answers NO SUCH DOMAIN, so COPY-DOMAIN never ran (WSL ~/mlow-keep/b349-transcript.txt).
+# on real SINTRAN, with the debugger dumping the record. sintranx m26 stops "N500M (60B) function 127B with a name not
+# ended within the record's words 0-6: not measured" for DEFINE-STANDARD-DOMAIN LINKAGE-LOADER (app lane,
+# ~/app-keep/sys-f5k26b-m26/n.txt): 14 characters fill words 0-6 and leave no room for the apostrophe.
+# Set-up: a fresh copy of MON lane high's ~/laneH-keep/nll/NLL.IMG (md5 ea6f132b32aeab714eb9de3c3deb1671: the reentrant
+# ND-500 monitor and (DOMAIN-USER)LINKAGE-LOAD-H02 installed; base8 has neither command, boots 342 and 347), plus
+# LANE2_FILES (SYSTEM)EXCEPT-LIB-D02:NRF (file md5 ffe9771e, from floppy 210511D02-XX-01D), the app lane's COBOL base
+# (new-planc docs/measurements/test-system-layout-2026-12-13.md lines 663-667 and 716). SYSTEM, MON trace on, no
+# LANE2_MON_LOG; floppy unit 0 = 210177K01-XX-01D (md5 6a774ca2eac376a4a060d5a375d6ad2c) for the COPY-DOMAIN
+# (a domain that is not there makes no 127B).
+# Debugger: during the SLEEP after LIST-STANDARD-DOMAINS, a stop at the ND-500 monitor's MON 60 (P=146256B, PIL 1);
+# at each stop read A, the list at A (5 words) and the record at list word 1 (16 words), then step over and read A
+# and P. Names: COBOL-85-K01 (12, the measured case), COBOL-85-K01XY (14), LINKAGE-LOADER (14).
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+Nll: *$	60	ND LINKAGE-LOADER
+Nll: *$	120	COPY-DOMAIN (210177K01-XX-01D:FLOPPY-USER)COBOL-85-K01,"COBOL-85-K01"
+IN:@	30	EXIT
+ND-5000: *$	60	ND-500-MONITOR
+ND-5000: *$	60	LIST-STANDARD-DOMAINS
+SLEEP	90
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN COBOL-85-K01 (SYSTEM)COBOL-85-K01
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN COBOL-85-K01XY (SYSTEM)COBOL-85-K01
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN LINKAGE-LOADER (SYSTEM)COBOL-85-K01
+ND-5000: *$	60	LIST-STANDARD-DOMAINS
+IN:@	30	EXIT
