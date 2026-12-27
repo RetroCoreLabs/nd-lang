@@ -1,0 +1,16 @@
+# MLB-M3EAB (MON lane low, 2026-12-27, for MON lane high): the probe M3EA built on the machine first, with the eight build
+#   lines of MLB-M2LOB (FMAC-1408D, )9ASSM M3EA:MAC, BRF-LINKER-C01 PROGRAM-FILE "PM3EA"), then M3EA.cmds unchanged.
+# Work user SYSTEM, base8. The runner (mlow-bn7) gives nd100-probes/M3EA.MAC as the plain source, so M3EA:MAC is on the
+#   pack (the probe opens it) and lane2-commands makes the MAC text itself.
+IMAGE	60	FMAC-1408D
+.	30	MLAMACIMG:DATA
+DIAGNOSTICS	120	)9ASSM M3EA:MAC,,"M3EA:BRF"
+IN:@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM3EA"
+Brl: 	120	LOAD M3EA
+IN:@	60	EXIT
+@ *$	20	LIST-OPENED-FILES
+[:@] *$	60	PM3EA
+@ *$	30	EXIT
+@ *$	20	LIST-OPENED-FILES
