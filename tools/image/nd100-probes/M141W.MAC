@@ -1,0 +1,74 @@
+% M141W - ND-100 probe: MON 141B DeviceControl (IOSET) with terminal output still waiting (ndmonlib BUGS M252). Boot
+% 630 measured the call with nothing waiting (only the fetch and fill pointers went to 0). This probe writes 150B (104) X's
+% to its own terminal with MON 2, then at once calls MON 141B with the list TNCT-2039B used (DeviceNo 1, IOFlag 1,
+% RTProgram 0, CtrlFlag 0), so characters may still be in the output buffer at the call (NOT VALIDATED: that
+% depends on how fast the line drains). Then CR LF, A in octal, CR LF, E, CR LF. The MON 141B is word 2 (000002B),
+% for a debugger stop. If the waiting X's are thrown away, fewer than 104 come out.
+START,  JMP     MAIN
+C141,   LDA     LSTA
+        MON     141
+        JMP     AFT
+LSTA,   LST
+LST,    P1
+        P2
+        P3
+        P4
+P1,     1
+P2,     1
+P3,     0
+P4,     0
+MAIN,   SAA     -150
+        STA     CNT
+ML,     SAA     130
+        JPL     OUT
+        MIN     CNT
+        JMP     ML
+        JMP     C141
+AFT,    STA     RA
+        JPL     NL
+        LDA     RA
+        JPL     POCT
+        JPL     NL
+        SAA     105
+        JPL     OUT
+        JPL     NL
+        MON     0
+RA,     0
+CNT,    0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
