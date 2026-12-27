@@ -1,0 +1,48 @@
+# MLC74-STA1 (lane 7, 2026-12-27): seven round-77 "start" rows with no real run found anywhere
+#   (round62-sort-2026-12-25 section 9.21), on real with the guest MON trace on, so their start, HELP and ESCAPE
+#   answers can be compared with sintranx m34 (~/ts62-work/res-r77-*.json). STOP-OSEBERG and UTBILDNING are left out:
+#   they are network programs, parked.
+# SET-UP: base8, user SYSTEM (ND_WORK_USER=SYSTEM); guest MON trace on; no debugger, no floppy.
+#   None of the seven is on base8 (boot 354's file list). LANE2_FILES, all under SYSTEM, from the test root (the
+#   round's user in brackets):
+#     OES-MAIN-A00:PROG      45db031ec2aa181f9250f59ea81f42b2 (ND-OPERATIONS)
+#     P-BACKUP-25I:PROG      d9711e79cce4c6ab71d1721d9bfbe116 (SYSTEM)
+#     DRAW-PDRIVER-B04:PROG  aad235c42c9a4dcc91ab4359e630c2e5 (SYSTEM)
+#     DS-SUPPORT-D04:PROG    a0984c1eb7fa6a195d2ee6312a6cd203 (NOTIS)
+#     BG-PR0-EN-C04:PROG     1a18df67644866d9654fef74ff09d5e1 (NOTIS)
+#     SPILL-48:PROG          3b1a1e71d2c6ebefcfbab40f8c2a3a8d (GAMES)
+#     LOOK-FILE-2244E:BPUN   7cfbf3268b72ae4288baa71809713d24 (BPUN-FILES)
+#   The round (runner_lo.py) types, for each: "LOAD-BINARY NAME" for a :BPUN or "NAME" for a :PROG, then HELP, then
+#   ESCAPE. It types no SET-TERMINAL-TYPE (its 93 comes from the test root's DEVICES.JSON); here SET-TERMINAL-TYPE ,93
+#   is typed before each so real has the same type as sintranx. All run as SYSTEM here, not as the round's user, and
+#   the files the NOTIS and ND-OPERATIONS programs open are not put on; a difference that comes from a missing file is
+#   set-up, to be read as such.
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	OES-MAIN-A00\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	P-BACKUP-25I\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	DRAW-PDRIVER-B04\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	DS-SUPPORT-D04\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	BG-PR0-EN-C04\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	SPILL-48\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	LOAD-BINARY LOOK-FILE-2244E\r
+KEYS	20	HELP\r
+ESC	20
+IN:@	30	WHO-IS-ON
