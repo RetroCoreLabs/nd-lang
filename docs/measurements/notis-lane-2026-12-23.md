@@ -1488,7 +1488,16 @@ found.
 - So "the MON 2 at 061405B during LIST-FREE-SEGMENTS" (boots 561, 587) is not the RT LOADER printing. Whether the
   RT LOADER was the program running at all when that stop hit is NOT VALIDATED.
 
-Next step: the stops at 063615B/063655B and at 061405B are no use (boot 587). Instead, in a debugger boot, stop at
+- **Where the RT LOADER really prints (read in boot 527's MON trace, WSL `~/mlow-keep/b527-emulator.err` lines
+  10404-10414):** OutByte (MON 2B) at P=037450B (return 037451B), B=000255B, called from L=037552B, printing four
+  spaces, "3", "2" - the first free number 32. The carve 004-S3RTL has the same code at those addresses (037450B
+  MON 2, 037551B JPL I ,B 161, 037552B JMP I ,B -176). So the carve does match the running loader there; the 061405B
+  calls were the ND-500 swapper loader at start-up ("> Loading Swapper", MON lane low from boot 587's trace).
+  So SFRSY/SFRS1 (063615B/063655B) may still be the worker; NOT VALIDATED.
+
+Next step: row `tools/image/lane2-commands/NOTIS-LFSDBG2.cmds` (stop at 037450B when A = 63B and B = 255B; read B-200
+to B+177 and the trace ring). The older suggestion below is replaced by it.
+Older suggestion: the stops at 063615B/063655B and at 061405B are no use (boot 587). Instead, in a debugger boot, stop at
 any MON call made while LIST-FREE-SEGMENTS prints (for example the first output call whose A is "3", the first
 digit of "32"), and at that stop read the page table (PCR, PIT) to learn which segment the caller's code is in; then
 match that code against the carve as above and follow it to the table it reads. Files used: NDInsight
