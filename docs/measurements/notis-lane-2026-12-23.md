@@ -571,7 +571,7 @@ These were read with the same debugger method as the DS texts. The full list, in
 - **The cause:** sintranx's RT-LOADER has no DUMP-SEGFILE-BITMAP command. The installer reads the bitmap from the TEMP file to check the segment-file space.
 - **Not saved on lane 2:** lane 2's TEMP file for this step. The installer overwrote it later, and back/ holds the XMSG-COMMAND output of a later step. So the bitmap text lane 2 printed is NOT VALIDATED here.
 - **Also NOT VALIDATED:** what "EXIT" then "ILLEGAL COMMAND" means. It suggests sintranx's RT-LOADER had already ended at the unbuilt command, so EXIT went to the command processor.
-- **Owner:** the core lane (sintranx RT-LOADER).
+- **Owner:** MON lane low: M220, plan Question 70 (what sintranx prints for segment files 0-2), queued for Ronny.
 
 ## RG on lane 2: DUMP-SEGFILE-BITMAP, the default directory, and all 73 RG 317B command texts (2026-12-24, run l2/nrg3)
 
@@ -778,4 +778,4 @@ Root: a copy of run sbs1's root (BACKUP-SYSTEM-I loaded). Same answers as sid16 
   - that file holds the output of the installer's mode job, and on sintranx it ends with
     `*DUMP-SEGFIL-BITMAP,,,` / `RT-LOADER: the command DUMP-SEGFILE-BITMAP is not built` (root/SYSTEM/TEMP-FILE-1D.TEMP).
   So the SEGFILE check fails on the RT-LOADER command DUMP-SEGFILE-BITMAP, the same gap as the DS rerun sds4 above
-  (2026-12-24). The program then leaves its check loop early (66B D values part from #208, paths from #240).
+  (2026-12-24); it waits on Q70 (M220). The program then leaves its check loop early (66B D values part from #208, paths from #240).
