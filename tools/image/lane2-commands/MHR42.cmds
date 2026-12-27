@@ -12,7 +12,7 @@
 #   - GDEFD 055263B walks the directory table 30B words at a time; it takes only entries with bit 14 of word 0 set
 #     (055311B) and bit 13 clear (055313B); after the first entries also bit 3 of what 050323B returns (055315B-
 #     055324B); then the user lookup 053740B in that directory. Which of these lets FLOPPY-USER in: NOT VALIDATED.
-# Set-up: a copy of ~/app-l2/wp1u.img (md5 149ab2db), floppy 211065C02-EN-01D (md5 4c149ba1) as FLOPPY.IMG in the
+# Set-up: a copy of /home/ronny/notis-lane/base/app-wp1u.img (md5 149ab2db), floppy 211065C02-EN-01D (md5 4c149ba1) as FLOPPY.IMG in the
 #   run folder, ND_WORK_USER=SYSTEM, no network, debugger on a port MON lane low gives.
 # Commands before the debugger part (both in ndmonlib metadata/sintran_commands.txt, lines 149-150):
 #   LIST-DIRECTORIES-ENTERED shows the floppy's directory name as SINTRAN has it, and whether it is a default
