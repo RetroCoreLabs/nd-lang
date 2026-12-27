@@ -1,0 +1,23 @@
+# MLB-UE17 (MON lane low, 2026-12-27): what real SINTRAN keeps from MON 17B SetTerminalType A=166135B (high byte 166B,
+# type 135B = 93 in the low byte), as UE-LOGIN-C03 gives it, and what 16B then returns to UE-PMAN-NO-B00.
+# sintranx round 68 (~/ts62-work/mon-logs-r68/g5897-07): UE-LOGIN-C03 #46 17B A=166135B T=45B; later UE-PMAN's 16B
+# returned A=166135B, where real boot 341 (no UE-LOGIN run) returned 000135B.
+# Set-up as MLA-UEP39 (base8u, terminal 39) plus LANE2_FILES USER-ENVIRONMENT/UE-LOGIN-C03:PROG from the test root.
+# RUN WITH: ND100X_GUEST_MON_TRACE=1. Terminal 39 runs UE-LOGIN-C03, then GET-TERMINAL-TYPE, then UE-PMAN-NO-B00.
+@ *$	30	SET-AVAILABLE
+@	30	SET-TERMINAL-TYPE 39,93
+2:KEYS	10	\r
+SLEEP	5
+2:ESC	20	ENTER
+2:KEYS	15	USER-ENVIRONMENT\r\r
+SLEEP	5
+2:@	30	WHO-IS-ON
+2:KEYS	60	UE-LOGIN-C03\r
+SLEEP	30
+2:ESC	20
+2:@	30	GET-TERMINAL-TYPE
+2:KEYS	60	UE-PMAN-NO-B00\r
+SLEEP	30
+2:ESC	20
+2:@	30	GET-TERMINAL-TYPE
+@	30	WHO-IS-ON
