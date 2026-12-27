@@ -1,0 +1,18 @@
+# MHR39 (MON lane high, 2026-12-27; NOTIS lane, E:\Dev\RCL\new-planc\docs\measurements\notis-lane-2026-12-23.md):
+#   213B GetDirUserIndexes with "@" and the other characters FLPAR turns away. NOTIS-DS D04 on sintranx m30 stops in
+#   DS-SERVICE-D04 call #345, 213B on "SET-PAR:@DA'" (WSL ~/notis-lane/sx/sds30/monlog/DS-SERVICE-D04-20261227-074640-
+#   T1-5.LOG), ndmonlib: "the character 100 (not measured)". The text comes from DS-LOAD-D04:MODE lines 56-58.
+# The carve (006-S3FS, MUIDI 105012B): FLPAR 046231B is called at 105104B with A = DUSEN 043334B (kind letters S, U).
+#   FLPAR's loop (046424B-046534B) passes A-Z, 0-9, "-", "'", and ":" (kind not A); kind U turns away "(", ")", ";",
+#   '"', "."; every other byte goes to 046616B -> 047031B: A 021B, no skip. So "@" is expected to give 021B at P+1.
+#   NOT VALIDATED until this run: "*" (kind F only), and lower-case letters (GETCH 030062B may raise them; not read).
+# Part 1, probe nd100-probes/M213A.MAC (new): eight names through 213B as SYSTEM. Build with lane2-nd100.sh
+#   nd100-probes/M213A.MAC, put as SYSTEM/PM213A:PROG (LANE2_FILES).
+# Part 2 (the program itself) is for the NOTIS lane's install pack, not base8: DS-SERVICE-D04 after the NOTIS-DS
+#   install, the same SET-PAR lines, MON trace on. Not in this row; the NOTIS lane has the install row.
+# Set-up: a base8 copy (md5 76b596e9), ND_WORK_USER=SYSTEM, ND100X_GUEST_MON_TRACE=1, no debugger.
+# Read: the eight printed lines (case, S + T or N + A) and the [GMON 213B]/[GRET 213B] lines.
+# Results to MON lane high.
+@	30	WHO-IS-ON
+@	60	PM213A
+@	30	WHO-IS-ON
