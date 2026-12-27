@@ -1,0 +1,46 @@
+U01 {}
+U02 {"2 option block (GUESS)": 1, "unexplained": 1}
+U03 {"5 unit not placed": 555}
+U04 {"2 option block (GUESS)": 14}
+U05 {"unexplained": 15}
+U06 {"2 option block (GUESS)": 517, "unexplained": 100}
+U07 {}
+U08 {"1 after npl error": 25, "2 option block (GUESS)": 6, "unexplained": 10}
+U09 {"unexplained": 12}
+U10 {"unexplained": 48}
+U11 {}
+U12 {}
+U13 {"1 after npl error": 101, "2 option block (GUESS)": 100, "3 build-file macro": 315, "4 name in no list": 13, "unexplained": 136}
+U14 {"2 option block (GUESS)": 63, "4 name in no list": 79, "unexplained": 23}
+U15 {"2 option block (GUESS)": 170, "unexplained": 9}
+U16 {"2 option block (GUESS)": 4, "unexplained": 140}
+U17 {"unexplained": 4}
+U18 {}
+U19 {}
+U20 {"2 option block (GUESS)": 463, "4 name in no list": 94, "unexplained": 299}
+U21 {"unexplained": 4}
+U22 {}
+U23 {"unexplained": 21}
+U24 {"5 unit not placed": 743}
+U25 {}
+U26 {"2 option block (GUESS)": 553, "4 name in no list": 221, "unexplained": 53}
+U27 {}
+U28 {"unexplained": 10}
+U29 {"unexplained": 1}
+U30 {"1 after npl error": 54, "2 option block (GUESS)": 497, "4 name in no list": 57, "unexplained": 1009}
+U31 {"1 after npl error": 59, "2 option block (GUESS)": 26, "unexplained": 230}
+U32 {"4 name in no list": 1, "unexplained": 43}
+U33 {"1 after npl error": 179, "2 option block (GUESS)": 84, "4 name in no list": 77, "unexplained": 10}
+U34 {"unexplained": 1}
+U35 {"2 option block (GUESS)": 107}
+U36 {"1 after npl error": 376, "unexplained": 1}
+U37 {"2 CAMAC": 6, "2 option block (GUESS)": 75, "unexplained": 126}
+U38 {"1 after npl error": 10, "2 option block (GUESS)": 39, "4 name in no list": 122, "unexplained": 4}
+U39 {"unexplained": 1}
+U40 {}
+U41 {"3 build-file macro": 29, "4 name in no list": 12, "unexplained": 9}
+U42 {}
+U43 {"2 CAMAC": 8}
+U44 {}
+U45 {}
+TOTAL {"1 after npl error": 804, "2 CAMAC": 14, "2 option block (GUESS)": 2719, "3 build-file macro": 344, "4 name in no list": 676, "5 unit not placed": 1298, "unexplained": 2320}

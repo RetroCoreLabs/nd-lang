@@ -1,0 +1,52 @@
+U02 blocks 10 B50 0 not read 2
+U04 blocks 3 B50 0 not read 3
+U05 blocks 10 B50 0 not read 10
+U06 blocks 12 B50 0 not read 4
+U07 blocks 1 B50 0 not read 1
+U08 blocks 9 B50 0 not read 0
+U09 blocks 3 B50 0 not read 2
+U10 blocks 0 B50 0 not read 0
+U11 blocks 1 B50 0 not read 1
+U12 blocks 3 B50 0 not read 2
+U13 blocks 17 B50 0 not read 0
+U14 blocks 24 B50 3 not read 2
+U15 blocks 16 B50 1 not read 2
+U16 blocks 2 B50 0 not read 1
+U17 blocks 2 B50 0 not read 1
+U18 blocks 6 B50 0 not read 4
+U19 blocks 1 B50 0 not read 1
+U20 blocks 16 B50 2 not read 3
+U21 blocks 1 B50 0 not read 1
+U22 blocks 1 B50 0 not read 1
+U23 blocks 2 B50 0 not read 2
+U25 blocks 5 B50 0 not read 2
+U26 blocks 39 B50 11 not read 4
+U27 blocks 7 B50 0 not read 7
+U28 blocks 8 B50 0 not read 8
+U29 blocks 0 B50 0 not read 0
+U30 blocks 38 B50 4 not read 2
+U31 blocks 11 B50 0 not read 4
+U32 blocks 0 B50 0 not read 0
+U33 blocks 20 B50 1 not read 2
+U34 blocks 1 B50 0 not read 1
+U35 blocks 11 B50 0 not read 11
+U36 blocks 1 B50 0 not read 1
+U37 blocks 19 B50 0 not read 2
+U38 blocks 6 B50 1 not read 4
+U39 blocks 7 B50 0 not read 3
+U40 blocks 1 B50 0 not read 1
+U41 blocks 6 B50 0 not read 0
+U42 blocks 2 B50 0 not read 2
+U43 blocks 3 B50 0 not read 0
+U44 blocks 1 B50 0 not read 1
+U45 blocks 0 B50 0 not read 0
+| Class | Words | of them B50 |
+|---|---|---|
+| 1 after npl error | 804 | 7 |
+| 2 CAMAC | 14 | 0 |
+| 2 option block (GUESS) | 2719 | 563 |
+| 3 build-file macro | 344 | 0 |
+| 4 name in no list | 676 | 282 |
+| 5 unit not placed | 1298 | 0 |
+| unexplained | 2320 | 374 |
+| all | 8175 | 1226 |

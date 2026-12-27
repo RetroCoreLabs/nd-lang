@@ -1,0 +1,33 @@
+=== U33 g7 075102
+U33 RP-P2-1.NPL group 7 (075045-075262, 016-S3SRPIT): run at 075102; parting word 075102 (0 words before the run)
+shift scan from 075102 (our word at A against the image at A + s, 32 words): -16:0 -15:0 -14:0 -13:0 -12:0 -11:0 -10:0 -9:0 -8:0 -7:1 -6:0 -5:0 -4:0 -3:0 -2:0 -1:0 +0:5 +1:0 +2:0 +3:0 +4:0 +5:0 +6:0 +7:1 +8:0 +9:0 +10:0 +11:0 +12:0 +13:0 +14:0 +15:0 +16:0
+075074 146142 EXIT                          146142 EXIT                       | EXIT                   | 973: FI; EXIT                            | FI; EXIT
+075075 014346 STX    *-26 ; target=07504    014346 STX    *-26 ; target=07504 | STX           XREG     | 975: X=:XREG:=B=:BREG; MDATAF=:B; X:=RTR | FI / X=:XREG:=B=:BREG; MDATAF=:B; X:=RTREF; CALL BRESERVE
+075076 146137 RADD   CLD SB DX              146137 RADD   CLD SB DX           | COPY  SB  DX           | 975: X=:XREG:=B=:BREG; MDATAF=:B; X:=RTR | 
+075077 014345 STX    *-27 ; target=07504    014345 STX    *-27 ; target=07504 | STX           BREG     | 975: X=:XREG:=B=:BREG; MDATAF=:B; X:=RTR | 
+075100 044441 LDA    33,B                   044441 LDA    33,B                | LDA     ,B    MDATA    | 975: X=:XREG:=B=:BREG; MDATAF=:B; X:=RTR | 
+075101 146153 RADD   CLD SA DB              146153 RADD   CLD SA DB           | COPY  DB  SA           | 975: X=:XREG:=B=:BREG; MDATAF=:B; X:=RTR | 
+075102 055057 LDX    I *47 ; target=0751 != 055047 LDX    I *39 ; target=0751 | LDX    I     (RTREF    | 975: X=:XREG:=B=:BREG; MDATAF=:B; X:=RTR | 
+075103 135057 JPL    I *47 ; target=0751 != 135047 JPL    I *39 ; target=0751 | JPL    I     (BRESE    | 975: X=:XREG:=B=:BREG; MDATAF=:B; X:=RTR | 
+075104 130000 JAP    *0 ; target=075104  != 130011 JAP    *9 ; target=075115  | JAP           ,0004    | 976: IF A<0 THEN                         | IF A<0 THEN
+075105 135056 JPL    I *46 ; target=0751 != 135046 JPL    I *38 ; target=0751 | JPL    I     (FREXQ    | 977: CALL FREXQU; CALL TOWQU; XREG=:B    | CALL FREXQU; CALL TOWQU; XREG=:B
+075106 135056 JPL    I *46 ; target=0751 != 135046 JPL    I *38 ; target=0751 | JPL    I     (TOWQU    | 977: CALL FREXQU; CALL TOWQU; XREG=:B    | 
+075107 044334 LDA    *-36 ; target=07504    044334 LDA    *-36 ; target=07504 | LDA           XREG     | 977: CALL FREXQU; CALL TOWQU; XREG=:B    | 
+075110 146153 RADD   CLD SA DB              146153 RADD   CLD SA DB           | COPY  DB  SA           | 977: CALL FREXQU; CALL TOWQU; XREG=:B    | 
+075111 044407 LDA    7,B                    044407 LDA    7,B                 | LDA     ,B    ZPREG    | 978: ZPREG-1=:ZPREG; GCHECK IF PROGRAM U | ZPREG-1=:ZPREG; GCHECK IF PROGRAM USING ND-500
+075112 172777 AAA    -1 ; =177777           172777 AAA    -1 ; =177777        | AAA           177777   | 978: ZPREG-1=:ZPREG; GCHECK IF PROGRAM U | 
+075113 004407 STA    7,B                    004407 STA    7,B                 | STA     ,B    ZPREG    | 978: ZPREG-1=:ZPREG; GCHECK IF PROGRAM U | 
+075114 045051 LDA    I *41 ; target=0751 != 125041 JMP    I *33 ; target=0751 | LDA    I     (GCHEC    | 978: ZPREG-1=:ZPREG; GCHECK IF PROGRAM U | 
+075115 045051 LDA    I *41 ; target=0751 != 014412 STX    10,B                | LDA    I     (PROGR    | 978: ZPREG-1=:ZPREG; GCHECK IF PROGRAM U | FI; X=:MRTREF; BREG=:B
+075116 056007 LDX    7,X                 != 044326 LDA    *-42 ; target=07504 | LDX ,X        MESSB    | 979: X:=X.MESSBUFF                       | 
+075117 051050 LDT    I *40 ; target=0751 != 146153 RADD   CLD SA DB           | LDT    I     (5MBBA    | 980: T:=5MBBANK; *AAX 500TU; LDDTX       | 
+075120 173770 AAX    -8 ; =177770        != 044036 LDA    *30 ; target=075156 | AAX 500TU; LDDTX       | 980: T:=5MBBANK; *AAX 500TU; LDDTX       | "CLTRA"=:MFUNC; A:=MLEV; *MST PIE    % ENABLE MONITOR LEVEL,
+075121 143302 LDDTX                      != 004406 STA    6,B                 |                        |                                          | 
+075122 021046 STD    I *38 ; target=0751 != 170404 SAA    4                   | STD    I     (BD5TU    | 981: AD=:BD5TUSED                        | 
+075123 055046 LDX    I *38 ; target=0751 != 150307 MST    PIE                 | LDX    I     (BCIND    | 982: X:=BCINDX; T:=MBSPRTAB; *AAX 5DTU1; | 
+075124 051046 LDT    I *38 ; target=0751 != 054317 LDX    *-49 ; target=07504 | LDT    I     (MBSPR    | 982: X:=BCINDX; T:=MBSPRTAB; *AAX 5DTU1; | X:=XREG; CALL RTACT                  % RTACT DOES ION
+075125 173411 AAX    9                   != 135032 JPL    I *26 ; target=0751 | AAX 5DTU1; LDDTX       | 982: X:=BCINDX; T:=MBSPRTAB; *AAX 5DTU1; | 
+075126 143302 LDDTX                      != 006012 STA    10,X                |                        |                                          | A=:X.ZAREG                           % RESTARTED HERE AFTER 
+075127 051044 LDT    I *36 ; target=0751 != 045031 LDA    I *25 ; target=0751 | LDT    I     (B5TU2    | 983: IF D><B5TU2 OR A><B5TU1 GO FAR SAMP | A:=OFLDN; CALL XLOCK                 % LOCK FILE SYSTEM STAC
+075130 140061 SKP    DD EQL ST           != 135031 JPL    I *25 ; target=0751 | SKP   ST  DD  EQL      | 983: IF D><B5TU2 OR A><B5TU1 GO FAR SAMP | 
+075131 124003 JMP    *3 ; target=075134  != 050440 LDT    32,B                | JMP           ,0005    | 983: IF D><B5TU2 OR A><B5TU1 GO FAR SAMP | T:=CIOLOG; CALL RRBUFF; CALL ERRFATAL

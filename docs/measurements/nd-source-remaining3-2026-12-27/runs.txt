@@ -1,0 +1,60 @@
+U06 g1 044506..045367 424 | 2 option block (GUESS) 421, unexplained 3
+U36 g0 123664..124420 341 | 1 after npl error 340, unexplained 1
+U20 g28 143563..144241 282 | 2 option block (GUESS) 275, unexplained 7
+U26 g5 056136..056613 276 | 4 name in no list 139, 2 option block (GUESS) 137
+U30 g39 061617..062545 213 | unexplained 213
+U30 g18 052313..052650 192 | 2 option block (GUESS) 163, unexplained 29
+U13 g7 037471..037767 169 | 3 build-file macro 164, unexplained 5
+U15 g1 072164..072447 168 | 2 option block (GUESS) 167, unexplained 1
+U30 g14 050745..051223 160 | 2 option block (GUESS) 157, unexplained 3
+U20 g4 136507..136754 156 | unexplained 156
+U30 g11 047615..050030 139 | unexplained 132, 1 after npl error 7
+U13 g16 060724..061133 130 | 1 after npl error 89, 2 option block (GUESS) 35, unexplained 4, 3 build-file macro 2
+U33 g0 072476..072740 125 | 4 name in no list 77, 2 option block (GUESS) 48
+U20 g7 137726..140146 118 | 4 name in no list 94, 2 option block (GUESS) 24
+U14 g0 051037..051224 117 | 4 name in no list 79, 2 option block (GUESS) 38
+U33 g7 075102..075262 108 | 1 after npl error 89, 2 option block (GUESS) 18, unexplained 1
+U35 g0 124776..125204 107 | 2 option block (GUESS) 107
+U38 g22 134514..134665 106 | 4 name in no list 106
+U30 g7 046125..046277 100 | unexplained 100
+U30 g13 050443..050626 92 | unexplained 92
+U30 g16 052026..052221 89 | unexplained 65, 2 option block (GUESS) 24
+U31 g4 035610..035740 88 | unexplained 88
+U26 g42 066236..066360 83 | 2 option block (GUESS) 72, 4 name in no list 11
+U30 g2 042523..042646 83 | 4 name in no list 51, unexplained 32
+U33 g1 073375..073524 83 | 1 after npl error 82, unexplained 1
+U26 g72 067356..067476 81 | 2 option block (GUESS) 81
+U26 g3 055472..055575 68 | 2 option block (GUESS) 68
+U26 g6 056731..057033 67 | 4 name in no list 38, 2 option block (GUESS) 29
+U30 g4 044320..044444 67 | unexplained 66, 2 option block (GUESS) 1
+U06 g3 045424..045525 66 | 2 option block (GUESS) 65, unexplained 1
+U30 g8 046325..046421 61 | 2 option block (GUESS) 61
+U20 g30 145053..145167 57 | 2 option block (GUESS) 51, unexplained 6
+U31 g1 032517..032605 54 | 1 after npl error 54
+U13 g13 040447..040550 53 | 3 build-file macro 45, unexplained 4, 4 name in no list 4
+U30 g3 043426..043515 52 | unexplained 52
+U31 g4 035437..035575 45 | unexplained 45
+U30 g19 054557..054633 43 | unexplained 43
+U13 g14 040572..040666 41 | 3 build-file macro 30, unexplained 11
+U13 g9 040244..040326 40 | 3 build-file macro 30, 4 name in no list 6, unexplained 4
+U30 g0 042071..042150 40 | unexplained 40
+U37 g7 005667..005735 40 | unexplained 33, 2 option block (GUESS) 7
+U31 g2 034255..034330 37 | unexplained 31, 2 option block (GUESS) 6
+U16 g1 150723..150772 36 | unexplained 36
+U26 g27 063132..063175 36 | 2 option block (GUESS) 23, 4 name in no list 13
+U30 g15 051232..051362 34 | 2 option block (GUESS) 28, unexplained 6
+U30 g12 050365..050437 32 | 1 after npl error 31, unexplained 1
+U26 g4 056005..056102 31 | 2 option block (GUESS) 20, unexplained 6, 4 name in no list 5
+U37 g3 103273..103337 31 | 2 option block (GUESS) 31
+U26 g9 060101..060204 30 | 2 option block (GUESS) 23, unexplained 7
+U13 g17 041357..041413 29 | 3 build-file macro 28, unexplained 1
+U37 g8 010015..010051 29 | unexplained 29
+U38 g0 132566..132644 28 | 4 name in no list 16, 1 after npl error 10, unexplained 2
+U41 g1 071460..071517 28 | 3 build-file macro 26, unexplained 2
+U26 g11 060414..060446 27 | 2 option block (GUESS) 22, 4 name in no list 5
+U13 g8 060724..060755 26 | unexplained 26
+U20 g5 136757..137020 24 | unexplained 24
+U26 g24 061641..061670 24 | 2 option block (GUESS) 20, 4 name in no list 4
+U26 g40 065045..065074 24 | 2 option block (GUESS) 20, 4 name in no list 4
+U13 g1 035314..035400 23 | unexplained 12, 2 option block (GUESS) 11
+U20 g28 143467..143551 22 | 2 option block (GUESS) 14, unexplained 8
