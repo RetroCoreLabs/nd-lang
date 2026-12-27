@@ -56,8 +56,8 @@ The instructions, in order (read from the disassembly; what each named routine d
    return goes to 135217B (the same, but `JMP I` EINMC).
 
 Not found in this body: the 164000B-177777B range, a Func 0/1 test, or any physical page. They must be in the
-unnamed routines at 036003B, 004414B, 166654B and 036545B, or on the ND-100 side. Those four addresses are below
-the segment's own code, so they are probably in another segment (GUESS, NOT VALIDATED). That is the next carve.
+unnamed routines at 036003B, 004414B, 166654B and 036545B, or on the ND-100 side. Three of the four (036003B, 004414B, 036545B) are below
+the segment's own code (next section).
 
 ## Where the four unnamed routines are (looked for, not found)
 
@@ -66,8 +66,19 @@ the segment's own code, so they are probably in another segment (GUESS, NOT VALI
 - In `resident/SINTRAN-DATA_commoncode.dis`, the only other carve that has those addresses, the words there are 000000B,
   150401B (IOF) and 177777B. Those are not the starts of routines, so that file is not what runs there.
 - Which segment fills 000000B-037777B under 030-S3SM5 was not found in the carve's notes.
-- 166654B is inside 030-S3SM5 (166654B-166717B, with its own address words from 166720B). Other code calls it too:
-  166646B is `JPL I` to it. It was not read further.
+- 166654B is inside 030-S3SM5 (166654B-166717B, with its own address words at 166720B-166732B). Other code calls it
+  too: 166646B is `JPL I` to it. Read 2026-12-27:
+  - The address words, named from the symbol list: 8RENT (044030B), 036450B (no name), 165531B (no name), 002102B,
+    001060B, GETNA (064234B), NAMPR (070023B), GETDS (064265B), N5FAT (043660B), 036545B (the same unnamed routine
+    406B ends with), 8RLEA (044054B).
+  - The start: `STF ,B -54` (T, A and D kept at B-54), A := L, `JPL I` 8RENT; T := 0, `JPL I` 036450B; A := 0; A :=
+    B-100, `JPL I` 165531B. Normal return: X := T, compare A with word 31B, and on equal `JPL I` GETNA. Skip return:
+    compare A with B-60; equal goes to 166705B (`MIN ,B -74`), not equal loads word 33B into A.
+  - Both ends store A in B-77 (the ND-500 caller's A, as EINMC's "A := B-77" suggests), then T := 0, `JPL I` 036545B,
+    A := 0, `JMP I` 8RLEA.
+  - The names (GETNA, GETDS, NAMPR: name and descriptor routines) do not look like RT common work. So 166654B is
+    probably a shared routine and not the 406B copy itself (GUESS, NOT VALIDATED). The pairs 8RENT/8RLEA and
+    036450B/036545B look like an enter and leave around it, also NOT VALIDATED.
 - The way to settle it is a measurement: a debugger stop at 135154B (the 406B entry; the 413B entry stop at 133020B
   worked in boot 649), then the page-table register at the stop and the code at 036003B, 004414B and 036545B read
   through that page table.
