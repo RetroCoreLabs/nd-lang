@@ -9,6 +9,10 @@
 # The row types the command with no segment (",128"), the form SIMULA's own text "@CH-B-S-S ,128 IS MISSING" uses.
 #   NOT VALIDATED: that an empty segment means the typing terminal's own segment, and that the change takes effect
 #   without logging out. The answer to the command and what COMPILE HELLO prints afterwards show both.
+# sintranx m33 with the same line (run sys-sim5-m33): CHANGE-BACKGROUND-SEGMENT-SIZE ,128 answers
+#   "CHANGE-BACKGROUND-SEGMENT-SIZE" / TOO LONG PARAMETER (the command name quoted, as for an unknown program name), and
+#   COMPILE HELLO still gives "GETERR WITH NO EMERGENCY OBJECT (Data area shortage)". Real's answer to the command is
+#   the first thing to compare.
 # SET-UP: as MLA-SIM4: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), SYSTEM, MON trace on, no debugger,
 #   keep the file list before and after. Floppy unit 0 = ND-10058O (catalogue md5 9835fd230b057293aa95307064e70ce3,
 #   a *-run* copy). LANE2_FILES: WSL ~/app-keep/simrow/HELLO.SYMB=SYSTEM/HELLO:SYMB (md5 119ad7d917e1c7bc5f80dba85337fb9d).
