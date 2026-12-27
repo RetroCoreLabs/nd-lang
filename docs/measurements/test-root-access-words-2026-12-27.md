@@ -51,6 +51,13 @@ For the last 25, the source was not found by md5 in the images read. Possible re
 of the refused images below, it is in a folder not read (the RC folder was not read), or the root copy's bytes differ
 from the image (for example a host length that is not the object entry's byte count).
 
+Checked afterwards for the 23 images ndfs-py refuses with `Block N out of range`: all 23 are software archive floppies,
+and ndtool 0.0.9 refuses every one too (`ndtool -t` and `ndtool -x` both answer `Error: cannot open NDFS image:
+Filesystem data corrupt`), so this is not an ndfs-py fault. The catalogue lists files for one of them only (image
+ecd07e67, ND-10522, 9 hardware-test files, none of the 25). The first 2048 bytes of each of the 25 root files were
+looked for in the raw bytes of all 23 images (as they are, and with bit 7 cleared): no hit. So these 23 are not the
+source of the 25.
+
 ## The refused images
 
 Counted per image path (the 241 above count each distinct image once; here a copy under another path counts again),
