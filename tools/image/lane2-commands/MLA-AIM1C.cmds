@@ -1,0 +1,17 @@
+# MLA-AIM1C (app lane, 2026-12-27): real SINTRAN reads (EMULATOR)AIM:PROG from its ORIGINAL directory entry.
+#   MLA-AIM1B put our extracted bytes on a fresh pack, so it tested only the extraction; this row replaces it.
+# SET-UP: ND_BASE_IMAGE = ND archive cv/BD.IMG (75 MB SMD pack, volume PACK-ONE, binary boot sector, 334 files;
+#   (SYSTEM)SINTRAN:DATA and SEGFIL0:DATA dated 1988-12-16; ndtool 0.0.9 -i). The runner boots a COPY of it.
+#   Whether it boots on this machine is NOT VALIDATED: the boot banner is part of what to read. User SYSTEM,
+#   MON trace on (ND100X_GUEST_MON_TRACE=1), no debugger, NO LANE2_FILES (nothing is put on the pack).
+# What is known offline: the directory entry says type PROG, 5 pages, 8320 bytes, access 03FF, file-type flags 0,
+#   pointer 0x00002AAE (top bits 00 = contiguous, from page 025256B). Page 025256B holds only the page numbers
+#   025257B-025263B, the shape of an index block; which reading SINTRAN uses is what this row measures.
+# READ: the boot banner (which SINTRAN); LIST-FILES and FILE-STATISTICS of the file (its kind, pages, bytes);
+#   what (EMULATOR)AIM prints or which error SINTRAN gives; how it ends.
+@	30	LIST-FILES (EMULATOR)AIM,TERMINAL
+@	30	FILE-STATISTICS (EMULATOR)AIM:PROG
+KEYS	60	(EMULATOR)AIM\r
+SLEEP	20
+ESC	20	
+@	30	WHO-IS-ON
