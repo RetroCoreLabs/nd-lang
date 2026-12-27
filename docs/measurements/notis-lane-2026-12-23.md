@@ -1419,6 +1419,15 @@ it started (the UE error-message file it looks for); which MON call gave 56B is 
 `~/mlow-keep/b585-emulator.err`). Whether the name rule is "lookup, then TOO LONG for any name over 16" or something else
 for names that are not found is NOT VALIDATED beyond these two names.
 
+The earlier lane-2 records that answered TOO LONG PARAMETER to this name: **boot 119** (row MLB119, SYSTEM, wp1w-ds pack)
+- its DUMP-PROGRAM-REENTRANT printed nothing and the LIST-REENTRANT just before the typed name ends at DS-BACKUP-EN-C02
+163B, without NOTIS-CALC-SW-D03 (WSL `~/mlow-keep/b119-transcript.txt` lines 86-116), so it is a not-found case, as
+585's QQQQQ line. `~/silent-lane/nc` (user LANE2, 2026-12-25): no LIST-REENTRANT in that row, so not known whether the
+name was in the table. The 2026-12-23 application-lane run (`~/app-l2/nclseg`, gone) is known only from an ndmonlib
+test comment ("after a NOTIS log-in, with NOTIS-CALC-SW-D03 listed by LIST-REENTRANT"); its row is not in new-planc
+(`git log -S nclseg` finds only later commits). Whether user NOTIS gets a different answer than SYSTEM is NOT
+VALIDATED; a 585 rerun with a second log-in as NOTIS would settle it.
+
 ### LIST-FREE-SEGMENTS: what the L07 carve shows (NOTIS lane, read-only, 2026-12-27)
 
 Asked: find RT-LOADER's LIST-FREE-SEGMENTS worker in the L07 carve, and say what it prints and from which table.
