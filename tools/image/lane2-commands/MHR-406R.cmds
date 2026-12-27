@@ -1,0 +1,17 @@
+# MHR-406R (MON lane high, 2026-12-27): MON 406B AccessRTCommon from an ND-500 program, and RT common as the RT LOADER
+#   lists it before and after (ndmonlib BUGS M255, new-planc question 64). Nothing is measured for 406B yet.
+#   The L07 carve: MON 406B's ND-500 monitor entry is 135154B in 030-S3SM5 (routine map 406=0xBA6C); it calls GETDW,
+#   RCHDM, GETBY and ends at EINMC or MONZR (docs/measurements/mon406-rtcommon-carve-2026-12-27.md). What each step
+#   does is NOT VALIDATED; this row is the measurement.
+# SET-UP: a fresh copy of base8 (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on, LANE2_FILES
+#   (SYSTEM)M406R:DOM, built from nd500-probes/M406R.PLNC by lane2-probes.sh (LANE2_LINK_ALL=1) on base8 first.
+# READ: the six rows M406R prints (row, R/N, ERRCODE, the 8 bytes); the MON trace of each 406B (A and what the ND-500
+#   got back); the RT LOADER lines before and after (they should not change: they list the area, not its contents).
+\*	60	RT-LOADER
+\*	60	WRITE-SEGMENT 0,,
+@	60	EXIT
+@	600	ND M406R
+\*	60	RT-LOADER
+\*	60	WRITE-SEGMENT 0,,
+@	60	EXIT
+@ *$	20	WHO-IS-ON
