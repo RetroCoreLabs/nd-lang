@@ -725,7 +725,21 @@ copy with BACKUP-SYSTEM loaded, or run after a Backup-System install (boot 244, 
 lane low, not re-run by this lane]: the first different answer is earlier than #1920. At #1918, 44B GetUserEntry
 "NOTIS-DS'", sintranx answers skip (user found), lane 2 answers P+1 with A=047B (no such user). The ndsv9 pack has no
 user NOTIS-DS; the sintranx test root has it (see "Set-up difference: the sintranx test root already has user
-NOTIS-DS" above). Also #1277, 62B on the file at X=515B: D=35B against 33B (the file's size differs), and #1123, 117B:
-lane 2 returns D=12 T=155241 X=031573, sintranx leaves them unchanged (NOT VALIDATED whether it matters). So the
+NOTIS-DS" above). Also #1277, 62B on the file at X=515B: D=35B against 33B. That file is (SYSTEM)TEMP-FILE-1D:TEMP, written by
+DS-XCOM's own #1257, 317B "LIST-TERMINATION-HANDLING,B,(SYSTEM)TEMP-FILE-1D:TEMP" (text "NO TERMINATION DEFINED!"),
+so the difference is that command's output length, not root data; MON lane high takes it. (A third item, #1123
+117B, was withdrawn by MON lane low: a log-pairing error.) So the
 117B/66B split at #1938 follows a set-up difference and is not yet evidence for M236. Next: same users and files on
 both sides, then run again.
+
+## INST-BASY-I05 (Backup-System I05) on sintranx m28 against boot 244 (2026-12-27, run ~/notis-lane/sx/sbs1)
+
+Floppy 210337I05-XX-01D (md5 39598299, from the archive), private root copy, same answers as boot 244 [V,
+transcript.bin]. The same steps as real up to and including `DUMP-PROGRAM-REENTRANT BACKUP-SYSTEM-I (UTILITY)BACKUP-SYS-I`
+(LIST-REENTRANT afterwards shows BACKUP-SYSTEM-I, 0B/1B, segment 213B). **First stop: inside the installer's mode job
+`@MODE (SYSTEM)BACKUP-LOAD-I:MODE "BACKUP-LOAD-I:OUT"`, at `@LOOK-AT SEGMENT DMASEG`** (its "patch 2"): sintranx prints
+"LOOK-AT: not done: LOOK-AT is not built yet ... (question Q125)"; the next line `10/1` gives ILLEGAL COMMAND and the
+batch job is aborted (root/SYSTEM/BACKUP-LOAD-I.OUT). Real goes on to the termination-handling note, "Press RETURN" and
+"<< Installation finished >>". Waits on Q125. Before that point the mode job's RT-LOADER part ran (DMASEG made as
+segment 216). The four `@abort dmasl/dmafr/dmato/dmasrv` lines give ILLEGAL PARAMETER on sintranx; what real prints there
+is not read yet [OPEN].
