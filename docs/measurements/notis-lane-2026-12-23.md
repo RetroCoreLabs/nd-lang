@@ -1033,3 +1033,47 @@ final start (the "released ... Installation finished" part) never comes. What LO
 the measured record: accept `SEGMENT <name>` for an RT-loader segment, print READY:, take `10/`, print the word at 10
 (000000), take `1` + RETURN, store 1, print the next word (000503), take `.`, save the segment, print -END. The bytes
 it writes go into DMASEG (word 10 := 1), which matters only when the DMA server runs, not to the installer.
+
+## Q67 facts: MON 244B and 245B for the entered UE floppy (2026-12-27)
+
+Research only; nothing built. Q67 (test-system-layout-2026-12-13.md, restated 26 Dec): may sintranx give the UE C03
+installer the real description of a floppy it has entered? Spec: q67-device-table-spec-2026-12-26.md. Evidence: ndmonlib
+BUGS M207 (244B), M209 (245B).
+
+**The 21 words real gives at 244B** (ndmonlib BUGS M207; probe APPGB, ~/app-keep/gdir; boot 4 the same layout), for
+T 050B with 210518C03-SW-01D entered on FLOPPY-DISC-1 unit 0: skip, A 3, words
+`100000 001145 022001 002620 117732`, the name `210518C03-SW-01D` in words 5-12, then
+`040000 001146 040000 000776 000000 000462 000000 000001`.
+
+**Which of them the floppy holds** [V, read here]: bytes 2016-2047 of the first page of floppy 210518C03-SW-01D (archive
+image ND-disk-00178.img.gz, md5 a1fe302fe2d656c4cc367fca0d72c6d8, checked; the second image ND-disk-00049,
+a218277b..., holds the same bytes) are `031061 030065 030470 041460 031455 051527 026460 030504` ("210518C03-SW-01D")
+`040000 001146 040000 000776 000000 000462 000000 000001`: exactly words 5-20 of real's answer. The bytes before
+(2006-2015) are filler 040100B. So 16 of the 21 come from the image.
+
+**Which come from SINTRAN itself** (M207, the ND-500 lane's live reads, nd500-registers-2026-12-23.md sections 27-30; not
+re-run by this lane):
+- word 0 `100000`: a running word written at ENTER (COLDE stores 0, 140721B sets bits; TER20 counts the low 10 bits while
+  files are used). Bits 15, 14, 12: how they get set is not read.
+- word 1 `001145`: the device-name entry's word 16B (001145B) + unit * 10000B (unit 0).
+- word 2 `022001`: low byte = the name index (1, FLOPPY-DISC-1); high byte 022B not explained.
+- word 3 `002620`: directory index * 2 + 2500B (index 50B).
+- word 4 `117732`: ENNNT (177623B) by unit: unit 0 117732B, unit 1 117735B (SX1D, SX2D in SYMBOL-2-LIST).
+- A 3: from the device-name entry's word 13B (020401B: 3 when bits 10 and 6 are 0).
+
+**What 245B gives** (M209, probe MHNE, floppy 00178 on FLOPPY-DISC-1 unit 0): name index 1, skip, 14 words
+`043114 047520 050131 026504 044523 041455 030447 000000` (FLOPPY-DISC-1'), `000000`, `000232` (capacity, not the image
+size), `000400`, `020401`, `030656`, `001146`; all SINTRAN's device-name table (segment 101-S3DNAM word 2352B as stored;
+at run time copied from the array at 127510B, filled while the system runs).
+
+**The dump at the 245B call of the real UE install (MLB169D rerun, P=074120):** asked MON lane low whether it has run;
+not found in ~/mlow-keep or among the committed rows (only MLB169D.cmds itself, commit 68d63c518). [OPEN until answered]
+
+**Still unmeasured:**
+- the 21 words and 245B's words in the UE installer's own run (boot 248 shows only the skip and A=3 at 244B, A=X=667B
+  T=50B B=1141B); what is above is from the probes APPGB and MHNE on the same floppy, which is expected to give the same
+  but is not the installer's own record;
+- the meaning of 244B word 0's bits 15/14/12 and word 2's high byte 022B; whether they change between boots;
+- device-name words 11B, 12B, 14B, 15B (capacity 232B, 400B, 030656B, 001146B): only their values, not what sets them;
+- whether segment 101-S3DNAM's stored entry equals the live one in every word;
+- FLOPPY-DISC-2 and DISC-SCSI-1 records (no measurement).
