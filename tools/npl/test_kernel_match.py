@@ -559,6 +559,26 @@ check("@MAC ends: an '@' line goes after the unit line of each end, and the unit
       NEW == [" @MAC", "@", "", "", ' *"8MT1', " @MAC", ")9SCLC", "X=1", ")9SLPL", "@", ' *"'] and ADDED == [1, 8])
 check("@MAC ends: compiled line numbers map back to unit lines, the added lines to none",
       km.work_to_unit_lines(11, [1, 8]) == {1: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6, 8: 7, 9: 8, 11: 9})
+# A unit that is the listing itself (s3vs-4 NPL-SOURCE/NPL, what all_units.py compiles): the "@" goes in after the
+# ")9SLPL" line. Real lines, IP-P2-1.NPL (U06) 1643-1647: the block opened at line 806 ends at 1645 ")9SLPL", and
+# 1646 is NPL text (address, three blanks). A block with no end printed stays open and is named.
+UL = ['050135   SUBR ND852', '050135   @MAC', '050135  )9RCLC', ')9SLPL', '050135   RBUS', '050135   *"',
+      '131435   @MAC', ')9SCLC']
+UNEW, UADDED, UOPEN = km.listing_mac_ends(UL)
+check("@MAC ends in a listing unit: '@' after the )9SLPL line, before the NPL line; an open block is named",
+      UNEW == UL[:4] + ["@"] + UL[4:] and UADDED == [4] and UOPEN == [7])
+
+# The evidence from every unit for mode uses --corpus (corpus_of): unit_uses results in, the corpus kinds of the
+# names each unit does not declare (corpus_kinds), and the quote-stored names and SUBR entries of all units joined.
+# prelude_entry: what prelude-<v>.json holds for a compiled unit (its prelude lines and the first part of each kind).
+CU = {"U1": (["A"], [], {}, {}, {"A": {"store": 1}}, {"Q1": 1}, {"E1"}),
+      "U2": (["A"], [], {}, {}, {"A": {"field": 1}}, {"Q2": 1}, {"E2"})}
+CK, CQ, CE = km.corpus_of(CU.values())
+check("corpus_of: corpus kinds over all units, quote stores and entries joined",
+      CK == km.corpus_kinds({k: v[4] for k, v in CU.items()}) and CQ == {"Q1", "Q2"} and CE == {"E1", "E2"})
+check("prelude_entry: prelude lines and the kind of each decided name",
+      km.prelude_entry({"prelude": ["INTEGER A"], "decided": {"A": ("store", "why")}})
+      == {"lines": ["INTEGER A"], "kinds": {"A": "store"}})
 
 # A MAC line "EXPR/" sets the location counter. When EXPR names a stand-in that has no value (our npl wrote it as
 # NAME=*;0, a word of the unit itself), the words after it are assembled over words already there, and the image

@@ -189,6 +189,48 @@ def add_mac_ends(unit_lines, linemap, ends):
     return out, added
 
 
+def close_mac_blocks(unit_lines, linemap, listing_lines):
+    """The unit lines with the "@" put back after each @MAC block end of LISTING_LINES (mac_block_ends,
+    add_mac_ends; linemap: unit line -> listing line, 1-based). Returns (new lines, the unit lines an "@" was put
+    after, the listing lines of the @MAC lines whose end is not printed: those blocks stay open)."""
+    ends = mac_block_ends(listing_lines)
+    new, added = add_mac_ends(unit_lines, linemap, ends)
+    return new, added, [b["start"] for b in ends if b["end"] is None]
+
+
+def listing_mac_ends(listing_lines):
+    """close_mac_blocks for a unit that is the listing itself (the s3vs-4 NPL-SOURCE/NPL files): line i is
+    listing line i."""
+    return close_mac_blocks(listing_lines, {i + 1: i + 1 for i in range(len(listing_lines))}, listing_lines)
+
+
+def listing_unit_source(path, src_path, lst_path, work):
+    """The text the unit file PATH is compiled from, given the original file SRC_PATH it was cleaned from and the
+    listing LST_PATH with the address column: the unit file itself, or a copy WORK/<its file name> with the listing
+    quotes taken off (strip_listing_quotes) and the "@" a listing never prints after an @MAC block put back
+    (close_mac_blocks). The unit file is never changed; the line map is made from it as it is (align_unit).
+    Returns (the file to compile, the unit lines whose quote was taken off, the unit lines an "@" was put after,
+    the listing lines of the @MAC lines whose end is not found), or (None, [], [], []) when the line map or the
+    line count does not fit."""
+    ulines = open(path, encoding="latin-1").read().split("\n")
+    raw = open(src_path, "rb").read().decode("latin-1").split("\n")
+    if raw and raw[-1] == "":
+        raw.pop()
+    lm = align_unit(ulines[:-1] if ulines and ulines[-1] == "" else ulines, raw)
+    lst_lines = open(lst_path, "rb").read().decode("latin-1").split("\n")
+    if lm is None or len(lst_lines) != len(raw) + (1 if lst_lines and lst_lines[-1] == "" else 0):
+        return None, [], [], []
+    new = strip_listing_quotes(ulines, lm, listing_quote_lines(lst_lines))
+    changed = [i + 1 for i in range(len(ulines)) if new[i] != ulines[i]]
+    new, added, still_open = close_mac_blocks(new, lm, lst_lines)
+    if changed or added:
+        os.makedirs(work, exist_ok=True)
+        path = os.path.join(work, os.path.basename(path))
+        with open(path, "w", encoding="latin-1", newline="") as f:
+            f.write("\n".join(new))
+    return path, changed, added, still_open
+
+
 def work_to_unit_lines(nwork, added):
     """{compiled line: unit line} for a text of NWORK lines made by add_mac_ends; an added "@" line maps to none."""
     out, u, after = {}, 0, set(added)
@@ -856,6 +898,24 @@ def corpus_kinds(unit_uses):
         elif e == {"store"}:
             out[nm] = "store"
     return out
+
+
+def corpus_of(units_uses):
+    """The evidence of all units for mode uses --corpus: UNITS_USES, the unit_uses result of every unit, in;
+    (corpus_kinds of the names each unit does not declare, the names stored through a quote in any unit, the SUBR
+    entries of all units) out - the corpus, corpus_q and corpus_e that compile_unit takes."""
+    every, corpus_q, corpus_e = {}, set(), set()
+    for i, uu in enumerate(units_uses):
+        every[i] = uu[4]
+        corpus_q.update(uu[5])
+        corpus_e.update(uu[6])
+    return corpus_kinds(every), corpus_q, corpus_e
+
+
+def prelude_entry(cu):
+    """What prelude-<v>.json holds for one unit compiled in mode uses (compile_unit result CU): its prelude lines,
+    one for each stand-in line, and the kind decided for each name."""
+    return {"lines": cu["prelude"], "kinds": {k: v[0] for k, v in cu["decided"].items()}}
 
 
 def corpus_form(kind, ck, value=None):
@@ -2486,46 +2546,27 @@ def main():
             idx = int(re.sub(r"\D", "", uf)) - 1
             if not (0 <= idx < len(lsts) and 0 <= idx < len(srcs)):
                 continue
-            ulines = open(path, encoding="latin-1").read().split("\n")
-            raw = open(os.path.join(sdir, srcs[idx]), "rb").read().decode("latin-1").split("\n")
-            if raw and raw[-1] == "":
-                raw.pop()
-            lm = align_unit(ulines[:-1] if ulines and ulines[-1] == "" else ulines, raw)
-            lst_lines = open(os.path.join(listing_dirs[ver], lsts[idx]), "rb").read().decode("latin-1").split("\n")
-            if lm is None or len(lst_lines) != len(raw) + (1 if lst_lines and lst_lines[-1] == "" else 0):
+            src, changed, added, still_open = listing_unit_source(
+                path, os.path.join(sdir, srcs[idx]), os.path.join(listing_dirs[ver], lsts[idx]),
+                os.path.join(a.work, ver, "_src"))
+            if src is None:
                 print("listing quotes: %s not used (line map or line count)" % uf, file=sys.stderr)
                 continue
-            new = strip_listing_quotes(ulines, lm, listing_quote_lines(lst_lines))
-            changed = [i + 1 for i in range(len(ulines)) if new[i] != ulines[i]]
-            # the "@" the listing never prints after an @MAC block (mac_block_ends); a block whose end is not found
-            # stays open, named on stderr
-            ends = mac_block_ends(lst_lines)
-            for b in ends:
-                if b["end"] is None:
-                    print("@MAC end not found: %s listing line %d" % (uf, b["start"]), file=sys.stderr)
-            new, added = add_mac_ends(new, lm, ends)
-            if changed or added:
-                sd = os.path.join(a.work, ver, "_src")
-                os.makedirs(sd, exist_ok=True)
-                with open(os.path.join(sd, uf), "w", encoding="latin-1", newline="") as f:
-                    f.write("\n".join(new))
-                unit_src[ver + uf] = os.path.join(sd, uf)
+            # a block whose end is not found stays open, named on stderr
+            for s in still_open:
+                print("@MAC end not found: %s listing line %d" % (uf, s), file=sys.stderr)
+            unit_src[ver + uf] = src
             if changed:
                 unit_quotes[ver + uf] = changed
             if added:
                 unit_mac_ends[ver + uf] = added
     if a.corpus and a.prelude == "uses":
-        corpus_q = set()
-        corpus_e = set()
-        every = {}
+        every = []
         for spec in a.units:
             ver, udir, _sdir = spec.split(":", 2)
             for uf in sorted(f for f in os.listdir(udir) if re.match(r"^[UJ]\d+\.npl$", f)):
-                uu = unit_uses(a.npl, unit_src[ver + uf])
-                every[ver + uf] = uu[4]
-                corpus_q.update(uu[5])
-                corpus_e.update(uu[6])
-        corpus = corpus_kinds(every)
+                every.append(unit_uses(a.npl, unit_src[ver + uf]))
+        corpus, corpus_q, corpus_e = corpus_of(every)
     overwrite_units = {}
     defined_names = 0
     defined_not_in_prelude = 0
@@ -2562,8 +2603,7 @@ def main():
                 nm = d.split("=", 1)[0]
                 if nm in extra_values:
                     extra_used.setdefault(nm, []).append(cu["name"])
-            prel_out[cu["name"]] = {"lines": cu["prelude"],
-                                    "kinds": {k: v[0] for k, v in cu["decided"].items()}}
+            prel_out[cu["name"]] = prelude_entry(cu)
             if cu["after_rbus"]:
                 # values put on new lines after the unit's last RBUS (lines_after_unit): AFTER_LINE is the 1-based number
                 # of that RBUS line in the compiled text, LINES the new lines that follow it

@@ -4,11 +4,14 @@ automatic outside-name prelude and the image-word rules, compiled with our npl +
 
   python3 -I all_units.py --src <NDInsight>/SINTRAN/NPL-SOURCE/NPL --symdir <NDInsight>/SINTRAN/NPL-SOURCE/SYMBOLS/L07
                           --carve <NDInsight>/tools/sintran-segment-carver/versions/L-VSX-500
-                          --prelude ../npl-kernel-match-2026-12-19/prelude-L07.json
+                          --corpus-units <junits>:<NDInsight>/SINTRAN/NPL-SOURCE-2/NPL-CLEAN:<NDInsight>/SINTRAN/NPL-SOURCE-2/NPL
+                          [--prelude prelude-<v>.json] [--open] [--prelude-out FILE]
                           --npl NPL --mac MAC --work DIR --out RESULT.json [--only U43]
 
 The pieces are the pilot 2 pipeline (../nd-source-pilot2-2026-12-26/place.py: unit_lines, compile_unit, assemble) and
-tools/npl/kernel-match.py (load_images, parse_listing, parse_marks, image_kinds, image_decl, apply_decls). New here:
+tools/npl/kernel-match.py (load_images, parse_listing, parse_marks, image_kinds, image_decl, apply_decls,
+listing_mac_ends: the "@" a listing never prints after an @MAC block is put back in a copy, WORK/unit.closed.NPL,
+before the unit is cleaned). New here:
   - the unit key: the 45 files in name order are U01..U45 (the order kernel-match's units were cut from s3vs-4.symb;
     40 of the 45 checked by their first eight SUBR names, the 5 with no SUBR sit between them);
   - where a unit is in L07: every label of our listing (origin 0) that has a value in the L07 lists gives a distance
@@ -131,13 +134,86 @@ def best_image(images, rows, lo, hi):
     return best[1], keys
 
 
-def run_unit(o, key, unit, pre_lines, kinds, values, marks, images, work):
+def closed_unit(unit, work):
+    """The unit file is the listing, and a listing never prints the "@" that ends an @MAC block: it is put back
+    (kernel-match.listing_mac_ends) in a copy, WORK/unit.closed.NPL. Returns (the file to compile, the lines an "@"
+    was put after, the @MAC lines whose end is not printed); the unit file itself when nothing was added."""
+    lst = open(unit, "rb").read().decode("latin-1").split("\n")
+    closed, added, still_open = km.listing_mac_ends(lst)
+    if added:
+        unit = os.path.join(work, "unit.closed.NPL")
+        open(unit, "wb").write("\n".join(closed).encode("latin-1"))
+    return unit, added, still_open
+
+
+def standin_text(unit, work):
+    """The unit cleaned (tools/npl/clean-unit.py, then the pilot's strip.py: comments off) and with the stand-in
+    lines of tools/npl/add-prelude.py in front: the form of a kernel-match unit file. The same steps as
+    place.unit_lines (which also checks a stored prelude against them); place.py is not changed here."""
+    w = lambda n: os.path.join(work, n)
+    clean = place.run([sys.executable, "-I", os.path.join(place.P1, "strip.py")],
+                      place.run([sys.executable, "-I", os.path.join(place.TOOLS, "clean-unit.py"), unit]))
+    open(w("unit.clean.npl"), "w", encoding="latin-1", newline="\n").write(clean)
+    return place.run([sys.executable, "-I", os.path.join(place.TOOLS, "add-prelude.py"), w("unit.clean.npl")])
+
+
+def symbol_lists(symdir):
+    """(base values, values from the other lists) of the version's lists (kernel-match.parse_symbol_lists, the
+    lists of place.LISTS, SYMBOL-1-LIST the base), as kernel-match --symbols reads them."""
+    files = []
+    for nm in place.LISTS:
+        p = os.path.join(symdir, nm + ".SYMB.TXT")
+        if os.path.exists(p):
+            files.append((nm, open(p, encoding="latin-1").read()))
+    base, extra, _src, _cl = km.parse_symbol_lists(files, 1)
+    return base, extra
+
+
+def corpus_unit_files(o):
+    """The unit files of every --corpus-units UDIR:SDIR:LDIR (kernel-match's --units V:UDIR:SDIR and --listings
+    V:LDIR, as prelude-L07.json was made with the version J units): each as kernel-match compiles it
+    (listing_unit_source, in WORK/_corpus)."""
+    out = []
+    for spec in o.corpus_units or []:
+        udir, sdir, ldir = spec.split(":", 2)
+        srcs = sorted(f for f in os.listdir(sdir) if f.upper().endswith(".NPL"))
+        lsts = sorted(f for f in os.listdir(ldir) if f.upper().endswith(".NPL"))
+        for uf in sorted(f for f in os.listdir(udir) if re.match(r"^[UJ]\d+\.npl$", f)):
+            path = os.path.join(udir, uf)
+            idx = int(re.sub(r"\D", "", uf)) - 1
+            if 0 <= idx < len(lsts) and 0 <= idx < len(srcs):
+                src = km.listing_unit_source(path, os.path.join(sdir, srcs[idx]), os.path.join(ldir, lsts[idx]),
+                                             os.path.join(o.work, "_corpus"))[0]
+                path = src or path
+            out.append(path)
+    return out
+
+
+def made_preludes(o, unit_files, base, extra, marks):
+    """The prelude of every unit made as kernel-match --prelude uses --corpus --define-undefined makes
+    prelude-<v>.json: UNIT_FILES {key: a kernel-match unit file (standin_text)}; the corpus is the uses of all of
+    them and of the --corpus-units (kernel-match.unit_uses, corpus_of), each unit then compiled by
+    kernel-match.compile_unit. Returns {key: prelude_entry, or None when our npl wrote no MAC text}."""
+    keys = sorted(unit_files)
+    paths = [unit_files[k] for k in keys] + corpus_unit_files(o)
+    corpus, corpus_q, corpus_e = km.corpus_of([km.unit_uses(o.npl, p) for p in paths])
+    macwords = km.mac_words(o.mac)
+    out = {}
+    for k in keys:
+        cu = km.compile_unit(o.npl, o.mac, unit_files[k], os.path.join(o.work, "_prelude"), marks, "uses", base,
+                             "default", corpus, True, corpus_q, corpus_e, macwords, extra_values=extra)
+        out[k] = None if cu is None else km.prelude_entry(cu)
+    return out
+
+
+def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work):
+    """LINES: the unit's standin_text lines; PRE_LINES: the prelude lines that replace its stand-in lines."""
     res = {"unit": key, "file": os.path.basename(unit), "rounds": [], "image_decls": {}, "conflicts": {}}
-    try:
-        plines, body = place.unit_lines(km, unit, work, pre_lines)
-    except ValueError as e:
-        res["error"] = str(e)
+    nstand = len(km.prelude_names(lines))
+    if len(pre_lines) != nstand:
+        res["error"] = "prelude has %d lines, the unit %d stand-in lines" % (len(pre_lines), nstand)
         return res
+    plines, body = list(pre_lines), lines[nstand:]
     names = set(kinds)
     for rnd in range(6):
         text = place.compile_unit(km, o.npl, plines, body, work, values)
@@ -268,23 +344,58 @@ def run_unit(o, key, unit, pre_lines, kinds, values, marks, images, work):
 
 def main():
     ap = argparse.ArgumentParser()
-    for a in ("src", "symdir", "carve", "prelude", "npl", "mac", "work", "out"):
+    for a in ("src", "symdir", "carve", "npl", "mac", "work", "out"):
         ap.add_argument("--" + a, required=True)
+    ap.add_argument("--prelude", help="a stored prelude-<v>.json; without it the prelude of each unit is made from the "
+                    "text compiled here (made_preludes)")
+    ap.add_argument("--open", action="store_true", help="leave the @MAC blocks open (no closed_unit), as before")
+    ap.add_argument("--prelude-out", help="write the preludes made (made_preludes) as JSON {key: entry}")
+    ap.add_argument("--corpus-units", action="append", metavar="UDIR:SDIR:LDIR",
+                    help="more kernel-match unit files for the corpus only (made_preludes): the units, the files they "
+                         "were cleaned from, the listings")
     ap.add_argument("--only", action="append")
     o = ap.parse_args()
     files = sorted(f for f in os.listdir(o.src) if f.upper().endswith(".NPL"))
-    pre = json.load(open(o.prelude))["units"]
-    values = place.version_values(km, o.symdir)
+    base, extra = symbol_lists(o.symdir)
+    values = dict(extra)
+    values.update(base)
     marks = km.parse_marks(open(os.path.join(o.symdir, "LIBRARY-MARKS.SYMB.TXT"), encoding="latin-1").read())
     images = km.load_images(o.carve)
-    results = []
+    # every unit first: its text to compile (closed_unit) and its stand-in text, kept as a kernel-match unit file
+    # WORK/_units/Unn.npl; the corpus of made_preludes needs all 45
+    units = {}
+    os.makedirs(os.path.join(o.work, "_units"), exist_ok=True)
     for i, f in enumerate(files, 1):
         key = "U%02d" % i
-        if o.only and key not in o.only:
-            continue
         work = os.path.join(o.work, key)
         os.makedirs(work, exist_ok=True)
-        r = run_unit(o, key, os.path.join(o.src, f), pre[key]["lines"], pre[key]["kinds"], values, marks, images, work)
+        src, added, still_open = (os.path.join(o.src, f), [], []) if o.open else closed_unit(os.path.join(o.src, f),
+                                                                                            work)
+        text = standin_text(src, work)
+        upath = os.path.join(o.work, "_units", key + ".npl")
+        open(upath, "w", encoding="latin-1", newline="").write(text)
+        units[key] = (f, upath, text.split("\n"), added, still_open)
+    if o.prelude:
+        pre = json.load(open(o.prelude))["units"]
+    else:
+        pre = made_preludes(o, {k: u[1] for k, u in units.items()}, base, extra, marks)
+        if o.prelude_out:
+            json.dump(pre, open(o.prelude_out, "w"), indent=0)
+    results = []
+    for key in sorted(units):
+        if o.only and key not in o.only:
+            continue
+        f, _upath, lines, added, still_open = units[key]
+        work = os.path.join(o.work, key)
+        if pre.get(key) is None:
+            r = {"unit": key, "file": f, "rounds": [], "image_decls": {}, "error": "no prelude made"}
+        else:
+            r = run_unit(o, key, os.path.join(o.src, f), lines, pre[key]["lines"], pre[key]["kinds"], values, marks,
+                         images, work)
+        if added:
+            r["mac_ends_added"] = added
+        if still_open:
+            r["mac_open"] = still_open
         results.append(r)
         last = r["rounds"][-1]["groups"] if r.get("rounds") else []
         eq = sum(g.get("equal", 0) for g in last)

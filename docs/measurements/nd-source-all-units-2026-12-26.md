@@ -522,3 +522,76 @@ Left (read, no rule made): U14 ACTLV / PESER-type values that do not fit a DISP 
 rule did not decide ACTLV); U30 HDLCS, SWDLO, CDTBL fields (the image word not in the 3 words read); U26 MNNAP, U30
 MNIDF/MNODF (`X."P"` with a SYMBOL: no group holds the address in the last round); U31 DODMA (`A."DODMA"`); store
 widths U08 TADRG, U13 SWPCO, U23 5TDAD, U30 DSREB; U35/U36 PASST on BFIELD. The result files are not kept.
+
+## The "@" after an @MAC block in all_units.py (2026-12-27)
+
+**Wired in, with the prelude made from the closed text: all 45 units run, 50,948 of 63,644 words equal, 465 npl
+error records.** Nothing is better or worse in the other 37 units.
+
+What changed:
+
+- `tools/npl/kernel-match.py`: `close_mac_blocks(unit_lines, linemap, listing_lines)` (`mac_block_ends` then
+  `add_mac_ends`, and the @MAC lines whose end is not printed) is now the one step; kernel-match's own `--listings`
+  code calls it. `listing_mac_ends(listing_lines)` is the same for a unit that is the listing itself (line i is
+  listing line i), as all_units.py compiles.
+- `all_units.py` `run_unit`: the unit file is read, `km.listing_mac_ends` puts the `@` back, the copy
+  `WORK/unit.closed.NPL` is cleaned and compiled in place of the unit file; `mac_ends_added` / `mac_open` in the result.
+- The place, from the listing IP-P2-1.NPL (U06): line 1644 `050135  )9RCLC` (MAC-text form, two blanks), 1645
+  `)9SLPL`, 1646 `050135   RBUS` (NPL form, three blanks). The `@` goes after 1645. The second block ends the same way
+  at 2688 (`)9SLPL`), 2690 is NPL text.
+- Test (seen failing first, `AttributeError: ... 'listing_mac_ends'`): those real lines give `@` after the `)9SLPL`
+  line, and a block with no end printed is named. 161 of 161 checks pass.
+
+The run: one Release build of the working tree (`/tmp/mac-*`, deleted after), every npl call under `ulimit -v 2000000`
+and `timeout 60`. Before = the same tree with `listing_mac_ends` replaced by "no change" (a wrapper in the scratch
+folder): **45,095 / 56,202 and 474 npl error records**, the same as the section above. After:
+
+That first run took the prelude from the stored `prelude-L07.json` and left 8 units out (U06 U15 U24 U28 U29 U30 U37
+U38: the stored prelude has another line count than the closed text's stand-in lines). The prelude is now made in
+all_units.py from the text it compiles.
+
+**The prelude from the closed text.** `all_units.py` makes every unit's prelude the way kernel-match made
+`prelude-L07.json` (`--prelude uses --corpus --define-undefined`), with kernel-match's own functions, no copy:
+
+- `closed_unit` (`km.listing_mac_ends`), then `standin_text`: clean-unit.py, strip.py, add-prelude.py (the steps of
+  `place.unit_lines`; place.py is not changed here, so these three calls are in both files), kept as a kernel-match
+  unit file `WORK/_units/Unn.npl`;
+- `made_preludes`: the corpus is `km.unit_uses` of the 45 units and of the version J units (`--corpus-units
+  UDIR:SDIR:LDIR`, each made ready by `km.listing_unit_source`, as kernel-match does), joined by `km.corpus_of`; each
+  unit is then compiled by `km.compile_unit` and kept as `km.prelude_entry`;
+- `--open` leaves the blocks open, `--prelude FILE` still takes a stored prelude, `--prelude-out` writes the made one.
+
+New in `tools/npl/kernel-match.py`, and used by its own `main` in place of the code that was there: `corpus_of`,
+`prelude_entry`, `listing_unit_source`. Tests (`tools/npl/test_kernel_match.py`, seen failing first with
+`AttributeError: ... no attribute 'corpus_of'`): 163 of 163 checks pass.
+
+**Check of the step.** With `--open` and the J units (`~/npl-work/junits`, NPL-SOURCE-2 NPL-CLEAN and NPL) the made
+prelude is the same as `prelude-L07.json` for all 45 units, lines and kinds. Without the J units in the corpus it
+differed in every unit (FRETU, MCLRG and the order of the POINTER parts), so the J units are needed.
+
+**The run.** One Release build of the working tree (`/tmp/pre-*`, deleted after), every npl call under
+`ulimit -v 2000000` and `timeout 60`. Open = `--open` with the made prelude: **45,095 / 56,202, 474 npl error
+records**, the same as before. Closed:
+
+| Unit | File | Open: equal/compared, errors | Closed: equal/compared, errors | Prelude lines open / closed |
+|---|---|---|---|---|
+| U06 | IP-P2-1 | 988/2321, 2 | 2249/3694, 0 | 98 / 135 |
+| U15 | MP-P2-2 | 44/44, 2 | 58/68, 6 | 0 / 118 |
+| U24 | MP-P2-PIOC-DRIV | 0/0, 2 | 43/786, 0 | 0 / 49 |
+| U28 | PH-P2-CONFG-TAB | 60/144, 2 | 214/280, 0 | 0 / 45 |
+| U29 | PH-P2-MEMTOF | 487/493, 2 | 852/853, 0 | 11 / 5 |
+| U30 | PH-P2-OPPSTART | 3227/4920, 23 | 3442/5267, 21 | 830 / 872 |
+| U37 | RP-P2-MONCALLS | 2526/2589, 2 | 6156/6725, 1 | 196 / 413 |
+| U38 | RP-P2-MSYSU | 144/210, 17 | 315/490, 15 | 98 / 113 |
+| other 37 | | unchanged | unchanged | unchanged |
+| **All 45** | | **45095/56202, 474** | **50948/63644, 465** | |
+
+More words are compared because the NPL text after each block is now compiled instead of being read as MAC text.
+
+**Errors that rose: only U15, 2 -> 6** (`errs.py` + `groups.py` on both runs). The two old ones (ILL. STATEMENT and
+END OF FILE at line 592, the open block) are gone. New: one END OF FILE at line 711 (group unit-end) and five
+`ERROR, ILL. DISP` on prelude lines 63, 88, 89, 109, 111 (group other, 9 words counted after them):
+`DISP 4656; INTEGER ACTLV; PSID`, `DISP 4657 IBITN`, `DISP 4655 PERR`, `DISP 4660 PESER`, `DISP 4661 PEAER`.
+A rule can decide these: the prelude gives the kind disp with the list value, and the value does not fit a DISP
+(`km.disp_fits`, measured on the real NPL-1896D: only -128..127 is taken). The prelude step (`uses_prelude`) does not
+apply that check yet; not changed here. The END OF FILE at 711 is NOT looked at.
