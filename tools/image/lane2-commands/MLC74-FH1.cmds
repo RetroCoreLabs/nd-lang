@@ -1,0 +1,13 @@
+# MLC74-FH1 (lane 7, 2026-12-27): INSTALL-FH-C01 as SYSTEM, the round's steps (name, 60 s, HELP, 20 s, ESCAPE).
+# Round 74 (sintranx m31) printed the TERM-STAT list, the File Handling warning box, then
+# "ERROR 24 AT  24373; PRIVILEGED INSTRUCTION" and @. The program's code at 024372B is `IOT 2140` (an I/O
+# instruction a background program may not run; nd100-dis on Bank 1, byte-swapped, round62-sort section 9.9). No
+# lane-2 record shows how the program ends: lane-b-round11 and round 31 measured only its TERM-STAT call.
+# Pack: base8.img md5 76b596e9e24c9029ed741b1387aa7eae. Logged in as SYSTEM. LANE2_MON_LOG NOT set. The guest MON
+# trace (ND100X_GUEST_MON_TRACE=1) is on. No debugger.
+# PUT BY HAND, NOT PART OF ANY REAL INSTALL: SYSTEM/INSTALL-FH-C01:PROG from the sintranx test root
+# (SYSTEM/INSTALL-FH-C01.PROG, md5 1831f358528d3cdd01d8758cc5caa1fc).
+KEYS	60	INSTALL-FH-C01\r
+KEYS	20	HELP\r
+ESC	20
+IN:@	30	WHO-IS-ON
