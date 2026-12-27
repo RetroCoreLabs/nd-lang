@@ -1,0 +1,24 @@
+# MLA-PF1 (app lane, 2026-12-27): PRINT-FILE-2324B (floppy ND-10023K) on real SINTRAN, printing a two-line file to
+#   TERMINAL. No lane-2 boot has run PRINT-FILE before, and no manual for it was found.
+# Why: sintranx m33 (WSL ~/app-keep/sys-pf33-m33 and sys-pf33b-m33): LOAD-BINARY (ND-10023K:FLOPPY-USER)PRINT-FILE-2324B
+#   asks " PRINTER NAME :", answers a BRF file name with the same question again, takes TERMINAL, asks " FILE NAME :", and
+#   prints GSRC:SYMB as "ELLO GPM" and "ECOND LINE": the first character of each line is not printed. Whether that is
+#   FORTRAN carriage control (the first column steers the printer and is not printed) is NOT VALIDATED; this row shows
+#   what real prints. After the file, sintranx is back at @ without an ESCAPE.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger.
+#   LANE2_FILES: tools/image/nd100-probes/GPMS1.SYMB as (SYSTEM)GSRC:SYMB (CR LF line ends, even parity), as MLA-GPM1.
+#   Floppy unit 0 = ND-10023K (catalogue md5 2aab8d05920dfc4785d66952ab032c44, a *-run* copy; FLOPPY-USER's
+#   PRINT-FILE-2324B:BPUN, FTN-2090I:BPUN, FTNLIBR-2091F:BRF, FTNRTLIBR-2092F:BRF).
+# READ: the two questions word for word; the answer to a wrong printer name; the printed lines byte for byte (is the first
+#   column printed?); how the program ends after the file (by itself, or a further question).
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+PRINTER NAME	60	LOAD-BINARY (ND-10023K:FLOPPY-USER)PRINT-FILE-2324B
+PRINTER NAME	30	(ND-10023K:FLOPPY-USER)FTNLIBR-2091F:BRF
+FILE NAME	30	TERMINAL
+KEYS	30	GSRC:SYMB\r
+SLEEP	15
+ESC	15
+@	30	WHO-IS-ON
