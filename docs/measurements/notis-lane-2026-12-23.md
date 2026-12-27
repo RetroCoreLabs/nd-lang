@@ -872,3 +872,23 @@ tools/image/lane2-commands/NOTIS-TF1.cmds.
   sds31) [V]: the install completes again, and FILE-STATISTICS (SYSTEM)DS-SERVICE-D04:PROG gives "84 PAGES , 172032
   BYTES IN FILE", as boot 389. The access lines and "OPENED 1 TIME" are the same as boot 389's. The file number (109
   against 113) and the dates differ, as the clocks and the packs' file order do.
+
+## Three lane-2-complete installs on m31, from roots made from their lane-2 start packs (2026-12-27)
+
+m31 md5 da072f1b. Each root made by ~/notis-lane/tools/pack2root.sh from the pack the lane-2 run started from [V]:
+- **INSTALL-DS-C C02** (run ~/notis-lane/sx/sdc3, root from wp1w md5 5f3ed632, against l2/ndsv9): stops after "Please
+  wait ... checking for space on the segment files"; the mode job's TEMP file ends `*DUMP-SEGFILE-BITMAP,,,,` /
+  "RT-LOADER: the command DUMP-SEGFILE-BITMAP is not built" / "*** BATCH JOB ABORTED ***". ndsv9 prints "Segment files
+  OK!". Waits on Q70 (M220, MON lane low). No files written by the install to compare.
+- **IN-DS-ID-EN-A00** (run sia3, root from wp1w-ds md5 b5eeb338, against l2/nida5): "The subsystem BACKUP-SYSTEM is not
+  found.", where nida5 prints "Subsystem BACKUP-SYSTEM exist.". The reentrant subsystems of this root come from the
+  test root's SEGMENTS (pack2root.sh takes SEGMENTS from a copy of the test root, not from the pack), and the test
+  root has no BACKUP-SYSTEM. So this is the segments set-up difference written above, not a MON call. Past it, the
+  DUMP-SEGFILE-BITMAP check (Q70) is next, as in sia2.
+- **NOTIS-RP C02** (run srp3, root from app-wp1u md5 149ab2db, floppy 211065C02-EN-01D md5 4c149ba1, against
+  l2/nirpchk): the plain `INST-RP-100-C02` typed at @ (as nirpchk typed it) gives `"INST-RP-100-C02"` / "NO SUCH FILE
+  NAME" on sintranx. On lane 2 the same line starts the installer from the entered floppy: the file is only on the
+  floppy, (FLOPPY-USER)INST-RP-100-C02:PROG (ndtool -t; app-wp1u has no INST-RP file). So real SINTRAN's lookup of a
+  program name typed at @ also finds a file of FLOPPY-USER on an entered directory while logged in as SYSTEM. Which
+  rule does that is NOT VALIDATED (not carved). This is the command processor's program lookup (ndmonlib
+  mon_command_program), not a MON call.
