@@ -1,35 +1,35 @@
-# MHR28 (MON lane high, 2026-12-27): UE-PMAN-NO-B00's MON 262B at 133633B. Does it return, and what is 2176B?
-# Boot 332: GMON 262B P=133634 A=0 D=13B T=X=113556B, then no GRET and no more calls from the program. The ESCAPE then
-#   printed "USER BREAK AT 2176B" (decoded from the command processor's 2B bytes, ~/mlow-keep/b332-emulator.err
-#   lines 100815-100840). sintranx answers the call with a skip, and the program goes on (143B, 13B, 263B, 16B, 2B).
-# The word at 133633B is 153262B in the test root's UE-PMAN-NO-B00.PROG, md5 55f70497de3507e304508c4ea98aa1df.
-# Carve: MCTAB[262B] = 063022B, CPUST in 006-S3FS, a plain fill of a 12-word buffer with no wait (NDInsight
-#   mon-analysis/262B-GetSystemInfo). In SYMBOL-1-LIST, 2170B is ESCOP and 2177B is E5FAT, so 2176B lies in SINTRAN's
-#   own data, not in the program's code. So the printed address may be one SINTRAN gives for a program held in a
-#   monitor call (compare BUGS M194). NOT VALIDATED: that is what this row measures.
-# The companion row MHR28B does the same for BG-RAST-C04's 143B. ACCOUN-SERV-PROG is answered by boot 338.
-#
-# Set-up as boot 332 (MON lane low): pack ~/mlow-bA/base8u.img (it holds the users NOTIS and USER-ENVIRONMENT).
-#   Log in as ND_WORK_USER=USER-ENVIRONMENT. LANE2_FILES: the test root's USER-ENVIRONMENT/UE-PMAN-NO-B00.PROG as
-#   USER-ENVIRONMENT/UE-PMAN-NO-B00:PROG. RUN WITH: ND100X_GUEST_MON_TRACE=1.
-#
-# DBG (MON lane low's checklist; poll the debugger every few seconds, never wait for a stop event):
-#   1. At the first WHO-IS-ON: an instruction stop at 133633B, level 1, no condition.
-#   2. At the stop, record:
-#      - the word at P, which must be 153262B (if not, record it and stop here);
-#      - P, the level, the PCR, A D T X B L;
-#      - the 12 words at X.
-#   3. Step over ONE instruction (the MON). Then record where P went (133634B, the skip 133635B, or elsewhere), the
-#      level, the PCR, A D T X, and the 12 words at X again. If the step has not come back within 30 s, pause the
-#      machine and record P, the level and the PCR of every active level, and say so.
-#   4. Clear the stop and continue. At the row's ESC, pause just after "USER BREAK AT" shows. Record the program's
-#      saved P, and the words at 2160B-2210B through the level-1 page table and through the monitor level's page
-#      table.
-# Result to MON lane high: file b<N>-dbg.txt.
-@	30	SET-TERMINAL-TYPE ,93
-@	30	WHO-IS-ON
+# MHR28 (MON lane high, 2026-12-27): which of the 21 words of MON 244B GetDirEntry INST-RP-100-C02 (NOTIS-RP C02) reads.
+# For Question 67 / ndmonlib BUGS M207. This row only measures; ndmonlib fills no word from it by itself.
+# Set-up as NOTIS-RP8 (boot 576): a copy of app-wp1u (md5 149ab2db8a6bee9b62c7c2d0b75ad69a), floppy unit 0 a copy of
+# 211065C02-EN-01D (md5 4c149ba1966d2810c323d63772767265), SYSTEM on terminal 1. RUN WITH: ND100X_GUEST_MON_TRACE=1.
+# MON 244 at 074077B (return 074100B): boot 576's trace has [GMON 244B] P=074100 A=000667 D=000027 T=000050 X=000667
+#   (~/mlow-keep/b576-emulator.err line 11208), skip A=3. UE-INSTALL-C01 called from the same P and X; whether the
+#   code is the same is what this row checks, by the words read.
+# DBG (MON lane low's debugger checklist): connect, attach and continue at once. Set the stop only after the log-in,
+#   when the second WHO-IS-ON below shows as typed, and BEFORE the program line is typed (boot 285: UE-INSTALL-C01's
+#   244B calls came within seconds of its start). The stop is in the background program: level 1, with the program's
+#   own page table (take the PCR from level 1 once the program runs).
+#   1. Instruction stop at 074077B. At the stop, FIRST read that word: it must be 153244B. If it is not: clear the
+#      stop, continue and report the word.
+#   2. Keep the instruction stop for EVERY call. At each stop read T and X, set a READ watch on X .. X+24B (the 21
+#      words; X differs per call: 716B with T 0 in boot 285, 667B with T 50B on sintranx) in the same page table, and
+#      continue. Each call's watch stays until step 3's end. T 0 is the main pack (A 1, as boot 285 and MONWE gave);
+#      T 50B is the entered floppy (A 3 in probe APPGB). Boot 285 shows only T 0 calls before its stop was set: the
+#      call wanted here is the one with T 50B, if the installer makes it.
+#   3. At every read of the buffer: P, the word number (address - X), the value. Continue at once. Keep the watch
+#      until the installer prints its next line after the floppy check, or 120 s, then clear it.
+#   Also record A and the 21 words at the first watch hit (what 244B gave on real SINTRAN).
+# Result to MON lane high: file b<N>-dbg.txt, the list of (P, word number) in order.
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+@|[:?] *$	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@|[:?] *$	30	LIST-DIRECTORIES-ENTERED
+@|[:?] *$	30	WHO-IS-ON
 SLEEP	20
-@	60	UE-PMAN-NO-B00
+@|[:?] *$	30	WHO-IS-ON
+# From here on the answers are NOTIS-RP8's (the installer's own questions, boot 576).
+ABORT \(A\) *> *$	180	(211065C02-EN-01D:FLOPPY-USER)INST-RP-100-C02
+explanation\)\. *> *$	300	
+Hit CR when ready\.|^ *> *$|Type C \(for Continue\)|What do you want to do|Type .C. to continue|Type .C. if you want|E N D	1800	EN
+Hit CR when ready\.|^ *> *$|Type C \(for Continue\)|What do you want to do|Type .C. to continue|Type .C. if you want|E N D	1800	
 SLEEP	30
-ESC	20
-@	30	WHO-IS-ON
+@|[:?] *$	30	WHO-IS-ON
