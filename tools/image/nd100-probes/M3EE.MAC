@@ -1,0 +1,85 @@
+% M3EE - ND-100 probe: 317B ExecuteCommand with an empty command text, as UE-LOGIN-NO-B00 gives it on sintranx
+% (round 74: A points at the words 0 0 0 47B, D 1, T 0, X 7; ndmonlib answers P+1 every time and the program loops).
+% Run as SYSTEM. It calls 317B twice with that text and those registers, and after each call prints CR LF, then
+% N (P+1) or S (skip), a space and A in octal. If SINTRAN III ends the program instead, nothing after the first
+% call is printed. Made from M3EA.MAC.
+START,  JPL     NL
+        SAA     117
+        JPL     OUT
+        JPL     CALL
+        JPL     CALL
+        JPL     NL
+        SAA     105
+        JPL     OUT
+        JPL     NL
+        MON     0
+CALL,   COPY    SL DA
+        STA     CRET
+        SAA     1
+        COPY    SA DD
+        SAA     7
+        COPY    SA DX
+        SAT     0
+        LDA     (CMD
+        MON     317
+        JMP     RN
+        STA     RA
+        SAA     123
+        JMP     RS
+RN,     STA     RA
+        SAA     116
+RS,     JPL     NL
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JMP I   CRET
+RA,     0
+CRET,   0
+CMD,    0
+        0
+        0
+        47
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

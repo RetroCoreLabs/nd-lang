@@ -1,0 +1,10 @@
+# MUELG: UE-LOGIN-NO-B00 run on lane 2 as sintranx round 74 runs it (user USER-ENVIRONMENT, the name typed at @, no
+# other key). On sintranx it prints nothing and loops on 312B/317B (empty command), 34B, 33B, 71B, 321B, 143B, 262B,
+# 143B, 13B, 263B, 16B (~/ts62-work/mon-logs-r74/g5898-07). RUN WITH: ND_WORK_USER=USER-ENVIRONMENT,
+# ND100X_GUEST_MON_TRACE=1, LANE2_FILES (SYSTEM)UE-LOGIN-NO-B00:PROG from the round's start folder. The answer: what
+# real SINTRAN prints and which MON calls it makes in 60 s; then ESCAPE.
+@ *$	20	WHO-IS-ON
+KEYS	60	UE-LOGIN-NO-B00\r
+KEYS	10	\033
+ESC	20
+@	20	WHO-IS-ON

@@ -1,0 +1,5 @@
+# M3EE: 317B ExecuteCommand with an empty command (words 0 0 0 47B, D 1, T 0, X 7), as UE-LOGIN-NO-B00 gives it on
+# sintranx round 74 (ndmonlib answers P+1 and the program loops). Probe nd100-probes/M3EE.MAC. ND_WORK_USER=SYSTEM,
+# LANE2_FILES PM3EE:PROG. The answer: N or S and A after each of the two calls, then E; or SINTRAN ending the program.
+@ *$	60	PM3EE
+@ *$	20	WHO-IS-ON
