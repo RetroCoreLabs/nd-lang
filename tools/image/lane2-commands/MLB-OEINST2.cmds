@@ -1,0 +1,77 @@
+# MLB-OEINST2 (lane 7, 2026-12-27): MLB-OEINST on base8u instead of boot 248's pack. The real ND-211068 A00 install
+# (OPERATOR ENVIRONMENT, English) as SYSTEM,
+# so that SINTRAN user ND-OPERATIONS is made the way a real system gets it (the install script's own CREATE-USER),
+# then OEC-EDIT-A00 and OES-NEXT-A00 run as ND-OPERATIONS, one at a time, with the usual quiet wait and one ESC.
+# Pack: base8u.img md5 47111d9d3d6fada3047bb7153b14b54e (user USER-ENVIRONMENT with 0 files; no user ND-OPERATIONS;
+# ndtool -u and -t, 2026-12-27). Logged in as SYSTEM. LANE2_MON_LOG NOT set. Guest MON trace on. No debugger.
+# PREREQUISITE PUT BY HAND, NOT PART OF ANY REAL INSTALL: put USER-ENVIRONMENT/UE-PSERVER-C03:PROG (with its .xat) from
+# the sintranx test root, md5 db1564a42c75fd7217f8799f5511411f. It stands for an earlier User Environment C install.
+# Why: the install script's CHECK_SYSTEM opens (USER-ENVIRONMENT)UE-PSERVER-C:PROG first and aborts ("WRONG VERSION OF
+# USER-ENVIRONMENT (must be version c or later)") if it cannot. That this open finds UE-PSERVER-C03 (an abbreviated
+# file name) is NOT VALIDATED. Boot 248's pack (a real UE C03 install) is not used: boot 417 showed its console starts
+# in the User Environment login, where the runner's log-in keys fail (round62-sort section 7.1).
+# Floppies, unit 0, from the archive (norskdata-software-archive), in the order the script asks for them on 1.2 Mb
+# floppies (CDB: language-1, language-2, then 1, then 2):
+#   start: 211068A00-EN-01D md5 eef71cbf9ce82d2562857b1126e2990b
+#   MOUNT 1: 211068A00-EN-02D md5 63860f9ed0da1cbef9cd80edb060d537
+#   MOUNT 2: 211068A00-XX-01D md5 ae7d3ac36163ff3bc47871493ef924ae
+#   MOUNT 3: 211068A00-XX-02D md5 c3e0f721dbffca2c7ccc79169adcf686
+# Answers are the script's own defaults (RETURN), read from INSTAL-OE-EN-A00:XCOM on the EN-01D floppy, except: Notis-DS
+# and Notis-ID are answered N (base8u has neither; with Y the script asks again for ever when the file is not found).
+# The start command: the EN-01D floppy holds no README, INIT or MODE file (its 14 files: INSTAL-OE-A00:PROG,
+# INSTAL-OE-EN-A00:XCOM, the :CONF/:NDPF/:SYMB/:DATA files and UE-ERMSG-EN-C02:ERR), and NDInsight's ND-211068 page
+# (Product-Info/ND-211068-A1-EN.md) gives no install steps. INSTAL-OE-A00:PROG is the XCOM-A05 command processor with a
+# command file dumped into it; its readable text holds "^@COPY-FILE INSTAL-OE-A00:PROG (211068A:FL-US)...",
+# "^@COPY-FILE INSTAL-OE-A00:XCOM ..." and "^CALLFILE INSTAL-OE-A00:XCOM". So the row starts that :PROG from the
+# floppy; that it then copies itself and the language :XCOM and runs it is [I], NOT VALIDATED (the dump is not
+# readable in full). The questions after "type the name of the directory" (pages, free file entries, copy) were not read in full:
+# if one comes that is not listed, its row times out and the transcript shows where.
+# Each row types its TEXT and then waits for its PATTERN (the next question).
+@	30	SET-TERMINAL-TYPE ,93
+@	60	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	60	LIST-DIRECTORIES-ENTERED,,TERMINAL
+return" to continue	300	(211068A00-EN-01D:FLOPPY-USER)INSTAL-OE-A00
+Select A or B	120
+Menu System	60
+Status Program	60
+User Area Manager	60
+Configuration Dictionary	60
+File System Verification	60
+Performance Monitor	60
+File Manager	60
+Backup and Restore	60
+BACKUP-SYSTEM	120
+TRUE version C	60
+Notis-Ds	60
+Notis-Id	60	N
+Error Log	60	N
+else type RETURN	300	N
+# RETURN for the directory question (no other directory), then up to 1800 s for the first floppy change.
+Remove floppy	1800
+MOUNT	30	0
+SLEEP	10
+KEYS	60	\r
+SLEEP	120
+MOUNT	30	0
+SLEEP	10
+KEYS	60	\r
+SLEEP	120
+MOUNT	30	0
+SLEEP	10
+KEYS	60	\r
+SLEEP	240
+# The end of the install: its last question is 'Type "return" when you have read this'. Up to 1800 s for it.
+IN:@	1800
+ESC	20
+@	30	WHO-IS-ON
+@	30	LIST-USERS ND-OPERATIONS,TERMINAL
+@	30	LIST-FILES (ND-OPERATIONS)OE,TERMINAL
+--EXIT--	30	LOGOUT
+KEYS	5	\033
+KEYS	15	ND-OPERATIONS\r\r
+KEYS	120	OEC-EDIT-A00\r
+ESC	20
+IN:@	30	WHO-IS-ON
+KEYS	120	OES-NEXT-A00\r
+ESC	20
+IN:@	30	WHO-IS-ON
