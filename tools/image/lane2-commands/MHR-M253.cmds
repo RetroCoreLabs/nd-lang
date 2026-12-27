@@ -8,13 +8,15 @@
 #   the probe takes 0-276B and X 2000B is past it. Output O, then S 000056 three times (skip, A as loaded, for
 #   X 177701B, 2000B and 0), the X 0 buffer 047117 020123 052503 044040 ("NO SUCH "), then E. m34 has no buffer
 #   check: ndmonlib BUGS M253 (its stop at X above 177700B is not in the m34 pin).
+# Boot 650: the waits after )9TSS and EXIT looked for a bare @ while the linker showed "Brl:", so the runner broke it
+#   with ESCAPE (USER BREAK AT 2176B) and PM253 was never written (NO SUCH PAGE); the waits now match MLB-M141W.
 IMAGE	60	FMAC-1408D
 .	30	"M5MACIMG:DATA"
 DIAGNOSTICS	120	)9ASSM M253:MAC,,"M253:BRF"
-@	30	)9TSS
+IN:@	30	)9TSS
 Brl: 	120	BRF-LINKER-C01
 Brl: 	120	PROGRAM-FILE "PM253"
 Brl: 	120	LOAD M253
-@	60	EXIT
-@	60	PM253
+IN:@	60	EXIT
+@ *$	60	PM253
 @ *$	20	WHO-IS-ON
