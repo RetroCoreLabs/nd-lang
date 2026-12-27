@@ -13,9 +13,13 @@
 #   f5ea159e2800726e01032a30c62d6276), as in boot 564.
 # NOT VALIDATED: that USER-ENVIRONMENT and SYSTEM log in on terminal 39 with a blank password on this pack (the run
 #   logs terminal 1 in that way; the transcript shows it).
+# Boot 598 (first run): terminal 39 answered "SYSTEM UNAVAILABLE" to every log-in (only the console may log in after a
+#   boot until SET-AVAILABLE, ND-60.128.5 SET-UNAVAILABLE), and DUMP-REENT gave DIRECTORY NOT ENTERED; both lines added.
 # READ: in emulator.err, every 143B with its GRET D, T and X, and which terminal's program made it (terminal 1's calls
 #   come first, before the 2: lines); what terminal 39 shows for UE-LOGIN-NO-B00 and for SIMULA; the MON calls right
 #   after each 143B on terminal 39, to compare with sintranx round 76.
+@	30	SET-AVAILABLE
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
 @	120	DUMP-REENT SIMULA 0 0 (ND-10058O:SYSTEM)N10-SIMULA:BPUN
 @	30	LIST-REENTRANT
 2:KEYS	10	\r
