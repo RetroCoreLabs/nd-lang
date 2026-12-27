@@ -1,0 +1,23 @@
+# MLC74-RTS1 (lane 7, 2026-12-27): COS-FA-SERV-E04, INST-BG-500-C02 and INSTALL-TLX-B01 typed at @, as the round does,
+#   on real with the guest MON trace on (round62-sort-2026-12-25 section 9.16). On sintranx m34 all three loop on
+#   34B/33B/312B (1.0 to 1.6 million calls). In COS-FA-SERV-E04 the loop is its start code at 123627B-123762B, which
+#   goes round while word 123621B is 0 (0 in the file); a non-zero word takes it on to a file open at 123704B.
+#   Question: does real also go round there (a 34B/33B/312B run in the trace from these return addresses: 123630B,
+#   123643B, 123762B for COS-FA-SERV-E04), or does it reach the 50B?
+# SET-UP: base8, user SYSTEM (ND_WORK_USER=SYSTEM); guest MON trace on. LANE2_FILES under SYSTEM:
+#   COS-FA-SERV-E04:PROG md5 05ad00917fb35c363340234cf3725f5d (the round ran it as UTILITY; here as SYSTEM),
+#   INST-BG-500-C02:PROG d5e41cc17244c7398fd5151bc31b7267, INSTALL-TLX-B01:PROG 52259e17b4f5b513252a0bf9e00bc86a.
+#   The round's steps for each: name, HELP, ESCAPE; SET-TERMINAL-TYPE ,93 before each.
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	COS-FA-SERV-E04\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	INST-BG-500-C02\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	INSTALL-TLX-B01\r
+KEYS	20	HELP\r
+ESC	20
+IN:@	30	WHO-IS-ON
