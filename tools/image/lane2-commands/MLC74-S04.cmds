@@ -1,0 +1,11 @@
+# MLC74-S04 (lane 7, 2026-12-27): PLANC-100-C:PROG, one of the round 74 rows that start and have no real screen on record
+# (round62-sort section 9.3, the first five in round 74 order). The round runs it as user SYSTEM, with the steps
+# program name, 60 s, HELP, 20 s, ESCAPE, 20 s; this row does the same so the screens can be set side by side.
+# Pack: base8.img md5 76b596e9e24c9029ed741b1387aa7eae. Logged in as SYSTEM. LANE2_MON_LOG NOT set. The guest MON
+# trace (ND100X_GUEST_MON_TRACE=1) is on. No debugger.
+# PUT BY HAND, NOT PART OF ANY REAL INSTALL: SYSTEM/PLANC-100-C:PROG from the sintranx test root (SYSTEM/PLANC-100-C.PROG, md5 284b53c6348ef0989f6cc4bcb5a9c7a7).
+# sintranx prints '- ND-100 PLANC COMPILER - JANUARY 20, 1984 VERSION E' and the * prompt.
+KEYS	60	PLANC-100-C\r
+KEYS	20	HELP\r
+ESC	20
+IN:@	30	WHO-IS-ON

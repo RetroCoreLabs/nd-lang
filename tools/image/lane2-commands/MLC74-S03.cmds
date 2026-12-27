@@ -1,0 +1,11 @@
+# MLC74-S03 (lane 7, 2026-12-27): TELNET-CLIEN-D01:PROG, one of the round 74 rows that start and have no real screen on record
+# (round62-sort section 9.3, the first five in round 74 order). The round runs it as user TCP-IP, with the steps
+# program name, 60 s, HELP, 20 s, ESCAPE, 20 s; this row does the same so the screens can be set side by side.
+# Pack: base8.img md5 76b596e9e24c9029ed741b1387aa7eae. Logged in as SYSTEM. LANE2_MON_LOG NOT set. The guest MON
+# trace (ND100X_GUEST_MON_TRACE=1) is on. No debugger.
+# PUT BY HAND, NOT PART OF ANY REAL INSTALL: SYSTEM/TELNET-CLIEN-D01:PROG from the sintranx test root (TCP-IP/TELNET-CLIEN-D01.PROG, md5 4762d61e5b7f91ad4388a8ec03501c3b).
+# base8 has no user TCP-IP, so it runs as SYSTEM from SYSTEM. sintranx prints 'Telnet: SLinit : 20229'; whether the user matters to it is NOT VALIDATED.
+KEYS	60	TELNET-CLIEN-D01\r
+KEYS	20	HELP\r
+ESC	20
+IN:@	30	WHO-IS-ON

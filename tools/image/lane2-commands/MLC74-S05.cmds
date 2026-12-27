@@ -1,0 +1,11 @@
+# MLC74-S05 (lane 7, 2026-12-27): BG-UI0-EN-C04:PROG, one of the round 74 rows that start and have no real screen on record
+# (round62-sort section 9.3, the first five in round 74 order). The round runs it as user NOTIS, with the steps
+# program name, 60 s, HELP, 20 s, ESCAPE, 20 s; this row does the same so the screens can be set side by side.
+# Pack: base8.img md5 76b596e9e24c9029ed741b1387aa7eae. Logged in as SYSTEM. LANE2_MON_LOG NOT set. The guest MON
+# trace (ND100X_GUEST_MON_TRACE=1) is on. No debugger.
+# PUT BY HAND, NOT PART OF ANY REAL INSTALL: SYSTEM/BG-UI0-EN-C04:PROG from the sintranx test root (NOTIS/BG-UI0-EN-C04.PROG, md5 158e0109c9fd9175cdedaf7d5f9241f9).
+# base8 has no user NOTIS and none of the NOTIS segments (test-content-lane2: NO SUCH SEGMENT NAME without them), so this row shows real's first answer on a bare pack; the round's start folder has the segments, so a difference here may be set-up. The lane-2 console has terminal type 0, sintranx 93 (section 8.3).
+KEYS	60	BG-UI0-EN-C04\r
+KEYS	20	HELP\r
+ESC	20
+IN:@	30	WHO-IS-ON
