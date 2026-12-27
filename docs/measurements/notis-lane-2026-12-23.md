@@ -816,3 +816,17 @@ where `ndtool -u` gives NOTIS-DS 400 reserved / 1 used and NOTIS 9400 / 8188 [V]
 "0 PAGES USED OUT OF 0 PAGES" for NOTIS-DS, DS-XCOM leaves the default directory empty, the mode file gets
 "SET-PAR DATABASE.DEFAULT-DIRECTORY-DATABASE" with no value, and DS-SERVICE reads the next mode lines as answers (MON
 lane high's trace). So the 213B "SET-PAR:@DA'" stop of sds30 is a set-up difference, not a MON-call defect.
+
+## A sintranx root made from the wp1w-ds pack (2026-12-27, ~/notis-lane/sx/rwp1w/root)
+
+Made by the NOTIS lane's own script ~/notis-lane/tools/pack2root.sh (in no repository; the coordinator queues for Ronny
+whether such a converter should become a sintranx tool) [V]:
+- source pack: ~/notis-lane/base/wp1w-ds.img, md5 b5eeb338e2f78058c6b72b5260a5a67f, the start pack of boot 389;
+- files: `ndtool -x --xat -d` (never -p), 302 files in 8 user folders;
+- USERS.JSON: the 12 users of `ndtool -u` with their slot (user_index, octal in ndtool), pages reserved and used, and
+  nothing else (NOTIS-DS slot 13B, 400 reserved / 1 used; NOTIS 12B, 9400 / 8188); object blocks then given by sintranx
+  src/tools/root_users.py; users with no files get an empty folder;
+- **taken from a copy of the test root, not from the pack:** DEVICES.JSON, SINTRANX/ (settings), SEGMENTS/ and
+  SEGMENTS.JSON. **The segments therefore come from the test root, not from the pack's SEGFIL files**, so which
+  reentrant subsystems and segments exist differs from boot 389 (the pack's SEGFIL0-2 files are in SYSTEM as plain
+  files only). This may matter to the DS load step.
