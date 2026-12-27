@@ -1,0 +1,15 @@
+SUBR S
+*JMP P1; JMP 8BACS
+*"-P1
+*SAA 1
+*"
+*"-8BACS
+*SAA 2
+*"
+*"8BACS
+*SAA 3
+*"
+*"-8ZZZZ
+*SAA 4
+*"
+RBUS
