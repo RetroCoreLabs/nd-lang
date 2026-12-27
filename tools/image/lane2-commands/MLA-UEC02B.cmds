@@ -1,0 +1,61 @@
+# MLA-UEC02B (app lane, 2026-12-27): MLA-UEC02 with the floppy change made: waits for the EN remove
+#   prompt and the XX-01 insert prompt, mounts the next floppy (210518C02-XX-01D, md5 abb222a0) at
+#   the MOUNT row. Boot 515 typed blind CRs and hit "Wrong floppy inserted !!!". Model: MLB169D 50-52.
+# MLA-UEC02 (app lane, 2026-12-27): the User Environment installer from the English C02 floppy, the one sintranx m31 ran
+#   (runs sys-ue3-m31, sys-ue4-m31). Every earlier lane-2 UE boot (233, 243, 248, 263, 285, 296, 312, 322) used the
+#   Swedish 210518C03-SW floppy. Purpose: real SINTRAN's answer to MON 244B on the entered floppy's directory (sintranx
+#   stops there at P=074101, question 67), and whether terminal 1 is left as user SCRATCH (sintranx: 241B NewUser SCRATCH
+#   at P=074014B before the 244B stop; ndmonlib keeps the new user after the program's end, as probe MONUS measured).
+# SET-UP: a fresh copy of base8 (md5 76b596e9e24c9029ed741b1387aa7eae) with user USER-ENVIRONMENT (0 pages) added by
+#   ndtool before the boot, as for MLB169D (base8 has no such user). User SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. LANE2_FLOPPY: 210518C02-EN-01D, catalogue md5 c339bde88a55217fd71d5cf62e744eb5
+#   (archive images/c339bde88a55217fd71d5cf62e744eb5/210518C02-EN-01D.img.gz).
+# Keys: the questions on sintranx m31 came in the same order as boot 263's (RETURN x9, N at "stop and do the
+#   reconfiguration"), then RETURN x4 and GIVE-USER-SPACE as boot 263 (1230 pages on base8). After that every question
+#   gets RETURN (the default). On m31 the 244B stop came after the space question with no floppy change, so none is set.
+#   NOT VALIDATED: that the English C02 asks the same questions as C03-SW after N on base8; the screen will show it.
+# READ: the GMON 244B lines from P=074101/074102 and their GRET (A, D, T, X and the words written), every GMON 241B/242B,
+#   the screen to the end, and WHO-IS-ON (which user terminal 1 has).
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+KEYS	60	(210518C02-EN-01D:FLOPPY-USER)UE-INSTALL-C01\r
+SLEEP	30	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	N\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	@GIVE-USER-SPACE PACK-ONE:USER-ENVIRONMENT 1230\r
+SLEEP	20	
+KEYS	20	\r
+SLEEP	30	
+remove floppy 210518C02-EN	1800	
+KEYS	20	\r
+Insert floppy 210518C02-XX-01	600	
+MOUNT	60	0
+KEYS	20	\r
+SLEEP	600	
+@	30	WHO-IS-ON
