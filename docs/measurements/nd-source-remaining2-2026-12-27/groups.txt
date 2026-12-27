@@ -1,0 +1,452 @@
+other                        records    9 (follow-on   1) words   574 units U33 U35 U36
+source-damage                records   15 (follow-on   7) words   409 units U20 U31 U33
+name-not-in-prelude          records    1 (follow-on   0) words   330 units U31
+field-after-period           records    6 (follow-on   2) words   199 units U30
+store-width                  records    2 (follow-on   0) words    57 units U08 U13
+quoted-field-or-store        records    4 (follow-on   0) words    53 units U26 U31
+u38-after-mac-conditional    records   11 (follow-on   3) words    18 units U38
+name-in-no-list              records    1 (follow-on   0) words     8 units U13
+decl-name-not-in-prelude     records    5 (follow-on   0) words     5 units U31
+mac-text                     records  380 (follow-on   0) words     0 units U01
+quoted-name-in-no-list       records    1 (follow-on   0) words     0 units U20
+mac-conditional-line         records    4 (follow-on   0) words     0 units U38
+
+U01   496    0 mac-text                           ERROR, ILL. STATEMENT                        | STGPA=* | 
+U01   498    0 mac-text                           ERROR IN DATA EXPR  -7D1U0-                  | "8SCSI 7D1U0 -8ZSCS | 
+U01   499    0 mac-text                           ERROR, ILL. OPERATION  -8ZSCS-               | 175777/8ZSCS | 
+U01   501    0 mac-text                           ERROR, ILL. ELEM  -7D1U3-                    | "7D1U0+7D1U1+7D1U2+7D1U3 | INTEGER 7D1U3
+U01   503    0 mac-text                           ERROR, ILL. OPERATION  -8SCSI-               | 175777/8SCSI | 
+U01   505    0 mac-text                           ERROR, ILL. ELEM  -7D2U3-                    | "7D2U0+7D2U1+7D2U2+7D2U3 | INTEGER 7D2U3
+U01   507    0 mac-text                           ERROR, ILL. OPERATION  -8SCSI-               | 175777/8SCSI | 
+U01   509    0 mac-text                           ERROR, ILL. ELEM  -7D3U3-                    | "7D3U0+7D3U1+7D3U2+7D3U3 | INTEGER 7D3U3
+U01   511    0 mac-text                           ERROR, ILL. OPERATION  -8SCSI-               | 175777/8SCSI | 
+U01   513    0 mac-text                           ERROR, ILL. ELEM  -7D4U3-                    | "7D4U0+7D4U1+7D4U2+7D4U3 | INTEGER 7D4U3
+U01   515    0 mac-text                           ERROR, ILL. OPERATION  -8SCSI-               | 175777/8SCSI | 
+U01   517    0 mac-text                           ERROR, ILL. ELEM  -7D5U3-                    | "7D5U0+7D5U1+7D5U2+7D5U3 | INTEGER 7D5U3
+U01   519    0 mac-text                           ERROR, ILL. OPERATION  -8SCSI-               | 175777/8SCSI | 
+U01   521    0 mac-text                           ERROR, ILL. ELEM  -7D6U3-                    | "7D6U0+7D6U1+7D6U2+7D6U3 | INTEGER 7D6U3
+U01   523    0 mac-text                           ERROR, ILL. OPERATION  -8SCSI-               | 175777/8SCSI | 
+U01   525    0 mac-text                           ERROR, ILL. ELEM  -7D7U3-                    | "7D7U0+7D7U1+7D7U2+7D7U3 | INTEGER 7D7U3
+U01   527    0 mac-text                           ERROR, ILL. OPERATION  -8SCSI-               | 175777/8SCSI | 
+U01   529    0 mac-text                           ERROR, ILL. ELEM  -7D8U3-                    | "7D8U0+7D8U1+7D8U2+7D8U3 | INTEGER 7D8U3
+U01   531    0 mac-text                           ERROR, ILL. OPERATION  -8SCSI-               | 175777/8SCSI | 
+U01   533    0 mac-text                           ERROR, ILL. ELEM  -7S2U0-                    | "7S1U0+7S2U0 | 
+U01   535    0 mac-text                           ERROR, ILL. OPERATION  -7S1U0-               | 175777/7S1U0; 8SCSI | 
+U01   535    0 mac-text                           ERROR, ILL. ELEM  -8SCSI-                    | 175777/7S1U0; 8SCSI | 
+U01   537    0 mac-text                           ERROR, ILL. ELEM  -7O1U3-                    | "7O1U0+7O1U1+7O1U2+7O1U3 | INTEGER 7O1U3
+U01   539    0 mac-text                           ERROR, ILL. OPERATION  -7O1U0-               | 175777/7O1U0 | 
+U01   541    0 mac-text                           ERROR, ILL. ELEM  -7O2U3-                    | "7O2U0+7O2U1+7O2U2+7O2U3 | INTEGER 7O2U3
+U01   543    0 mac-text                           ERROR, ILL. OPERATION  -7O2U0-               | 175777/7O2U0 | 
+U01   545    0 mac-text                           ERROR, ILL. ELEM  -7O4U0-                    | "7O1U0+7O2U0+7O3U0+7O4U0 | INTEGER 7O4U0
+U01   547    0 mac-text                           ERROR, ILL. OPERATION  -8SCSI-               | 175777/8SCSI; 8SCOD | 
+U01   547    0 mac-text                           ERROR, ILL. ELEM  -8SCOD-                    | 175777/8SCSI; 8SCOD | 
+U01   549    0 mac-text                           ERROR, ILL. ELEM  -9M4U0-                    | "9M1U0+9M2U0+9M3U0+9M4U0 | INTEGER 9M4U0
+U01   551    0 mac-text                           ERROR, ILL. OPERATION  -8SCSI-               | 175777/8SCSI; 8SCMT | 
+U01   551    0 mac-text                           ERROR, ILL. ELEM  -8SCMT-                    | 175777/8SCSI; 8SCMT | 
+U01   553    0 mac-text                           ERROR, ILL. ELEM  -8SCSI-                    | "8SCSI | 
+U01   555    0 mac-text                           ERROR, ILL. OPERATION  -8VSX0-               | 175777/8VSX0; 8STRD; 8SCS1 | 
+U01   555    0 mac-text                           ERROR, ILL. ELEM  -8STRD-                    | 175777/8VSX0; 8STRD; 8SCS1 | 
+U01   557    0 mac-text                           ERROR IN DATA EXPR  -8STRD-                  | "8N500 8STRD 8SIBA+8SIBX+8SIBM+8SIBN | 
+U01   558    0 mac-text                           ERROR, ILL. OPERATION  -8MTRA-               | 175777/8MTRA | 
+U01   559    0 mac-text                           ERROR, ILL. OPERATION  -8F5UD-               | 175777/8F5UD | 
+U01   560    0 mac-text                           ERROR IN DATA EXPR                           | " | 
+U01   565    0 mac-text                           ERROR, ILL. ELEM  -8VSX0-                    | "8VSX0 | 
+U01   567    0 mac-text                           ERROR, ILL. STATEMENT                        | 33CPU=0; 33CPN=0 | 
+U01   567    0 mac-text                           ERROR, ILL. STATEMENT                        | 33CPU=0; 33CPN=0 | 
+U01   568    0 mac-text                           ERROR IN DATA EXPR                           | " | 
+U01   572    0 mac-text                           ERROR, ILL. ELEM  -8HDM6-                    | "8HDM1+8HDM2+8HDM3+8HDM4+8HDM5+8HDM6 | INTEGER 8HDM6
+U01   574    0 mac-text                           ERROR IN DATA EXPR                           | " | 
+U01   576    0 mac-text                           ERROR, ILL. OPERATION  -8ZBDI-               | 175777/8ZBDI | 
+U01   577    0 mac-text                           ERROR, ILL. ELEM  -8MD1-                     | "8WD1+8MD1 | 
+U01   580    0 mac-text                           ERROR, ILL. ELEM  -8ZSCS-                    | "8ZSCS | 
+U01   581    0 mac-text                           ERROR, ILL. ELEM  -7D1U0-                    | 175777/8SCSI; 7D1U0 | 
+U01   583    0 mac-text                           ERROR, ILL. OPERATION  -8SCSI-               | 175777/8SCSI; 8SCOD | 
+U01   583    0 mac-text                           ERROR, ILL. ELEM  -8SCOD-                    | 175777/8SCSI; 8SCOD | 
+U01   585    0 mac-text                           ERROR, ILL. OPERATION  -8SCSI-               | 175777/8SCSI; 8SCMT | 
+U01   585    0 mac-text                           ERROR, ILL. ELEM  -8SCMT-                    | 175777/8SCSI; 8SCMT | 
+U01   588    0 mac-text                           ERROR, ILL. OPERATION  -8VSX0-               | 175777/8VSX0; 8STRD | 
+U01   588    0 mac-text                           ERROR, ILL. ELEM  -8STRD-                    | 175777/8VSX0; 8STRD | 
+U01   590    0 mac-text                           ERROR, ILL. ELEM  -8PR09-                    | "8N500-8PR01-8PR02-8PR03-8PR04-8PR05-8PR06-8PR07-8PR08-8PR09 | 
+U01   593    0 mac-text                           ERROR, ILL. ELEM  -8XON-                     | "8XON; 175777/8RON              % READER-ON IF X-ON | 
+U01   594    0 mac-text                           ERROR, ILL. ELEM  -8XMSG-                    | "8XMSG;175777/99ENS 8ALME;" | 
+U01   594    0 mac-text                           ERROR IN DATA EXPR                           | "8XMSG;175777/99ENS 8ALME;" | 
+U01   596    0 mac-text                           ERROR, ILL. ELEM  -8N500-                    | "8N500;175777/8EXAD 8STRN       % ALWAYS EXTENDED ADDRESS MO | 
+U01   597    0 mac-text                           ERROR IN DATA EXPR                           | " | 
+U01   599    0 mac-text                           ERROR, ILL. ELEM  -9SMO7-                    | "8SMO1+8SMO2+8SMO3+8SMO4+8SMO5+8SMO6+8SMO7+8SMO8+8SMO9+9SMO1 | INTEGER 9SMO7
+U01   601    0 mac-text                           ERROR IN DATA EXPR                           | " | 
+U01   607    0 mac-text                           ERROR, ILL. ELEM  -99SM1-                    | "99TM1+99HM1+99SM1; 175777/8MT1;" | 
+U01   607    0 mac-text                           ERROR IN DATA EXPR                           | "99TM1+99HM1+99SM1; 175777/8MT1;" | 
+U01   609    0 mac-text                           ERROR, ILL. ELEM  -99SM2-                    | "99TM2+99HM2+99SM2; 175777/8MT2;" | 
+U01   609    0 mac-text                           ERROR IN DATA EXPR                           | "99TM2+99HM2+99SM2; 175777/8MT2;" | 
+U01   611    0 mac-text                           ERROR, ILL. ELEM  -8CP54-                    | "8CP54; 8CP53; *-1/ | 
+U01   612    0 mac-text                           ERROR, ILL. ELEM  -8CP53-                    | "8CP53; 8CP52; *-1/ | 
+U01   613    0 mac-text                           ERROR, ILL. ELEM  -8N500-                    | "8N500; 8CP51; *-1/ | 
+U01   615    0 mac-text                           ERROR, ILL. ELEM  -8P128-                    | "8P128;8P127; *-1/ | 
+U01   616    0 mac-text                           ERROR, ILL. ELEM  -8P127-                    | "8P127;8P126; *-1/ | 
+U01   617    0 mac-text                           ERROR, ILL. ELEM  -8P126-                    | "8P126;8P125; *-1/ | 
+U01   618    0 mac-text                           ERROR, ILL. ELEM  -8P125-                    | "8P125;8P124; *-1/ | 
+U01   619    0 mac-text                           ERROR, ILL. ELEM  -8P124-                    | "8P124;8P123; *-1/ | 
+U01   620    0 mac-text                           ERROR, ILL. ELEM  -8P123-                    | "8P123;8P122; *-1/ | 
+U01   621    0 mac-text                           ERROR, ILL. ELEM  -8P122-                    | "8P122;8P121; *-1/ | 
+U01   622    0 mac-text                           ERROR, ILL. ELEM  -8P121-                    | "8P121;8P120; *-1/ | 
+U01   623    0 mac-text                           ERROR, ILL. ELEM  -8P120-                    | "8P120;8P119; *-1/ | 
+U01   624    0 mac-text                           ERROR, ILL. ELEM  -8P119-                    | "8P119;8P118; *-1/ | 
+U01   625    0 mac-text                           ERROR, ILL. ELEM  -8P118-                    | "8P118;8P117; *-1/ | 
+U01   626    0 mac-text                           ERROR, ILL. ELEM  -8P117-                    | "8P117;8P116; *-1/ | 
+U01   627    0 mac-text                           ERROR, ILL. ELEM  -8P116-                    | "8P116;8P115; *-1/ | 
+U01   628    0 mac-text                           ERROR, ILL. ELEM  -8P115-                    | "8P115;8P114; *-1/ | 
+U01   629    0 mac-text                           ERROR, ILL. ELEM  -8P114-                    | "8P114;8P113; *-1/ | 
+U01   630    0 mac-text                           ERROR, ILL. ELEM  -8P113-                    | "8P113;8P112; *-1/ | 
+U01   631    0 mac-text                           ERROR, ILL. ELEM  -8P112-                    | "8P112;8P111; *-1/ | 
+U01   632    0 mac-text                           ERROR, ILL. ELEM  -8P111-                    | "8P111;8P110; *-1/ | 
+U01   633    0 mac-text                           ERROR, ILL. ELEM  -8P110-                    | "8P110;8P109; *-1/ | 
+U01   634    0 mac-text                           ERROR, ILL. ELEM  -8P109-                    | "8P109;8P108; *-1/ | 
+U01   635    0 mac-text                           ERROR, ILL. ELEM  -8P108-                    | "8P108;8P107; *-1/ | 
+U01   636    0 mac-text                           ERROR, ILL. ELEM  -8P107-                    | "8P107;8P106; *-1/ | 
+U01   637    0 mac-text                           ERROR, ILL. ELEM  -8P106-                    | "8P106;8P105; *-1/ | 
+U01   638    0 mac-text                           ERROR, ILL. ELEM  -8P105-                    | "8P105;8P104; *-1/ | 
+U01   639    0 mac-text                           ERROR, ILL. ELEM  -8P104-                    | "8P104;8P103; *-1/ | 
+U01   640    0 mac-text                           ERROR, ILL. ELEM  -8P103-                    | "8P103;8P102; *-1/ | 
+U01   641    0 mac-text                           ERROR, ILL. ELEM  -8P102-                    | "8P102;8P101; *-1/ | 
+U01   642    0 mac-text                           ERROR, ILL. ELEM  -8P101-                    | "8P101;8P100; *-1/ | 
+U01   643    0 mac-text                           ERROR, ILL. ELEM  -8P100-                    | "8P100;8PR99; *-1/ | 
+U01   644    0 mac-text                           ERROR, ILL. ELEM  -8PR99-                    | "8PR99;8PR98; *-1/ | 
+U01   645    0 mac-text                           ERROR, ILL. ELEM  -8PR98-                    | "8PR98;8PR97; *-1/ | 
+U01   646    0 mac-text                           ERROR, ILL. ELEM  -8PR97-                    | "8PR97;8PR96; *-1/ | 
+U01   647    0 mac-text                           ERROR, ILL. ELEM  -8PR96-                    | "8PR96;8PR95; *-1/ | 
+U01   648    0 mac-text                           ERROR, ILL. ELEM  -8PR95-                    | "8PR95;8PR94; *-1/ | 
+U01   649    0 mac-text                           ERROR, ILL. ELEM  -8PR94-                    | "8PR94;8PR93; *-1/ | 
+U01   650    0 mac-text                           ERROR, ILL. ELEM  -8PR93-                    | "8PR93;8PR92; *-1/ | 
+U01   651    0 mac-text                           ERROR, ILL. ELEM  -8PR92-                    | "8PR92;8PR91; *-1/ | 
+U01   652    0 mac-text                           ERROR, ILL. ELEM  -8PR91-                    | "8PR91;8PR90; *-1/ | 
+U01   653    0 mac-text                           ERROR, ILL. ELEM  -8PR90-                    | "8PR90;8PR89; *-1/ | 
+U01   654    0 mac-text                           ERROR, ILL. ELEM  -8PR89-                    | "8PR89;8PR88; *-1/ | 
+U01   655    0 mac-text                           ERROR, ILL. ELEM  -8PR88-                    | "8PR88;8PR87; *-1/ | 
+U01   656    0 mac-text                           ERROR, ILL. ELEM  -8PR87-                    | "8PR87;8PR86; *-1/ | 
+U01   657    0 mac-text                           ERROR, ILL. ELEM  -8PR86-                    | "8PR86;8PR85; *-1/ | 
+U01   658    0 mac-text                           ERROR, ILL. ELEM  -8PR85-                    | "8PR85;8PR84; *-1/ | 
+U01   659    0 mac-text                           ERROR, ILL. ELEM  -8PR84-                    | "8PR84;8PR83; *-1/ | 
+U01   660    0 mac-text                           ERROR, ILL. ELEM  -8PR83-                    | "8PR83;8PR82; *-1/ | 
+U01   661    0 mac-text                           ERROR, ILL. ELEM  -8PR82-                    | "8PR82;8PR81; *-1/ | 
+U01   662    0 mac-text                           ERROR, ILL. ELEM  -8PR81-                    | "8PR81;8PR80; *-1/ | 
+U01   663    0 mac-text                           ERROR, ILL. ELEM  -8PR80-                    | "8PR80;8PR79; *-1/ | 
+U01   664    0 mac-text                           ERROR, ILL. ELEM  -8PR79-                    | "8PR79;8PR78; *-1/ | 
+U01   665    0 mac-text                           ERROR, ILL. ELEM  -8PR78-                    | "8PR78;8PR77; *-1/ | 
+U01   666    0 mac-text                           ERROR, ILL. ELEM  -8PR77-                    | "8PR77;8PR76; *-1/ | 
+U01   667    0 mac-text                           ERROR, ILL. ELEM  -8PR76-                    | "8PR76;8PR75; *-1/ | 
+U01   668    0 mac-text                           ERROR, ILL. ELEM  -8PR75-                    | "8PR75;8PR74; *-1/ | 
+U01   669    0 mac-text                           ERROR, ILL. ELEM  -8PR74-                    | "8PR74;8PR73; *-1/ | 
+U01   670    0 mac-text                           ERROR, ILL. ELEM  -8PR73-                    | "8PR73;8PR72; *-1/ | 
+U01   671    0 mac-text                           ERROR, ILL. ELEM  -8PR72-                    | "8PR72;8PR71; *-1/ | 
+U01   672    0 mac-text                           ERROR, ILL. ELEM  -8PR71-                    | "8PR71;8PR70; *-1/ | 
+U01   673    0 mac-text                           ERROR, ILL. ELEM  -8PR70-                    | "8PR70;8PR69; *-1/ | 
+U01   674    0 mac-text                           ERROR, ILL. ELEM  -8PR69-                    | "8PR69;8PR68; *-1/ | 
+U01   675    0 mac-text                           ERROR, ILL. ELEM  -8PR68-                    | "8PR68;8PR67; *-1/ | 
+U01   676    0 mac-text                           ERROR, ILL. ELEM  -8PR67-                    | "8PR67;8PR66; *-1/ | 
+U01   677    0 mac-text                           ERROR, ILL. ELEM  -8PR66-                    | "8PR66;8PR65; *-1/ | 
+U01   678    0 mac-text                           ERROR, ILL. ELEM  -8PR65-                    | "8PR65;8PR64; *-1/ | 
+U01   679    0 mac-text                           ERROR, ILL. ELEM  -8PR64-                    | "8PR64;8PR63; *-1/ | 
+U01   680    0 mac-text                           ERROR, ILL. ELEM  -8PR63-                    | "8PR63;8PR62; *-1/ | 
+U01   681    0 mac-text                           ERROR, ILL. ELEM  -8PR62-                    | "8PR62;8PR61; *-1/ | 
+U01   682    0 mac-text                           ERROR, ILL. ELEM  -8PR61-                    | "8PR61;8PR60; *-1/ | 
+U01   683    0 mac-text                           ERROR, ILL. ELEM  -8PR60-                    | "8PR60;8PR59; *-1/ | 
+U01   684    0 mac-text                           ERROR, ILL. ELEM  -8PR59-                    | "8PR59;8PR58; *-1/ | 
+U01   685    0 mac-text                           ERROR, ILL. ELEM  -8PR58-                    | "8PR58;8PR57; *-1/ | 
+U01   686    0 mac-text                           ERROR, ILL. ELEM  -8PR57-                    | "8PR57;8PR56; *-1/ | 
+U01   687    0 mac-text                           ERROR, ILL. ELEM  -8PR56-                    | "8PR56;8PR55; *-1/ | 
+U01   688    0 mac-text                           ERROR, ILL. ELEM  -8PR55-                    | "8PR55;8PR54; *-1/ | 
+U01   689    0 mac-text                           ERROR, ILL. ELEM  -8PR54-                    | "8PR54;8PR53; *-1/ | 
+U01   690    0 mac-text                           ERROR, ILL. ELEM  -8PR53-                    | "8PR53;8PR52; *-1/ | 
+U01   691    0 mac-text                           ERROR, ILL. ELEM  -8PR52-                    | "8PR52;8PR51; *-1/ | 
+U01   692    0 mac-text                           ERROR, ILL. ELEM  -8PR51-                    | "8PR51;8PR50; *-1/ | 
+U01   693    0 mac-text                           ERROR, ILL. ELEM  -8PR50-                    | "8PR50;8PR49; *-1/ | 
+U01   694    0 mac-text                           ERROR, ILL. ELEM  -8PR49-                    | "8PR49;8PR48; *-1/ | 
+U01   695    0 mac-text                           ERROR, ILL. ELEM  -8PR48-                    | "8PR48;8PR47; *-1/ | 
+U01   696    0 mac-text                           ERROR, ILL. ELEM  -8PR47-                    | "8PR47;8PR46; *-1/ | 
+U01   697    0 mac-text                           ERROR, ILL. ELEM  -8PR46-                    | "8PR46;8PR45; *-1/ | 
+U01   698    0 mac-text                           ERROR, ILL. ELEM  -8PR45-                    | "8PR45;8PR44; *-1/ | 
+U01   699    0 mac-text                           ERROR, ILL. ELEM  -8PR44-                    | "8PR44;8PR43; *-1/ | 
+U01   700    0 mac-text                           ERROR, ILL. ELEM  -8PR43-                    | "8PR43;8PR42; *-1/ | 
+U01   701    0 mac-text                           ERROR, ILL. ELEM  -8PR42-                    | "8PR42;8PR41; *-1/ | 
+U01   702    0 mac-text                           ERROR, ILL. ELEM  -8PR41-                    | "8PR41;8PR40; *-1/ | 
+U01   703    0 mac-text                           ERROR, ILL. ELEM  -8PR40-                    | "8PR40;8PR39; *-1/ | 
+U01   704    0 mac-text                           ERROR, ILL. ELEM  -8PR39-                    | "8PR39;8PR38; *-1/ | 
+U01   705    0 mac-text                           ERROR, ILL. ELEM  -8PR38-                    | "8PR38;8PR37; *-1/ | 
+U01   706    0 mac-text                           ERROR, ILL. ELEM  -8PR37-                    | "8PR37;8PR36; *-1/ | 
+U01   707    0 mac-text                           ERROR, ILL. ELEM  -8PR36-                    | "8PR36;8PR35; *-1/ | 
+U01   708    0 mac-text                           ERROR, ILL. ELEM  -8PR35-                    | "8PR35;8PR34; *-1/ | 
+U01   709    0 mac-text                           ERROR, ILL. ELEM  -8PR34-                    | "8PR34;8PR33; *-1/ | 
+U01   710    0 mac-text                           ERROR, ILL. ELEM  -8PR33-                    | "8PR33;8PR32; *-1/ | 
+U01   711    0 mac-text                           ERROR, ILL. ELEM  -8PR32-                    | "8PR32;8PR31; *-1/ | 
+U01   712    0 mac-text                           ERROR, ILL. ELEM  -8PR31-                    | "8PR31;8PR30; *-1/ | 
+U01   713    0 mac-text                           ERROR, ILL. ELEM  -8PR30-                    | "8PR30;8PR29; *-1/ | 
+U01   714    0 mac-text                           ERROR, ILL. ELEM  -8PR29-                    | "8PR29;8PR28; *-1/ | 
+U01   715    0 mac-text                           ERROR, ILL. ELEM  -8PR28-                    | "8PR28;8PR27; *-1/ | 
+U01   716    0 mac-text                           ERROR, ILL. ELEM  -8PR27-                    | "8PR27;8PR26; *-1/ | 
+U01   717    0 mac-text                           ERROR, ILL. ELEM  -8PR26-                    | "8PR26;8PR25; *-1/ | 
+U01   718    0 mac-text                           ERROR, ILL. ELEM  -8PR25-                    | "8PR25;8PR24; *-1/ | 
+U01   719    0 mac-text                           ERROR, ILL. ELEM  -8PR24-                    | "8PR24;8PR23; *-1/ | 
+U01   720    0 mac-text                           ERROR, ILL. ELEM  -8PR23-                    | "8PR23;8PR22; *-1/ | 
+U01   721    0 mac-text                           ERROR, ILL. ELEM  -8PR22-                    | "8PR22;8PR21; *-1/ | 
+U01   722    0 mac-text                           ERROR, ILL. ELEM  -8PR21-                    | "8PR21;8PR20; *-1/ | 
+U01   723    0 mac-text                           ERROR, ILL. ELEM  -8PR20-                    | "8PR20;8PR19; *-1/ | 
+U01   724    0 mac-text                           ERROR, ILL. ELEM  -8PR19-                    | "8PR19;8PR18; *-1/ | 
+U01   725    0 mac-text                           ERROR, ILL. ELEM  -8PR18-                    | "8PR18;8PR17; *-1/ | 
+U01   726    0 mac-text                           ERROR, ILL. ELEM  -8PR17-                    | "8PR17;8PR16; *-1/ | 
+U01   727    0 mac-text                           ERROR, ILL. ELEM  -8PR16-                    | "8PR16;8PR15; *-1/ | 
+U01   728    0 mac-text                           ERROR, ILL. ELEM  -8PR15-                    | "8PR15;8PR14; *-1/ | 
+U01   729    0 mac-text                           ERROR, ILL. ELEM  -8PR14-                    | "8PR14;8PR13; *-1/ | 
+U01   730    0 mac-text                           ERROR, ILL. ELEM  -8PR13-                    | "8PR13;8PR12; *-1/ | 
+U01   731    0 mac-text                           ERROR, ILL. ELEM  -8PR12-                    | "8PR12;8PR11; *-1/ | 
+U01   732    0 mac-text                           ERROR, ILL. ELEM  -8PR11-                    | "8PR11;8PR10; *-1/ | 
+U01   733    0 mac-text                           ERROR, ILL. ELEM  -8PR10-                    | "8PR10;8PR09; *-1/ | 
+U01   734    0 mac-text                           ERROR, ILL. ELEM  -8PR09-                    | "8PR09;8PR08; *-1/ | 
+U01   735    0 mac-text                           ERROR, ILL. ELEM  -8PR08-                    | "8PR08;8PR07; *-1/ | 
+U01   736    0 mac-text                           ERROR, ILL. ELEM  -8PR07-                    | "8PR07;8PR06; *-1/ | 
+U01   737    0 mac-text                           ERROR, ILL. ELEM  -8PR06-                    | "8PR06;8PR05; *-1/ | 
+U01   738    0 mac-text                           ERROR, ILL. ELEM  -8PR05-                    | "8PR05;8PR04; *-1/ | 
+U01   739    0 mac-text                           ERROR, ILL. ELEM  -8PR04-                    | "8PR04;8PR03; *-1/ | 
+U01   740    0 mac-text                           ERROR, ILL. ELEM  -8PR03-                    | "8PR03;8PR02; *-1/ | 
+U01   741    0 mac-text                           ERROR, ILL. ELEM  -8PR02-                    | "8PR02;8PR01; *-1/ | 
+U01   742    0 mac-text                           ERROR IN DATA EXPR                           | " | 
+U01   746    0 mac-text                           ERROR, ILL. ELEM  -BAD70-                    | "BAD70 | INTEGER BAD70
+U01   748    0 mac-text                           ERROR, ILL. ELEM  -BAD01-                    | BAD01 BAD02 BAD03 BAD04 BAD05 BAD06 BAD07 BAD08 BAD09 BAD10; | 
+U01   749    0 mac-text                           ERROR, ILL. ELEM  -BAD11-                    | BAD11 BAD12 BAD13 BAD14 BAD15 BAD16 BAD17 BAD18 BAD19 BAD20; | 
+U01   750    0 mac-text                           ERROR, ILL. ELEM  -BAD21-                    | BAD21 BAD22 BAD23 BAD24 BAD25 BAD26 BAD27 BAD28 BAD29 BAD30; | 
+U01   751    0 mac-text                           ERROR, ILL. ELEM  -BAD31-                    | BAD31 BAD32 BAD33 BAD34 BAD35 BAD36 BAD37 BAD38 BAD39 BAD40; | 
+U01   752    0 mac-text                           ERROR, ILL. ELEM  -BAD41-                    | BAD41 BAD42 BAD43 BAD44 BAD45 BAD46 BAD47 BAD48 BAD49 BAD50; | 
+U01   753    0 mac-text                           ERROR IN EXPR.  -BAD52-                      | BAD51 BAD52 BAD53 BAD54 BAD55 BAD56 BAD57 BAD58 BAD59 BAD60; | INTEGER BAD52
+U01   754    0 mac-text                           ERROR IN EXPR.  -BAD62-                      | BAD61 BAD62 BAD63 BAD64 BAD65 BAD66 BAD67 BAD68 BAD69; *-1/ | INTEGER BAD62
+U01   756    0 mac-text                           ERROR IN DATA EXPR                           | " | 
+U01   758    0 mac-text                           ERROR, ILL. ELEM  -8PC04-                    | "8PC04; 8PC03; *-1/          % PIOC 4 UNDEF PIOC 3 | 
+U01   759    0 mac-text                           ERROR, ILL. ELEM  -8PC03-                    | "8PC03; 8PC02; *-1/          % PIOC 3 UNDEF PIOC 2 | 
+U01   760    0 mac-text                           ERROR, ILL. ELEM  -8PC02-                    | "8PC02; 8PC01; *-1/          % PIOC 2 UNDEF PIOC 1 | 
+U01   761    0 mac-text                           ERROR IN DATA EXPR                           | " | 
+U01   763    0 mac-text                           ERROR, ILL. ELEM  -8SG50-                    | "8SG50; 8SG49; *-1/ | INTEGER 8SG50
+U01   764    0 mac-text                           ERROR, ILL. ELEM  -8SG49-                    | "8SG49; 8SG48; *-1/ | INTEGER 8SG49
+U01   765    0 mac-text                           ERROR, ILL. ELEM  -8SG48-                    | "8SG48; 8SG47; *-1/ | INTEGER 8SG48
+U01   766    0 mac-text                           ERROR, ILL. ELEM  -8SG47-                    | "8SG47; 8SG46; *-1/ | INTEGER 8SG47
+U01   767    0 mac-text                           ERROR, ILL. ELEM  -8SG46-                    | "8SG46; 8SG45; *-1/ | INTEGER 8SG46
+U01   768    0 mac-text                           ERROR, ILL. ELEM  -8SG45-                    | "8SG45; 8SG44; *-1/ | INTEGER 8SG45
+U01   769    0 mac-text                           ERROR, ILL. ELEM  -8SG44-                    | "8SG44; 8SG43; *-1/ | INTEGER 8SG44
+U01   770    0 mac-text                           ERROR, ILL. ELEM  -8SG43-                    | "8SG43; 8SG42; *-1/ | INTEGER 8SG43
+U01   771    0 mac-text                           ERROR, ILL. ELEM  -8SG42-                    | "8SG42; 8SG41; *-1/ | INTEGER 8SG42
+U01   772    0 mac-text                           ERROR, ILL. ELEM  -8SG41-                    | "8SG41; 8SG40; *-1/ | INTEGER 8SG41
+U01   773    0 mac-text                           ERROR, ILL. ELEM  -8SG40-                    | "8SG40; 8SG39; *-1/ | INTEGER 8SG40
+U01   774    0 mac-text                           ERROR, ILL. ELEM  -8SG39-                    | "8SG39; 8SG38; *-1/ | INTEGER 8SG39
+U01   775    0 mac-text                           ERROR, ILL. ELEM  -8SG38-                    | "8SG38; 8SG37; *-1/ | INTEGER 8SG38
+U01   776    0 mac-text                           ERROR, ILL. ELEM  -8SG37-                    | "8SG37; 8SG36; *-1/ | INTEGER 8SG37
+U01   777    0 mac-text                           ERROR, ILL. ELEM  -8SG36-                    | "8SG36; 8SG35; *-1/ | INTEGER 8SG36
+U01   778    0 mac-text                           ERROR, ILL. ELEM  -8SG35-                    | "8SG35; 8SG34; *-1/ | INTEGER 8SG35
+U01   779    0 mac-text                           ERROR, ILL. ELEM  -8SG34-                    | "8SG34; 8SG33; *-1/ | INTEGER 8SG34
+U01   780    0 mac-text                           ERROR, ILL. ELEM  -8SG33-                    | "8SG33; 8SG32; *-1/ | INTEGER 8SG33
+U01   781    0 mac-text                           ERROR, ILL. ELEM  -8SG32-                    | "8SG32; 8SG31; *-1/ | 
+U01   782    0 mac-text                           ERROR, ILL. ELEM  -8SG31-                    | "8SG31; 8SG30; *-1/ | 
+U01   783    0 mac-text                           ERROR, ILL. ELEM  -8SG30-                    | "8SG30; 8SG29; *-1/ | 
+U01   784    0 mac-text                           ERROR, ILL. ELEM  -8SG29-                    | "8SG29; 8SG28; *-1/ | 
+U01   785    0 mac-text                           ERROR, ILL. ELEM  -8SG28-                    | "8SG28; 8SG27; *-1/ | 
+U01   786    0 mac-text                           ERROR, ILL. ELEM  -8SG27-                    | "8SG27; 8SG26; *-1/ | 
+U01   787    0 mac-text                           ERROR, ILL. ELEM  -8SG26-                    | "8SG26; 8SG25; *-1/ | 
+U01   788    0 mac-text                           ERROR, ILL. ELEM  -8SG25-                    | "8SG25; 8SG24; *-1/ | 
+U01   789    0 mac-text                           ERROR, ILL. ELEM  -8SG24-                    | "8SG24; 8SG23; *-1/ | 
+U01   790    0 mac-text                           ERROR, ILL. ELEM  -8SG23-                    | "8SG23; 8SG22; *-1/ | 
+U01   791    0 mac-text                           ERROR, ILL. ELEM  -8SG22-                    | "8SG22; 8SG21; *-1/ | 
+U01   792    0 mac-text                           ERROR, ILL. ELEM  -8SG21-                    | "8SG21; 8SG20; *-1/ | 
+U01   793    0 mac-text                           ERROR, ILL. ELEM  -8SG20-                    | "8SG20; 8SG19; *-1/ | 
+U01   794    0 mac-text                           ERROR, ILL. ELEM  -8SG19-                    | "8SG19; 8SG18; *-1/ | 
+U01   795    0 mac-text                           ERROR, ILL. ELEM  -8SG18-                    | "8SG18; 8SG17; *-1/ | 
+U01   796    0 mac-text                           ERROR, ILL. ELEM  -8SG17-                    | "8SG17; 8SG16; *-1/ | 
+U01   797    0 mac-text                           ERROR, ILL. ELEM  -8SG16-                    | "8SG16; 8SG15; *-1/ | 
+U01   798    0 mac-text                           ERROR, ILL. ELEM  -8SG15-                    | "8SG15; 8SG14; *-1/ | 
+U01   799    0 mac-text                           ERROR, ILL. ELEM  -8SG14-                    | "8SG14; 8SG13; *-1/ | 
+U01   800    0 mac-text                           ERROR, ILL. ELEM  -8SG13-                    | "8SG13; 8SG12; *-1/ | 
+U01   801    0 mac-text                           ERROR, ILL. ELEM  -8SG12-                    | "8SG12; 8SG11; *-1/ | 
+U01   802    0 mac-text                           ERROR, ILL. ELEM  -8SG11-                    | "8SG11; 8SG10; *-1/ | 
+U01   803    0 mac-text                           ERROR, ILL. ELEM  -8SG10-                    | "8SG10; 8SG09; *-1/ | 
+U01   804    0 mac-text                           ERROR, ILL. ELEM  -8SG09-                    | "8SG09; 8SG08; *-1/ | 
+U01   805    0 mac-text                           ERROR, ILL. ELEM  -8SG08-                    | "8SG08; 8SG07; *-1/ | 
+U01   806    0 mac-text                           ERROR, ILL. ELEM  -8SG07-                    | "8SG07; 8SG06; *-1/ | 
+U01   807    0 mac-text                           ERROR, ILL. ELEM  -8SG06-                    | "8SG06; 8SG05; *-1/ | 
+U01   808    0 mac-text                           ERROR, ILL. ELEM  -8SG05-                    | "8SG05; 8SG04; *-1/ | 
+U01   809    0 mac-text                           ERROR, ILL. ELEM  -8SG04-                    | "8SG04; 8SG03; *-1/ | 
+U01   810    0 mac-text                           ERROR, ILL. ELEM  -8SG03-                    | "8SG03; 8SG02; *-1/ | 
+U01   813    0 mac-text                           ERROR IN DATA EXPR                           | 175777/" | 
+U01   814    0 mac-text                           ERROR, ILL. OPERATION  -8BEX1-               | "8BEX2; 175777/8BEX1 | 
+U01   815    0 mac-text                           ERROR IN DATA EXPR                           | " | 
+U01   827    0 mac-text                           ERROR, ILL. STATEMENT                        | 5FYFS=144 | 
+U01   828    0 mac-text                           ERROR, ILL. STATEMENT                        | 5FYRL=502 | 
+U01   829    0 mac-text                           ERROR, ILL. STATEMENT                        | 5FYSP=534 | 
+U01   830    0 mac-text                           ERROR, ILL. STATEMENT                        | 5FCRL=32+77 | 
+U01   831    0 mac-text                           ERROR, ILL. STATEMENT                        | 5FYER=136 | 
+U01   832    0 mac-text                           ERROR, ILL. STATEMENT                        | 5FYOP=77 | 
+U01   836    0 mac-text                           ERROR, ILL. STATEMENT                        | 5NASE=517 | 
+U01   838    0 mac-text                           ERROR, ILL. STATEMENT                        | FLBPA=100 | 
+U01   839    0 mac-text                           ERROR, ILL. STATEMENT                        | LOADR=200 | 
+U01   842    0 mac-text                           ERROR, ILL. STATEMENT                        | SEMSE=1204 | 
+U01   843    0 mac-text                           ERROR, ILL. STATEMENT                        | XDASA=10 | 
+U01   844    0 mac-text                           ERROR, ILL. STATEMENT                        | MACD=153777 | 
+U01   845    0 mac-text                           ERROR, ILL. STATEMENT                        | N5ADR=100000 | 
+U01   847    0 mac-text                           ERROR, ILL. STATEMENT                        | BUF=0 | 
+U01   848    0 mac-text                           ERROR, ILL. STATEMENT                        | CURRR=* | 
+U01   849    0 mac-text                           ERROR IN DATA EXPR                           | "    % 30/60/90 MB DISC (DSKTYPE=40000) | 
+U01   850    0 mac-text                           ERROR, ILL. STATEMENT                        | CURRR/; )KILL CURRR | 
+U01   852    0 mac-text                           ERROR, ILL. STATEMENT                        | LIDTE=140040-1 | 
+U01   853    0 mac-text                           ERROR, ILL. STATEMENT                        | HIDTE=140437-1 | 
+U01   856    0 mac-text                           ERROR, ILL. ELEM  -SPSGL-                    | SPSGL;"SPSGL;SPSGL=4;" | INTEGER SPSGL
+U01   856    0 mac-text                           ERROR IN DATA EXPR                           | SPSGL;"SPSGL;SPSGL=4;" | 
+U01   857    0 mac-text                           ERROR IN DATA EXPR                           | LBSEG;" | 
+U01   859    0 mac-text                           ERROR, ILL. ELEM  -IDBUS-                    | IDBUS;"IDBUS;IDBUS=40;" | INTEGER IDBUS
+U01   859    0 mac-text                           ERROR IN DATA EXPR                           | IDBUS;"IDBUS;IDBUS=40;" | 
+U01   860    0 mac-text                           ERROR, ILL. ELEM  -TERMC-                    | TERMC;"TERMC;TERMC=-1;" | INTEGER TERMC
+U01   860    0 mac-text                           ERROR IN DATA EXPR                           | TERMC;"TERMC;TERMC=-1;" | 
+U01   861    0 mac-text                           ERROR, ILL. ELEM  -MIBU1-                    | MIBU1;"MIBU1;MIBU1=2114;" | INTEGER MIBU1
+U01   861    0 mac-text                           ERROR IN DATA EXPR                           | MIBU1;"MIBU1;MIBU1=2114;" | 
+U01   862    0 mac-text                           ERROR, ILL. ELEM  -MOBU1-                    | MOBU1;"MOBU1;MOBU1=344;" | INTEGER MOBU1
+U01   862    0 mac-text                           ERROR IN DATA EXPR                           | MOBU1;"MOBU1;MOBU1=344;" | 
+U01   863    0 mac-text                           ERROR, ILL. ELEM  -MIBU2-                    | MIBU2;"MIBU2;MIBU2=2114;" | INTEGER MIBU2
+U01   863    0 mac-text                           ERROR IN DATA EXPR                           | MIBU2;"MIBU2;MIBU2=2114;" | 
+U01   864    0 mac-text                           ERROR, ILL. ELEM  -MOBU2-                    | MOBU2;"MOBU2;MOBU2=344;" | INTEGER MOBU2
+U01   864    0 mac-text                           ERROR IN DATA EXPR                           | MOBU2;"MOBU2;MOBU2=344;" | 
+U01   865    0 mac-text                           ERROR, ILL. ELEM  -MIBU3-                    | MIBU3;"MIBU3;MIBU3=2114;" | INTEGER MIBU3
+U01   865    0 mac-text                           ERROR IN DATA EXPR                           | MIBU3;"MIBU3;MIBU3=2114;" | 
+U01   866    0 mac-text                           ERROR, ILL. ELEM  -MOBU3-                    | MOBU3;"MOBU3;MOBU3=344;" | INTEGER MOBU3
+U01   866    0 mac-text                           ERROR IN DATA EXPR                           | MOBU3;"MOBU3;MOBU3=344;" | 
+U01   867    0 mac-text                           ERROR, ILL. ELEM  -MIBU4-                    | MIBU4;"MIBU4;MIBU4=2114;" | INTEGER MIBU4
+U01   867    0 mac-text                           ERROR IN DATA EXPR                           | MIBU4;"MIBU4;MIBU4=2114;" | 
+U01   868    0 mac-text                           ERROR, ILL. ELEM  -MOBU4-                    | MOBU4;"MOBU4;MOBU4=344;" | INTEGER MOBU4
+U01   868    0 mac-text                           ERROR IN DATA EXPR                           | MOBU4;"MOBU4;MOBU4=344;" | 
+U01   869    0 mac-text                           ERROR, ILL. ELEM  -MIBU5-                    | MIBU5;"MIBU5;MIBU5=2114;" | INTEGER MIBU5
+U01   869    0 mac-text                           ERROR IN DATA EXPR                           | MIBU5;"MIBU5;MIBU5=2114;" | 
+U01   870    0 mac-text                           ERROR, ILL. ELEM  -MOBU5-                    | MOBU5;"MOBU5;MOBU5=344;" | INTEGER MOBU5
+U01   870    0 mac-text                           ERROR IN DATA EXPR                           | MOBU5;"MOBU5;MOBU5=344;" | 
+U01   871    0 mac-text                           ERROR, ILL. ELEM  -MIBU6-                    | MIBU6;"MIBU6;MIBU6=2114;" | INTEGER MIBU6
+U01   871    0 mac-text                           ERROR IN DATA EXPR                           | MIBU6;"MIBU6;MIBU6=2114;" | 
+U01   872    0 mac-text                           ERROR, ILL. ELEM  -MOBU6-                    | MOBU6;"MOBU6;MOBU6=344;" | INTEGER MOBU6
+U01   872    0 mac-text                           ERROR IN DATA EXPR                           | MOBU6;"MOBU6;MOBU6=344;" | 
+U01   873    0 mac-text                           ERROR, ILL. ELEM  -MIBU7-                    | MIBU7;"MIBU7;MIBU7=2114 | INTEGER MIBU7
+U01   874    0 mac-text                           ERROR, ILL. ELEM  -MOBU7-                    | MOBU7;"MOBU7;MOBU7=344 | INTEGER MOBU7
+U01   875    0 mac-text                           ERROR, ILL. ELEM  -MIBU8-                    | MIBU8;"MIBU8;MIBU8=2114 | INTEGER MIBU8
+U01   876    0 mac-text                           ERROR, ILL. ELEM  -MOBU8-                    | MOBU8;"MOBU8;MOBU8=344 | INTEGER MOBU8
+U01   877    0 mac-text                           ERROR, ILL. ELEM  -MIBU9-                    | MIBU9;"MIBU9;MIBU9=2114 | INTEGER MIBU9
+U01   878    0 mac-text                           ERROR, ILL. ELEM  -MOBU9-                    | MOBU9;"MOBU9;MOBU9=344 | INTEGER MOBU9
+U01   879    0 mac-text                           ERROR, ILL. ELEM  -MIB10-                    | MIB10;"MIB10;MIB10=2114 | INTEGER MIB10
+U01   880    0 mac-text                           ERROR, ILL. ELEM  -MOB10-                    | MOB10;"MOB10;MOB10=344 | INTEGER MOB10
+U01   881    0 mac-text                           ERROR, ILL. ELEM  -MIB11-                    | MIB11;"MIB11;MIB11=2114 | INTEGER MIB11
+U01   882    0 mac-text                           ERROR, ILL. ELEM  -MOB11-                    | MOB11;"MOB11;MOB11=344 | INTEGER MOB11
+U01   883    0 mac-text                           ERROR, ILL. ELEM  -MIB12-                    | MIB12;"MIB12;MIB12=2114 | INTEGER MIB12
+U01   884    0 mac-text                           ERROR, ILL. ELEM  -MOB12-                    | MOB12;"MOB12;MOB12=344 | INTEGER MOB12
+U01   885    0 mac-text                           ERROR, ILL. ELEM  -MIB13-                    | MIB13;"MIB13;MIB13=2114 | INTEGER MIB13
+U01   886    0 mac-text                           ERROR, ILL. ELEM  -MOB13-                    | MOB13;"MOB13;MOB13=344 | INTEGER MOB13
+U01   887    0 mac-text                           ERROR, ILL. ELEM  -MIB14-                    | MIB14;"MIB14;MIB14=2114 | INTEGER MIB14
+U01   888    0 mac-text                           ERROR, ILL. ELEM  -MOB14-                    | MOB14;"MOB14;MOB14=344 | INTEGER MOB14
+U01   889    0 mac-text                           ERROR, ILL. ELEM  -MIB15-                    | MIB15;"MIB15;MIB15=2114 | INTEGER MIB15
+U01   890    0 mac-text                           ERROR, ILL. ELEM  -MOB15-                    | MOB15;"MOB15;MOB15=344 | INTEGER MOB15
+U01   891    0 mac-text                           ERROR, ILL. ELEM  -MIB16-                    | MIB16;"MIB16;MIB16=2114 | INTEGER MIB16
+U01   892    0 mac-text                           ERROR, ILL. ELEM  -MOB16-                    | MOB16;"MOB16;MOB16=344 | INTEGER MOB16
+U01   893    0 mac-text                           ERROR, ILL. ELEM  -DR1SI-                    | DR1SI;"DR1SI;DR1SI=2000;" | INTEGER DR1SI
+U01   893    0 mac-text                           ERROR IN DATA EXPR                           | DR1SI;"DR1SI;DR1SI=2000;" | 
+U01   894    0 mac-text                           ERROR, ILL. ELEM  -DR2SI-                    | DR2SI;"DR2SI;DR2SI=2000;" | INTEGER DR2SI
+U01   894    0 mac-text                           ERROR IN DATA EXPR                           | DR2SI;"DR2SI;DR2SI=2000;" | 
+U01   895    0 mac-text                           ERROR, ILL. ELEM  -5SSSZ-                    | 5SSSZ;"5SSSZ;5SSSZ=5;" | INTEGER 5SSSZ
+U01   895    0 mac-text                           ERROR IN DATA EXPR                           | 5SSSZ;"5SSSZ;5SSSZ=5;" | 
+U01   896    0 mac-text                           ERROR, ILL. ELEM  -GNSTA-                    | GNSTA;"GNSTA;GNSTA=5SSSZ@12+BGSYS;" | INTEGER GNSTA
+U01   896    0 mac-text                           ERROR IN DATA EXPR                           | GNSTA;"GNSTA;GNSTA=5SSSZ@12+BGSYS;" | 
+U01   898    0 mac-text                           ERROR, ILL. ELEM  -8LAMU-                    | "8LAMU;MXLPR; "MXLPR;MXLPR=2 | 
+U01   898    0 mac-text                           ERROR, ILL. ELEM  -MXLPR-                    | "8LAMU;MXLPR; "MXLPR;MXLPR=2 | INTEGER MXLPR
+U01   899    0 mac-text                           ERROR, ILL. ELEM  -8LAMU-                    | "8LAMU;MXLAM; "MXLAM;MXLAM=40 | 
+U01   899    0 mac-text                           ERROR, ILL. ELEM  -MXLAM-                    | "8LAMU;MXLAM; "MXLAM;MXLAM=40 | INTEGER MXLAM
+U01   900    0 mac-text                           ERROR, ILL. ELEM  -8LAMU-                    | "8LAMU;MXSYL; " | 
+U01   900    0 mac-text                           ERROR IN DATA EXPR                           | "8LAMU;MXSYL; " | 
+U01   902    0 mac-text                           ERROR, ILL. ELEM  -FLDNO-                    | FLDNO; "FLDNO;FLDNO=277;" | INTEGER FLDNO
+U01   902    0 mac-text                           ERROR IN DATA EXPR                           | FLDNO; "FLDNO;FLDNO=277;" | 
+U01   904    0 mac-text                           ERROR, ILL. ELEM  -SLP1-                     | "SLP1;SLD1; " | 
+U01   904    0 mac-text                           ERROR IN DATA EXPR                           | "SLP1;SLD1; " | 
+U01   905    0 mac-text                           ERROR IN DATA EXPR                           | "SLP2;SLD2; " | 
+U01   907    0 mac-text                           ERROR, ILL. ELEM  -CCNO-                     | CCNO | 
+U01   909    0 mac-text                           ERROR IN DATA EXPR                           | "         % 3K RTCOMMON IF 6 SIBAS PROCESSES | 
+U01   911    0 mac-text                           ERROR IN EXPR.  -SIBAS-                      | MMON IF 3 SIBAS PROCESSES | INTEGER SIBAS
+U01   912    0 mac-text                           ERROR IN DATA EXPR                           | "                % ELSE 0 K RTCOMMON | 
+U01   915    0 mac-text                           ERROR, ILL. ELEM  -NULDN-                    | NULDN;"NULDN;NULDN=10;" | INTEGER NULDN
+U01   915    0 mac-text                           ERROR IN DATA EXPR                           | NULDN;"NULDN;NULDN=10;" | 
+U01   918    0 mac-text                           ERROR, ILL. ELEM  -XTIME-                    | XTIME;"XTIME;XTIME=6;" | INTEGER XTIME
+U01   918    0 mac-text                           ERROR IN DATA EXPR                           | XTIME;"XTIME;XTIME=6;" | 
+U01   919    0 mac-text                           ERROR, ILL. ELEM  -XID10-                    | XID10;"XID10;XID10=12;" | INTEGER XID10
+U01   919    0 mac-text                           ERROR IN DATA EXPR                           | XID10;"XID10;XID10=12;" | 
+U01   920    0 mac-text                           ERROR, ILL. ELEM  -XID11-                    | XID11;"XID11;XID11=12;" | INTEGER XID11
+U01   920    0 mac-text                           ERROR IN DATA EXPR                           | XID11;"XID11;XID11=12;" | 
+U01   921    0 mac-text                           ERROR, ILL. ELEM  -XID12-                    | XID12;"XID12;XID12=12;" | INTEGER XID12
+U01   921    0 mac-text                           ERROR IN DATA EXPR                           | XID12;"XID12;XID12=12;" | 
+U01   922    0 mac-text                           ERROR, ILL. ELEM  -XID13-                    | XID13;"XID13;XID13=4;" | INTEGER XID13
+U01   922    0 mac-text                           ERROR IN DATA EXPR                           | XID13;"XID13;XID13=4;" | 
+U01   924    0 mac-text                           ERROR IN DATA EXPR                           | 8RTN;"            % 24 RT DESCRIPTIONS | 
+U01   925    0 mac-text                           ERROR IN DATA EXPR                           | 8SGN;"            % 40 SEGMENTS | 
+U01   926    0 mac-text                           ERROR, ILL. ELEM  -CADEV-                    | CADEV;"CADEV;CADEV=700;" | INTEGER CADEV
+U01   926    0 mac-text                           ERROR IN DATA EXPR                           | CADEV;"CADEV;CADEV=700;" | 
+U01   927    0 mac-text                           ERROR, ILL. ELEM  -8IOXT-                    | 8IOXT;"8IOXT;8IOXT=10;" | INTEGER 8IOXT
+U01   927    0 mac-text                           ERROR IN DATA EXPR                           | 8IOXT;"8IOXT;8IOXT=10;" | 
+U01   928    0 mac-text                           ERROR IN DATA EXPR                           | NALME;"   % DEFAULT MAX # OF MEMORY BUFFER TO BE ALLOCATED | 
+U01   931    0 mac-text                           ERROR, ILL. STATEMENT                        | XIBNX=0; YIBNY=0 | 
+U01   931    0 mac-text                           ERROR, ILL. STATEMENT                        | XIBNX=0; YIBNY=0 | 
+U01   932    0 mac-text                           ERROR, ILL. ELEM  -8ALOA-                    | "-8ALOA;XALOF=0 | INTEGER 8ALOA; DISP 177660; INTEGER POINTER FRETU;
+U01   933    0 mac-text                           ERROR, ILL. ELEM  -BADAD-                    | "BADAD | 
+U01   936    0 mac-text                           ERROR IN DATA EXPR                           | " | 
+U01   938    0 mac-text                           ERROR, ILL. STATEMENT                        | )LINE | 
+U08   260   10 store-width                        ERROR, ILL. OPERATION  -TADRG-               | CREST:          CTADRG=:TADRG; X:=CXRG=:XRG | DISP 177746; REAL TADRG; PSID
+U13  1646    8 name-in-no-list                    ERROR, ILL. OPERATION  -BLSTX-               | DBLST(X)=:BLSTX | 
+U13  1692   47 store-width                        ERROR, ILL. OPERATION  -SWPCO-               | D:=0; AD SHZ -6=:SWPCOREADR | INTEGER SWPCO; DISP 177745; INTEGER POINTER CLRG; 
+U20  2176    0 source-damage                      ERROR, DOUBLE DEF                            | INTEGER POINTER O INCREMENT  - | 
+U20  2179    0 source-damage (follow-on)          ERROR, ILL. ELSE/FI/OD                       | FI | 
+U20  2180    0 source-damage (follow-on)          ERROR, ILL. ELSE/FI/OD                       | FI | 
+U20  2181    0 source-damage (follow-on)          ERROR, ILL. ELSE/FI/OD                       | FI | 
+U20  2194    0 quoted-name-in-no-list             ERROR, ILL. OPERATION  -OSTLR-               | OSTRS: A:=L=:"OSTLREG" | 
+U20  2231  304 source-damage (follow-on)          ERROR, NO FI/OD                              | RBUS | 
+U26  2225    0 quoted-field-or-store              ERROR IN EXPR.  -MNNAP-                      | MNCDF.MNLNG-=:COUNT; X."MNNAP"=:D | SYMBOL MNNAP=10
+U26  2282   24 quoted-field-or-store              ERROR IN EXPR.  -MNNAP-                      | MNCDF.MNLNG-=:COUNT; X."MNNAP"=:D; L:=0 | SYMBOL MNNAP=10
+U30  1273   15 field-after-period                 ERROR IN EXPR.  -HDLCS-                      | IF CSVXX.HDLCSELECTION=0 GO CLHDLC | INTEGER HDLCS
+U30  1278   58 field-after-period                 ERROR IN EXPR.  -HDLCS-                      | IF CSVXX.HDLCSELECTION=1 THEN | INTEGER HDLCS
+U30  1301   24 field-after-period (follow-on)     ERROR, ILL. ELSE/FI/OD                       | ELSE | 
+U30  1307   20 field-after-period                 ERROR IN EXPR.  -HDLCS-                      | 0=:X.HDLCSELECTION | INTEGER HDLCS
+U30  1317   11 field-after-period (follow-on)     ERROR, ILL. ELSE/FI/OD                       | FI | 
+U30  2880   71 field-after-period                 ERROR IN EXPR.  -HDLCS-                      | X.HDLCSELECTION=:L | INTEGER HDLCS
+U31   229    0 decl-name-not-in-prelude           ERROR IN DECL  -NBPRO-                       | INTEGER TTINF=NBPROGS | 
+U31   230    0 decl-name-not-in-prelude           ERROR IN DECL  -CNBAT-                       | INTEGER TTSPEED=CNBATCHES | 
+U31   231    0 decl-name-not-in-prelude           ERROR IN DECL  -CPRVT-                       | INTEGER CCNTRG=CPRVTSIZE | 
+U31   232    0 decl-name-not-in-prelude           ERROR IN DECL  -SWPDR-                       | INTEGER CURBX=SWPDRIVER | 
+U31   233    5 decl-name-not-in-prelude           ERROR IN DECL  -CBPRT-                       | INTEGER CURPAGE=CBPRTSIZE | 
+U31   388    1 quoted-field-or-store              ERROR, ILL. OPERATION  -CLINK-               | TBUSPEED: A:=L=:"CLINK" | 
+U31   428    0 source-damage                      ERROR IN DATA EXPR                           | ""032511   *"8CP55; 560 ;" | 
+U31   428    1 source-damage                      ERROR IN DATA EXPR                           | ""032511   *"8CP55; 560 ;" | 
+U31   430    0 source-damage                      ERROR IN DATA EXPR                           | ""032512   *"8CP54; 760 ;" | 
+U31   430    1 source-damage                      ERROR IN DATA EXPR                           | ""032512   *"8CP54; 760 ;" | 
+U31   431    3 source-damage                      ERROR IN DATA EXPR                           | ""032513   *"8CP52; 1060;" | 
+U31   437   28 quoted-field-or-store              ERROR, ILL. OPERATION  -CLINK-               | CLADV: A:=L=:"CLINK"; *1BANK | 
+U31   448  330 name-not-in-prelude                ERROR, ILL. OPERATION  -USIOX-               | AD:=USIOXTAB(X) | 
+U33   102    1 other                              ERROR, ILL. DISP                             | DISP 4127; INTEGER 9CLO0; PSID | 
+U33   109    4 source-damage                      ERROR, DOUBLE DEF                            | INTEGER 07340 | 
+U33   619   73 source-damage                      ERROR, ILL. ELEM  -07340-                    | 07340LSE 34 FI A=:DAMONTH(1) | INTEGER 07340
+U33   636    0 source-damage (follow-on)          ERROR, ILL. ELSE/FI/OD                       | FI | 
+U33   637    9 source-damage (follow-on)          ERROR, ILL. ELSE/FI/OD                       | FI; GO LREG | 
+U33   978   61 other                              ERROR IN EXPR.  -USING-                      | ZPREG-1=:ZPREG; GCHECK IF PROGRAM USING ND-500 | INTEGER USING
+U33   997   28 other                              ERROR, ILL. ELEM  -RETST-                    | X:=CCBPTERM; CALL FAR USSLOO RETSTUPR | SUBR RETST; RBUS
+U33  1007   14 source-damage (follow-on)          ERROR, NO FI/OD                              | RBUS | 
+U35    47  107 other                              ERROR, ILL. DISP                             | DISP 144037; INTEGER PASST; PSID | 
+U35   330    0 other                              ERROR IN EXPR.  -PASST-                      | IF BACKGROUND><0 AND "BFIELD".PASSTYPE-2><0 THEN | DISP 144037; INTEGER PASST; PSID
+U35   332    0 other (follow-on)                  ERROR, ILL. ELSE/FI/OD                       | FI | 
+U36    28    1 other                              ERROR, ILL. DISP                             | DISP 144157; INTEGER BPIUS; PSID; DISP 177745; INTEGER POINT | 
+U36    34  362 other                              ERROR, ILL. DISP                             | DISP 144061; INTEGER BC1SE; PSID; DISP 20; INTEGER D0; PSID; | 
+U36   339   14 other                              ERROR IN EXPR.  -BPIUS-                      | A:="FREDS"+"BFIELD".BPIUSIX | DISP 144157; INTEGER BPIUS; PSID; DISP 177745; INT
+U38   152    0 mac-conditional-line               ERROR IN EXPR.                               | *"8DIMI | 
+U38   170    0 mac-conditional-line               ERROR IN EXPR.                               | *" | 
+U38   174    0 mac-conditional-line               ERROR IN EXPR.                               | *"8DIMI | 
+U38   180    0 mac-conditional-line               ERROR IN EXPR.                               | *" | 
+U38   205    0 u38-after-mac-conditional          ERROR IN DECL  -NWORD-                       | DISP SYWA=SYUWA | 
+U38   213    0 u38-after-mac-conditional (follow-on) ERROR, ILL. ELSE/FI/OD                       | IF D3=:NWORD>>"SYUWL" THEN UKPAR; GO ERR FI | 
+U38   215    0 u38-after-mac-conditional          ERROR IN EXPR.  -D3-                         | D3-=:COUNT | DISP 23; INTEGER D3; PSID; *M1MEX=4735
+U38   217    0 u38-after-mac-conditional          ERROR, ILL. OPERATION  -U-                   | X:=U; CALL R1USR; X+1=:U | 
+U38   219    0 u38-after-mac-conditional (follow-on) ERROR, ILL. ELSE/FI/OD                       | OD | 
+U38   248    0 u38-after-mac-conditional          ERROR, ILL. OPERATION  -U-                   | X:=D1; CALL R1USR; X+1=:U | 
+U38   258    0 u38-after-mac-conditional          ERROR, BUFFER FULL                           | X:=U; CALL R1USR | 
+U38   260    0 u38-after-mac-conditional          ERROR, ILL. OPERATION  -U-                   | X:=U; CALL W1USR; X+1=:U | 
+U38   260    0 u38-after-mac-conditional          ERROR, ILL. OPERATION  -U-                   | X:=U; CALL W1USR; X+1=:U | 
+U38   261    0 u38-after-mac-conditional (follow-on) ERROR, ILL. ELSE/FI/OD                       | OD | 
+U38   263   18 u38-after-mac-conditional          ERROR, ILL. OPERATION  -COUNT-               | ERR:   A=:D:=D3+COUNT; X:=D2; CALL W1USR | 

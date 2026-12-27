@@ -1,0 +1,46 @@
+U01 {}
+U02 {"2 option block (GUESS)": 1, "unexplained": 1}
+U03 {"5 unit not placed": 559}
+U04 {"2 option block (GUESS)": 14}
+U05 {"unexplained": 15}
+U06 {"2 option block (GUESS)": 768, "unexplained": 173}
+U07 {}
+U08 {"1 after npl error": 25, "2 option block (GUESS)": 6, "unexplained": 10}
+U09 {"unexplained": 12}
+U10 {"unexplained": 48}
+U11 {}
+U12 {}
+U13 {"1 after npl error": 101, "2 option block (GUESS)": 100, "3 build-file macro": 315, "4 name in no list": 13, "unexplained": 136}
+U14 {"2 option block (GUESS)": 61, "4 name in no list": 79, "unexplained": 28}
+U15 {"2 option block (GUESS)": 170, "unexplained": 9}
+U16 {"2 option block (GUESS)": 4, "unexplained": 140}
+U17 {"unexplained": 4}
+U18 {}
+U19 {}
+U20 {"2 option block (GUESS)": 463, "4 name in no list": 94, "unexplained": 364}
+U21 {"unexplained": 4}
+U22 {}
+U23 {"unexplained": 21}
+U24 {"5 unit not placed": 743}
+U25 {}
+U26 {"2 option block (GUESS)": 576, "4 name in no list": 214, "unexplained": 53}
+U27 {"2 option block (GUESS)": 13, "unexplained": 12}
+U28 {"unexplained": 10}
+U29 {"unexplained": 1}
+U30 {"1 after npl error": 201, "2 option block (GUESS)": 607, "4 name in no list": 698, "unexplained": 1024}
+U31 {"1 after npl error": 145, "2 option block (GUESS)": 326, "unexplained": 388}
+U32 {"4 name in no list": 1, "unexplained": 43}
+U33 {"1 after npl error": 179, "2 option block (GUESS)": 165, "4 name in no list": 77, "unexplained": 35}
+U34 {"unexplained": 1}
+U35 {"2 option block (GUESS)": 107}
+U36 {"1 after npl error": 376, "unexplained": 1}
+U37 {"2 CAMAC": 6, "2 option block (GUESS)": 75, "unexplained": 126}
+U38 {"1 after npl error": 10, "2 option block (GUESS)": 39, "4 name in no list": 122, "unexplained": 4}
+U39 {"2 option block (GUESS)": 266, "unexplained": 3}
+U40 {}
+U41 {"3 build-file macro": 28, "4 name in no list": 12, "unexplained": 15}
+U42 {}
+U43 {"2 CAMAC": 8}
+U44 {}
+U45 {}
+TOTAL {"1 after npl error": 1037, "2 CAMAC": 14, "2 option block (GUESS)": 3761, "3 build-file macro": 343, "4 name in no list": 1310, "5 unit not placed": 1302, "unexplained": 2681}

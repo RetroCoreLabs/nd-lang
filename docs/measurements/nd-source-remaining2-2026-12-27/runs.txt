@@ -1,0 +1,10 @@
+U06 g1 044506..045367 424 | 2 option block (GUESS) 421, unexplained 3
+U36 g0 123664..124420 341 | 1 after npl error 340, unexplained 1
+U06 g7 050237..050726 309 | 2 option block (GUESS) 235, unexplained 74
+U31 g2 033650..034327 300 | 2 option block (GUESS) 300
+U26 g5 105454..106133 293 | 2 option block (GUESS) 161, 4 name in no list 132
+U20 g33 143563..144241 282 | 2 option block (GUESS) 275, unexplained 7
+U39 g2 131436..132053 259 | 2 option block (GUESS) 258, unexplained 1
+U30 g9 045014..045374 224 | 4 name in no list 210, 2 option block (GUESS) 11, unexplained 3
+U30 g5 043156..043540 219 | 1 after npl error 128, unexplained 91
+U31 g1 035457..036010 218 | unexplained 218
