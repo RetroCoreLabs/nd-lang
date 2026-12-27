@@ -1,0 +1,21 @@
+# MHR34 (MON lane high, 2026-12-27): probe MR22U run by user LANE2, the half of BUGS M156 that boot 8a did not run
+#   (MLB8A.cmds ran PMR22U as SYSTEM only). The carve (BUGS M156, 006-S3FS 103203B-103211B) says TUSRT refuses for a
+#   user that is not SYSTEM or RT, so all six names go the 50B way; what 50B does with each "(...)" part is NOT
+#   VALIDATED. This row measures it.
+# Set-up: the pack the assemble boot MLBA left (the base of 8a; PMR22U:PROG on SYSTEM), user LANE2 on it,
+#   ND_WORK_USER=SYSTEM, ND100X_GUEST_MON_TRACE=1. Expected at the start: logged in as SYSTEM at @.
+# ZQP1:SYMB is made for SYSTEM with public RWA (as in 8a, so "(SYSTEM)ZQP1'" can be opened by LANE2) and for LANE2
+#   (for the names with no user part). Each of the probe's six lines is N or S, then A D T and the next word; compare with
+#   8a's SYSTEM lines (b8a-transcript.txt lines 367-380).
+# Results to MON lane high: transcript, emulator.err.
+@	30	CREATE-FILE ZQP1:SYMB,0
+@	30	SET-FILE-ACCESS ZQP1:SYMB,RWA,RWA,RWACD
+--EXIT--	30	LOGOUT
+KEYS	5	\033
+KEYS	15	LANE2\r\r
+SLEEP	10
+@	30	WHO-IS-ON
+@	30	CREATE-FILE ZQP1:SYMB,0
+@	60	(SYSTEM)PMR22U
+@	30	LIST-OPEN-FILES,,
+@	30	WHO-IS-ON
