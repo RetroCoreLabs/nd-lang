@@ -1,0 +1,24 @@
+# MLA-UESC2 (app lane, 2026-12-27): the PLANC-500 half of MLA-UESC (ESC during a compile), timed again. In boot 381
+#   real PLANC-500 had printed every LINE: line up to 1200 and its * prompt before the row's wait for
+#   "LINE:    200" matched, so the ESC hit the * prompt, not a running compile. Here the COMPILE is typed with KEYS
+#   and ESC follows 2 s later. The F02 half of 381 was measured (USER BREAK AT 42107B) and is not repeated.
+#   The monitor EXIT is IN:@ (boot 479 lesson).
+# SET-UP: a copy of ~/laneH-keep/nll/NLL.IMG (md5 ea6f132b32aeab714eb9de3c3deb1671), user SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), NO LANE2_MON_LOG, no debugger, keep the file list before and after.
+#   LANE2_FILES from the test root: (SYSTEM)FORTRAN-100-F02:PROG (md5 4004c2ba5d0c22964a0072cf503885c3) and
+#   (SYSTEM)FORT32-2BANK-G02:BRF (md5 dfb63939a32695a205e67e5d517a6908); from ~/nd-planc-image/ND-PLANC.IMG:
+#   (DOMAIN-USER)PLANC-500-G00:DOM (md5 b55b3134315b6a85a0ce6215c723bc0b, --quotaadd DOMAIN-USER 600 as in plg).
+#   Sources, as (SYSTEM) files put with CR LF and even parity like APPF2: tools/image/nd100-probes/APPFL.FTN as
+#   APPFL:SYMB (md5 of the LF file 3306cddd), tools/image/nd500-probes/APPQL.PLNC as APPQL:PLNC (907e5224).
+# READ: how far the compile got (the last LINE: line), what ESC prints, and the files left (LIST-FILES).
+@	30	SET-TERMINAL-TYPE ,93
+ND-5000: *$	60	ND-500-MONITOR
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN PLANC-500 (DOMAIN-USER)PLANC-500-G00
+IN:@	30	EXIT
+\*	60	ND PLANC-500
+KEYS	2	COMPILE APPQL:PLNC,"APPQL:LIST","APPQL-O:NRF"\r
+SLEEP	2	
+ESC	30	
+@	30	LIST-FILES APPQL,,
+@	30	DELETE-FILE APPQL-O:NRF
+@	30	DELETE-FILE APPQL:LIST
