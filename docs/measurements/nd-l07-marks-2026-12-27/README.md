@@ -88,9 +88,38 @@ it is was not decided.
   NDInsight `SINTRAN/NPL-SOURCE/README.md`: "other options than the L07 system").
 - Whether the listing prints skipped regions at all.
 
+## 5. The same probes through DMAC-1915F (measured 2026-12-27, evening)
+
+`tools/oracle/npl-oracle.sh` now takes `ORACLE_ASM=MAC|DMAC` (default MAC). It is one path: the MAC stage sends `MAC`
+or `LOAD-BINARY (SYSTEM)DMAC-1915F`, and the rest is the same. Run:
+`ORACLE_MAC=2 ORACLE_ASM=DMAC tools/oracle/run-probes-npl.sh <files>`. DMAC files in `probes/` are `NAME.dmac.log`,
+`NAME.dmac.brf`, `NAME.dmac.groups`. The FMAC files are `NAME.log`, `NAME.brf`, `NAME.groups`.
+
+DMAC does not hang. It prints `* DMAC-1915F *` and `MAY 22, 1984`, then assembles. After `)9TSS` it ends with
+`ERROR 00 AT 136735; ILLEGAL MONITOR CALL` / `133`. That is after the object file is written (the BRF is complete in
+every probe). Which MON call it is (133 as printed) and why the pack's SINTRAN refuses it were not read.
+
+| Probe | DMAC against FMAC (BRF groups) |
+|---|---|
+| NK01-NK06 (mark rules) | the same words |
+| NK07 `P1<P1+4` | the same: SAA 1, so in DMAC too `<` does not give P1 the value 5. What `<` does was not found |
+| NK08 `)SYSDF` | the same words; DMAC gives 0 diagnostics where FMAC gives `WHAT? SYSDF` |
+| CCB01 / CCB02: a copy of CC-P2-COMMON lines 4-47 compiled by our npl (`CCB01.npl`), with `JMP 8BACS` first | the same. With 8BACS a mark, both `-8BACS` blocks are off in both assemblers: no `LDX I (XBCKT`, and no `,0001=*` / `EXIT` after the 8BACS block. CCB01 has no `"` after the last `"-8BACS`, so the rest of the file is skipped and both give `I/O-ERROR` / `NO SUCH PAGE` at 000070. CCB02 adds one `"` before `)LINE`: 0 diagnostics in both |
+| CCN01 (the same text without `JMP 8BACS`) | the same in both |
+| MKB01 (tests/npl/probes), MM04 (tests/mac/mark) | the same in both |
+
+**So DMAC-1915F handles `"` exactly as FMAC-1408D does.** The assembler does not explain B50. DMAC-1915G (the copy
+holding the S3VS-4 job) was not run. Whether it differs from 1915F: NOT VALIDATED.
+
+The default path is unchanged: FMAC's MM04 groups equal `tests/mac/mark/MM04.groups`, and FMAC's MKB01 BRF is
+byte-equal to `tests/npl/probes/MKB01.brf`.
+
+What is left as possible causes, all GUESS, NOT VALIDATED: L07's text had different `"` lines than this listing
+(the listing is another build, section 1). Or ND's build changed the marks between program units in a way not seen
+in this listing. Or it used DMAC-1915G or another assembler.
+
 ## Next step (not done here)
 
-Run probes NK02, NK04, NK05 and a CC copy through **DMAC-1915F** on the oracle lane. `tools/oracle/npl-oracle.sh`
-starts the program named `MAC` only. DMAC is a `:BPUN` that has to be loaded first, and docs/measurements/
-dmac-f32-error24-lane2-2026-12-17.md shows DMAC-1915E waiting after HELP on lane 2. So the driver needs a program
-choice and a load step added to the existing script (no second copy of it). That is a change outside this folder.
+The DMAC-1915F run is done (section 5). Two checks are left. Run DMAC-1915G (WSL `~/lc2-work/root/BPUN-FILES/`, not
+on the oracle pack) on NK04 and CCB02. Then compare the label offsets of one whole unit (CC-P2-COMMON) with L07 on
+both sides of every `"` line, to see whether L07's text is missing those lines.

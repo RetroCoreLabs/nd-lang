@@ -1,0 +1,50 @@
+% copy of CC-P2-COMMON lines 4-47 (NDInsight SINTRAN/NPL-SOURCE/NPL), with declarations for its outside names
+INTEGER ARRAY XBCKTAB(2)
+INTEGER LGCOLDSTART,MXTBPROGS,RTREF,5RTSIZE
+SUBR LOGPH,ERRFATAL
+LOGPH: ERRFATAL: EXIT
+RBUS
+%==============================================================================
+%     ( C )     G E T D A T A F I E L D
+
+% SUBROUTINE TO GET ADDRESS TO TERMINAL DATAFIELD
+% RETURNED IN X-REG.
+SUBR GETDATAFIELD
+
+GETDATAFIELD:
+       RTREF-"BAK01"
+       IF A<=0 THEN
+          IF LGCOLDSTART><0 THEN L=:X; CALL LOGPH; X=:L:=A; EXIT FI
+          A:=0
+       FI; A=:D:=0; T:=5RTSIZE; *RDIV ST
+       IF D><0 THEN CALL ERRFATAL FI
+*"-8BACS
+        X:=XBCKTAB(A)
+*"
+        EXIT
+RBUS
+
+%===========================================================================
+%                G B P I U S I N D X
+%
+% SUBROUTINE TO FIND BACKGROUND-PROGRAM-IN-USE INDEX
+%
+% ENTRY:         A=RT-DESCRIPTION ADDRESS
+%
+% EXIT:          NOT BACKGROUND-PROGRAM-IN-USE
+%
+% EXIT+1:        A=BACKGROUND-PROGRAM-IN-USE INDEX
+%
+SUBR GBPIUSINDX
+GBPIUSINDX:
+       IF A>>="9FBPR" AND A<<"9LBPR" THEN
+*"8BACS
+           IF A<<"9LTBP" THEN                     % TERMINAL/TAD BACKGROUND PROGRAM
+             A-"9FBPR"=:D:=0; T:=5RTSIZE; *RDIV ST
+             EXITA
+          FI
+          A-"2THSS"=:D:=0; T:=5RTSIZE; *RDIV ST
+          A+MXTBPROGS; EXITA                     % BATCH BACKGROUND PROGRAM
+*"-8BACS
+        FI; EXIT                                  % NOT BACKGROUND PROGRAM
+RBUS

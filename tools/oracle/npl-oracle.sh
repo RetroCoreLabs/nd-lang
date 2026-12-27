@@ -22,6 +22,10 @@
 #   MAC_QUIET       seconds of silence after )9ASSM before )9TSS is sent (default: 3). The real MAC is
 #                   silent for longer than 3 s inside a large text (measured 2026-12-25 on a 52,224-word
 #                   text), so raise it for big texts; NPL_TIMEOUT still caps the whole wait.
+#   ORACLE_ASM      the assembler of the MAC stage (ORACLE_MAC=1 or 2)                  (default: MAC)
+#                   MAC   the pack's MAC command (FMAC-1408D)
+#                   DMAC  (SYSTEM)DMAC-1915F:BPUN, the assembler ND's SINTRAN generation job ran in
+#                         (docs/measurements/nd-l07-marks-2026-12-27); LOAD-BINARY loads and starts it
 #
 # Each output directory receives:
 #   NAME.NPL     the source as given to the compiler (CR LF, 7-bit)
@@ -48,6 +52,11 @@ ND100_KEEP="${ND100_KEEP:-0}"
 NPL_PROGRAM="${NPL_PROGRAM:-NPL}"
 NPL_TIMEOUT="${NPL_TIMEOUT:-60}"
 MAC_QUIET="${MAC_QUIET:-3}"
+case "${ORACLE_ASM:-MAC}" in
+    MAC)  ASM_START="MAC" ;;
+    DMAC) ASM_START="LOAD-BINARY (SYSTEM)DMAC-1915F" ;;
+    *)    echo "npl-oracle: ORACLE_ASM must be MAC or DMAC, not ${ORACLE_ASM}" >&2; exit 2 ;;
+esac
 
 die() { echo "npl-oracle: $*" >&2; exit 2; }
 
@@ -281,9 +290,9 @@ if [ "${ORACLE_MAC:-0}" = "1" ] || [ "$MACONLY" -eq 1 ]; then
     for s in "${SRCS[@]}"; do
         n="${NAMES[$i]}"; o="${OUTS[$i]}"
         : > "$o/mac.log"
-        send "MAC"
+        send "$ASM_START"
         wait_quiet 2 20
-        { echo "== MAC"; since_mark; } >> "$o/mac.log"
+        { echo "== $ASM_START"; since_mark; } >> "$o/mac.log"
         if [ "$MACONLY" -eq 1 ]; then send ")9ASSM $n:MAC,,\"$n:BRF\""; else send ")9ASSM $n:MAC,\"$n:LST\","; fi
         wait_quiet "$MAC_QUIET" "$NPL_TIMEOUT"
         { echo "== )9ASSM"; since_mark; } >> "$o/mac.log"

@@ -1,0 +1,75 @@
+JMP 8BACS
+XBCKT=*
+*2/
+LGCOL=*;0
+MXTBP=*;0
+RTREF=*;0
+5RTSI=*;0
+              LOGPH=*
+              ERRFA=*
+EXIT
+)FILL
+              GETDA=*
+LDA    I     (RTREF
+SUB          (BAK01
+SKP   SA      GRE
+JMP           ,0001
+LDA    I     (LGCOL
+JAZ           ,0002
+COPY  DX  SL
+JPL    I     (LOGPH
+COPY  DL  SX
+COPY  SA  DX
+EXIT
+              ,0002=*
+COPY      DA
+              ,0001=*
+COPY  DD  SA
+COPY      DA
+LDT    I     (5RTSI
+RDIV ST
+SKP       DD  UEQ
+JMP           ,0003
+JPL    I     (ERRFA
+              ,0003=*
+"-8BACS
+COPY  SA  DX
+LDX ,X I     (XBCKT
+"
+EXIT
+)FILL
+)KILL ,0001 ,0002 ,0003
+              GBPIU=*
+LDT          (9FBPR
+SKP   ST  DA  MGRE
+JMP           ,0001
+LDT          (9LBPR
+SKP   ST  DA  MLST
+JMP           ,0001
+"8BACS
+LDT          (9LTBP
+SKP   ST  DA  MLST
+JMP           ,0002
+SUB          (9FBPR
+COPY  DD  SA
+COPY      DA
+LDT    I     (5RTSI
+RDIV ST
+EXIT AD1
+              ,0002=*
+SUB          (2THSS
+COPY  DD  SA
+COPY      DA
+LDT    I     (5RTSI
+RDIV ST
+ADD    I     (MXTBP
+EXIT AD1
+"-8BACS
+              ,0001=*
+EXIT
+)FILL
+)KILL ,0001 ,0002
+"
+%
+)LINE
+%
