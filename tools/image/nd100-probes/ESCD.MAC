@@ -1,0 +1,70 @@
+% ESCD - ND-100 probe (MON lane high, 2026-12-27): with escape off (71B, T 1), how many reads one typed ESC answers.
+% Real SINTRAN gave the byte 033B to two ND-500 reads in a row for one typed ESC (boot 430, LINKER-B01: 511B and then
+% 503B each got 1B; WSL ~/mlow-keep/b430-emulator.err, the "3WMONCO answer data" lines). This asks the same with
+% plain ND-100 reads: 71B, then four times MON 1 InByte (T 1); each byte read prints CR LF and the byte in octal.
+% Then 72B (escape on again) and MON 0. The row types one ESC, waits, then types X, Y and Z.
+START,  SAT     1
+        MON     71
+        SAA     4
+        STA     CNT
+LOOP,   SAT     1
+        MON     1
+        JMP     LOOP
+        STA     BY
+        JPL     NL
+        LDA     BY
+        JPL     POCT
+        MIN     CNT2
+        LDA     CNT2
+        SUB     CNT
+        JAN     LOOP
+        JPL     NL
+        SAT     1
+        MON     72
+        MON     0
+CNT,    0
+CNT2,   0
+BY,     0
+)FILL
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

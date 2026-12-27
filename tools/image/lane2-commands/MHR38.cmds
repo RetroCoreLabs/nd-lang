@@ -1,0 +1,24 @@
+# MHR38 (MON lane high, 2026-12-27): one typed ESC with escape off (71B): how many reads get the byte 033B.
+#   Boot 430 (MLA-LKESC, LINKER-B01 at NDL(ADV):, WSL ~/mlow-keep/b430-emulator.err about lines 190150-190445): after
+#   71B(1), the runner typed one byte '\033' (lane2-commands.sh line 222). nd100x's "3WMONCO answer data" lines (which
+#   print the bytes, nd100x src/machine/mfbus_bridge.c about line 3745) show 511B got 1B and then 503B got 1B again.
+#   sintranx gives the 033B to the 511B only, and its 503B waits. Whether SINTRAN gives one ESC to two reads, or the
+#   second byte came from somewhere else, is NOT VALIDATED. This row asks it with plain ND-100 reads.
+# Probe: nd100-probes/ESCD.MAC (new): 71B, then four MON 1 InByte reads, each byte printed in octal, then 72B, MON 0.
+#   Build with lane2-nd100.sh nd100-probes/ESCD.MAC, put as SYSTEM/PESCD:PROG (LANE2_FILES).
+# Set-up: a base8 copy (md5 76b596e9), ND_WORK_USER=SYSTEM, ND100X_GUEST_MON_TRACE=1, no debugger.
+# Expected if one ESC gives one byte: 033, 130, 131, 132 (ESC, X, Y, Z). If ESC is given twice: 033, 033, 130, 131.
+#   Read the printed octal lines and the [GRET 1B] A values in emulator.err.
+# Results to MON lane high: transcript, emulator.err.
+@	30	WHO-IS-ON
+KEYS	10	PESCD\r
+SLEEP	5
+KEYS	10	\033
+SLEEP	10
+KEYS	5	X
+SLEEP	3
+KEYS	5	Y
+SLEEP	3
+KEYS	5	Z
+SLEEP	5
+@	30	WHO-IS-ON
