@@ -1,0 +1,61 @@
+# NOTIS-UE1D (MON lane low, 2026-12-27): NOTIS-UE1C (boot 585) with a third log-in as user NOTIS (empty password; that NOTIS has an empty password is NOT VALIDATED, the screen shows it).
+# Question: does a 17-character subsystem name in the table start for NOTIS as it did for SYSTEM (585), or give TOO LONG PARAMETER
+# (the 2026-12-23 claim in ndmonlib test_command_files.c ~2601, whose record is gone)? LIST-REENTRANT as NOTIS shows the table first.
+# NOTIS-UE1C (NOTIS lane, 2026-12-27): does real SINTRAN refuse a 17-character name at @ by its length, or only after
+# looking it up? Boot 425 (row NOTIS-UE1B) started the reentrant subsystem NOTIS-CALC-SW-D03 (17 characters) after a
+# LOGOUT and a new log-in: `QPL10\PL20\PL30\PL40\UE-ERRORMESSAGES not available ... ERRCODE = 56B`. ndmonlib
+# (src/support/mon_command.c, near line 1927) answers TOO LONG PARAMETER for any name part over 16 characters before the
+# reentrant table, citing an older lane-2 run (~/app-l2/nclseg, no longer on disc). sintranx sue11 (no log-in between)
+# gave `"NOTIS-CALC-SW-D03"` / TOO LONG PARAMETER.
+# SET-UP: exactly as NOTIS-UE1B (boot 425): base8u md5 47111d9d3d6fada3047bb7153b14b54e, the same put files with the
+# md5s of ~/mlow-keep/b425-inputs-md5.txt (USER-ENVIRONMENT files from boot 248's pack, USER-ENVIRONMENT quota 2300,
+# the four NOTIS files and (SYSTEM)NCALC-SW-D03:NDPF), SYSTEM, MON trace on. Only the steps change: no WP-MAIN-N09.
+# Steps, each read on the screen:
+#   (a) NOTIS-CALC-SW-D03 typed right after the NCALC mode file, with NO log-out (as sue11 did);
+#   (c1) QQQQQ-CALC-SW-D03, 17 characters, no such subsystem and no such file, in the same session;
+#   (b) LOGOUT, new log-in, NOTIS-CALC-SW-D03 again (as boot 425);
+#   (c2) QQQQQ-CALC-SW-D03 again after the new log-in.
+# Each name is typed with KEYS as boot 425 typed it. If (c) gives TOO LONG PARAMETER and (a)/(b) start the program,
+# real looks the name up first; if (a) gives TOO LONG PARAMETER and (b) does not, the log-in after UE-LOAD matters.
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+@|[:?] *$	900	MODE (USER-ENVIRONMENT)UE-LOAD:MODE,,
+SLEEP	120	
+@|[:?] *$	60	LIST-REENTRANT
+@|[:?] *$	30	LOGOUT
+SLEEP	10	
+KEYS	20	\033
+KEYS	30	SYSTEM\r\r
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+@|[:?] *$	600	MODE (NOTIS)NCALC-DMP-SW-D03:MODE,,
+SLEEP	60	
+@|[:?] *$	60	LIST-REENTRANT
+KEYS	20	NOTIS-CALC-SW-D03\r
+SLEEP	30	
+ESC	15
+KEYS	20	QQQQQ-CALC-SW-D03\r
+SLEEP	20	
+ESC	15
+@|[:?] *$	30	LOGOUT
+SLEEP	10	
+KEYS	20	\033
+KEYS	30	SYSTEM\r\r
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+KEYS	20	NOTIS-CALC-SW-D03\r
+SLEEP	30	
+ESC	15
+KEYS	20	QQQQQ-CALC-SW-D03\r
+SLEEP	20	
+ESC	15
+@|[:?] *$	30	LOGOUT
+SLEEP	10	
+KEYS	20	\033
+KEYS	30	NOTIS\r\r
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+@|[:?] *$	60	LIST-REENTRANT
+KEYS	20	NOTIS-CALC-SW-D03\r
+SLEEP	30	
+ESC	15
+KEYS	20	QQQQQ-CALC-SW-D03\r
+SLEEP	20	
+ESC	15
+@|[:?] *$	30	WHO-IS-ON

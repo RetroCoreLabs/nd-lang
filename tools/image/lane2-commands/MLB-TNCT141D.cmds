@@ -1,0 +1,12 @@
+# MLB-TNCT141D (MON lane low, 2026-12-27): MLB-TNCT141 again, for the effect of MON 141B on the terminal (ndmonlib BUGS M252).
+# Boot 623 measured the call (000147B, level 1, list 625B 156B 157B 160B = 1 1 0 0; A 0 at P+1). This boot reads what it changes,
+# by NDInsight tools/sintran-segment-carver/versions/L-VSX-500/re/mon-analysis/141B-DeviceControl/CTRTO-WORDS-2026-12-27.md:
+# DEBUGGER, attached during the SLEEP 120, stop at 000147B (no condition), then before and after the call (stop at 000150B):
+#   the output data field words -4 and -3 (053616B, 053617B: physical page and address of the outside part), and from them
+#   the outside part words 13B-22B. Expect after the call: 13B 16B 17B 21B = 0, 20B = 15B, 22B bit 15 clear, 14B 15B unchanged.
+SLEEP	120	
+NCT:	60	LOAD-BINARY TNCT-2039B
+KEYS	30	TERMINAL\r
+SLEEP	900	
+ESC	20	
+@	30	WHO-IS-ON
