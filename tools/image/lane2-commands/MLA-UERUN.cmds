@@ -1,0 +1,17 @@
+# MLA-UERUN (app lane, 2026-12-27): UE-RUN-NO-B02 alone, as SYSTEM, first program after log-in, MON trace on.
+# Why: in boot 257 (MHR18, MON lane high's reading) real SINTRAN ran (USER-ENVIRONMENT)UE-RUN-NO-B02 as SYSTEM,
+#   printed nothing and did NOT come back to @ in 20 s; ESC gave only blank lines and WHO-IS-ON no @ in 30 s.
+#   sintranx (round 69) makes 79 calls and ends with MON 0 at once. Boot 257 ran it fifth, after four other
+#   programs, so its calls cannot be picked out of the trace. Here it is alone and first, so every program GMON
+#   in the trace is its own, for a call-by-call compare with sintranx m26.
+# SET-UP: fresh base8 (md5 76b596e9e24c9029ed741b1387aa7eae), ND_WORK_USER=SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), NO LANE2_MON_LOG, no debugger, no floppy.
+#   LANE2_FILES: the test root's (USER-ENVIRONMENT)UE-RUN-NO-B02:PROG (228464 bytes, md5 2f7ce78197f496454e6553f798385775),
+#   put under USER-ENVIRONMENT (make the user if missing), as in MHR18.
+# READ: every GMON from the start to the end or the ESC, where it waits (last call, P), and the screen.
+KEYS	60	(USER-ENVIRONMENT)UE-RUN-NO-B02\r
+SLEEP	30
+ESC	20	
+SLEEP	10
+KEYS	20	\r
+@	30	WHO-IS-ON
