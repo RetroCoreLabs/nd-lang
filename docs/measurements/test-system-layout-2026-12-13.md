@@ -759,6 +759,13 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     - With the partition name wrong (`ADA-PROGRAM-LOAD HI HIA`) it answers "NO SUCH FILE NAME HIA'" and loads
       nothing; `ND HIA` on that empty domain prints "WARNING: INSUFFICIENTLY LOADED SEGMENT", then SINTRAN logs
       "FATAL * 20B:14B ... ND-500(0) Monitor Internal / Fatal internal system error" (`adahi-a`).
+  - **PASCAL-500 J (ND-10187J): build steps not found, not run (application lane, 2026-12-27).** The catalogue floppy
+    (md5 2bb4f4c1) holds only PASCAL-COD-J:NRF, PASCAL-LIB-J:NRF and PASCAL-ERR-J:SYMB: no installer, no :DOM, no :MODE.
+    Searched: the floppy catalogue (no floppy has a PASCAL :DOM, :PSEG/:DSEG, :MODE or :COM); the local Norsk Data
+    mirror (ND-60.147.01, the ND-500 Pascal user guide, is listed "not available"; ND-211003B06-1 is a two-page revision
+    note with no build steps; ND-860222-2, the Pascal reference manual, has no text layer to search); NDInsight
+    (ND-895247-S01-EN covers ND-211003 B05/B06, a different product, with no steps; ND-10076J is the ND-100 Pascal).
+    A domain built by analogy would be a guess on both sides, so it is not run (coordinator, 2026-12-27).
   - **PLANC-500 G00: compile, link with NLL and run, lane 2 (application lane, 2026-12-23, `~/app-keep/plg`).**
     ND-PLANC.IMG (md5 32a9d68e, the same after) has no Linkage-Loader, only the ND Linker B01 (that route is in
     `docs/image/verification.md` section 6). So the run is on a copy of the FORTRAN base (NLL H02), with
