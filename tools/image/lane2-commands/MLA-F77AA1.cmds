@@ -1,0 +1,22 @@
+# MLA-F77AA1 (app lane, 2026-12-27): FORTRAN-100-A, the ND-100 ANSI 77 FORTRAN compiler 203053A (floppy ND-10191A-PART1),
+#   on real SINTRAN: started from the floppy (part 0), then copied to (SYSTEM) under its own name and used to compile
+#   FTNH1 (part 1). Its run-time library is on another part of the product, so no link here. No lane-2 boot has run it.
+# Why: sintranx m34 (WSL ~/app-keep/sys-fa34-m34, sys-fa34b-m34):
+#   part 0: "(ND-10191A-PART1:FLOPPY-USER)FORTRAN-100-A" gives NO SUCH FILE NAME at once: MON 50B opens "FORTRAN-100-A:PROG"
+#     by bare name and gets error 56B.
+#   part 1: banner "ND-100 ANSI 77 FORTRAN COMPILER - 203053A", "FTN:", COMPILE prints "SOURCE FILE:  FTNH1", "- NO MESSAGES",
+#     "- PROGRAM SIZE=55 COMMON SIZE=0"; FTNH1:BRF is made.
+#   This row measures real for both parts.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 = ND-10191A-PART1 (catalogue md5 ddbe57cf408b3a1dd8a5fbdebd6394fc, a *-run* copy). The
+#   probe FTNH1.FTN placed as (SYSTEM)FTNH1:SYMB, as for MLA-FTN1.
+# READ: part 0's answer and its MON 50B name; the banner, the compile summary; the file list.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+@	60	(ND-10191A-PART1:FLOPPY-USER)FORTRAN-100-A
+@	60	COPY-FILE "FORTRAN-100-A:PROG",(ND-10191A-PART1:FLOPPY-USER)FORTRAN-100-A:PROG
+FTN:	60	FORTRAN-100-A
+FTN:	120	COMPILE FTNH1,1,"FTNH1"
+@	30	EXIT
+@	30	LIST-FILES FTNH1,TERMINAL
+@	30	WHO-IS-ON

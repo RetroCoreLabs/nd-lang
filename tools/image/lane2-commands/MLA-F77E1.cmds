@@ -1,0 +1,46 @@
+# MLA-F77E1 (app lane, 2026-12-27): FORTRAN-100-E00, the ND-100/NORD-10 ANSI 77 FORTRAN compiler 203053E (1.2 MB floppy
+#   "FLOPPY", user FLOPPY-USER), on real SINTRAN. No lane-2 boot has run this compiler before.
+#   part 0: started from the floppy; part 1: copied to (SYSTEM) under its own name, compile FTNH1, link with
+#   BRF-LINKER-C01 and FORT48-1BANK-E0, run; part 2: the same object linked with FORT48-2BANK-E0, run.
+# Why: sintranx m34 (WSL ~/app-keep/sys-fe0034-m34, sys-fe0034b-m34, sys-fe0034c-m34):
+#   part 0: banner "ND-100/NORD-10 ANSI 77 FORTRAN COMPILER - 203053E", COMPILE prints "SOURCE FILE:   FTNH1:SYMB" then
+#     NO SUCH FILE NAME: MON 50B opens "FORTRAN-100-E00:PROG" by bare name (its own program file) and gets error 56B.
+#   part 1: compiles ("- NO MESSAGES", "- PROGRAM SIZE=58 COMMON SIZE=0"), FREE: P 000072-177777, the 1-bank library prints
+#     "FORTRAN-1BANK-E0 48-BIT FLOATING", "PLANC-1BANK-F00", FREE: P 037043-177777; PFTNH1 prints HELLO and "STOP 0".
+#   part 2: "Brl message: Mixed one/two bank routines", FREE: P 030076-177777 D 006703-177777; PFTNH1 prints "///////" and
+#     "/:	///////", then calls MON 54B DeleteFile with a name starting "(", where sintranx stops (not measured).
+#   This row measures real for all three parts.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 = volume FLOPPY (catalogue md5 b1cf6b1be691da9c1f41ff1746e6cbbe, 1261568 bytes, a *-run*
+#   copy). The probe new-planc tools/image/nd100-probes/FTNH1.FTN placed as (SYSTEM)FTNH1:SYMB (CR LF, even parity).
+# READ: part 0's answer and its MON 50B name; the compile summary; every Brl FREE line and message; what each program
+#   prints; in part 2 the [GMON 54B] line, its name string and its answer.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+# part 0: from the floppy
+FTN: 	60	(FLOPPY:FLOPPY-USER)FORTRAN-100-E00
+KEYS	30	COMPILE FTNH1,1,"FTNH1"\r
+SLEEP	30
+KEYS	30	\r
+@	30	EXIT
+# part 1: copied to SYSTEM
+@	60	COPY-FILE "FORTRAN-100-E00:PROG",(FLOPPY:FLOPPY-USER)FORTRAN-100-E00:PROG
+FTN: 	60	FORTRAN-100-E00
+FTN: 	120	COMPILE FTNH1,1,"FTNH1"
+@	30	EXIT
+Brl: 	60	BRF-LINKER-C01
+Brl: 	30	PROGRAM-FILE "PFTNH1"
+Brl: 	60	LOAD FTNH1
+Brl: 	60	LOAD (FLOPPY:FLOPPY-USER)FORT48-1BANK-E0
+@	60	EXIT
+@	60	PFTNH1
+# part 2: the 2-bank library
+Brl: 	60	BRF-LINKER-C01
+Brl: 	30	PROGRAM-FILE "PFTNH2"
+Brl: 	60	LOAD FTNH1
+Brl: 	60	LOAD (FLOPPY:FLOPPY-USER)FORT48-2BANK-E0
+@	60	EXIT
+KEYS	30	PFTNH2\r
+SLEEP	30
+ESC	15
+@	30	WHO-IS-ON
