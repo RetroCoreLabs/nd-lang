@@ -1,0 +1,21 @@
+# MLB-CRLF1 (MON lane low, 2026-12-27; plan P2-3, ndmonlib BUGS M251): who writes the CR LF that follows the first ND-500 use.
+#   Boot 484 (MLB-NFSP3) and WSL ~/laneB-keep/qmrvj show it is not the 60B call: a SINTRAN program writes it with its own
+#   MON 2B at P=061406B (in the trace GMON P=061406, so the MON itself is at 061405B), device 1 (T=1), B=176200B, A=15B
+#   then 12B, just before the start-up ND-500-MON-J 15B returns (b484 lines 6179-6183), and again at 10204 and 11272.
+#   The MON trace's GMON P is the MON's own address + 1 (boot 485, checked with the debugger at 146256B).
+# SET-UP: a base8 copy, user SYSTEM (on the console, terminal 1), MON trace on, debugger on (MON lane low attaches; ONE
+#   debugger boot at a time, under ~/mlow-keep/debugger.lock); LANE2_FILES as MLB-NFSP3: the test root's
+#   SYSTEM/NFS-PLACE-PC-A00.PROG, -FS-A00.PROG and -PM-A00.PROG as (SYSTEM)NAME:PROG.
+# DBG (every stop set while nd100x holds the CPU at boot, before the first continue):
+#   1. 061405B, any level, condition A == 015 (the CR): at each hit read P, the level (PIL), PCR, all registers, RTREF
+#      (resident 004007B) and 30B words of the RT description it points at; then continue. Keep every hit to the end.
+#   2. 146260B on level 1 with T == 112B (ND-500-MON-J's skip return after its start-up 15B at 146256B): registers, once;
+#      so the order of 1 and 2 is read.
+#   3. 146256B on level 1 with T == 112B (the 15B itself): registers, once.
+# READ: the order of the hits; which RT description 061405B runs under (its name, from LIST-RT-DESCRIPTION below);
+#   the session.log bytes from each echoed program name to the next @, as MLB-NFSP3.
+@	90	NFS-PLACE-PC-A00
+@	90	NFS-PLACE-FS-A00
+@	90	NFS-PLACE-PM-A00
+@	120	LIST-RT-DESCRIPTION,,
+@	30	WHO-IS-ON
