@@ -973,3 +973,32 @@ copy of the floppy (md5 checked)]:
 - The DS C02 and RG installers read the same output from compiled programs (DS-XCOM, INST-RG-100-C02:PROG); their
   reading rule is not in plain text and is NOT VALIDATED. DS printed "This system requires 1114 pages on the segment
   files." (see Q70's own text).
+
+## ID's second RT-LOADER job, LIST-FREE-SEGMENTS: what it needs and whether it is buildable (2026-12-27)
+
+**How the ID installer reads it** [V, `(FLOPPY-USER)IN-DS-ID-EN-A00:PROG` lines 3891-3953 on floppy 211093A00-EN-01D]:
+`check_free_seg` runs only if `need_free_seg` (6, `:INIT` line 195) is not 0. It writes `@DISABLE-ESCAPE-FUNCTION,,` /
+`@RT-LOADER` / `LIST-FREE-SEGMENT,,` / `EXIT` as a mode job with output to its TEMP file, then reads the file line by
+line. On each line it repeatedly finds `' ^d'` (a space then a digit), counts one, and goes on after it
+(`xbuffer:=xbuffer(fsn+2:)`). At 6 it passes ("There is enough free segments.", message 323); at end of file with fewer it
+prints message 322 "There is NOT enough free segments." and stops. It does not read the values, so their size and order
+do not matter to it; only that at least 6 numbers each follow a space (other text with a space before a digit would
+count too).
+
+**What lane 2 prints** (reentrant-segments-2026-12-04.md section 2): "free segments in octal, 8 a line: `32 33 34 132 133
+134 135 ...` to `3261`"; after three LOAD/DUMP-REENTRANT commands 132B-134B are gone. Only that summary is kept: no raw
+screen or file of it exists in the records searched (~/mlow-keep, ~/notis-lane, ~/app-l2, new-planc docs).
+
+**What sintranx's SEGMENTS.JSON gives:** the "segments" list (number, name, file, pages) of the segments sintranx itself
+holds, and the reentrant list. It has no SINTRAN segments (real's 1-127B), and no rule for the top of the range.
+
+**Buildable from measured facts alone? No, not as real prints it.** Not measured: the exact spacing and line layout;
+which numbers count as free (why 32B-34B are listed while SINTRAN segments around them are not: ndmonlib BUGS M64); where
+the list ends (3261B on that pack) and why. What IS measured is enough for the ID installer's own test (6 numbers after
+spaces), but a list built to pass that test without the real rule would be an answer made to fit, so no test cases are
+written yet.
+
+**Lane-2 row to measure it:** `tools/image/lane2-commands/NOTIS-LFS1.cmds` on a copy of wp1w-ds: LIST-FREE-SEGMENTS to
+a file (bytes kept with ndtool -x --xat), the same to TERMINAL, and the installer's `LIST-FREE-SEGMENT,,` form; plus
+`ndtool --segments` of the pack after the run, to match each listed number against the segment table. Test cases for
+MON lane low follow from that boot: input = the segment table of that pack, expected = that file's bytes.

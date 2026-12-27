@@ -1,0 +1,22 @@
+# NOTIS-LFS1 (NOTIS lane, 2026-12-27): RT-LOADER LIST-FREE-SEGMENTS on the pack IN-DS-ID-EN-A00 runs on, as the
+# installer runs it (to a file) and to the terminal, so its exact layout and its free rule are measured.
+# Pack: a COPY of ~/notis-lane/base/wp1w-ds.img (md5 b5eeb338e2f78058c6b72b5260a5a67f; check it and write it to the
+# inputs file). No floppy. Nothing put on the pack. SYSTEM on terminal 1. MON trace on, no debugger.
+# After the boot, take (SYSTEM)LFS1-OUT:TEMP off the pack with ndtool -x --xat (never -p) and keep its bytes, and keep
+# `ndtool --segments` of the pack after the run, so each listed number can be matched against the segment table.
+# Why: the ID installer (floppy 211093A00-EN-01D, IN-DS-ID-EN-A00:PROG lines 3891-3953) runs `LIST-FREE-SEGMENT,,`
+# inside RT-LOADER with output to its TEMP file and counts the numbers that follow a space; it needs 6. What is measured
+# so far (reentrant-segments-2026-12-04.md section 2) is the content in words only ("octal, 8 a line, 32 33 34 132 ... to
+# 3261"); the exact spacing, the line ends, and why 32B-34B are listed (ndmonlib BUGS M64) are not.
+# Rows: the command with its measured OUTPUT FILE: question answered by a file name (rt-loading-lane2-2026-12-05.md
+# section 2 measured that question), then answered by TERMINAL, then the installer's own form `LIST-FREE-SEGMENT,,`
+# typed at the terminal (what the empty parameters do outside a mode job is NOT VALIDATED; read whatever it prints).
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+@|[:?] *$	30	RT-LOADER
+\*	30	LIST-FREE-SEGMENTS
+FILE: *$	30	"(SYSTEM)LFS1-OUT:TEMP"
+\*	30	LIST-FREE-SEGMENTS
+FILE: *$	30	TERMINAL
+\*	30	LIST-FREE-SEGMENT,,
+\*	30	EXIT
+@|[:?] *$	30	WHO-IS-ON
