@@ -1,0 +1,20 @@
+# MLA-SIM3 (app lane, 2026-12-27): TPH SIMULA O made by hand, then one compile, on real SINTRAN.
+# Boot 328 (MON lane low): "DUMP-REENT SIMULA 0 0 (ND-10058O:SYSTEM)N10-SIMULA:BPUN" typed by hand made the segment
+# (LIST-REENTRANT: 0B 0B 132B SIMULA). sintranx m25 does the same (segment 213B), then SIMULA prints "TPH SIMULA 4.135" and ">",
+# and COMPILE HELLO prints the copyright text ("Copyright (c) 1982 TPH Data A.S." ... "constitutes a violation of copyright" ...
+# the TPH address) and the program ends by its own 0B (WSL ~/app-keep/sys-sim25-m25). The earlier m23 stop "GETERR WITH NO
+# EMERGENCY OBJECT (Data area shortage)" did not come. Whether real prints the same copyright text and ends, or compiles, is
+# not measured.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), SYSTEM, MON trace on, no debugger, keep the pack and the file
+# list before and after. Floppy unit 0 = ND-10058O (NDDISK22, md5 9835fd230b057293aa95307064e70ce3). LANE2_FILES:
+# WSL ~/app-keep/simrow/HELLO.SYMB=SYSTEM/HELLO:SYMB (md5 119ad7d917e1c7bc5f80dba85337fb9d).
+# READ: what COMPILE HELLO prints, whether the program ends after the copyright text, which files it leaves (file list after),
+# and the MON calls between COMPILE and the end (the 7B/10B block transfers and the last call).
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@	120	DUMP-REENT SIMULA 0 0 (ND-10058O:SYSTEM)N10-SIMULA:BPUN
+@	30	LIST-REENTRANT
+>	60	SIMULA
+IN:@	300	COMPILE HELLO
+@	30	LIST-FILES (SYSTEM)HELLO,TERMINAL
+@	30	WHO-IS-ON
