@@ -1,0 +1,48 @@
+# NOTIS-UE1B (NOTIS lane, 2026-12-27): NOTIS-UE1 on base8u instead of boot 248's pack. Boot 248's pack starts the
+# console in the User Environment login, which the runner cannot get past (boot 417, round62-sort-2026-12-25.md 7.1).
+# What the two programs need from that pack is the User Environment as boot 248's REAL install left it, loaded, but
+# not enabled on the terminals.
+# Pack: base8u.img md5 47111d9d3d6fada3047bb7153b14b54e (user USER-ENVIRONMENT with 0 files). SYSTEM, MON trace on,
+# no debugger.
+# PREREQUISITE PUT BY HAND, NOT PART OF ANY REAL INSTALL: the files boot 248's UE C03 SW install made
+# (~/mlow-keep/b248-files-diff.txt, the lines with '>'), taken out of a copy of ~/mlow-keep/b248-pack with ndtool -x
+# as they are (holes and parity kept), md5 of each to be written to the run's inputs file:
+#   USER-ENVIRONMENT: every file listed there, from UE-LOG-FILE:DATA to UE-FUNC-C03:PROG, BUT NOT UE-ENABLE:MODE
+#     (it switches the terminals to the UE login; leaving it out is the point of this row).
+#   SYSTEM: UE-ERMSG-EN-D00:ERR, UE-ERMSG-SW-D00:ERR, UEER-RENAME-D00:PROG.
+#   Not taken: SEGFIL0, RTFIL, SYSTEM-OUTPUT-1, PMA-ERS-BUFFER, the install's own X-COM-001, UE-INSTALL-C:COM, UE-TEMP.
+#   USER-ENVIRONMENT needs about 1230 pages (the install's own figure, boot 233).
+# The row then runs UE-LOAD:MODE, the install's own load step. That it loads the UE segments and starts the P-server on
+# base8u as it did on boot 248's pack is NOT VALIDATED; this run shows it.
+# Then as in NOTIS-UE1: user NOTIS: WP-MAIN-N09:PROG, NCALC-DMP-SW-D03:MODE, NCALC-S1-SW-D03:PROG, NCALC-S2-SW-D03:PROG;
+# user SYSTEM: NCALC-SW-D03:NDPF (test root SYSTEM, md5 0372ccf2ac712b8ed2a7df9853304838). Each program first after a
+# fresh log-in; ESCAPE after the wait.
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+@|[:?] *$	900	MODE (USER-ENVIRONMENT)UE-LOAD:MODE,,
+SLEEP	120	
+@|[:?] *$	60	LIST-REENTRANT
+@|[:?] *$	60	LIST-RT-PROGRAMS TERMINAL
+@|[:?] *$	30	LOGOUT
+SLEEP	10	
+KEYS	20	\033
+KEYS	30	SYSTEM\r\r
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+KEYS	20	(NOTIS)WP-MAIN-N09\r
+SLEEP	30	
+ESC	15
+@|[:?] *$	30	LOGOUT
+SLEEP	10	
+KEYS	20	\033
+KEYS	30	SYSTEM\r\r
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+@|[:?] *$	600	MODE (NOTIS)NCALC-DMP-SW-D03:MODE,,
+SLEEP	60	
+@|[:?] *$	60	LIST-REENTRANT
+@|[:?] *$	30	LOGOUT
+SLEEP	10	
+KEYS	20	\033
+KEYS	30	SYSTEM\r\r
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+KEYS	20	NOTIS-CALC-SW-D03\r
+SLEEP	30	
+ESC	15
