@@ -1,0 +1,4 @@
+# MLC68G (MON lane low, 2026-12-27, for the app lane's round 68: rows with no raw lane-2 log). Each program is typed at the @ prompt, the run waits until the console has been quiet 2 s (at most the seconds given), then ESCAPE. MON log on. No debugger.
+# Logged in as GAMES. STAR-TREK:PROG, the whole screen until it waits (quiet 2 s, at most 120 s).
+KEYS	120	STAR-TREK\r
+ESC	20

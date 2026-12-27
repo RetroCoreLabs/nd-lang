@@ -1,0 +1,6 @@
+# MLC68U (MON lane low, 2026-12-27, for the app lane's round 68: rows with no raw lane-2 log). Each program is typed at the @ prompt, the run waits until the console has been quiet 2 s (at most the seconds given), then ESCAPE. MON log on. No debugger.
+# Logged in as USER-ENVIRONMENT. UE-FUNC-NO-B01:PROG, then UE-PMAN-NO-B00:PROG.
+KEYS	60	UE-FUNC-NO-B01\r
+ESC	20
+KEYS	60	UE-PMAN-NO-B00\r
+ESC	20

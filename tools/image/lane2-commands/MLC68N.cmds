@@ -1,0 +1,6 @@
+# MLC68N (MON lane low, 2026-12-27, for the app lane's round 68: rows with no raw lane-2 log). Each program is typed at the @ prompt, the run waits until the console has been quiet 2 s (at most the seconds given), then ESCAPE. MON log on. No debugger.
+# Logged in as NOTIS. BG-RAST-C04:PROG, then DS-SUBSTITUTE:PROG.
+KEYS	60	BG-RAST-C04\r
+ESC	20
+KEYS	60	DS-SUBSTITUTE\r
+ESC	20

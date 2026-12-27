@@ -1,0 +1,15 @@
+# MLC68S (MON lane low, 2026-12-27, for the app lane's round 68: rows with no raw lane-2 log). Each program is typed at the @ prompt, the run waits until the console has been quiet 2 s (at most the seconds given), then ESCAPE. MON log on. No debugger.
+# Logged in as SYSTEM. Files from the sintranx test root, SYSTEM/: ACCOUN-SERV-PROG:PROG, MAKEDRL-F02:PROG, TCCOM:PROG, CC-COM-100:PROG, FMAC-1920C:PROG, TEST-REAL:DOM.
+# TEST-REAL is started with "ND TEST-REAL". NOT VALIDATED that this line form starts a domain on this pack.
+KEYS	60	ACCOUN-SERV-PROG\r
+ESC	20
+KEYS	60	MAKEDRL-F02\r
+ESC	20
+KEYS	60	TCCOM\r
+ESC	20
+KEYS	60	CC-COM-100\r
+ESC	20
+KEYS	60	FMAC-1920C\r
+ESC	20
+KEYS	120	ND TEST-REAL\r
+ESC	20

@@ -1,0 +1,8 @@
+# MLC68B (MON lane low, 2026-12-27, for the app lane's round 68: rows with no raw lane-2 log). Each program is typed at the @ prompt, the run waits until the console has been quiet 2 s (at most the seconds given), then ESCAPE. MON log on. No debugger.
+# Logged in as BPUN-FILES. DB-GRAFS:BPUN first after the log-in (app lane: two lane-2 records disagree, STACK OVERFLOW AT 076522B or nothing), then DEBUGGER-F01:BPUN and ACCRT-F00:BPUN, each with LOAD-BINARY.
+KEYS	60	LOAD-BINARY DB-GRAFS:BPUN\r
+ESC	20
+KEYS	60	LOAD-BINARY DEBUGGER-F01:BPUN\r
+ESC	20
+KEYS	60	LOAD-BINARY ACCRT-F00:BPUN\r
+ESC	20
