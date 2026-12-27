@@ -1,0 +1,23 @@
+# MHR20C (MON lane high, 2026-12-27): one probe of MHR20 (the BMCAL ring rule), alone in its boot, no debugger.
+# Why a boot of its own: in boot 267 (MHR20) the second and later FMAC-1408D runs answered "M5MACIMG:DATA" with
+#   FILE ALREADY EXISTS, took the ASSM line as the image-file name (ILLEGAL CHARACTER IN PARAMETER), and nothing was
+#   assembled (~/mlow-keep/b267-transcript.txt). One FMAC run per boot is measured to work (b162, b267 MRGA, b269).
+# The rule (026-S3IMPIT BMCAL 032247B; docs/measurements/illegal-monitor-call-bmcal-carve-2026-12-26.md): a class-1
+#   call from a background program on ring 0 or 1 is refused before the call's own routine runs. Expected: "S", CR LF,
+#   "  ERROR 00 AT <the word after the MON>; ILLEGAL MONITOR CALL", "    <number>", @ (as MRGA in boot 267, which
+#   also logged an error-program report from BAK01). Anything else ("E", "F", another error) means the rule is wrong.
+#   MRGC: 124B device 1, output part, RT program 0.
+# Pack: a base8 copy (~/mlow-bA/base8.img, md5 76b596e9). Put (SYSTEM)MRGC:MAC from tools/image/nd100-probes.
+#   User SYSTEM. RUN WITH: ND100X_GUEST_MON_TRACE=1.
+# Results to MON lane high: the transcript, and the error device's report if it is kept.
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM MRGC:MAC,,"MRGC:BRF"
+IN:@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PMRGC"
+Brl: 	120	LOAD MRGC
+IN:@	60	EXIT
+@	60	LIST-FILES P,TERMINAL
+@	60	PMRGC
+@	30	WHO-IS-ON

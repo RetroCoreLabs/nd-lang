@@ -1,3 +1,7 @@
+# ROW FAULT (2026-12-27): this row runs FMAC-1408D three times in one boot. In boot 267 (MHR20), the same pattern
+#   answered "M5MACIMG:DATA" with FILE ALREADY EXISTS on every FMAC run after the first, so those probes were never
+#   assembled; in boot 184 (this row) the second ASSM gave ILL. CHARACTER. Trust only the FIRST probe's result (MTS1).
+#   MONZN and M317S need a boot each, as MHR20B-E do.
 # MHR16 (MON lane high, 2026-12-26): the remaining unmeasured TERMINAL-STATUS and DIRECTORY-STATISTICS cases on base8
 # (ndmonlib BUGS M140, M155, M174). A fresh base8 copy, ND_WORK_USER=SYSTEM, MON trace on, LANE2_TELNET_PORT (a free
 # port of its own), LANE2_FILES on SYSTEM: nd100-probes/MTS1.MAC=SYSTEM/MTS1:MAC, nd100-probes/MONZN.MAC=SYSTEM/MONZN:MAC,
