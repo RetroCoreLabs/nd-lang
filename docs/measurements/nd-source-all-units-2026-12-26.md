@@ -916,3 +916,67 @@ the group it is in gains (PARAN 3,012 to 3,259 equal). The groups after it lose:
 at 034535, L07 034534: one word later), NNT41 980/995 to 6/139. So before, the 2 words the macro did not write hid a
 place after it where our code is longer than L07's; that place: not
 read.
+
+## After the MAC macro fix; U02's one word is a round cap, not a code length (2026-12-27)
+
+**Run.** Release build of the working tree at 02f282e73 (after 9d96af231, the MAC fix: a macro parameter at a line end
+takes the line end with it, `*` is no multiply) in a new `/tmp` folder, deleted after; every npl and mac call under
+`ulimit -v 2000000` and `timeout 60`; J units in the corpus; `--build-macros
+../nd-source-build-macros-2026-12-27/L07-BUILD-MACROS.MAC`. All 45: **65,090/76,669, 440 records**; the section above
+had 65,089/76,669, 440.
+
+| Unit | Above (65,089 run) | Now | Change |
+|---|---|---|---|
+| U02 | 4208/4931, 0 | 4208/4931, 0 | 0 |
+| U04 | 985/999 | 985/999 | 0 |
+| U13 | 2062/2727 | 2062/2727 | 0 |
+| U20 | 4272/5193 | 4272/5193 | 0 |
+| U23 | 2419/2440 | 2419/2440 | 0 |
+| U39 | 1751/2020 | 1751/2020 | 0 |
+| U41 | 1728/1783 | 1728/1783 | 0 |
+| U44 | 608/608 | 608/608 | 0 |
+| U45 | 132/132 | 132/132 | 0 |
+| U06, U14, U16, U17, U37 (values of the section before, unchanged in the 65,089 run) | 2673/3614, 1628/1796, 1657/1801, 748/752, 6394/6740 | the same | 0 |
+| the other 31 | not written down per unit | | +1 in total |
+
+So the MAC fix changes one word in all 45 units. Which unit gained it: not known - the 65,089 run's per-unit numbers
+for those 31 units were not kept, and no unit-by-unit "before" exists to compare with. Every one of the 14 units with
+a written number is unchanged; U02 (the one CNVBYADR use) is unchanged, as expected, because the rebuilt macro file
+already ended every `$FLD` with a blank (the form the fix is about).
+
+**U02: where ours is one word longer.** `drift.py`-style reading of our listing (`listing-g.txt`) against L07,
+groups of the last round:
+
+| Group | From | Equal |
+|---|---|---|
+| PARAN (holds NNC40) | 025777 | 3259/3294 |
+| IOFEX | 034335 | 77/89 |
+| TOSYM | 034466 | 10/39 |
+| FUNCS | 034535 (L07 034534) | 12/513 |
+
+The code of IOFEX and TOSYM is the same length in both; every difference there is a literal reference one word too far
+(`MPY (2` ours 120140, L07 120137, and so on). The literal pool of the `*)FILL` before FUNCS (source line 1924,
+ND's listing 034507) has 22 cells in ours and 21 in L07. Our pool, in order: S500S, RTREF (004007), **000027**, 2, ...;
+L07's: S500S, 004007, **2**, .... The extra cell 000027 is read by our word 034342 `STT I (5RSEG` (011142,
+displacement 142 to the cell), from source line 1890 `T:=RTREF.RSEGM=:5RSEGM`. L07 has `STT 27,B` (010427) there: a
+B-relative variable, no cell. Our prelude declares `INTEGER 5RSEG` (a global at 27), so our npl goes through a cell.
+
+**Cause, in plain words:** the rule that reads the declaration from the image already knows this form (image_kind,
+"disp": the image `,B` direct with displacement = the list value) and found `DISP 27; INTEGER 5RSEG; PSID` - but in
+round 6, the last round `all_units.py` runs (`range(6)`). The declaration went into the prelude and was never compiled.
+The two CNVBYADR words added before pushed every name after them, so the names of U02 came one round later than before
+(round list: 23, 6, 2, 1, 1, 3 new declarations; 5D41, 5P4 and 5RSEG in round 6). Not a declaration kind, and not a code
+length: a cap on the rounds.
+
+**Measured** with a new option `--rounds N` (default 6, as before) and `--rounds 20 --only U02 --only U30`: U02 stops by
+itself after 8 rounds (round 7: 5DD4, 5DD5; round 8: none) at **4924/4926** (PARAN 3292/3294, IOFEX 89/89, TOSYM 38/38,
+FUNCS 510/510, NNT41 995/995); +716 on the 4208. A unit that ends with declarations still pending now says so in the
+result (`rounds_cap_hit`): at 6 rounds U02 (5D41, 5P4, 5RSEG) and U30 (CINDA).
+
+**U30 does not stop at 20 rounds either** (5151/7681 at 6 and at 20): CINDA's declaration flips every round, `DISP
+177743; INTEGER POINTER CINDA; PSID`, then `DISP 177743; INTEGER CINDA; PSID`, then the pointer again. Each form makes
+the image ask for the other one. Why: not read (open; a defect of the image rules, `kernel-match.image_kinds` /
+`merge_decls`, to be read in U30's listing). The default stays 6 until that is settled: with a higher default U30 only
+costs time, U02 gains 716 words - the next all-45 run should use `--rounds 20` and read `rounds_cap_hit`.
+
+No tools/npl file changed; `all_units.py` only (`--rounds`, `rounds_cap_hit`).

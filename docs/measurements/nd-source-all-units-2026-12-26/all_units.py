@@ -216,7 +216,7 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
         res["line_words"] = km.listing_line_words(lst_lines, clean)
     res["front"] = len(plines) + len(lib_true)
     names = set(kinds)
-    for rnd in range(6):
+    for rnd in range(o.rounds):
         text = place.compile_unit(km, o.npl, plines, body, work, values)
         if text is None:
             res["error"] = "our npl wrote no MAC text"
@@ -340,6 +340,10 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
         if noroom:
             res.setdefault("no_room", []).extend(noroom)
     res["prelude"] = plines
+    # the round cap reached while the last round still found declarations: they are in the prelude but no round
+    # compared with them (U02 5RSEG, U30 CINDA at 6 rounds, 2026-12-27), so the unit's numbers are not its last word
+    if res["rounds"] and res["rounds"][-1]["new_decls"]:
+        res["rounds_cap_hit"] = sorted(res["rounds"][-1]["new_decls"])
     return res
 
 
@@ -355,6 +359,8 @@ def main():
                     help="more kernel-match unit files for the corpus only (made_preludes): the units, the files they "
                          "were cleaned from, the listings")
     ap.add_argument("--only", action="append")
+    ap.add_argument("--rounds", type=int, default=6, help="most compile rounds per unit (default 6); a unit whose last "
+                    "round still found new image declarations stops there, its new_decls not yet applied")
     ap.add_argument("--build-macros", action="append", metavar="FILE",
                     help="a MAC text assembled in front of every unit (place.assemble), e.g. the rebuilt build-file "
                          "macros ../nd-source-build-macros-2026-12-27/L07-BUILD-MACROS.MAC; not used by the "
