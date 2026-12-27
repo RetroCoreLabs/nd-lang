@@ -1252,3 +1252,45 @@ sintranx m32 (md5 3805bfdf), same commands as sue8.
 
 To compare segment numbers fairly, the root needs base8u's own segment set, which pack2root does not take
 from the pack today.
+
+## NOTIS parts that looped in round 74: which subsystem each belongs to (research, 2026-12-27)
+
+These are parts of a product. Each product's load-mode file builds the parts into one or more subsystems
+(DUMP-PROGRAM-REENTRANT gives the subsystem its name and loads its first part; LOAD-REENTRANT-SEGMENT
+adds the other parts on their own named segments). What the user types at @ is the subsystem name, not
+the part's file name. All mode files below were read as text (bit 7 taken off).
+
+Sources:
+- [WP] (NOTIS)WP-100-DUMP-N:MODE, md5 1ec73008..., generated 22-FEB-89;
+- [BG] (NOTIS)BG-100-DUMP-C:MODE, md5 6cd5ba54..., generated 02-AUG-88;
+- [DR] (NOTIS)DUMP-DRAW-B-100:MODE, md5 85257c03..., generated 02-AUG-88;
+- [IR] (NOTIS)IR-100-DUMP-G:MODE, md5 5d695524..., generated 08-JUN-88;
+  the four from the wp1w-ds root copy (~/notis-lane/sx/rwp1wds-re/root, made from the wp1w pack earlier in
+  this page);
+- [PG] (RELEASE-NTX)DUMP-PG-K01:XCOM, md5 82cda517..., on floppy 210260K02-XX-01D (archive md5
+  d0d083a00468b1c55e8fac6690ea98e8, copy md5 checked);
+- [SEG] the test root's SEGMENTS.JSON (copy in ~/notis-lane/sx/rb8ue/root): segment numbers there, and the
+  only source found for OR.
+
+| Part (round 74 row) | Subsystem the user types | Its segments (name, number in the test root) | Source |
+|---|---|---|---|
+| WP-EDITOR-N09, WP-CMD-N09, WP-IO-N09, WP-RES-N09, WP-SPOL-N09, TF-UTIL-N09 | NOTIS-WP (main part WP-MAIN-N0, segment WPMAINN 164B); also NOTIS-TF (TF-MAIN-N, TFMAINN 165B) and WP-PRINT (WP-PRINT-N, WPPRINN 155B) | WPEDITN 156B, WPCMDN 157B, WPRESN 160B, WPION 161B, WPSPOLN 162B, TFUTILN 163B, each by LOAD-REENTRANT-SEGMENT | [WP], [SEG] |
+| DRAW1-B04, DRAW2-B04, DRAW3-B04 | NOTIS-DRAW-B (main part DRAW0-B, NDR0B 134B) | NDR1B 135B, NDR2B 136B, NDR3B 137B | [DR], [SEG] |
+| BG-UI2-EN-C04 | NOTIS-BG (main part BG-UI0-EN-C, BGEN0C 140B) | BGEN1C 141B (BG-UI1), BGEN2C 142B (BG-UI2) | [BG], [SEG] |
+| BG-PR1-EN-C04, BG-PR3-EN-C04 | BG-PROD-EN-C (main part BG-PR0-EN-C, PREN0C 143B); BG-RAST-C is a third subsystem (BGRASTC 147B) | PREN1C 144B (PR1), PREN2C 145B (PR2), PREN3C 146B (PR3) | [BG], [SEG] |
+| IR-START/EDIT/SERO/DB-SW-G03 (IR-*) | NOTIS-IR-SW-G (main part IR-MAIN-SW-G, IRMASWG 172B) | IRSTSWG 166B, IREDSWG 167B, IRSESWG 170B, IRDBSWG 171B | [IR], [SEG] |
+| IR-SERVICE/UPDATE/SPADOK-SW-G03 | each its own subsystem: IR-SERVICE-SW-G (IRSVSWG 173B), IR-UPDATE-SW-G (IRUPSWG 174B), IR-SPADOK-SW-G (IRSPSWG 175B) | one segment each | [IR], [SEG] |
+| IR-MAIN-SW-G03 | it is the main part of NOTIS-IR-SW-G (above) | IRMASWG 172B | [IR], [SEG] |
+| PG-JULIE-K66, PG-PAGINATE-K66 | PG-<language>, e.g. PG-EN (main part PG-MAIN-<language>, segment PGMAI<language>); BATCH-PG is a second subsystem (PG-BATCH-1/2/3, PGBATC1-3) | PGJULIE, PGPAGIN (also PGEDITO, PGUTILI), by LOAD-REENTRANT-SEGMENT; not in the test root's SEGMENTS.JSON | [PG] |
+| OR-COMMAND-C00, OR-JULIE-C00 | NOT FOUND: no load procedure for OR on any catalogued floppy (210636C00-EN-1D and -XX-2D hold only programs and text files) nor in the wp1w root | test root has ORADCOM 207B (SYSTEM)OR-COMMAND-C, ORJULIE 204B (SYSTEM)OR-JULIE-C, ORMAIEN 201B (SYSTEM)OR-MAIN-EN-C, OREDITO 202B, ORUTILI 203B, ORADUTI 205B, ORADDIS 206B; who wrote those and the subsystem name: NOT VALIDATED | [SEG] |
+| NOTIS-BG-SW-B02 | NOT FOUND: no load procedure in the archive catalogue or the wp1w root mentions it; BG-100-DUMP-C is for version C only | not in the test root's SEGMENTS.JSON | catalogue search, wp1w root |
+
+Notes:
+- The mode files name the parts short (WP-EDITOR-N, DRAW1-B, BG-PR1-EN-C, IR-MAIN-SW-G); the files on the pack
+  are N09, B04, C04, G03. That SINTRAN takes the short name as the full file is the usual file-name
+  abbreviation; that it picks exactly these versions when several are present: NOT VALIDATED.
+- The test root holds all these segments but its reentrant list holds only BACKUP-SYSTEM-I: so no subsystem
+  name above is known to the test root, which is why typing one cannot work there yet (MON lane low's finding).
+- Each load-mode file is to be run as SYSTEM after the product's files are on the pack (header of each file:
+  "Include the following command in the DUMP-REENTRANT file: @MODE (PACK-ONE:NOTIS)...:MODE,,,,,").
+  PG's is a :XCOM command file and asks for a language (default EN) unless run as user RELEASE-NTX.
