@@ -1,0 +1,30 @@
+# MLA-PI02 (app lane, 2026-12-27): MLA-PI01 (boot 449) with (SYSTEM)HELLO:LIST deleted first, so the compile runs;
+#   then the listing is printed, the program linked with BRF-LINKER-C01 and run.
+# Why: in boot 449 base8 already held (SYSTEM)HELLO:LIST, so COMPILE answered FILE ALREADY EXISTS and nothing could be
+#   compared. sintranx m33 (test root, no HELLO:LIST) prints "8 Lines compiled.  No diagnostics.".
+# SET-UP: a fresh copy of base8, user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1), no debugger,
+#   keep the file list before and after, and keep (SYSTEM)HELLO:LIST, HELLO:BRF and PHI02:PROG after the run.
+#   LANE2_FILES: as MLA-PI01: (SYSTEM)PLANC-100-A-I01:PROG and (SYSTEM)PLANC-100-B-I01:PROG from the sintranx test root
+#   (binary, no parity); tests/oracle100/HELLO.PLNC as (SYSTEM)HELLO:PLNC with CR LF line ends and even parity.
+#   Floppy unit 0 = ND-10309 F00 (catalogue md5 fd9a9296290fb76318e4ca1fe2a0eb63, a *-run* copy;
+#   volume name 10309F00-1S in the catalogue, (FLOPPY-USER)PLANC-1BANK-F00:BRF). No PLANC-100 I library is in the catalogue; that the F00 library links with
+#   code from compiler version I is NOT VALIDATED - this row measures it.
+# READ: DELETE-FILE's answer, the compile line, the listing printed by COPY-FILE, the linker answers and FREE: lines,
+#   what PHI02 prints.
+@	60	DELETE-FILE HELLO:LIST
+@	60	DUMP-PROGRAM-REENTRANT PLANC-100-I01 (SYSTEM)PLANC-100-A-I01,XPLANC1
+@	60	LOAD-REENTRANT-SEGMENT (SYSTEM)PLANC-100-B-I01,XPLANC2
+@	30	LIST-REENTRANT
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+\*	60	PLANC-100-I01
+\*	120	COMPILE HELLO:PLNC,"HELLO:LIST","HELLO:BRF"
+@	30	EXIT
+@	30	LIST-FILES HELLO,TERMINAL
+@	60	COPY-FILE TERMINAL,HELLO:LIST
+Brl: 	60	BRF-LINKER-C01
+Brl: 	30	PROGRAM-FILE "PHI02"
+Brl: 	60	LOAD HELLO
+Brl: 	60	LOAD (10309F00-1S:FLOPPY-USER)PLANC-1BANK-F00
+@	60	EXIT
+@	60	PHI02
+@	30	WHO-IS-ON
