@@ -5658,6 +5658,11 @@ of the file is not kept"), as is being built now. Blocks: COBOL-100 PAPPKB and a
 file's 50 bytes, then zeros to 1024 words, and the program runs to its end. The page was written from a buffer that was probably zero
 past byte 49 too (not checked), so this does not tell "hands back the page" from "fills with zeros"; a file whose last page holds
 non-zero bytes past the end would.
+27 Dec, boot 575 (probe M144V, settles which): the probe wrote a whole page of 040501, set the file to 50 bytes, closed, reopened
+and read the page into a buffer filled with 177777. Real SINTRAN handed back the page's OLD bytes: every word, past byte 49 to the
+end of the page, is 040501; none of the fill is left. The read returns with A=0 and puts 31B (25 words, the file's 50 bytes) in its
+second parameter (that this is the word count inside the file is MON lane low's reading, NOT VALIDATED). So option (a) is what
+real SINTRAN does.
 
 **Q97 (new, 25 Dec): should sintranx model the extra memory areas (LAMUs) that a program can ask SINTRAN for?**
 Boot 23: the same call with the page asked for at 200B or 272B instead of 100B works with no fault, so the fault
