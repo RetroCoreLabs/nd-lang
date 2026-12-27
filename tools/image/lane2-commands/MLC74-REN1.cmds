@@ -1,0 +1,27 @@
+# MLC74-REN1 (lane 7, 2026-12-27): UE-RENAME-A01 and UEER-RENAME-D00 as the round runs them, on real with the guest
+#   MON trace on (round62-sort-2026-12-25 section 9.20). On sintranx m34 each makes about 4 055 calls of 215B
+#   GetObjectEntry (X counting up, error 305B), then finds an entry ("DDBT..." in the buffer), deletes it with 54B
+#   DeleteFile and ends at 0B with no text. The real records do not settle it: boot 61 (UE-RENAME-A01) ends at @ with
+#   no text and has no 54B in its trace; boot 142 (both) still ran after 25 s, with one 54B in the trace; boot 257
+#   (UEER-RENAME-D00) gave no @ even after ESCAPE; boots 123 and 288 said NO SUCH FILE NAME (file not put on).
+#   Read for each: the 215B count, which file 54B deletes (its name words), and whether the program ends by itself.
+# SET-UP: base8, user SYSTEM (ND_WORK_USER=SYSTEM); guest MON trace on; no debugger, no floppy.
+#   Neither program is on base8 (boot 354's file list). The test root's SYSTEM also has DDBTABLES-E:VTM, which base8
+#   does not; it is put on too, so the pack holds the same DDBTABLES files as the round's root.
+#   LANE2_FILES under SYSTEM, from the test root:
+#     UE-RENAME-A01:PROG    551c6a0b2b5ab7f88cec00ef0e969435
+#     UEER-RENAME-D00:PROG  45293a5c87f44be1385a450d62341256
+#     DDBTABLES-E:VTM       67bd2e8c6401ab1b538803e752b3b324
+#   The round (runner_lo.py) types: NAME, HELP, ESCAPE. SET-TERMINAL-TYPE ,93 first, as sintranx's root gives 93.
+#   The waits are long (120 s) because boot 142 still ran after 25 s. Then LIST-FILES shows which DDBTABLES are left.
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	120	UE-RENAME-A01\r
+KEYS	20	HELP\r
+ESC	20
+@	30	LIST-FILES DDBTABLES,TERMINAL
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	120	UEER-RENAME-D00\r
+KEYS	20	HELP\r
+ESC	20
+@	30	LIST-FILES DDBTABLES,TERMINAL
+IN:@	30	WHO-IS-ON
