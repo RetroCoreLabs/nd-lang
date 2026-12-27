@@ -1,0 +1,14 @@
+# MLA-SLOOK1 (app lane, 2026-12-27): SIB2-LOOKLOG-E00, the SIBAS II version E log reader (floppy ND-10166E-PART6), on real
+#   SINTRAN: started from its floppy, HELP typed as the log-file name, ESCAPE. No lane-2 boot has run it before.
+# Why: sintranx m34 (WSL ~/app-keep/sys-look34-m34): " S I B A S  I I , version E", " SIB2-LOOKLOG , revision 00",
+#   "  LOG-FILE: "; HELP gives " NOT POSSIBLE TO OPEN LOG-FILE" and "  LOG-FILE: " again; ESCAPE gives USER BREAK AT 50373B.
+#   This row measures real's screen and MON calls (which open call, which error) for the same keys.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 = ND-10166E-PART6 (catalogue md5 87f16ee97c2d3bf960c9e341d59ffcaf, a *-run* copy).
+# READ: the banner, the answer to HELP as a file name, the MON call that opens it and its error, the USER BREAK address.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+LOG-FILE:	60	(ND-10166E-PART6:FLOPPY-USER)SIB2-LOOKLOG-E00
+LOG-FILE:	30	HELP
+ESC	15
+@	30	WHO-IS-ON
