@@ -1,0 +1,17 @@
+# MLB-DSD19 (MON lane low, 2026-12-27): 60B function 161B (DEFINE-STANDARD-DOMAIN on a :DOM file) with a 14-character
+#   name. sintranx m26 (IN-FORT-XX-K02, WSL ~/app-keep/sys-f5k26b-m26, log T36-1) had 161B with the record
+#   LINKAGE-LOADER' (the apostrophe the high byte of word 7, word 7 023400B, word 8 0) and ndmonlib stopped by name.
+#   Today's ndmonlib still stops, at "161B with record words 7-8 not 0 0", because only 8-character names were measured for
+#   161B (words 7-8 0 0). 127B with 14 characters was measured (boot 376). READ: each line's answer and, in the MON trace,
+#   the 161B list and record words 0-12 and the return (skip/P+1, A).
+#   SET-UP: as MLB-DSD18B: a fresh copy of ~/laneH-keep/nll/NLL.IMG (md5 ea6f132b32aeab714eb9de3c3deb1671), user SYSTEM,
+#   MON trace on, no files, no debugger.
+@	30	LIST-REENTRANT
+ND-5000: *$	60	ND-500-MONITOR
+ND-5000: *$	60	LIST-STANDARD-DOMAINS
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN DSD14CHARNAMEX (SYSTEM)CAT-CAT5-B06:DOM
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN DSD13CHARNAME (SYSTEM)CAT-CAT5-B06:DOM
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN LINKAGE-LOADER (SYSTEM)CAT-CAT5-B06:DOM
+ND-5000: *$	60	LIST-STANDARD-DOMAINS
+IN:@	30	EXIT
+@	30	LIST-REENTRANT
