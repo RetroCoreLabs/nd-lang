@@ -1,0 +1,52 @@
+# MLA-PED2 (app lane, 2026-12-27): PED-ENG-J reading a file QED made, writing it to a new file, leaving, and QED
+#   reading the new file back. Boot 464 (MLA-PED1B) measured only start and exit. The keys are the ones of the
+#   sintranx m31 run sys-ped1-m31, in the same order, so the two can be compared line for line (no text is changed in
+#   PED; the m31 run changed none either). From the NOTIS-lane runs sped1 to sped3: R and W are typed at "PED:", W asks
+#   whether to update the default file name (Y), HOME (1DH, RetroTerm TDV2200KeyRegistry.cs) brings back "PED:", and
+#   the E of EXIT ends PED; on m31 the rest, XIT, went to @ ("NO SUCH FILE NAME").
+# SET-UP: a fresh copy of base8 (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), no debugger, no floppy. Terminal type 93.
+#   LANE2_FILES from the test root: (SYSTEM)QED-1644L:PROG (md5 505a0b7b9fd29e7a88ad15a57621022e),
+#   (SYSTEM)PED-ENG-J:PROG (md5 b477447bbef339e256219338eb1fb5a9), (SYSTEM)PED-ENG-J:HELP and
+#   (SYSTEM)UE-ERRORS-ENG-A:ERR (md5 fbdc84d461f70612435f44805cc0b44f, no parity), as in MLA-PED1B.
+#   Take (SYSTEM)PEDIN:SYMB and (SYSTEM)PEDOUT:SYMB off with ndtool -x (no -p) and give their md5s and bytes.
+# sintranx m31 (2026-12-27, WSL ~/app-keep/sys-ped1-m31): "2 lines read (29 bytes)", "Update the default file name
+#   to PEDOUT:SYMB (Y/", "2 lines written (29 bytes)", "EXIT ND Program Editor", QED "14 WORDS READ" and both lines;
+#   FILE-STATISTICS "1 PAGE , 29 BYTES IN FILE"; PEDIN:SYMB and PEDOUT:SYMB both 29 bytes, md5 b1ae7498b745219a0deedd3aae622792.
+# READ: every PED and QED answer line, the FILE-STATISTICS lines, the md5s of PEDIN:SYMB and PEDOUT:SYMB.
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	QED-1644L\r
+SLEEP	10	
+KEYS	20	A\r
+KEYS	20	PED TEST LINE ONE\r
+KEYS	20	LINE TWO\r
+KEYS	20	\f\r
+SLEEP	3	
+KEYS	20	W "PEDIN"\r
+SLEEP	5	
+KEYS	20	EX\r
+SLEEP	5	
+KEYS	60	PED-ENG-J\r
+SLEEP	15	
+KEYS	20	R PEDIN\r
+SLEEP	5	
+KEYS	20	W "PEDOUT"\r
+SLEEP	5	
+KEYS	20	Y\r
+SLEEP	5	
+KEYS	20	\x1d
+SLEEP	5	
+KEYS	20	EXIT\r
+SLEEP	5	
+KEYS	20	\r
+SLEEP	5	
+KEYS	60	QED-1644L\r
+SLEEP	10	
+KEYS	20	R PEDOUT\r
+SLEEP	5	
+KEYS	20	L1,3\r
+SLEEP	3	
+KEYS	20	EX\r
+SLEEP	5	
+@	30	FILE-STATISTICS PEDOUT,TERMINAL
+@	30	WHO-IS-ON
