@@ -1,0 +1,296 @@
+% M144V - ND-100 probe (2026-12-27, app lane, for Q103): what 144B function 0 hands back past the end of a file when
+% the file's last page holds bytes that are NOT zero past the end. Boot 571 (COBOL PAPPKB) read 50 bytes and then
+% zeros, but its page was written with zeros, so it could not tell "the page's old bytes" from "zeros". Made from
+% M144T (same helpers). Steps, each line CR LF and the step number:
+%  01 50B "ZQ144V":DATA access 2 (N or S, A); 74B 0; 144B function 1, PARA1 2000B, BUFF all 040501 ("AA")
+%     (N or S, A, PARA2); 73B A 0 D 61B (the last byte is 49: 50 bytes) (N or S, A); 43B (N or S, A)
+%  02 50B ZQ144V:DATA access 3 (N or S, A); 62B (A D); 74B 0; BUFF all 177777; 144B function 0, PARA1 2000B
+%     (N or S, A, PARA2); 75B (A D); BUFF words 0-7
+%  03 BUFF words 30B-37B (bytes 48-63: the end of the file and past it)
+%  04 BUFF words 1770B-1777B (the end of the page)
+%  then MON 0 (the file stays open). Afterwards FILE-STATISTICS ZQ144V:DATA and DELETE-FILE ZQ144V:DATA.
+START,  JPL I   (HEAD
+        LDX     (NAME
+        SAA     2
+        JPL I   (C50
+        JPL I   (C74
+        SAA     1
+        STA     FUNC
+        LDA     (2000
+        STA     P1
+        LDA     (40501
+        JPL I   (FILW
+        JPL I   (C144
+        JPL I   (C73
+        JPL I   (C43
+        JPL I   (HEAD
+        LDX     (NOLD
+        SAA     3
+        JPL I   (C50
+        JPL I   (C62
+        JPL I   (C74
+        SAA     0
+        STA     FUNC
+        LDA     (2000
+        STA     P1
+        SAA     -1
+        JPL I   (FILW
+        JPL I   (C144
+        JPL I   (C75
+        SAA     0
+        JPL I   (PBUF
+        JPL I   (HEAD
+        SAA     30
+        JPL I   (PBUF
+        JPL I   (HEAD
+        LDA     (1770
+        JPL I   (PBUF
+        JPL I   (NL
+        MON     0
+)FILL
+% C50: 50B with X the name, A the access (to T), A the type: N or S, A; on S A is the file number (FNO)
+C50,    STA     ACS5
+        COPY    SL DA
+        STA     RQ8
+        LDT     ACS5
+        LDA     (TYP
+        MON     50
+        JMP     C5N
+        STA     FNO
+        STA     RA
+        SAA     123
+        JMP     C5S
+C5N,    STA     RA
+        SAA     116
+C5S,    JPL I   (OUT
+        LDA     RA
+        JPL I   (PSP
+        JMP I   RQ8
+RQ8,     0
+ACS5,     0
+% C73: 73B SetMaxBytes, A 0 D 61B (the last byte is 49: 50 bytes), T the file: N or S, A
+C73,    COPY    SL DA
+        STA     RQ9
+        SAA     61
+        COPY    SA DD
+        SAA     0
+        LDT     FNO
+        MON     73
+        JMP     C3N
+        STA     RA
+        SAA     123
+        JMP     C3S
+C3N,    STA     RA
+        SAA     116
+C3S,    JPL I   (OUT
+        LDA     RA
+        JPL I   (PSP
+        JMP I   RQ9
+RQ9,     0
+% C43: 43B CloseFile, T the file: N or S, A
+C43,    COPY    SL DA
+        STA     RQA
+        LDT     FNO
+        LDA     FNO
+        MON     43
+        JMP     C4N
+        STA     RA
+        SAA     123
+        JMP     C4S
+C4N,    STA     RA
+        SAA     116
+C4S,    JPL I   (OUT
+        LDA     RA
+        JPL I   (PSP
+        JMP I   RQA
+RQA,    0
+)FILL
+FNO,    0
+RA,     0
+RD,     0
+FUNC,   0
+P1,     0
+P2,     0
+PAR,    FUNC
+        BUF
+        FNO
+        P1
+        P2
+NAME,   '"ZQ144V"'''
+TYP,    'DATA'''
+NOLD,   'ZQ144V:DATA'''
+)FILL
+% C144: PARA2 052525, 144B, then N or S, A, PARA2
+C144,   COPY    SL DA
+        STA     R1
+        LDA     (52525
+        STA     P2
+        LDA     (PAR
+        MON     144
+        JMP     C1N
+        STA     RA
+        SAA     123
+        JMP     C1S
+C1N,    STA     RA
+        SAA     116
+C1S,    JPL I   (OUT
+        LDA     RA
+        JPL I   (PSP
+        LDA     P2
+        JPL I   (PSP
+        JMP I   R1
+R1,     0
+% C75: 75B GetStartByte: N or S, A, D
+C75,    COPY    SL DA
+        STA     R2
+        LDT     FNO
+        MON     75
+        JMP     C7N
+        STA     RA
+        COPY    SD DA
+        STA     RD
+        SAA     123
+        JMP     C7S
+C7N,    STA     RA
+        COPY    SD DA
+        STA     RD
+        SAA     116
+C7S,    JPL I   (OUT
+        LDA     RA
+        JPL I   (PSP
+        LDA     RD
+        JPL I   (PSP
+        JMP I   R2
+R2,     0
+% C62: 62B GetBytesInFile: N or S, A, D
+C62,    COPY    SL DA
+        STA     R3
+        LDT     FNO
+        MON     62
+        JMP     C6N
+        STA     RA
+        COPY    SD DA
+        STA     RD
+        SAA     123
+        JMP     C6S
+C6N,    STA     RA
+        COPY    SD DA
+        STA     RD
+        SAA     116
+C6S,    JPL I   (OUT
+        LDA     RA
+        JPL I   (PSP
+        LDA     RD
+        JPL I   (PSP
+        JMP I   R3
+R3,     0
+)FILL
+% C74: 74B SetStartByte 0 (A D the byte number, T the file)
+C74,    COPY    SL DA
+        STA     R4
+        SAA     0
+        COPY    SA DD
+        LDT     FNO
+        MON     74
+        JMP     *+1
+        JMP I   R4
+R4,     0
+% FILW: BUFF words 0-1777B to A
+FILW,   STA     FV
+        COPY    SL DA
+        STA     R5
+        SAA     0
+        STA     K
+FLL,    LDA     K
+        ADD     (BUF
+        COPY    SA DX
+        LDA     FV
+        STA     ,X
+        MIN     K
+        LDA     K
+        SUB     (2000
+        JAN     FLL
+        JMP I   R5
+R5,     0
+K,      0
+FV,     0
+% PBUF: BUFF words A to A+7
+PBUF,   STA     K
+        COPY    SL DA
+        STA     R6
+        LDA     K
+        AAA     10
+        STA     KE
+PBL,    LDA     K
+        ADD     (BUF
+        COPY    SA DX
+        LDA     ,X
+        JPL I   (PSP
+        MIN     K
+        LDA     K
+        SUB     KE
+        JAN     PBL
+        JMP I   R6
+R6,     0
+KE,     0
+% HEAD: CR LF, the step number in octal, ":"; then the step number + 1
+HEAD,   COPY    SL DA
+        STA     HRET
+        JPL I   (NL
+        LDA     CN
+        JPL I   (POCT
+        SAA     72
+        JPL I   (OUT
+        MIN     CN
+        JMP I   HRET
+HRET,   0
+CN,     1
+% PSP: a space, then A in octal
+PSP,    STA     PSV
+        COPY    SL DA
+        STA     PSR
+        SAA     40
+        JPL I   (OUT
+        LDA     PSV
+        JPL I   (POCT
+        JMP I   PSR
+PSV,    0
+PSR,    0
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL
+BUF,    *+2000/
+)FILL
