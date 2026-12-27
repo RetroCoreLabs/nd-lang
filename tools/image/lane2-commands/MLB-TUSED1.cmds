@@ -1,0 +1,35 @@
+# MLB-TUSED1 (MON lane low, 2026-12-27, for lane 7's NC-A06:DOM stop "GetTimeUsed (114B): the host gives no
+#   instructions-a-second of this machine's CPU"): WHO adds to the time-used double word that 114B returns, by how much
+#   each time, and how often. That says what SINTRAN counts (ticks of which clock, or something else) and in what unit.
+# KNOWN (read in the carve, 2026-12-25, ndmonlib metadata/calls/114B_GetTimeUsed.yaml "verified"): the ND-100 114B runs
+#   041303B in RPIT (page table 10): index = (M[004007B] - 004020B) / 26B, X = M[007246B] + index*5, T = M[007244B],
+#   answer = the double word at X+2, X+3 in the bank T names. NOT READ: which code writes those two words.
+# Probe nd100-probes/MONPD.MAC (put as (SYSTEM)MONPD:MAC, )9BEG ... )LINE, parity): two 114B calls with a busy loop
+#   between (nd-lang lane 2, 2026-11-30: 17B, then 52B).
+# SET-UP: fresh base8, user SYSTEM, MON trace on, DEBUGGER on MON lane low's port.
+# DEBUGGER (MON lane low):
+#   1. After "PMONPD" is typed, set an instruction stop at 041303B with condition "PCR == 0x4386" is NOT known to be
+#      right, so use NO condition and check at each hit that the word at ispace 041303B is the one the carve shows
+#      (read it at the first hit and compare with 025-S3IRPIT.asm 041303B). Take the first hit after PMONPD.
+#   2. At that hit read: level, PCR, registers; the resident words 004007B, 007244B, 007246B (dspace@level of the hit
+#      and, to compare, physical); compute X and the physical address of X+2 (bank T: NOT VALIDATED that T is the
+#      high part of a physical address - read the bank's mapping first, or step LDDTX and read the address it uses).
+#   3. Set a PHYSICAL write watch (P:) on the two words X+2, X+3. Continue. For each of the first 40 writes: P, level,
+#      PCR, old and new value of both words, and the instruction count since the last write (trace ring or a counter).
+#      Then clear the watch and let the probe finish.
+#   Results: ~/mlow-keep/b<N>-tused1.txt to lane 7 and MON lane low.
+# WHAT IT ANSWERS: if every write is +1 from the clock level at a fixed instruction distance, SINTRAN counts clock
+#   ticks of 1/50 s (20 ms) charged to the running program, and sintranx can build 114B from its own 20 ms clock
+#   charged per program, with no instructions-a-second figure. If the step is not 1, the unit is read from it.
+#   The ND-500 side (5MON TUSED 112650B: the double word at ,B -67 - 10) is a second measurement, not this row.
+IMAGE	60	FMAC-1408D
+.	30	"MLAMACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM MONPD:MAC,,"MONPD:BRF"
+IN:@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PMONPD"
+Brl: 	120	LOAD MONPD
+IN:@	60	EXIT
+@ *$	600	PMONPD
+@ *$	20	TIME-USED
+@ *$	20	WHO-IS-ON
