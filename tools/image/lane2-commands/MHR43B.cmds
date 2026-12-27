@@ -1,0 +1,27 @@
+# MHR43B (MON lane high, 2026-12-27; ndmonlib BUGS M43): MHR43 again, with the debugger stops limited to SPLRE's page
+#   table and the terminal-number answer the escape commands ask for.
+# Boot 510 (MHR43): PMONSO printed "1 N 000140 000116 002222 003333" for cases 1 to 5 in both runs (D 000116B again),
+#   case 6 ERROR 15 ILLEGAL SEGMENT NUMBER. DISABLE-ESCAPE-FUNCTION and ENABLE-ESCAPE-FUNCTION asked
+#   "TERMINAL NUMBER:", the blank answer gave ILLEGAL PARAMETER, so both runs had ESCAPE on. The stops with
+#   condition PIL == 1 caught code on page table 7 that lies at the same addresses (word 071043B there is 054016B,
+#   not ESPLRE's 044377B), so SPLRE's own path was not seen.
+# Carve (L07 025-S3IRPIT, base 032000B; the reasoning is in MHR43.cmds): SPLRE never stores ,B 13 (ZDREG); ESPLRE
+#   071043B with 5IESC clear in SVDFLAG 071042B calls GETDA 017307B, XGTDF 004475B, XSTDF 004515B, then RETST
+#   010331B; XSTDF leaves D = its entry X. GUESS, NOT VALIDATED, that this is where 116B comes from.
+# Probe: nd100-probes/MONSO.MAC as SYSTEM/PMONSO:PROG (as boot 510). Set-up as boot 510: base8 copy (md5 76b596e9),
+#   ND_WORK_USER=SYSTEM, no network, a debugger port from MON lane low.
+# DBG (set after log-in, before the first PMONSO; attach, then continue):
+#   1. Condition on every stop: PIL == 1 && (PCR & 0x780) == 0x400 (page table 10B, RPIT). Check it first: at the
+#      first hit, read word 071043B; it must be 044377B. If it is not, the page-table field is wrong: stop and report.
+#   2. Stops: 071066B (SPLRE start, read D), 071515B (normal end, read D), 071043B (ESPLRE, read D and word 071042B),
+#      071047B, 071052B, 071055B, 071056B (read A D T X after GETDA, XGTDF, XSTDF and before RETST).
+#   3. CPU trace ring on; at 071056B read the ring back to 071043B, so D is seen at each instruction.
+#   4. Run 1 with ESCAPE on; run 2 after DISABLE-ESCAPE-FUNCTION 1 (terminal 1): expected (GUESS) ESPLRE goes straight
+#      to RETST and D is not 116B.
+# Results to MON lane high: dbg.txt, transcript, emulator.err. Nothing is built for D until this has run.
+@	60	PMONSO
+NUMBER	30	DISABLE-ESCAPE-FUNCTION
+@	30	1
+@	60	PMONSO
+NUMBER	30	ENABLE-ESCAPE-FUNCTION
+@	30	1

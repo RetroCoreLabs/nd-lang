@@ -1,0 +1,16 @@
+# MHR44 (MON lane high, 2026-12-27): DEBUGGER typed at @ as SYSTEM, on real SINTRAN, with sintranx's own file.
+# sintranx round 73 (WSL ~/ts62-work/res-r73-1.json, row DEBUGGER:PROG, user SYSTEM): "DEBUGGER" gives
+#   "ERROR 14 AT 7; OUTSIDE SEGMENT BOUNDS / PAGE NO.: 100" and the BAK03.7B report on terminal 1; its MON log has
+#   one call, 205B Debug at P=000006 (skip), then the error.
+# Lane 2 so far: LOAD-BINARY DEBUGGER-F01:BPUN gives the same ERROR 14 AT 7, PAGE NO. 100 (boot 363, WSL
+#   ~/mlow-keep/b363-transcript.txt; its 205B at P=000006 took the skip too, b363-emulator.err line 223769), and
+#   sintranx's LOAD-BINARY row matches that. DEBUGGER from a :PROG file was never run on lane 2; boot 186 ran the
+#   reentrant DEBUGGER-100 (DUMP-REENTRANT), which printed its banner and "*".
+# Set-up: base8 copy (md5 76b596e9), ND_WORK_USER=SYSTEM, LANE2_FILES = round root's SYSTEM/DEBUGGER.PROG
+#   (WSL ~/ts62-work/root-src/SYSTEM/DEBUGGER.PROG, md5 981aac5f, 107010 bytes) put as SYSTEM/DEBUGGER:PROG. If
+#   the pack already has a SYSTEM/DEBUGGER:PROG, note its size and md5 first (LIST-FILES below) before it is replaced.
+# Runner order: each line types its text, then waits for the pattern.
+@	30	LIST-FILES (SYSTEM)DEBUGGER,,
+@	30	DEBUGGER
+@	20	EXIT
+@	10
