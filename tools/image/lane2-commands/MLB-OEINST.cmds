@@ -12,8 +12,9 @@
 # How far boot 248 got [V, b248-transcript.txt]: "** All files are now installed. **", the UE system loaded and dumped,
 # "UE P.server is started", the terminals enabled; then the runner's ESC landed on the last "Type "return" when you
 # have read this" and the run stopped at "Do you really want to escape the installation procedure?". The HENT-MODE and
-# LOAD-MODE files were not changed (the install asks the operator to do that), so the UE server is [I] not running after
-# a new boot; OEC-EDIT-A00 only checks that the UE-PSERVER file opens.
+# LOAD-MODE files were not changed (the install asks the operator to do that). Boot 417 (this row on this pack) showed
+# that the console still starts in the UE login (terminal type question) after a new boot, so the runner's log-in keys
+# fail there and no row ran. This row needs a pack or a log-in that gets past that before it can run.
 # That the open of UE-PSERVER-C finds UE-PSERVER-C03 (an abbreviated file name) is NOT VALIDATED.
 # Floppies, unit 0, from the archive (norskdata-software-archive), in the order the script asks for them on 1.2 Mb
 # floppies (CDB: language-1, language-2, then 1, then 2):
