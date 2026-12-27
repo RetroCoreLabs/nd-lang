@@ -1091,3 +1091,26 @@ not found in ~/mlow-keep or among the committed rows (only MLB169D.cmds itself, 
   The installer's next call after that 245B is 243B at P=074060 (b263-emulator.err line 67252, B=1141B, the second 243B
   from that P). So the same boot with `ND100X_GUEST_MON_DUMP=243@74060` and `ND100X_GUEST_MON_DUMP_NTH=2` would hold the
   245B answer at D 651B (14 words), unless the program changes 651B between the two calls (NOT VALIDATED).
+
+## Q89 facts: user NOTIS and NOTIS-DS in the test files against the real NOTIS packs (2026-12-27)
+
+Q89 (test-system-layout-2026-12-13.md, 25 Dec): should the test files' user list match the NOTIS pack? Read here [V]:
+- **Test files now** (`~/sintranx-test/root/USERS.JSON`, last written 2026-12-23 21:59): NOTIS user index 15,
+  `ndfs.pages_reserved` 0, `ndfs.pages_used` 7236; NOTIS-DS user index 16, reserved 0, used 0. Unchanged since Q89 was
+  written.
+- **Real packs, `ndtool -u`:**
+  - wp1w.img (the pack before NOTIS-DS; the DS C02 install's start pack, md5 5f3ed632): 11 users, NOTIS 101 files, 9400
+    reserved, 7339 used; no NOTIS-DS.
+  - wp1w-ds.img (after DS C02, md5 b5eeb338; the start pack of DS D04 boot 389 and of ID nida5): 12 users, NOTIS 114
+    files, 9400 / 8188; NOTIS-DS [013] 6 files, 400 / 1. So NOTIS-DS is made by the DS C02 install, with 400 pages.
+  - The full user list of wp1w-ds (index, files, reserved/used): SYSTEM 105 24750/19136, FLOPPY-USER 0 0/0, UTILITY 3
+    1002/184, BPUN-FILES 0 0/0, SCRATCH 40 2500/87, RT 0 0/0, DOMAIN-USER 1 2000/168, RONNY 1 500/5, TEST 0 200/0,
+    USER-ENVIRONMENT 32 1230/1052, NOTIS 114 9400/8188, NOTIS-DS 6 400/1.
+  So real's NOTIS pack user list is recorded (here, and in the roots ~/notis-lane/sx/rwp1w*/root made from those packs).
+- **The core lane's root fix** (the plan's "Next" line: "the root's reserved pages are fixed after it (round 76)"): not
+  done yet, and its rule is not written on the plan page that I found. It is about users whose files need more pages
+  than they reserve; NOTIS (0 reserved, 7236 used) is one of them, so the fix would give NOTIS some reserved pages. It
+  does not take NOTIS-DS out. So it changes Q89's option (b) part (NOTIS's pages) only if its rule gives 9400; option (a)'s
+  NOTIS-DS removal stays a separate choice. NOT VALIDATED until the fix is written.
+- The NOTIS lane's own runs no longer depend on Q89: they use roots made from the real packs (pack2root), which carry
+  real's users and reservations.
