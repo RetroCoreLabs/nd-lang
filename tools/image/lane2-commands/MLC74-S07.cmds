@@ -1,0 +1,11 @@
+# MLC74-S07 (lane 7, 2026-12-27): CASTLE:PROG, one of the round 74 rows that start and have no real screen on record
+# (round62-sort section 9.3; the sixth to tenth in round 74 order). The round runs it as user NO-GA, with the steps
+# program name, 60 s, HELP, 20 s, ESCAPE, 20 s; this row does the same so the screens can be set side by side.
+# Pack: base8.img md5 76b596e9e24c9029ed741b1387aa7eae. Logged in as SYSTEM. LANE2_MON_LOG NOT set. The guest MON
+# trace (ND100X_GUEST_MON_TRACE=1) is on. No debugger.
+# PUT BY HAND, NOT PART OF ANY REAL INSTALL: SYSTEM/CASTLE:PROG from the sintranx test root (NO-GA/CASTLE.PROG, md5 216c71ce2afaba94758787c0ee751fef).
+# base8 has no user NO-GA, so it runs as SYSTEM from SYSTEM. sintranx prints 'NO TERMINATION DEFINED!' and then screen codes.
+KEYS	60	CASTLE\r
+KEYS	20	HELP\r
+ESC	20
+IN:@	30	WHO-IS-ON

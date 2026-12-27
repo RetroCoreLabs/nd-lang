@@ -1,0 +1,11 @@
+# MLC74-S10 (lane 7, 2026-12-27): MULTI-FUNCTION:PROG, one of the round 74 rows that start and have no real screen on record
+# (round62-sort section 9.3; the sixth to tenth in round 74 order). The round runs it as user SYSTEM, with the steps
+# program name, 60 s, HELP, 20 s, ESCAPE, 20 s; this row does the same so the screens can be set side by side.
+# Pack: base8.img md5 76b596e9e24c9029ed741b1387aa7eae. Logged in as SYSTEM. LANE2_MON_LOG NOT set. The guest MON
+# trace (ND100X_GUEST_MON_TRACE=1) is on. No debugger.
+# PUT BY HAND, NOT PART OF ANY REAL INSTALL: SYSTEM/MULTI-FUNCTION:PROG from the sintranx test root (SYSTEM/MULTI-FUNCTION.PROG, md5 e55281e8f669b06af4cd8b2118462f54).
+# The same user as the round. sintranx prints the J-version installation banner with 'Cpu number : -18357'; that line is worth comparing (it comes from the system information the program reads).
+KEYS	60	MULTI-FUNCTION\r
+KEYS	20	HELP\r
+ESC	20
+IN:@	30	WHO-IS-ON
