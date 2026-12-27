@@ -1,0 +1,33 @@
+# MLA-OEDBG (app lane, 2026-12-27): INSTAL-OE-A00 under the debugger on real SINTRAN: the start registers and the words
+#   the program tests, for the sintranx stop at 1001B. sintranx m27 runs it as SYSTEM, makes no monitor call in 60 s, and ESC
+#   gives USER BREAK AT 1001B (lane 7, ~/silent-lane/oe-m27-INSTAL-OE-A00.json). Plain nd100x --shell (start registers
+#   as its shell gives them) passes 1001B once and goes on (WSL ~/app-keep/oe). Real (boot 424) runs on to the
+#   "Wrong revision of Sintran" abort.
+# The file (floppy 211068A00-EN-01D, catalogue md5 eef71cbf9ce82d2562857b1126e2990b): a 2-bank :PROG, header start 0,
+#   restart 1, Bank 1 000000-104337B, Bank 2 000000-023060B. Word 0 is JMP I 2, word 2 holds 000057B, so the first code
+#   is at 57B. At 001000B: LDT -71 / STF ,X 11 (001001B) / JPL I 41 ... (straight code, no loop).
+#   The start registers for the first program after a boot are measured (docs/measurements/
+#   m99-start-register-rows-2026-12-25.md, Q47/Q48): X 24B T 1 A 0 D 124B L 1027B B 201B. This row reads them for
+#   this program and its terminal.
+#   Where nd100x and real part in their monitor calls (read, WSL ~/app-keep/oe/mon.log against ~/mlow-keep/
+#   b424-emulator.err): after 321B with A=7 at P=076164B (call 405 after the first 71B), real goes straight to 12B, and
+#   nd100x makes 321B A=1 and A=2 first. nd100x's 321B A=7 wrote 000076B 000003B 000000B to 000120B-000122B; the
+#   real words are not in the trace.
+# SET-UP: as boot 424 (MLB-OEINST2): base8u plus (USER-ENVIRONMENT)UE-PSERVER-C03:PROG, floppy unit 0 =
+#   211068A00-EN-01D, user SYSTEM, ND100X_GUEST_MON_TRACE=1, debugger on, machine started held.
+# DBG (all addresses virtual, in the page table of the terminal that runs INSTAL-OE-A00; P stops in its normal page
+#   table, data reads in its alternative page table (Bank 2), say which table each read used):
+#   1. Stop at 000057B, first hit only: all registers (P X T A D L B), STS, PCR, interrupt level; then words
+#      000000B-000077B of Bank 2.
+#   2. Stop at 001001B, first 3 hits: all registers, and Bank 2 words X+11B..X+13B and B-176B (the X loaded at 001007B).
+#   3. Stop at 076166B (after the 321B call at 076164B), only on the hit where A=7 at the call: all registers and Bank 2
+#      words 000120B-000122B; at the next 2 hits after it, registers only.
+#   4. Stop at 103433B (the 70B call), first hit: all registers.
+#   Clear all stops after step 4 and let the row finish.
+# Results to the app lane: dbg.txt, transcript, emulator.err.
+@	30	SET-TERMINAL-TYPE ,93
+@	60	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+KEYS	300	(211068A00-EN-01D:FLOPPY-USER)INSTAL-OE-A00\r
+SLEEP	120
+ESC	20	
+@	30	WHO-IS-ON
