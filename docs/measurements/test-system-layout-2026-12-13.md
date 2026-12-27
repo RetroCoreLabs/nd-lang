@@ -5654,6 +5654,10 @@ the file to 49 bytes, closes it and reads 1024 words back. sintranx cuts the hos
 gone. Options: (a, recommended) keep the written bytes of the last page on the host after a close, so a later read gets what the
 disk would hold; this changes how ndmonlib stores files. (b) leave it: such a read stops by name ("what the page held past the end
 of the file is not kept"), as is being built now. Blocks: COBOL-100 PAPPKB and any program that reads past the end of its file.
+27 Dec, boot 571 (older COBOL-100 203075A, MON lane low): on real SINTRAN the read past the end returns normally (A=0); the buffer holds the
+file's 50 bytes, then zeros to 1024 words, and the program runs to its end. The page was written from a buffer that was probably zero
+past byte 49 too (not checked), so this does not tell "hands back the page" from "fills with zeros"; a file whose last page holds
+non-zero bytes past the end would.
 
 **Q97 (new, 25 Dec): should sintranx model the extra memory areas (LAMUs) that a program can ask SINTRAN for?**
 Boot 23: the same call with the page asked for at 200B or 272B instead of 100B works with no fault, so the fault
