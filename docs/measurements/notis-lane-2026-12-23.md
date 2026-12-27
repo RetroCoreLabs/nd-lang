@@ -1369,3 +1369,14 @@ md5 4c149ba1, SYSTEM).
 
 The sintranx side of this install has not been run yet: it is the next step on sintranx (same answers), to name the
 first difference.
+
+### The same install on sintranx (run srp8, m32 md5 3805bfdf, 2026-12-27)
+
+Root ~/notis-lane/sx/rwp1u/root (from app-wp1u md5 149ab2db, as srp3), floppy copy md5 4c149ba1 checked, the same
+typed lines as boot 576. **First difference: the installer's MON 244B.** sintranx prints the banner and "Initializing
+WAIT approx. 60 seconds" like real, then stops by name:
+`[STOP] GetDirEntry (244B) from the ND-100, directory 50B (211065C02-EN-01D on FLOPPY-DISC-1 unit 0): the host gives no
+directory record for an entered directory`, `at P=074077: A=000667 D=000027 T=000050 X=000667 B=001141 L=004001`.
+On real the install goes on to the TERMINAL-STATUS question. This is the same 244B stop as UE C03 and RG C02 (Q67, BUGS
+M207): RP C02 is a third installer on that one case. (The later EN typed at @ gave AMBIGUOUS COMMAND; the reentrant list
+there is the test root's, from how the root was made, not compared.)
