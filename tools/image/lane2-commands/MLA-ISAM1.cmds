@@ -1,0 +1,20 @@
+# MLA-ISAM1 (app lane, 2026-12-27): ISAM Interactive 203459G (ISAM-INTER-G, floppy ND-10073G-PART2) on real SINTRAN,
+#   started from its floppy: the information pages, then its command prompt. No lane-2 boot has run it before.
+# Why: sintranx m34 (WSL ~/app-keep/sys-isam34-m34, sys-isam34b-m34): LOAD-BINARY prints " I S A M  Interactive
+#   Version 203459G" and " Do you want information?"; Y prints the first information page (GENERAL REMARKS ... "The next
+#   page contains limitations and defaults:") and "  More?"; HELP typed there leads to the prompt ">>"; ESCAPE gives
+#   USER BREAK AT 137343B. This row measures real's screen and MON calls for the same keys.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 = ND-10073G-PART2 (catalogue md5 5643e3f2d542654f0abcba1f2737d997, a *-run* copy;
+#   FLOPPY-USER's ISAMRT-G:LOAD, ISAMRT-G:BRF, ISAM-INTER-G:BPUN, ISAM-SERVICE-G:BPUN).
+# READ: the banner, the information page line by line, what HELP at "More?" gives, the prompt, the USER BREAK address.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+KEYS	30	LOAD-BINARY (ND-10073G-PART2:FLOPPY-USER)ISAM-INTER-G\r
+SLEEP	15
+KEYS	30	Y\r
+SLEEP	10
+KEYS	30	HELP\r
+SLEEP	10
+ESC	15
+@	30	WHO-IS-ON

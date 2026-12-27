@@ -1401,6 +1401,47 @@ words from SINTRAN's own part (0-3) as well as from the floppy name. Whether rea
 NOT VALIDATED. Record: WSL `~/mlow-keep/b584-dbg.txt`. Plan summary: Q67, in
 `docs/measurements/test-system-layout-2026-12-13.md`.
 
+### LIST-FREE-SEGMENTS: what the L07 carve shows (NOTIS lane, read-only, 2026-12-27)
+
+Asked: find RT-LOADER's LIST-FREE-SEGMENTS worker in the L07 carve, and say what it prints and from which table.
+Result: **the worker is not found yet.** What was read, and what is still open:
+
+Read:
+- **What it prints** is measured, not carved: boot 527 (above) - the free segment numbers in octal, 8 to a line
+  (32 33 34, 132 ..., up to 3261); to TERMINAL the same; `LIST-FREE-SEGMENT,,` the same. The manual (ND-60.051.08
+  page 41) says only "the unused segment numbers will be listed on the specified output file", default the terminal,
+  and lists LIST-FREE-SEGMENTS among the commands allowed in "image load" mode.
+- **No NPL source** of the RT-LOADER is in NDInsight (`SINTRAN/NPL-SOURCE/NPL` has none); the
+  `SINTRAN/kernel-browser/npl/L07/004-S3RTL.json` file holds the carved words as data arrays, not source.
+- **The command's name** is in the RT-LOADER's data segment 037-S3RTD only as HELP text, at word 3720B
+  ("LIST-FREE-SEGMENTS  (<OUTPUT FILE>)", between LIST-FREE-RT-DESCRIPTIONS and LIST-IN-ALPHABETICAL-ORDER). No
+  second copy of the name was found in 037-S3RTD or 004-S3RTL (search for "FREE" over both binaries, bit 7 stripped).
+  So how a typed name is matched to its worker (a table indexed by the HELP list, or something else) is not read.
+- **Symbols with a matching name** in RTLO-SYMBOLS (L07), code segment 004-S3RTL (load base 30000B): `SFRSY` 063615B,
+  `SFRS1` 063655B, next to `LFRTD` 063564B. The code there is a loop that counts in B-200 and B-177 and calls
+  routines through words B+145, B+154, B+134 and others. Those words could not be resolved: in the only dump taken
+  during the command (boot 561, stop in MON 2 at 061405B with B=176200B) they are 0, so that dump's B is not
+  the B this code runs with.
+- Other texts in 037-S3RTD near the segment file: "FREE PAGES ON SEGMENT FILE:" (word 10637B), "NUMBER OF CONTINUOUS
+  FREE PAGES:" (10673B), "NO FREE SPACE ON THE SEGMENT FILE" (12777B). These are about segment file pages, not about
+  free segment numbers.
+
+NOT VALIDATED:
+- that `SFRSY`/`SFRS1` is the LIST-FREE-SEGMENTS worker (by name only: "S", "FR", "S" fits "segment, free");
+- from which table "free" is decided (SINTRAN's segment table in memory, the RT file, or the segment file's own
+  directory). Not read.
+
+Caution (MON lane low, from boot 561): the code running on lane 2 is not 004-S3RTL as mapped at those addresses. At
+061405B the carve has `LDT ,B -200`, but the running word there is MON 2 (153002B; 133004B in another mapping). So
+063615B/063655B may not be where SFRSY/SFRS1 sit when the command runs. Boot 587 dumps all of I and D space at that
+MON 2 stop; MON lane low will look for SFRSY/SFRS1's words in it and give the real addresses first.
+
+Next step that would settle it: a debugger boot that stops at 063615B (and 063655B) during LIST-FREE-SEGMENTS, reads B
+there and the words B+134, B+145, B+154, and follows the call that reads the table. Files used: NDInsight
+`tools/sintran-segment-carver/versions/L-VSX-500/segments/037-S3RTD.bin`,
+`re/segments-ref/004-S3RTL/004-S3RTL.asm`, `SINTRAN/NPL-SOURCE/SYMBOLS/L07/RTLO-SYMBOLS.SYMB.TXT`; the boot 561 stop
+record WSL `~/mlow-keep/b561-stop.txt`.
+
 ### sue10: the same public-read set-up again on m33 (2026-12-27)
 
 As sue9: copy of rb8ue/root with UE-LOAD:MODE's access word 767 -> 1791 (public R), which is boot 425's set-up (boot 539). sintranx m33
