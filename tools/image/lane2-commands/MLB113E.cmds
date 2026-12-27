@@ -1,0 +1,52 @@
+# MLB113E (lane 7, 2026-12-27): MLB113D with one answer added, to see the end of INSTALL-DS-D. Boot 351 (MLB113D)
+# reached "Do you want to make NOTIS-DS ready for use? (Def: Yes) @:" and the ESC row aborted the install there.
+# This row answers it with RETURN, the question's own default (Yes), and then waits up to 1800 s for @. Any further
+# question is not answered: the IN:@ wait is met by its "@:" and the ESC follows, as before.
+# At the end, FILE-STATISTICS (which prints CREATED and OPENED FOR WRITE times on lane 2, boot 10) for both copies of
+# DS-SERVICE-D04:PROG and for DS-LOAD-D04:MODE, so the write of (SYSTEM)DS-SERVICE-D04:PROG (boot 351, 09:44:04) can be
+# placed against the install's own steps.
+# MLB113D (MON lane low, 2026-12-27): MLB113C with row 20 changed from "@ 600 (empty)" to "IN:@ 600 (empty)" (lane 7: the
+# empty "@" row ran recover(), which typed ESCAPE and aborted INSTALL-DS-D in boot 259; IN:@ types the RETURN the
+# installer asks for and skips the look before it).
+# MLB113C (MON lane low, 2026-12-26), for lane 7: MLB113 again, to find what typed the ESCAPE that aborted INSTALL-DS-D
+# right after the language floppy was mounted (boot 113, WSL ~/mlow-keep/b113-transcript.txt lines 151-180).
+# Measured before (nd100x src/frontend/nd100x/nd100x.c pipe_control_feed, and boot 113's '[pipe-control] mount ... -> ok'
+# lines): the 377B mount line is taken off the input by nd100x and is not passed to SINTRAN. So this run changes
+# only the floppy hand-over: the runner's own MOUNT rows with LANE2_FLOPPY_NEXT (archive images 210691D04-XX-02D fd949346
+# and 210691D04-NO-01D 6c63dc47, md5 checked before the boot) in place of hand-typed 377B lines, and
+# ND100X_INPUT_TRACE=<run>/input.txt, which logs every console input byte (K typed, X passed to the terminal).
+# The input trace then shows whether any byte, ESC (033) or other, reached the terminal around the abort.
+# The rows of MLB107: a copy of ~/notis-lane/base/wp1w-ds.img (md5 b5eeb338: NOTIS-DS SW D04 installed, user NOTIS-DS), SYSTEM,
+# MON trace; floppy unit 0 210691D04-XX-01D (73abcb7e), later 210691D04-XX-02D (fd949346). For the app lane: INSTALL-DS-D D04. Each row
+# types its answer and waits for the NEXT prompt sintranx asked, so the screen shows the real order.
+@	30	SET-TERMINAL-TYPE ,93
+@	60	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	60	LIST-DIRECTORIES-ENTERED,,TERMINAL
+run on this machine	180	(210691D04-XX-01D:FLOPPY-USER)INSTALL-DS-D
+Backup System	60	
+hold the domains	60	N
+already a version	60	
+Which language	60	
+Which version	60	SW
+deleted	60	D
+DATABASE files	60	N
+KEYS	60	\r
+SLEEP	60	
+MOUNT	30	0
+SLEEP	10	
+KEYS	60	\r
+SLEEP	240	
+MOUNT	30	0
+SLEEP	10	
+# RETURN for the language floppy, then up to 600 s for the installer's "Do you want to install another language?
+# (Def: No) @:", answered with RETURN (the default No). Boot 337: without this line the IN:@ wait was met by that
+# question's "@:" and the ESC below stopped the install there (lane 7). Then up to 600 s for @; a further question is
+# not answered (not listed): the row times out with the screen as it is, and ESC follows.
+another language	600
+ready for use	600	
+IN:@	1800	
+ESC	20	
+@	30	WHO-IS-ON
+@	30	FILE-STATISTICS (SYSTEM)DS-SERVICE-D04:PROG,TERMINAL
+@	30	FILE-STATISTICS (NOTIS)DS-SERVICE-D04:PROG,TERMINAL
+@	30	FILE-STATISTICS (NOTIS)DS-LOAD-D04:MODE,TERMINAL
