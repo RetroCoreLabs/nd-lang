@@ -1,0 +1,27 @@
+# MLA-SIBI2 (app lane, 2026-12-27): the SIBAS II version E installer SIB2-INSTALL-E10 (floppy ND-10166E-PART1), copied to
+#   (SYSTEM) first and started from there, on real SINTRAN, to its first question or first stop.
+# Source for the start: no E10 sheet is known. ND-60.127.5 section 5.6 says only "The procedure is explained on the sheets
+#   attached to the diskettes". The F02 sheet (NDInsight Installation/Software/ND-210166/ND-210166F02, PD sheet section 6)
+#   starts the installer from the floppy as SYSTEM; the F02 installer then copies itself to (SYSTEM) on its own (m34 run
+#   sys-sf0234-m34). MLA-SIBI1 (boot 615) showed E10 started from the floppy asks for "(SYSTEM)SIB2-INSTALL-E10" and gets
+#   NO SUCH FILE NAME, on real as on m34. So this row does that copy by hand. That this is the intended E10 procedure is
+#   NOT VALIDATED.
+# Why: sintranx m34 (WSL ~/app-keep/sys-sibi34s-m34, kept root ~/app-keep/root-sibi34s): banner, NOTE, "Sintran version L.",
+#   then the program runs a second time (two MON logs) and writes (SYSTEM)X-COM-36:MODE with
+#   "@ENABLE-TERMINATION-HANDLING BACKGROUND,36D,USER-BREAK" / "@SCHEDULE 503" / "@RT-LOADER" / "WRITE-SEGMENT 0,," / "EXIT".
+#   Its output TEMP-FILE-36D:TEMP shows two sintranx stops: "ENABLE-TERMINATION-HANDLING: not done: TERMINATION-HANDLING
+#   with a third parameter other than U or F: not measured", and RT-LOADER's WRITE-SEGMENT "not measured" line, then
+#   ILLEGAL COMMAND and " *** BATCH JOB ABORTED ***". No question is asked.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 = ND-10166E-PART1 (catalogue md5 521ae2e26ab5019727f05c5b735f4264, a *-run* copy).
+# READ: every line after "Sintran version L.", the MON 70B command strings, the first question if one comes, and the
+#   contents of X-COM-36:MODE and TEMP-FILE-36D:TEMP (typed out at the end).
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+@	60	COPY-FILE "SIB2-INSTALL-E10:PROG",(ND-10166E-PART1:FLOPPY-USER)SIB2-INSTALL-E10:PROG
+KEYS	30	(SYSTEM)SIB2-INSTALL-E10\r
+SLEEP	60
+ESC	15
+@	30	COPY-FILE TERMINAL,(SYSTEM)X-COM-36:MODE
+@	30	COPY-FILE TERMINAL,(SYSTEM)TEMP-FILE-36D:TEMP
+@	30	WHO-IS-ON
