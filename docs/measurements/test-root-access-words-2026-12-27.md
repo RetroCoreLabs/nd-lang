@@ -45,7 +45,7 @@ line numbers in the last column of the table) and what the file is.
 | Written by sintranx itself | 72 | 19 MON-LOG call logs, 49 SEGMENTS segment files, 2 SINTRANX settings files, SCRATCH/SCRATCH02.DATA, SYSTEM/SYSTEM-OUTPUT-1.SYMB. Not on any disc by nature; they need no source word |
 | Made in a round or by a program run | 2 | SYSTEM/LOAD-MODE.BATC (the start-up batch), SYSTEM/OR-DUMP-EN-C00.MODE (written by the OR installer) |
 | Copied from the lane-2 pack, not matched | 1 | SYSTEM/SINTRAN.DATA: the page says copied page for page from the lane-2 pack; base8 has no file with the same bytes. Why is NOT VALIDATED |
-| Copied off disc images, source not found | 25 | 19 with file time 2026-12-09 (the page, line 3: every program copied off the ND disc images that day), 6 put in on 2026-12-13 (SYSTEM AIM, COS-TADADM, FMAC-1408D, FMAC-1920C, INST-ENCRYPT-A01, NO-GA LIST-RANKING). Their source image is not among the images read |
+| Copied off disc images, source not found in the first search | 25 (2 found later in the RC folder, see below) | 19 with file time 2026-12-09 (the page, line 3: every program copied off the ND disc images that day), 6 put in on 2026-12-13 (SYSTEM AIM, COS-TADADM, FMAC-1408D, FMAC-1920C, INST-ENCRYPT-A01, NO-GA LIST-RANKING). Their source image is not among the images read |
 
 For the last 25, the source was not found by md5 in the images read. Possible reasons, none checked: the image is one
 of the refused images below, it is in a folder not read (the RC folder was not read), or the root copy's bytes differ
@@ -57,6 +57,12 @@ Filesystem data corrupt`), so this is not an ndfs-py fault. The catalogue lists 
 ecd07e67, ND-10522, 9 hardware-test files, none of the 25). The first 2048 bytes of each of the 25 root files were
 looked for in the raw bytes of all 23 images (as they are, and with bit 7 cleared): no hit. So these 23 are not the
 source of the 25.
+
+Then the RC folder (186 image files, 125 distinct images opened as NDFS, 7 refused or skipped) was read the same way:
+md5 of each file, then the first 2048 bytes in the raw image for the images that do not open. Two of the 25 were found,
+both on RC `RonnyTest/ND-5000/HDD/CONVDOM-TEST.IMG`, `RonnyTest/ND-5000/HDD/ND500-TEST.IMG` and a backup copy of the
+first, user SYSTEM, same bytes: SYSTEM/FILE-COMPARE.DOM and SYSTEM/TEST-REAL.DOM, both with word 2367B (R,RWA,RWAD) on
+all three. The other 23 are found nowhere read so far.
 
 ## The refused images
 
@@ -368,7 +374,7 @@ No image was over 600 MB, so none was skipped for size.
 | SYSTEM/F32-FMAC-1920C.PROG | no .xat | not found |  | root copy of 2026-12-09 (the page, line 3: every program copied off the ND disc images that day); its source image not found by md5, file time 2026-12-09 13:41; test-system page lines 597,1133,1138,1139,1140 |
 | SYSTEM/F48-FMAC-1408D.PROG | no .xat | not found |  | root copy of 2026-12-09 (the page, line 3: every program copied off the ND disc images that day); its source image not found by md5, file time 2026-12-09 13:41; test-system page lines 8080,8692,8944,9524 |
 | SYSTEM/FIL-EXTR-2232B.PROG | no .xat | ND archive `110.2/HD00_imaged - Copy.img`, SYSTEM/FIL-EXTR-2232B:PROG (same bytes; 14 image(s)) | 2377B (R,RWA,RWACD) x11, 3777B (R,RWACD,RWACD) x3 - DIFFERENT words on different images | - |
-| SYSTEM/FILE-COMPARE.DOM | no .xat | not found |  | root copy of 2026-12-09 (the page, line 3: every program copied off the ND disc images that day); its source image not found by md5, file time 2026-12-09 10:53; test-system page lines 8327,8633,9170 |
+| SYSTEM/FILE-COMPARE.DOM | no .xat | not found |  | root copy of 2026-12-09 (the page, line 3: every program copied off the ND disc images that day); its source image not found by md5, file time 2026-12-09 10:53; test-system page lines 8327,8633,9170 Found later in the RC folder: `RonnyTest/ND-5000/HDD/CONVDOM-TEST.IMG` and 2 more, user SYSTEM, same bytes, word 2367B (R,RWA,RWAD) |
 | SYSTEM/FILE-HANDLER-C00.PROG | no .xat | software archive image 1cf2eacd, FLOPPY-USER/FILE-HANDLER-C00:PROG (same bytes; 1 image(s)) | 77777B (RWACD,RWACD,RWACD) x1 | - |
 | SYSTEM/FILE-MAN-EN-C00.PROG | .xat, no word | ND archive `HDD/BIGDISK0-L.IMG`, SYSTEM/FILE-MAN-EN-C00:PROG (same bytes; 2 image(s)) | 1777B (N,RWACD,RWACD) x2 | - |
 | SYSTEM/FILE-PATCHER.PROG | no .xat | ND archive `HDD/MacDisk.img`, SYSTEM/FILE-PATCHER:PROG (same bytes; 5 image(s)) | 2377B (R,RWA,RWACD) x5 | - |
@@ -488,7 +494,7 @@ No image was over 600 MB, so none was skipped for size.
 | SYSTEM/TELEFIX-A-RECE-C.PROG | no .xat | software archive image 35acca61, FLOPPY-USER/TELEFIX-A-RECE-C:PROG (same bytes; 25 image(s)) | 2377B (R,RWA,RWACD) x17, 3777B (R,RWACD,RWACD) x8 - DIFFERENT words on different images | - |
 | SYSTEM/TELEFIX-A-TRAN-C.PROG | no .xat | software archive image 35acca61, FLOPPY-USER/TELEFIX-A-TRAN-C:PROG (same bytes; 24 image(s)) | 2377B (R,RWA,RWACD) x16, 3777B (R,RWACD,RWACD) x8 - DIFFERENT words on different images | - |
 | SYSTEM/TELEX-EN-LOC-B01.PROG | no .xat | software archive image 7f6ed9f0, FLOPPY-USER/TELEX-EN-LOC-B01:PROG (same bytes; 1 image(s)) | 3777B (R,RWACD,RWACD) x1 | - |
-| SYSTEM/TEST-REAL.DOM | no .xat | not found |  | root copy of 2026-12-09 (the page, line 3: every program copied off the ND disc images that day); its source image not found by md5, file time 2026-12-09 10:53; test-system page lines 120,382,385,386,399 |
+| SYSTEM/TEST-REAL.DOM | no .xat | not found |  | root copy of 2026-12-09 (the page, line 3: every program copied off the ND disc images that day); its source image not found by md5, file time 2026-12-09 10:53; test-system page lines 120,382,385,386,399 Found later in the RC folder: `RonnyTest/ND-5000/HDD/CONVDOM-TEST.IMG` and 2 more, user SYSTEM, same bytes, word 2367B (R,RWA,RWAD) |
 | SYSTEM/TLX-RP0-B00.PROG | .xat, no word | software archive image 7f6ed9f0, FLOPPY-USER/TLX-RP0-B00:PROG (same bytes; 1 image(s)) | 3777B (R,RWACD,RWACD) x1 | - |
 | SYSTEM/TLX-RP1-B00.PROG | .xat, no word | software archive image 7f6ed9f0, FLOPPY-USER/TLX-RP1-B00:PROG (same bytes; 1 image(s)) | 3777B (R,RWACD,RWACD) x1 | - |
 | SYSTEM/TLX-SERVICE-B01.PROG | no .xat | software archive image 7f6ed9f0, FLOPPY-USER/TLX-SERVICE-B01:PROG (same bytes; 1 image(s)) | 3777B (R,RWACD,RWACD) x1 | - |
