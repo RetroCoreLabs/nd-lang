@@ -18,6 +18,9 @@
 # XM16 a macro that jumps over a literal pool: JMP to a label, )FILL, the label, )KILL the label (the build-file
 # macro IFILL of ND's U30, docs/measurements/nd-source-all-units-2026-12-26.md); called twice; XM17 the same words
 # written out with no macro. Both 0 diagnostics, the same words (measured 2026-12-27).
+# XM09 again on 2026-12-27 with the five macros added (LDXCM STACM STZCM ILDXC ILDXS, each called with two ARG values);
+# XM18 the file and those five called with the ARG values of ND's uses (PAGLI 0, BPAGL 7, PROTE 2): the words are the
+# L07 words at those uses (143301, 143324, 143325, 140705, 140774). Both 0 diagnostics.
 XM01
 XM02
 XM04
@@ -34,3 +37,4 @@ XM14
 XM15
 XM16
 XM17
+XM18

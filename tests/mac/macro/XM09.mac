@@ -9,7 +9,7 @@
 % the unit's group at that address, else the unit's main image). Every use of each macro below has the same words,
 % apart from its ARG field and the place of its literal cell. The MAC forms are ours: what ND wrote is not known,
 % only the words. The words of each form are proved on the real MAC (FMAC-1408D, ND-100 oracle lane) by
-% tests/mac/macro (XM01, XM02, XM04-XM10; MANIFEST there).
+% tests/mac/macro (XM01, XM02, XM04-XM10, XM18; MANIFEST there).
 %
 % Forms used, and why:
 % - The real MAC knows no LDATX, STATX, LDXTX, LACB, LASB (tests/mac/macro XM01, XM02: LDATX 5 gives the word
@@ -21,8 +21,15 @@
 %   them, so which name ND's macro used is not known: written as numbers. 052047 is a name in no symbol list
 %   (L07, K03, K05, M06, J); the only 052047 in the sources is an address in IP-P2-1: written as a number.
 %
-% Left out (the same words at every use, but every use has the same ARG, so how an ARG enters is not proved):
-%   LDXCM (7 uses, ARG PAGLI), ILDXC (5, PAGLI), ILDXS (4, BPAGL), STACM (3, PROTE), STZCM (1, PROTE).
+% FAMILY PATTERN ONLY: LDXCM, ILDXC, ILDXS, STACM, STZCM. Their words are read at every use (tables below), but every
+% use of each has one ARG (PAGLI 0, BPAGL 7, PROTE 2), so where ARG goes in the word is not proved by their own uses.
+% It is written as in the proved macros: ARG eight times in bits 3-5, the 3-bit displacement field of the TX and SB
+% instructions (manual ND-06.029.1 ND-110 Instruction Set: LDATX 1433A0, STATX 1433A4, STZTX 1433A5, LASB 1407A0,
+% LACB 1407A2, LXCB 1407A5; ND-06.026-1 ND-110 Functional Description: LXSB 1407A4, A the 3-bit displacement).
+% Searched for a use with another ARG, none found: the 45 units, NDInsight (all files, also with the parity bit set),
+% the sintran.com mirror and the ND software archive hold no other use or definition of the five names; the words
+% STT *+5, LDT I (004322, LDXTX/STATX/STZTX, LDT *+2, JMP *+2, 0 occur in the K05, L07 and M06 images only with the
+% displacements of these uses (LDXTX 0, STATX 2, STZTX 2), where LDATX occurs with 0, 2 and 3 (LDACM).
 %
 % The uses each macro was read from (unit, line in its NDInsight listing file, L07 address, ARG):
 %   CNVBYADR (35 uses): unit listing-line L07-address ARG
@@ -197,6 +204,32 @@
 %     U13  1155 037365 FLAG
 %     U13  1159 037401 FLAG
 %     U41   647 070422 SGSTA
+%   The five below: words read in the carved L07 image at the listing address (065-S3SIPIT, U41 016-S3SRPIT), every use.
+%   LDXCM (7 uses), words 010005, a literal cell 004322, 143301, 050002, 124002, 000000 at each:
+%     U13  1191 037523 PAGLI
+%     U13  1374 040263 PAGLI
+%     U13  1455 040470 PAGLI
+%     U13  1460 040503 PAGLI
+%     U13  1468 040542 PAGLI
+%     U13  1513 040641 PAGLI
+%     U13  1774 041664 PAGLI
+%   ILDXC (5 uses), word 140705 at each:
+%     U13  1343 040177 PAGLI
+%     U13  1415 040357 PAGLI
+%     U13  1420 040365 PAGLI
+%     U13  1428 040411 PAGLI
+%     U13  1727 041474 PAGLI
+%   ILDXS (4 uses), word 140774 at each:
+%     U13  1339 040170 BPAGL
+%     U13  1408 040350 BPAGL
+%     U13  1425 040400 BPAGL
+%     U13  1704 041437 BPAGL
+%   STACM (3 uses), words 010005, a literal cell 004322, 143324, 050002, 124002, 000000 at each:
+%     U13  1602 041154 PROTE
+%     U13  1762 041625 PROTE
+%     U41   947 071450 PROTE
+%   STZCM (1 use), words 010005, a literal cell 004322, 143325, 050002, 124002, 000000:
+%     U13  1669 041361 PROTE
 
 % SAD 5; ADD I (052047; SAD ZIN SHR 6 - 35 uses, words 154605, a literal cell 052047, 156772
 )MCDEF CNVBYADR
@@ -259,6 +292,41 @@ JMP *+2
 )MCDEF ILDAS $FLD
 140700+$FLD +$FLD +$FLD +$FLD +$FLD +$FLD +$FLD +$FLD 
 ]
+% FAMILY PATTERN ONLY (header). 6 words, 7 uses: as LDACM with LDXTX ARG (143301 + 8 x ARG); PAGLI 0 gives 143301
+)MCDEF LDXCM $FLD
+STT *+5
+LDT I (4322
+143301+$FLD +$FLD +$FLD +$FLD +$FLD +$FLD +$FLD +$FLD 
+LDT *+2
+JMP *+2
+0
+]
+% FAMILY PATTERN ONLY (header). 6 words, 3 uses: as LDACM with STATX ARG (143304 + 8 x ARG); PROTE 2 gives 143324
+)MCDEF STACM $FLD
+STT *+5
+LDT I (4322
+143304+$FLD +$FLD +$FLD +$FLD +$FLD +$FLD +$FLD +$FLD 
+LDT *+2
+JMP *+2
+0
+]
+% FAMILY PATTERN ONLY (header). 6 words, 1 use: as LDACM with STZTX ARG (143305 + 8 x ARG); PROTE 2 gives 143325
+)MCDEF STZCM $FLD
+STT *+5
+LDT I (4322
+143305+$FLD +$FLD +$FLD +$FLD +$FLD +$FLD +$FLD +$FLD 
+LDT *+2
+JMP *+2
+0
+]
+% FAMILY PATTERN ONLY (header). 1 word, 5 uses: LXCB ARG (140705 + 8 x ARG); PAGLI 0 gives 140705
+)MCDEF ILDXC $FLD
+140705+$FLD +$FLD +$FLD +$FLD +$FLD +$FLD +$FLD +$FLD 
+]
+% FAMILY PATTERN ONLY (header). 1 word, 4 uses: LXSB ARG (140704 + 8 x ARG); BPAGL 7 gives 140774
+)MCDEF ILDXS $FLD
+140704+$FLD +$FLD +$FLD +$FLD +$FLD +$FLD +$FLD +$FLD 
+]
 A=2
 B=5
 C=7
@@ -276,6 +344,16 @@ ILDAS B
 ILDAS C
 X1, CNVBYADR
 CNVWADR
+LDXCM A
+LDXCM C
+STACM A
+STACM C
+STZCM A
+STZCM C
+ILDXC A
+ILDXC C
+ILDXS A
+ILDXS C
 )FILL
 EXIT
 %

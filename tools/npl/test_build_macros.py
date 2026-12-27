@@ -42,6 +42,13 @@ EXPECT = {
     "LDACM": ([0, 2, 3], lambda v: [0o010005, cell(0o004322), 0o143300 + 8 * v, 0o050002, 0o124002, 0]),
     "ILDAC": ([0, 2, 3], lambda v: [0o140702 + 8 * v]),
     "ILDAS": ([0, 2, 3, 5, 6, 7], lambda v: [0o140700 + 8 * v]),
+    # The five below: every use has one ARG, so the words are checked only at that value (where any other ARG goes
+    # rests on the family pattern, L07-BUILD-MACROS.MAC header). Words read in the carved L07 image at every use.
+    "LDXCM": ([0], lambda v: [0o010005, cell(0o004322), 0o143301 + 8 * v, 0o050002, 0o124002, 0]),
+    "STACM": ([2], lambda v: [0o010005, cell(0o004322), 0o143304 + 8 * v, 0o050002, 0o124002, 0]),
+    "STZCM": ([2], lambda v: [0o010005, cell(0o004322), 0o143305 + 8 * v, 0o050002, 0o124002, 0]),
+    "ILDXC": ([0], lambda v: [0o140705 + 8 * v]),
+    "ILDXS": ([7], lambda v: [0o140704 + 8 * v]),
 }
 
 FAILS = []
@@ -58,7 +65,10 @@ def check(name, cond):
 def assemble(mac, macros, calls, work):
     """{call index: (address, [words])} and {address: word} of every row, our mac on MACROS then the calls."""
     src = os.path.join(work, "calls.mac")
-    lines = ["100/"] + calls + [")FILL"]
+    # a )FILL after every call: one pool at the end is out of an LDT I's reach (+-127 words) from the first calls
+    lines = ["100/"]
+    for c in calls:
+        lines += [c, ")FILL"]
     open(src, "w", encoding="latin-1", newline="\n").write("\n".join(lines) + "\n")
     lst = os.path.join(work, "calls.lst")
     subprocess.run([mac, "-u", "-L", lst, "-o", os.path.join(work, "calls.img"), macros, src],
@@ -92,9 +102,10 @@ def main():
     with tempfile.TemporaryDirectory() as work:
         per_line, mem = assemble(mac, macros, calls, work)
     for i, (nm, v, ws) in enumerate(want):
-        # the calls file's line i + 2 (line 1 is "100/"); the macro file's own rows carry no words
+        # the calls file's line 2 i + 2 (line 1 is "100/", each call has its )FILL after it); the macro file's own
+        # rows carry no words
         got = []
-        for addr, words in per_line.get(i + 2, []):
+        for addr, words in per_line.get(2 * i + 2, []):
             for k, w in enumerate(words):
                 got.append((addr + k, w))
         ok = len(got) == len(ws)
