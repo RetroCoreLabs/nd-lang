@@ -152,7 +152,8 @@ lane2_boot_login() {
     # The pack's start-up job starts XMSG, the servers and the ND-500 swapper; nothing may use
     # the ND-500 before it has ended (nd-session.sh startup).
     local su
-    su="$(ses startup "$OUT" 300)" || { keep; note "$su"; ses stop "$OUT" >> "$T"; die "the start-up job did not end (see $T)"; }
+    # LANE2_STARTUP_WAIT: seconds to wait for it (default 300, the wait every row had before it was a setting).
+    su="$(ses startup "$OUT" "${LANE2_STARTUP_WAIT:-300}")" || { keep; note "$su"; ses stop "$OUT" >> "$T"; die "the start-up job did not end (see $T)"; }
     keep; note "$su"
 }
 
