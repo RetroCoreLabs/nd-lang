@@ -1,0 +1,21 @@
+# MLA-GAMES1 (app lane, 2026-12-27): two programs from the GAMES floppy (user GAMES) on real SINTRAN: LIMERICKS, then
+#   VALLEY with HELP at its first question and ESCAPE. No lane-2 boot has run them before.
+# Why: sintranx m34 (WSL ~/app-keep/sys-lim34-m34, sys-val34-m34):
+#   LIMERICKS: MON 70B "TERMINAL-MODE N N N N", MON 11B GetBasicTime (answer D=1277B), then one limerick
+#     ("DISILLUSIONMENT", 5 lines) and MON 0. Which limerick is printed follows the clock, so the text may differ on real;
+#     the row reads the 70B answer, the 11B answer and the shape of the output.
+#   VALLEY: MON 34B, 4B, 3B, then "           Do you wish to enter an old character?"; HELP shows only "H" (13B, then 1B
+#     reads); ESCAPE gives USER BREAK AT 124604B.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 = GAMES (catalogue md5 03e960c66676df90cccfe16508b0a5db, a *-run* copy).
+# READ: the [GMON 70B] and [GMON 11B] lines, what LIMERICKS prints, VALLEY's question, what HELP echoes, the USER BREAK
+#   address.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+@	60	(GAMES:GAMES)LIMERICKS
+KEYS	30	(GAMES:GAMES)VALLEY\r
+SLEEP	15
+KEYS	30	HELP\r
+SLEEP	10
+ESC	15
+@	30	WHO-IS-ON
