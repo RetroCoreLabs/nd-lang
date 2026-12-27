@@ -1114,3 +1114,29 @@ Q89 (test-system-layout-2026-12-13.md, 25 Dec): should the test files' user list
   NOTIS-DS removal stays a separate choice. NOT VALIDATED until the fix is written.
 - The NOTIS lane's own runs no longer depend on Q89: they use roots made from the real packs (pack2root), which carry
   real's users and reservations.
+
+## Q101 is the same case as Q67 (2026-12-27)
+
+INST-RG-100-C02's 244B/245B against UE-INSTALL-C's [V, read here]:
+
+| | UE C03 (boot 263, Q67) | RG C02 (lane 2 nrg1 and nrg3; sintranx srg1, srg15) |
+|---|---|---|
+| Floppy | 210518C03-SW-01D on FLOPPY-DISC-1 unit 0, directory 50B | 210193C02-EN-01D (md5 fb0926f2, checked) on FLOPPY-DISC-1 unit 0, directory 50B |
+| 243B before | from P=074060, B=1141B | from P=074056, A=47B D=6B T=X=755B B=1141B; real: skip, A=1, T=50B |
+| 244B | P=074102, A=X=667B D=27B T=50B B=1141B; real skip, A=3 | P=074100, the same A, X, D, T, B; real skip, A=3 (nrg1 emulator.err 11565, nrg3 72960) |
+| 245B | P=074120, A=X=651B D=15B T=1 B=1141B; real skip, A=651B | P=074116, the same registers; real skip, A=651B (nrg1 11567, nrg3 72962) |
+| sintranx | stops at 244B by name | stops at 244B by name: "directory 50B (210193C02-EN-01D on FLOPPY-DISC-1 unit 0): the host gives no directory record for an entered directory" (srg1 call #406) |
+
+The two installers call the same library routine (P two words apart, the same registers and buffers), on the same
+device, unit and directory index; only the floppy differs.
+
+**The words real gives for RG's floppy:** MON lane low's boot 4 (ndmonlib BUGS M207: probe MONRJ with the registers
+INST-RG-100-C02 uses, 210193C02-EN-01D entered on FLOPPY-DISC-1 unit 0, DIR INDEX 40): skip, A 3,
+`100000 001145 022001 002620 117732`, the name, `040000 000774 040000 000776 000000 000462 000000 000001`. Words 5-20 are
+the floppy's own bytes 2016-2047, checked here on the RG floppy copy: `031061 030061 034463 041460 031055 042516 026460
+030504` ("210193C02-EN-01D") `040000 000774 040000 000776 000000 000462 000000 000001`. Words 0-4 are the same as UE's
+(same device, unit, index). The installer's own 244B words in nrg1/nrg3 are not dumped (those runs had no dump); boot 4's
+probe is the measurement.
+
+**So Q67's answer covers RG too:** the same call, device, unit and directory; the 16 disc words come from RG's floppy
+image, the other 5 and A from the same device-table record. Q101 can be folded into Q67.
