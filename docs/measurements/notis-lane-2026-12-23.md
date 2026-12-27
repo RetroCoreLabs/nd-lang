@@ -910,3 +910,10 @@ m31 md5 da072f1b. Each root made by ~/notis-lane/tools/pack2root.sh from the pac
 - **Boot 509 (NOTIS-RP2, nirpchk's three lines on app-wp1u):** `INST-RP-100-C02` gives `"INST-RP-100-C02"` / NO SUCH
   FILE NAME, the same as boot 508 and as sintranx srp3. So the two cut-off commands of b508 are not the cause, and
   nirpchk's start is still unexplained [OPEN]; the next thing to compare is how the floppy was attached at boot.
+- **Boot 513 (NOTIS-ENC1, INST-ENCRYPT-A01 on app-wp1u):** real prints "ERROR 24 AT  24443; PRIVILEGED INSTRUCTION",
+  then "ERROR * 15B:44B ... BAK01.24443B / SINTRAN III Runtime System / Privileged instruction", the same as sintranx
+  senc1. The program's MON 312B for 322B answers skip with A=041424B on both sides (b513 emulator.err line 10717). So
+  the stop is SAME; with this set-up the encryption installer does not run on real SINTRAN either. Why it runs a
+  privileged instruction (for example a ring or user it needs) is NOT VALIDATED.
+- **Correction:** segment 130B is on the wp1w-ds pack (`ndtool --segments`, octal numbers: 130, no name, 120 pages,
+  segment file 0). The earlier "no BACKUP segment" read dropped every unnamed row.
