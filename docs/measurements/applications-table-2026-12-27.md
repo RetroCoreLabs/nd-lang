@@ -16,7 +16,7 @@ the build it was last run on is named. "Boot n" = a lane-2 boot not yet compared
 | QED-1644L | append, list, write, start with a file, substitute, write back (W *), X, read back, exit | m31: all uses work; SAME as real (boot 505): the same answer lines (15 WORDS WRITTEN, 15 WORDS READ, 1 SUBSTITUTION, 15 WORDS WRITTEN, 15 WORDS READ) and the same 30 bytes of QEDT2:SYMB. Real's bytes carry even parity in bit 7 (md5 70f7269e); sintranx keeps the file without bit 7 (md5 ef59435c) and flags it "ndfs.parity": true in QEDT2.SYMB.xat, the file layer's rule for a new file whose every byte has even parity (ndmonlib mon_file_table.c, decide_parity_at_close); with bit 7 cleared the two are equal byte for byte (runs sys-qed2-m31, sys-qed3-m31) | none | nothing |
 | PED-ENG-J | read a QED file, write a new file, HOME, EXIT, QED reads it back | m31: all uses work (run sys-ped1-m31): "2 lines read (29 bytes)", "2 lines written (29 bytes)", HOME (1DH) then EXIT ends PED, QED reads PEDOUT back (14 words); PEDOUT:SYMB 29 bytes, the same bytes as PEDIN (md5 b1ae7498); start and exit SAME as real (boot 464); read, write and read-back SAME as real (boot 514): real's PEDOUT:SYMB is 29 bytes, the same bytes as its PEDIN, carrying even parity in bit 7 (md5 d450e059); with bit 7 cleared it is md5 b1ae7498, m31's | none | nothing |
 | SIBAS II F02 | install from floppies 210166F02-XX-01D/-02D; define a database (SIB2-DRL); a FORTRAN program with OPEN, STORE, FIND, CLOSE (manual ND-60.127.5, 4.2.1, 4.2.10, 4.2.5, 4.2.2) | m31: the installer's mode job (run sys-sib1/sib2) | RT-LOADER `WRITE-SEGMENT 0,,` refused in the mode job; the installer is not started again | question 64 (RT common) |
-| User Environment install (UE-INSTALL-C01, floppy 210518C02-EN-01D) | install from floppy 210518C02 | m31 (runs sys-ue3-m31, sys-ue4-m31; answers 53, RETURN, N at "stop and do the reconfiguration", `@GIVE-USER-SPACE PACK-ONE:USER-ENVIRONMENT 340` at the space question): past the questions, the old-file delete and the space question (GIVE-USER-SPACE gave no error, so the root was not changed) | MON 244B on directory 50B (the entered floppy), P=074101, "the host gives no directory record for an entered directory"; a 244B on another directory earlier in the run answers P+2 | question 67 |
+| User Environment install (UE-INSTALL-C01, floppy 210518C02-EN-01D) | install from floppy 210518C02 | m31 (runs sys-ue3-m31, sys-ue4-m31; answers 53, RETURN, N at "stop and do the reconfiguration", `@GIVE-USER-SPACE PACK-ONE:USER-ENVIRONMENT 340` at the space question): past the questions, the old-file delete and the space question (GIVE-USER-SPACE gave no error, so the root was not changed) | MON 244B on directory 50B (the entered floppy), P=074101, "the host gives no directory record for an entered directory"; a 244B on another directory earlier in the run answers P+2. Real (boot 515, MLA-UEC02): the same call (244B, A=667, T=50, return to 074102B) answers skip with A=3; the words it writes are not yet read; real then copies the EN-01D files and asks for floppy 210518C02-XX-01 | question 67; boot 529 (MLA-UEC02B, with the XX-01D floppy mounted) |
 | BACKUP-SYSTEM I05 install (INST-BASY-I05) | install from floppy 210337I05-XX-01D, started as (210337I05-XX-01D:FLOPPY-USER)INST-BASY-I05 | m31 (runs sys-basy1-m31, sys-basy2-m31; boot 244's answers): every step to `@MODE (SYSTEM)BACKUP-LOAD-I:MODE "BACKUP-LOAD-I:OUT"`; the installer comes back twice through its termination handler (`?/CONT`) as planned. Set-up differences, not defects: base8 already holds RESERVE-SYSTEM:MODE/:BATC and an earlier DMASEG with DMASRV, DMAFR, DMATO, DMASL, so on m31 the installer copies the two RESERVE-SYSTEM files, `@abort` of the four answers ILLEGAL PARAMETER and CLEAR-SEGMENT answers SEGMENT NAME NOT DEFINED, where real prints nothing and lists the four programs | in the mode job, `@LOOK-AT SEGMENT DMASEG` is not built ("BATCH JOB ABORTED"); real prints READY:, `10/ 000000 1`, ` 000503 .`, -END, and the installer goes on to "Installation finished" | question 125 |
 | NOTIS-DS D04 install | install, FILE-STATISTICS of the installed files | m31: completes, the same as boot 389 (run sds32) | none | nothing |
 | INSTALL-DS-C C02 | install | m31: stops after the segment-file space check (run sdc3) | RT-LOADER DUMP-SEGFILE-BITMAP not built | question 70 |
@@ -27,5 +27,67 @@ the build it was last run on is named. "Boot n" = a lane-2 boot not yet compared
 | DRAW0-B04 | make an item, store it | m19: menu and Draw/Lines (runs sdr1, sdr2) | the TDV arrow and END key codes are not known here | the key codes |
 | NOTIS-WP N09, NCALC D03 | start through User Environment | m19: "You must log in via USER-ENVIRONMENT" | needs the UE install | question 67 (UE install), question 68 |
 
-Rows that wait on nothing: PED-ENG-J (works on m31; its read, write and read-back have no lane-2 record yet) and
-NOTIS-DS D04 (done; matches boot 389).
+Rows that wait on nothing: QED-1644L and PED-ENG-J (both SAME as real, boots 505 and 514) and NOTIS-DS D04 (done;
+matches boot 389).
+
+## Question 43, the 114B part: what real SINTRAN gives an ND-500 program (facts only, 2026-12-27)
+
+MON 114B GetTimeUsed is now the first stop of the FORTRAN-500 K02 compile, the NC-A06 compile, the linked ND C
+program HW and the COBOL-85 compile on sintranx m32. This section gathers what is known about the call on real
+SINTRAN. It decides nothing.
+
+**1. The question on the plan.** `test-system-layout-2026-12-13.md`, question 43, sub-point "the ND-500 CPU time a
+program asks for", and questions 130 and 137 there. Their options are: (a) count 20 ms ticks of the emulated ND-100
+clock while the ND-500 program runs (recommended there); (b) count host time; (c) keep the named stop. Question 130
+asks for an instructions-a-second figure instead.
+
+**2. What real's 114B returns to an ND-500 program (lane 2, measured).**
+- **The unit and the count.** It returns basic time units of 1/50 s. In boot 467 it gave the running program's own
+  count, not the user's total (see below).
+  The GTPC probe looped on 114B until it read 7246B (3750 units). TIME-USED then printed "ND-500 CPU TIME USED IS 1 MINS
+  15 SECS", which is 75 s = 3750 x 20 ms. Source: `terminal-numbers-2026-12-02.md`, the TIME-USED table.
+- **Where the value comes back.** The value is a double word, as returned at the level-12 answer at L07 137262B: A is
+  the high word and D the low word. Source: boot 467, WSL `~/mlow-keep/b467-dbg.txt`, the stops at 137262B, A=0, then D=1,
+  D=566B, D=1344B.
+- **How it grows between calls (boot 467, probe tools/image/nd500-probes/GTPD.PLNC).** GTPD makes three 114B calls, each
+  after a busy loop of 2,000,000 turns with no monitor call.
+  - First run, with debugger stops: 1, 566B, 1344B (1, 374, 740 units).
+  - Second run in the same session, with no stops: 517B, 1253B, 2017B (335, 683, 1039 units).
+  - Second run: each loop of 2,000,000 turns adds 335, 348 and 356 units (6.7 to 7.1 s). In the first run, the
+    first loop gave only 1 unit; the debugger stops in that run may explain it, NOT VALIDATED.
+  - TIME-USED printed ND-500 14 SECS after the first run (740 units = 14.8 s) and 35 SECS after the second
+    (740 + 1039 = 1779 units = 35.6 s). The second run's 114B started again near 0 (335 after its first loop).
+    So 114B gives the count of the program running now, and TIME-USED gives the user's total. A reading of this
+    one boot; that 500TU starts at 0 for each ND program is NOT VALIDATED in the code.
+  - Source: WSL `~/mlow-keep/b467-transcript.txt` lines 63-65, 73, 79-81 and 89, printed in octal by the probe.
+- **A FORTRAN loop (ND-500 lane, section 23 of `nd500-registers-2026-12-23.md`):** about 15.5 s per million turns of
+  `J=J+MOD(I,7)`, by TIME-USED in whole seconds.
+- **On lane 2 the count is emulated time.** Lane 2's ND-500 is nd500x inside nd100x, so these numbers show how fast the
+  emulated ND-5000 runs against the emulated ND-100 clock. They are not a real ND-5000's speed (same section 23).
+
+**3. How SINTRAN works it out (read in the NPL and the L07 carve, by the ND-500 lane and the core lane).** Sources:
+`nd500-registers-2026-12-23.md` sections 31i and 31j, and the plan's question 43 text.
+- The clock routine 500HIST, called each basic time unit from ICLCK, runs 500H2.
+- 500H2 adds 1 to the double word 500TU of the process that holds a live, running ND-500 CPU. It is in NDInsight
+  `SINTRAN/NPL-SOURCE/NPL/MP-P2-N500.NPL`; in L07 the add is at 133251B-133255B.
+- The MON number test for 114B (2TUSED) is at L07 137242B-137255B. At 137256B-137266B, 500TU is loaded into AD and the
+  process is restarted with nothing in between.
+- One basic time unit is 1/50 s: the time-out table 8CLCN holds 1, 50, 3000 and 180000, and the M release notes say
+  "Basic time units (20 ms)".
+- NOT VALIDATED (as written there): that the clock really ticks every 20 ms.
+
+**4. What the programs do with the value (lane 2, read in the transcripts).**
+- **FORTRAN-500 K02:** prints it in the compile line: `COMPILING: LP LINE: 1- CPU TIME USED: 0.3 SECONDS. 9 LINES
+  COMPILED.` (WSL `~/n500-lane/rt1/transcript.txt`). So it takes the difference of two calls and shows tenths of a
+  second.
+- **COBOL-85 K01 and the ND-500 COBOL compiler ND-10177H:** print `Lines/minute (CPU time):` in the end block: 6000 for
+  6 lines (boot 387), 3600 for 6 lines (boot 458), and 2000 on the ND-500 lane's run. These fit 6 x 3000 / units with 6,
+  10 and 9 units; the formula is inferred, NOT VALIDATED.
+  - On sintranx m27, before 114B stopped, it answered 0 both times, and the line printed `n17727`. So a 0 difference is
+    not a value the compiler handles well. This is a reading of one run.
+- **NC-A06:** the compile on lane 2 (p19 pack, WSL `~/lane2-packs/p19-2026-12-02/transcript.txt` lines 87-95) prints
+  no time line. What NC does with its 114B answers is not read.
+- **The linked C program HW:** prints `execution time 0:00:00` after `program HW terminated`. That this line comes from
+  114B is NOT VALIDATED; the run library's calls were not read.
+- **Seen so far, in these runs:** the value is only printed in a statistics line. No run was seen to take another path
+  because of it. That nothing else uses it is NOT VALIDATED.
