@@ -1,0 +1,27 @@
+# MHR31B (MON lane high, 2026-12-27, for MON lane low's debugger chain): why ESC does not end DB-SEGMENT-D on real SINTRAN.
+# Boot 369 (MHR31; WSL ~/mlow-keep/b369-*): the program is the loop 0 JMP 4 / 4 MON 34 / 5 LDA 34 / 6 MON 33 / 7 BSET ONE
+#   SSPTM / 10-15 clear words / 16 JMP I 171 (to 0), 768497 MON 34B/33B traced, and the ESC 20 s in gave no @; WHO-IS-ON got
+#   no @ in 30 s. sintranx gives USER BREAK AT 12B and @ (WSL ~/silent-lane/sx-loop-dbseg/screens.txt). No 323B is in this
+#   loop, so the P2-2 cause (323B holding 5IESC) does not apply. Round-1 registers also differ (real D=124B T=1 X=24B
+#   B=201B L=1027B, PCR 004204B; sintranx all 0), not the question here.
+# Question: when the ESC byte is handled, which way does SINTRAN's ESCAPE routine go? (ndmonlib BUGS M129 carve: ESCAP
+#   007050B in the resident code, called from 026-S3IMPIT 055134B only when DFLAG bits 2 and 5 are clear; it keeps the byte
+#   as a byte at 007064B-007067B when DFLAG bit 13, 5IESC, is set, or when a word picked by B+3 bit 11 is not 0 and not B+24;
+#   for the escape character it activates MESCA, or USESC when FLAGB bit 7 is set; with FLAGB bit 8 set it drops the ESC.)
+# Set-up: the same as MHR31 (fresh base8, md5 76b596e9; SYSTEM; MON trace on; debugger; LANE2_FILES (BPUN-FILES)DB-SEGMENT-D:BPUN
+#   112172 bytes md5 6f676358750c4c6174c8ac4fa2c79d32), DB-SEGMENT-D first after log-in.
+# ARM: set the stops after the program's first MON 34B (stop at 000004B once, then clear it), before the ESC row.
+# DBG:
+#   1. Instruction stops in the resident code: 055134B (the call of ESCAP), 007050B (ESCAP), 007064B (byte kept as a byte).
+#      At each hit: P, level, A, B, X, T; the word at B+3 and the words at B+1 and B+24 (as the carve names them); DFLAG of
+#      the console (resident 146033B was the console's in boot 368: read it) and FLAGB of the program if it can be found.
+#   2. Also note if 055134B is reached but 007050B is not (DFLAG bit 2 or 5 set: read DFLAG there).
+#   3. After the first hit of each, clear it. 10 s after the ESC: pause, read P and level; continue.
+# Results to MON lane high: dbg.txt, transcript, emulator.err.
+@	30	WHO-IS-ON
+SLEEP	90	
+.	60	LOAD-BINARY (BPUN-FILES)DB-SEGMENT-D
+SLEEP	20
+ESC	20
+SLEEP	10
+@	30	WHO-IS-ON
