@@ -1,0 +1,13 @@
+MODULE appqm
+% APPQM - application lane, 2026-12-27: PLANC-500-G00, main module of two. Calls addtwo from APPQS
+% (a separate compile), linked into one domain with PLANC-LIB. The IMPORT form follows the repository's
+% other two-module PLANC sources; that PLANC-500-G00 takes it is what the row measures.
+IMPORT (ROUTINE INTEGER,INTEGER (INTEGER) : addtwo)
+INTEGER ARRAY : stack(0:300)
+INTEGER : k
+PROGRAM : main
+  INISTACK stack
+  40 addtwo(2) =: k
+  OUTPUT(1,'A','K=') ; OUTPUT(1,'I6',k) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

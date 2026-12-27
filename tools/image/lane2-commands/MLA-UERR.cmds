@@ -1,0 +1,26 @@
+# MLA-UERR (app lane, 2026-12-27): Phase 3 use "compile with errors, and the listing file", FORTRAN-100-F02 and
+#   PLANC-500-G00. Not measured on either lane before. READ: every diagnostic line on the screen, the end line
+#   (LINES COMPILED / DIAGNOSTICS), the listing file's bytes, and whether an object file is made.
+# SET-UP: a copy of ~/laneH-keep/nll/NLL.IMG (md5 ea6f132b32aeab714eb9de3c3deb1671), user SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), NO LANE2_MON_LOG, no debugger, keep the file list before and after.
+#   LANE2_FILES from the test root: (SYSTEM)FORTRAN-100-F02:PROG (md5 4004c2ba5d0c22964a0072cf503885c3) and
+#   (SYSTEM)FORT32-2BANK-G02:BRF (md5 dfb63939a32695a205e67e5d517a6908); from ~/nd-planc-image/ND-PLANC.IMG:
+#   (DOMAIN-USER)PLANC-500-G00:DOM (md5 b55b3134315b6a85a0ce6215c723bc0b, --quotaadd DOMAIN-USER 600 as in plg).
+#   Sources, as (SYSTEM) files put with CR LF and even parity like APPF2: tools/image/nd100-probes/APPFE.FTN as
+#   APPFE:SYMB, tools/image/nd500-probes/APPQE.PLNC as APPQE:PLNC.
+# The F02 compiler's prompt is not in any row, so its lines use KEYS and SLEEP.
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	30	FORTRAN-100-F02\r
+SLEEP	10
+KEYS	30	COMPILE APPFE:SYMB,"APPFE:LIST","APPFE:BRF"\r
+SLEEP	40
+KEYS	30	EXIT\r
+SLEEP	10
+@	30	LIST-FILES APPFE,,
+ND-5000: *$	60	ND-500-MONITOR
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN PLANC-500 (DOMAIN-USER)PLANC-500-G00
+@	30	EXIT
+\*	60	ND PLANC-500
+\*	120	COMPILE APPQE:PLNC,"APPQE:LIST","APPQE-O:NRF"
+@	30	EXIT
+@	30	LIST-FILES APPQE,,

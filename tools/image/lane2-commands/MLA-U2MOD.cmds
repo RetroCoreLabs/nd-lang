@@ -1,0 +1,47 @@
+# MLA-U2MOD (app lane, 2026-12-27): Phase 3 use "two modules compiled apart and linked with the run library",
+#   FORTRAN-100-F02 (BRF-LINKER-C01 with FORT32-2BANK-G02) and PLANC-500-G00 (Linkage-Loader with PLANC-LIB).
+#   Not measured on either lane before. Each program should print K= 42. READ: each compile's end line, the
+#   linker lines (FREE, Program/Data, LIST-ENTRIES-UNDEFINED) and what each program prints.
+# SET-UP: a copy of ~/laneH-keep/nll/NLL.IMG (md5 ea6f132b32aeab714eb9de3c3deb1671), user SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), NO LANE2_MON_LOG, no debugger, keep the file list before and after.
+#   LANE2_FILES from the test root: (SYSTEM)FORTRAN-100-F02:PROG (md5 4004c2ba5d0c22964a0072cf503885c3) and
+#   (SYSTEM)FORT32-2BANK-G02:BRF (md5 dfb63939a32695a205e67e5d517a6908); from ~/nd-planc-image/ND-PLANC.IMG:
+#   (DOMAIN-USER)PLANC-500-G00:DOM (md5 b55b3134315b6a85a0ce6215c723bc0b, --quotaadd DOMAIN-USER 600 as in plg).
+#   Sources, as (SYSTEM) files put with CR LF and even parity like APPF2: nd100-probes/APPFM.FTN as APPFM:SYMB,
+#   nd100-probes/APPFS.FTN as APPFS:SYMB, nd500-probes/APPQM.PLNC as APPQM:PLNC, nd500-probes/APPQS.PLNC as APPQS:PLNC.
+#   That PLANC-500-G00 takes the IMPORT form in APPQM is NOT VALIDATED; this row measures it.
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	30	FORTRAN-100-F02\r
+SLEEP	10
+KEYS	30	COMPILE APPFM:SYMB,0,"APPFM:BRF"\r
+SLEEP	30
+KEYS	30	COMPILE APPFS:SYMB,0,"APPFS:BRF"\r
+SLEEP	30
+KEYS	30	EXIT\r
+SLEEP	10
+Brl:	60	BRF-LINKER-C01
+Brl:	30	PROGRAM-FILE "PAPPFM"
+Brl:	30	LOAD APPFM
+Brl:	30	LOAD APPFS
+Brl:	30	LOAD FORT32-2BANK-G02
+@	30	EXIT
+@	60	PAPPFM
+ND-5000: *$	60	ND-500-MONITOR
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN PLANC-500 (DOMAIN-USER)PLANC-500-G00
+@	30	EXIT
+\*	60	ND PLANC-500
+\*	120	COMPILE APPQS:PLNC,0,"APPQS-O:NRF"
+\*	120	COMPILE APPQM:PLNC,0,"APPQM-O:NRF"
+@	30	EXIT
+Nll:	60	ND LINKAGE-LOAD-H02
+Nll:	60	SET-DOMAIN "APPQM-N"
+Nll:	30	SET-IO-BUFFER 30D
+Segment-attributes	30	OPEN-SEGMENT "APPQM-N"
+Nll:	30	
+Nll:	60	LOAD-SEGMENT APPQM-O
+Nll:	60	LOAD-SEGMENT APPQS-O
+Nll:	30	LIST-ENTRIES-UNDEFINED
+Nll:	60	LOAD-SEGMENT (SYSTEM)PLANC-LIB
+Nll:	30	LIST-ENTRIES-UNDEFINED
+@	60	EXIT
+@	60	ND APPQM-N

@@ -1,0 +1,10 @@
+C APPFE - application lane, 2026-12-27: FORTRAN-100-F02 compile with errors. Line 6 jumps to a label that
+C does not exist, line 7 has an unclosed bracket, line 8 uses an undefined statement keyword. Compared whole
+C (screen and listing file) on lane 2 and sintranx.
+      PROGRAM APPFE
+      INTEGER I
+      GOTO 999
+      I=(1+2
+      FROBNICATE I
+      STOP
+      END

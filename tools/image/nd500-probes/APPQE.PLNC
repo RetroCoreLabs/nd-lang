@@ -1,0 +1,12 @@
+MODULE appqe
+% APPQE - application lane, 2026-12-27: PLANC-500-G00 compile with errors. An undeclared name (nosuch),
+% an unclosed bracket, and an unknown statement. Compared whole (screen and listing file) on both lanes.
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+PROGRAM : main
+  INISTACK stack
+  nosuch + 1 =: a
+  (a + 2 =: a
+  FROBNICATE a
+ENDROUTINE
+ENDMODULE

@@ -137,6 +137,7 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
 ### Phase 3: applications, one at a time, to full support
 - Next application = the one lacking the fewest high-ranked calls: compilers, then NOTIS, then the rest.
 - An application is done when it matches lane 2 on a written list of uses. Its rare calls are built only then.
+- **Written lists of uses (application lane, 2026-12-27), FORTRAN-100-F02 and PLANC-500-G00.** Measured the same on both: compile, link and run with terminal I/O and a data file (F02: run7 vs sx96; PLANC-500: plg vs plg27-m27, #UTBY included). Open: PLANC-500's first SET-DOMAIN block (MLA-PLGNLL, boot 377); PLANC with LINKER-B01 does not echo the typed line (difference 2 of 2026-12-22); F02 with FORT48 on lane 2. Not measured on either, rows written: compile with errors and the listing file's bytes (MLA-UERR), two modules compiled apart and linked (MLA-U2MOD), ESC during a compile (MLA-UESC). Not measured, no row yet: a file named by the user at run time. A search that found nothing is not proof that no run exists.
 
 ### Phase 4: XMSG, HDLC and Ethernet in one C library (libxmsg)
 1. G3 on HDLC first:

@@ -1,0 +1,9 @@
+C APPFM - application lane, 2026-12-27: FORTRAN-100-F02, main module of two. Calls ADDTWO in APPFS
+C (a separate compile), linked together with FORT32-2BANK-G02.
+      PROGRAM APPFM
+      INTEGER K
+      CALL ADDTWO(40,2,K)
+      WRITE(1,100) K
+  100 FORMAT(' K=',I6)
+      STOP
+      END
