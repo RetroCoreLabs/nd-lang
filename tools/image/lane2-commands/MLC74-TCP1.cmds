@@ -1,0 +1,8 @@
+# MLC74-TCP1: FTP-CLIEN-D01 as SYSTEM on base8, with the guest MON trace, to read real's answers to its 200B
+# (XMSG) calls before the point where sintranx prints "ftp : SLinit : 20229" (round62-sort-2026-12-25 section 9.12).
+# Run: ND_WORK_USER=SYSTEM, LANE2_FILES (TCP-IP)FTP-CLIEN-D01:PROG md5 d268de345712b2c5ac8998ff7dcdf3b6 on SYSTEM,
+# ND100X_GUEST_MON_TRACE=1.
+KEYS	60	FTP-CLIEN-D01\r
+KEYS	20	HELP\r
+ESC	20
+IN:@	30	WHO-IS-ON
