@@ -1,0 +1,47 @@
+# MLA-SIM4 (app lane, 2026-12-27): TPH SIMULA installed in full from floppy ND-10058O, then compile and run HELLO.
+#   Boot 336 (MLA-SIM3) made only the reentrant subsystem (DUMP-REENT SIMULA 0 0 (ND-10058O:SYSTEM)N10-SIMULA:BPUN). SIMULA
+#   printed "TPH SIMULA 4.135" and ">", and COMPILE HELLO printed the TPH copyright text ("The use of TPH SIMULA on this computer
+#   constitutes a violation of copyright", the TPH address) and ended; sintranx m33 gives the same (run sys-sim33-m33). The
+#   libraries and message files were not installed. This row does the floppy's own install, DRC-LOAD-O:MODE (quoted in NDInsight
+#   Developer/Languages/Application/SIMULA/SIMULA-INSTALL.md), by hand with full names: CREATE-FILE then COPY-FILE for the ten
+#   files, then DUMP-REENT. Then the manual's compile and go (ND-60.092.03 7.1 p.33): SETOPT V, COMPILE HELLO.
+#   NOT VALIDATED: whether the copyright text comes from the missing files, or from a licence check that no install passes;
+#   whether terminal 1 needs CHANGE-BACKGROUND-SEGMENT-SIZE ,128 first (the manual says SIMULA needs a 128-page background
+#   segment; the binary holds the text "@CH-B-S-S ,128 IS MISSING"). This row measures the first and shows the second.
+# SET-UP: as MLA-SIM3: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), SYSTEM, MON trace on, no debugger, keep
+#   the file list before and after. Floppy unit 0 = ND-10058O (md5 9835fd230b057293aa95307064e70ce3). LANE2_FILES:
+#   WSL ~/app-keep/simrow/HELLO.SYMB=SYSTEM/HELLO:SYMB (md5 119ad7d917e1c7bc5f80dba85337fb9d; BEGIN OUTTEXT("HELLO FROM
+#   SIMULA"); OUTIMAGE; END;).
+# READ: every COPY-FILE answer, DUMP-REENT, LIST-REENTRANT, LIST-FILES (SYSTEM)SIM, what SIMULA prints after SETOPT V and
+#   COMPILE HELLO (copyright text again, "LOADING PROGRAM", "Ready for Simula execution", HELLO FROM SIMULA, "Exit Simula"),
+#   and the MON calls from COMPILE to the end (the files it opens, and the last call before any copyright text).
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	LIST-FILES (ND-10058O:SYSTEM),TERMINAL
+@	30	CREATE-FILE (SYSTEM)SIMRT3-O:SIM,0
+@	30	CREATE-FILE (SYSTEM)SIMBASE3-O:SIM,0
+@	30	CREATE-FILE (SYSTEM)SIMSET3-O:SIM,0
+@	30	CREATE-FILE (SYSTEM)SIMULA3-O:SIM,0
+@	30	CREATE-FILE (SYSTEM)S-LOAD-O:PROG,0
+@	30	CREATE-FILE (SYSTEM)SIMERR-O:DATA,0
+@	30	CREATE-FILE (SYSTEM)SIMRAND3-O:SIM,0
+@	30	CREATE-FILE (SYSTEM)SIMERC-O:DATA,0
+@	30	CREATE-FILE (SYSTEM)SIMMAT-O:SIM,0
+@	30	CREATE-FILE (SYSTEM)SIMDEBUG-O:PROG,0
+@	120	COPY-FILE (SYSTEM)SIMRT3-O:SIM,(ND-10058O:SYSTEM)SIMRT3-O:SIM
+@	120	COPY-FILE (SYSTEM)SIMBASE3-O:SIM,(ND-10058O:SYSTEM)SIMBASE3-O:SIM
+@	120	COPY-FILE (SYSTEM)SIMSET3-O:SIM,(ND-10058O:SYSTEM)SIMSET3-O:SIM
+@	120	COPY-FILE (SYSTEM)SIMULA3-O:SIM,(ND-10058O:SYSTEM)SIMULA3-O:SIM
+@	120	COPY-FILE (SYSTEM)S-LOAD-O:PROG,(ND-10058O:SYSTEM)S-LOAD-O:PROG
+@	120	COPY-FILE (SYSTEM)SIMERR-O:DATA,(ND-10058O:SYSTEM)SIMERR-O:DATA
+@	120	COPY-FILE (SYSTEM)SIMRAND3-O:SIM,(ND-10058O:SYSTEM)SIMRAND3-O:SIM
+@	120	COPY-FILE (SYSTEM)SIMERC-O:DATA,(ND-10058O:SYSTEM)SIMERC-O:DATA
+@	120	COPY-FILE (SYSTEM)SIMMAT-O:SIM,(ND-10058O:SYSTEM)SIMMAT-O:SIM
+@	120	COPY-FILE (SYSTEM)SIMDEBUG-O:PROG,(ND-10058O:SYSTEM)SIMDEBUG-O:PROG
+@	120	DUMP-REENT SIMULA 0 0 (ND-10058O:SYSTEM)N10-SIMULA:BPUN
+@	30	LIST-REENTRANT
+@	30	LIST-FILES (SYSTEM)SIM,TERMINAL
+>	60	SIMULA
+>	30	SETOPT V
+IN:@	300	COMPILE HELLO
+@	30	LIST-FILES (SYSTEM)HELLO,TERMINAL
+@	30	WHO-IS-ON
