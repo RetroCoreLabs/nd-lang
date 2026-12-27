@@ -1,0 +1,30 @@
+# MHR28B (MON lane high, 2026-12-27): BG-RAST-C04's MON 143B (GMON P=061071, so the MON word is at 061070B). Does it
+# return, and what is 2176B? Same method as MHR28 (see there for the carve: 2176B is in SINTRAN's data, below E5FAT).
+# Boot 333 (MON lane low): GMON 143B at P=061071 with no GRET. The ESCAPE then printed "USER BREAK AT 2176B".
+#   For ACCOUN-SERV-PROG, boot 338 showed real 143B returning P+1 with D=1 T=1 X=0, while boot 330 had no GRET.
+#   So a missing GRET line may not mean "no return". NOT VALIDATED.
+# The MON address comes from MON lane low's record; the program file's md5 was not checked here. So step 2 checks the
+#   word first.
+#
+# Set-up as boot 333 (MON lane low): pack ~/mlow-bA/base8u.img. Log in as ND_WORK_USER=NOTIS. LANE2_FILES: the test
+#   root's NOTIS/BG-RAST-C04.PROG as NOTIS/BG-RAST-C04:PROG. RUN WITH: ND100X_GUEST_MON_TRACE=1.
+# Let the start-up job end before the program line: boot 338 against 330 suggests the timing matters (NOT VALIDATED).
+#   The SLEEP below gives it time.
+#
+# DBG (poll every few seconds):
+#   1. At the first WHO-IS-ON: an instruction stop at 061070B, level 1, no condition.
+#   2. At the stop, record:
+#      - the word at P, which must be 153143B (if not, record it and stop here);
+#      - P, the level, the PCR, A D T X B L.
+#   3. Step over ONE instruction. Then record where P went (061071B or elsewhere), the level, the PCR and A D T X. If
+#      the step has not come back within 30 s, pause and record P, the level and the PCR of every active level.
+#   4. Clear the stop and continue. At the row's ESC, pause just after "USER BREAK AT" shows. Record the saved P and the
+#      words at 2160B-2210B through the level-1 page table and through the monitor level's page table.
+# Result to MON lane high: file b<N>-dbg.txt.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	WHO-IS-ON
+SLEEP	30
+@	60	BG-RAST-C04
+SLEEP	30
+ESC	20
+@	30	WHO-IS-ON

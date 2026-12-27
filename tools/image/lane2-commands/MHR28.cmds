@@ -1,48 +1,35 @@
-# MHR28 (MON lane high, 2026-12-27): three programs that ESCAPE ends with "USER BREAK AT 2176B" right after a MON call
-# that never shows a return in the MON trace. Does the call return, and what is 2176B?
-#   a. UE-PMAN-NO-B00: MON 262B at 133633B (boot 332: GMON 262B P=133634, no GRET, no more calls before the ESCAPE).
-#      The word at 133633B is 153262B in the test root's UE-PMAN-NO-B00.PROG, md5 55f70497de3507e304508c4ea98aa1df.
-#   b. ACCOUN-SERV-PROG: MON 143B, GMON P=101730, so the MON word is at 101727B (MON lane low's case).
-#   c. BG-RAST-C04: MON 143B, GMON P=061071, so the MON word is at 061070B (MON lane low's case).
-#   For b and c the MON addresses come from MON lane low's records. Their program files and md5 were not checked here,
-#   so check the word at the stop first: it must be 153143B. If it is not, record the word and do not go on with that
-#   program.
-# Carve (L07 SYMBOL-1-LIST): 2170B is ESCOP and 2177B is E5FAT, so 2176B lies in SINTRAN's own data, just below E5FAT,
-#   and not in any of the three programs' code. So the printed address may be one SINTRAN gives for a program held in
-#   a monitor call, as BUGS M194 found for other waits. NOT VALIDATED: that is what this row measures.
-# Pack: fresh base8u (as boot 332), user SYSTEM. Files as boot 332: (USER-ENVIRONMENT)UE-PMAN-NO-B00:PROG from the
-#   test root; ACCOUN-SERV-PROG and BG-RAST-C04 as MON lane low's own rows for them put them. RUN WITH:
-#   ND100X_GUEST_MON_TRACE=1.
+# MHR28 (MON lane high, 2026-12-27): UE-PMAN-NO-B00's MON 262B at 133633B. Does it return, and what is 2176B?
+# Boot 332: GMON 262B P=133634 A=0 D=13B T=X=113556B, then no GRET and no more calls from the program. The ESCAPE then
+#   printed "USER BREAK AT 2176B" (decoded from the command processor's 2B bytes, ~/mlow-keep/b332-emulator.err
+#   lines 100815-100840). sintranx answers the call with a skip, and the program goes on (143B, 13B, 263B, 16B, 2B).
+# The word at 133633B is 153262B in the test root's UE-PMAN-NO-B00.PROG, md5 55f70497de3507e304508c4ea98aa1df.
+# Carve: MCTAB[262B] = 063022B, CPUST in 006-S3FS, a plain fill of a 12-word buffer with no wait (NDInsight
+#   mon-analysis/262B-GetSystemInfo). In SYMBOL-1-LIST, 2170B is ESCOP and 2177B is E5FAT, so 2176B lies in SINTRAN's
+#   own data, not in the program's code. So the printed address may be one SINTRAN gives for a program held in a
+#   monitor call (compare BUGS M194). NOT VALIDATED: that is what this row measures.
+# The companion row MHR28B does the same for BG-RAST-C04's 143B. ACCOUN-SERV-PROG is answered by boot 338.
 #
-# DBG, the same for each program in turn (MON lane low's checklist; poll the debugger every few seconds, never wait
-#   for a stop event):
-#   1. At the WHO-IS-ON before the program line: an instruction stop at the program's MON word, level 1, with no
-#      condition.
+# Set-up as boot 332 (MON lane low): pack ~/mlow-bA/base8u.img (it holds the users NOTIS and USER-ENVIRONMENT).
+#   Log in as ND_WORK_USER=USER-ENVIRONMENT. LANE2_FILES: the test root's USER-ENVIRONMENT/UE-PMAN-NO-B00.PROG as
+#   USER-ENVIRONMENT/UE-PMAN-NO-B00:PROG. RUN WITH: ND100X_GUEST_MON_TRACE=1.
+#
+# DBG (MON lane low's checklist; poll the debugger every few seconds, never wait for a stop event):
+#   1. At the first WHO-IS-ON: an instruction stop at 133633B, level 1, no condition.
 #   2. At the stop, record:
-#      - the word at P (it must be the MON);
+#      - the word at P, which must be 153262B (if not, record it and stop here);
 #      - P, the level, the PCR, A D T X B L;
-#      - for 262B, the 12 words at X.
-#   3. Step over ONE instruction (the MON). Then record where P went (P+1, the skip, or elsewhere), the level, the PCR
-#      and A D T X. If the step never comes back within 30 s, pause the machine and record P, the level and the PCR
-#      of every level that is active, and say so.
-#   4. Clear the stop and continue. At the row's ESC (20 s later), pause just after "USER BREAK AT" shows. Record the
-#      program's saved P, and the words at 2160B-2210B through the level-1 page table and through SINTRAN's own
-#      (level 14 / the PCR of the monitor level).
-# Result to MON lane high: file b<N>-dbg.txt, with the three parts a, b and c.
+#      - the 12 words at X.
+#   3. Step over ONE instruction (the MON). Then record where P went (133634B, the skip 133635B, or elsewhere), the
+#      level, the PCR, A D T X, and the 12 words at X again. If the step has not come back within 30 s, pause the
+#      machine and record P, the level and the PCR of every active level, and say so.
+#   4. Clear the stop and continue. At the row's ESC, pause just after "USER BREAK AT" shows. Record the program's
+#      saved P, and the words at 2160B-2210B through the level-1 page table and through the monitor level's page
+#      table.
+# Result to MON lane high: file b<N>-dbg.txt.
 @	30	SET-TERMINAL-TYPE ,93
 @	30	WHO-IS-ON
-# a. UE-PMAN-NO-B00
+SLEEP	20
 @	60	UE-PMAN-NO-B00
-SLEEP	20
-ESC	20
-@	30	WHO-IS-ON
-# b. ACCOUN-SERV-PROG
-@	60	ACCOUN-SERV-PROG
-SLEEP	20
-ESC	20
-@	30	WHO-IS-ON
-# c. BG-RAST-C04
-@	60	BG-RAST-C04
-SLEEP	20
+SLEEP	30
 ESC	20
 @	30	WHO-IS-ON
