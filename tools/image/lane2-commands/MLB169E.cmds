@@ -1,0 +1,80 @@
+# MLB169E (NOTIS lane, 2026-12-27): MLB169D again, only the dump point changes. Boot 528 (MLB169D, dump at the 2nd 243B
+# from P=074060) showed D 651B-664B = 000612 000000 + 12 spaces, not 245B's answer: between the first 245B (b528-emulator.err
+# line 49795) and the 2nd 243B (line 67574) the program wrote 651B again, or the answer never stayed (NOT VALIDATED).
+# The call right after the first 245B is 66B at P=103361 (line 49797). Counted in ~/mlow-keep/b528-emulator.err:
+#   head -49797 b528-emulator.err | grep -c '^\[GMON 66B\] P=103361'  ->  1574
+# DUMP: ND100X_GUEST_MON_DUMP=66@103361 with ND100X_GUEST_MON_DUMP_NTH=1574. Read D 651B (14 words) and D 667B (21 words).
+# Check after the boot: the GMON line of the 1574th 66B@103361 must be the one right after the first [GRET 245B]; if this run
+# prints a different number of 66B calls before it (other screen output), the dump is at the wrong call: then count again
+# and say so, do not read the dump. Everything below the old header is MLB169D unchanged.
+#
+# MLB169D (app lane, 2026-12-26): MLB169C with the floppy changes. Boot 243 (WSL ~/mlow-keep/b243-session.log) copied the whole of
+# 210518C03-SW-01D ("-- OK" for every file), released it, and then asked: Type "CR" and remove floppy 210518C03-SW from station 1
+# unit 0 / Insert floppy 210518C03-XX-01 in floppy station 1 unit 0 and type "CR". With no floppy change it looped on
+# "Wrong floppy inserted !!!". SET-UP as MLB169C, plus LANE2_FLOPPY_NEXT = the same set as the SW floppy (archive disks 00178-00180):
+#   1. 210518C03-XX-01D  nd-210518-c03-d1-5099fea7  md5 5099fea74a07601fcb31d6917a4e3acb  (images/5099fea7.../ND-disk-00179.img.gz)
+#   2. 210518C03-XX-02D  nd-210518-c03-d2-405c37ac  md5 405c37aca2c8374782d8353d5329806a  (images/405c37ac.../ND-disk-00180.img.gz)
+# Up to the quota step the keys are MLB169C (the sintranx sue6 keys). The sintranx run did not reach the floppy change (it stopped at MON 244B, as the NOTIS lane reported; not read here), so from
+# there on every question is answered with RETURN (the default); the screen gives the list of questions for the sintranx run.
+# Whether one CR answers both the remove and the insert lines is not known; a second CR goes to the next question as its default.
+#
+# 1. Boot 169 asked "Unknown terminal type ... Terminal type:" at once and every later key went to that question. sintranx sue6
+#    never asked it: there MON 16B GetTerminalType returned A=000135B (93 decimal, "Tandberg TDV 2200/9S ND-NOTIS"). So this row
+#    sets the same type first with SET-TERMINAL-TYPE ,93. That real SINTRAN reads this number as decimal is NOT VALIDATED; the boot shows it (no "Unknown terminal type" if the type took).
+# 2. Boot 169's GIVE-USER-SPACE PACK-ONE:USER-ENVIRONMENT 340 gave NO SUCH USER NAME: base8 has no user USER-ENVIRONMENT.
+#    SET-UP FOR THE QUEUE: add user USER-ENVIRONMENT (0 pages) to the base8 copy with ndtool before the boot.
+# The keys after the program line are the sue6 keys, in the same order as MLB169.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+KEYS	60	(210518C03-SW-01D:FLOPPY-USER)UE-INSTALL-C01\r
+SLEEP	30	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	N\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	\r
+SLEEP	15	
+KEYS	20	@GIVE-USER-SPACE PACK-ONE:USER-ENVIRONMENT 1230\r
+remove floppy 210518C03-SW	1800	
+MOUNT	60	0
+KEYS	20	\r
+SLEEP	20	
+KEYS	20	\r
+XX-02	1800	
+MOUNT	60	0
+KEYS	20	\r
+SLEEP	20	
+KEYS	20	\r
+SLEEP	900	
+KEYS	20	\r
+SLEEP	60	
+KEYS	20	\r
+SLEEP	60	
+KEYS	20	\r
+SLEEP	60	
+ESC	20	
+@	30	LIST-TERMINATION-HANDLING
+@	60	LIST-FILES (USER-ENVIRONMENT),TERMINAL
+@	30	WHO-IS-ON
