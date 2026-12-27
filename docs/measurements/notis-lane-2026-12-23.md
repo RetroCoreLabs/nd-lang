@@ -1237,10 +1237,14 @@ sintranx m32 (md5 3805bfdf), same commands as sue8.
   - Part of this is my set-up: the rb8ue root's SEGMENTS.JSON came from the test root (pack2root copies
     it), so segments 132B to 212B are used there, while on base8u 132B was free. So 216 vs 132 is
     not, by itself, a sintranx difference.
-  - Not caused by the set-up: in the same run, 213B was still free (UE-MENU-C got 213B right after),
-    yet NEW-SEGMENT gave 216; and UESEG was never written to SEGMENTS.JSON, so UE-FUNC-C later got
-    216B as well (LIST-REENTRANT shows UE-FUNC-C on 216B). How sintranx's RT-loader picks the number
-    and whether it keeps UESEG anywhere else, NOT VALIDATED (not read in the code).
+  - Correction (from MON lane low, checked here in the root): 213B was NOT free. The root's
+    SINTRANX/RT-LOADER.json (copied from the test root, like SEGMENTS.JSON) holds loader segments
+    136-141 decimal = 210B-215B (DSDSSEG 210B, DSDDSEG 211B, ... for DSDS, DSBS, IDMS, IDTS), so NEW-SEGMENT
+    giving 216 follows the rule. UESEG is kept in RT-LOADER.json by design, not in SEGMENTS.JSON.
+  - The sintranx defect is the other way round: LOAD-REENTRANT-SEGMENT and DUMP-PROGRAM-REENTRANT
+    (ndmonlib mon_segments.c) check only named segments, so UE-MENU-C got 213B on top of a loader segment.
+    UE-FUNC-C also got 216B, the number NEW-SEGMENT gave UESEG (why, not yet read). MON lane low fixes it
+    test-first.
   - write-segment then prints MASS ADDR. 701 (real 17763): follows from the different set-up.
 - After that the reentrant loads all go through (UE-MENU-C .. UE-ME-C on 213B-222B; real 133B-142B),
   UEXPS is declared (100130B, PASSIVE). `(NOTIS)WP-MAIN-N09` still answers `You must log in via
