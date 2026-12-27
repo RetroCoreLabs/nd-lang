@@ -1,0 +1,27 @@
+# MLB-DSD17 (MON lane low, 2026-12-27): MLB-DSD16 with names of 15 and 16 characters, to read where the name ends in
+# the 60B function 127B record when it is longer than the 14 bytes of words 0-6 plus the apostrophe in byte 14.
+# sintranx m29 stops "N500M (60B) function 127B with a name not ended within the record's bytes 0-14: not measured"
+# for DEFINE-STANDARD-DOMAIN FORTRAN-500-K02 (15 characters; app lane, WSL ~/app-keep/sys-k2m29-m29); real SINTRAN
+# took that name whole (boot 382 transcript lines 312 and 382-384). Boot 382 has no record bytes (MON trace registers
+# only), so they are read here. Boot 376 (WSL ~/mlow-keep/b376-dbg.txt): 14 characters put the apostrophe in byte 14,
+# the high byte of word 7 (2753 in place of 1D53).
+# Set-up: exactly MLB-DSD16's (NLL.IMG md5 ea6f132b32aeab714eb9de3c3deb1671, (SYSTEM)EXCEPT-LIB-D02:NRF, SYSTEM, MON
+# trace on, floppy unit 0 = 210177K01-XX-01D md5 6a774ca2eac376a4a060d5a375d6ad2c).
+# Debugger: during the SLEEP, the stop of boot 376 (P=146256B, "PIL == 1 && A == 03511"); at each stop read the list
+# at A (5 words), the record at list word 1 (16 words) and the text at list word 4 (48 bytes), then step over and
+# read A and P. Then LIST-STANDARD-DOMAINS shows what name real SINTRAN kept.
+# Names: COBOL-85-K01XYZ (15), COBOL-85-K01XYZW (16), COBOL-85-K01XYZWVU (18).
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+Nll: *$	60	ND LINKAGE-LOADER
+Nll: *$	120	COPY-DOMAIN (210177K01-XX-01D:FLOPPY-USER)COBOL-85-K01,"COBOL-85-K01"
+IN:@	30	EXIT
+ND-5000: *$	60	ND-500-MONITOR
+ND-5000: *$	60	LIST-STANDARD-DOMAINS
+SLEEP	90
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN COBOL-85-K01 (SYSTEM)COBOL-85-K01
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN COBOL-85-K01XYZ (SYSTEM)COBOL-85-K01
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN COBOL-85-K01XYZW (SYSTEM)COBOL-85-K01
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN COBOL-85-K01XYZWVU (SYSTEM)COBOL-85-K01
+ND-5000: *$	60	LIST-STANDARD-DOMAINS
+IN:@	30	EXIT
