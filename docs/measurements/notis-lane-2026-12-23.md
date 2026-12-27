@@ -638,3 +638,44 @@ The two .SYMB files were extracted with ndtool and have no parity bit set.
 - The last text is `CLOSE 000000B`.
 
 This list has not yet been checked against ndmonlib's ND-100 70B door.
+
+## NOTIS-DS D04 install on sintranx m27 against boot 389 (2026-12-27, run ~/notis-lane/sx/sds1)
+
+sintranx m27 (md5 3d7bee95), a private copy of `~/sintranx-test/root`. Boot 389's answers (row MLB113E) and its three
+floppies: 210691D04-XX-01D (73abcb7e), -XX-02D (fd949346), -NO-01D (6c63dc47), copies in `~/notis-lane/fl/ds-d04-*`.
+Boot 389's base pack is wp1w-ds (b5eeb338), not Ronny's root.
+
+- **The same on both:** the log-in steps, directory index 40 for the floppy, "Start Installation", the two copies,
+  the banner, every question in the same order, "checking user NOTIS-DS", the split note, DDBTABLES not copied, the
+  copies of DS-SEG1-D04 and DS-SEG2-D04, and "Remove floppy 210691D04-XX-01D".
+- **Root data, no action:** after "Do you want it to be deleted ... N", sintranx prints "Giving NOTIS 8136 pages."
+  and boot 389 does not. Ronny's root has NOTIS at `pages_reserved 0`, `pages_used 7236` (USERS.JSON). The installer
+  reads `<_PAGES_LEFT(DSMUSER)>` (DS-XCOM-A06 MON log, line 8286) and gives the space. Boot 389's pack has another
+  NOTIS quota. This is not a MON-call difference.
+- **First difference:** where boot 389 goes on to "Insert floppy 210691D04-XX-02D", sintranx stops at MON 317B
+  ExecuteCommand, P=076076, with the line `LIST-DIRECTORIES ,(SYSTEM)TEMP-FILE-1D:TEMP`. ndmonlib 8ed4199
+  (`list_dirs_from_program`) skips the spaces, then takes the comma as the one that ends the command word. Here the
+  space has already ended it, so one field is left and the call stops by name ("through 70B with other than a
+  directory name and an output file: not measured"). At @ on lane 2, `LIST-DIRECTORIES ,TERMINAL` lists every entered
+  directory (run l2/nfr1, the section above). Lane: MON lane high (317B).
+- **The user after the stop:** sintranx's WHO-IS-ON shows terminal 1 as NOTIS; boot 389's shows SYSTEM. The
+  installer's ENTER is MON 242B OldUser then 241B NewUser (DS-XCOM-A06 log #3262 and #3264). Boot 389 makes the same
+  241B at P=074012, 43 times. The stop ended the installer while it was entered as NOTIS. What real SINTRAN does with
+  the user when a program ends after a NewUser is not measured. Lane: MON lane high (241B, 242B).
+- **Also:** `FILE-STATISTICS (NOTIS)DS-SERVICE-D04:PROG` stops by name on sintranx: "the pages of an indexed file are
+  not kept".
+
+## NOTIS-RG C02 install on sintranx m27 against boot 298 (2026-12-27, run ~/notis-lane/sx/srg1)
+
+Floppy 210193C02-EN-01D (copy ~/notis-lane/fl/rg-c02, md5 fb0926f2). Rows as on boot 298: MOUNT, SET-TERMINAL-TYPE ,93,
+ENTER-DIRECTORY,,FLOPPY-DISC-1,0, then (210193C02-EN-01D:FLOPPY-USER)INST-RG-100-C02 [V, transcript.bin].
+
+Both sides print the banner "Installation of NOTIS-RG & NOTIS-RP version C on ND-100" and "Initializing ... WAIT approx.
+60 seconds". **First difference: call #406, MON 244B GetDirEntry for directory 50B (the entered floppy)** [V]:
+- lane 2 (b298-emulator.err line 12619): `[GMON 244B] P=074100 A=000667 D=000027 T=000050 X=000667 B=001141 L=004001`,
+  `[GRET 244B] skip A=000003 D=000027 T=000050 X=000667`; the next call is 245B at P=074116.
+- sintranx (monlog INST-RG-100-C02-20261227-050936-T1-1.LOG #406): in A=000667 D=000027 T=000050 X=000667 L=004001
+  B=001141, the same registers; out A=000000, "stopped: ... the host gives no directory record for an entered directory".
+This is the same 244B stop as for directory 50B in the UE installs (b248, b263). MON lane high owns it (244B for
+entered directories). After the stop, the program's later answers (EN, C) went to the command processor ("AMBIGUOUS
+COMMAND"). Nothing beyond 244B is learned from this run.
