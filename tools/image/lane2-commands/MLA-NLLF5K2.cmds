@@ -1,0 +1,72 @@
+# MLA-NLLF5K2 (app lane, 2026-12-27): MLA-NLLF5K (boot 294) plus the step the operator does by hand between the two installs.
+# Boot 294: the NLL H02 install ends with only the advice "Remember to append these lines to the ND500-HENT file on user
+#   SYSTEM: @ND-500-MONITOR / DEFINE-STANDARD-DOMAIN LINKAGE-LOADER (DOMAIN-USER)LINKAGE-LOAD-H02" (b294 lines 633-641); it
+#   does not define the domain. K02 module 3 then said "The subsystem LINKAGE-LOADER is not found" (b294 line 931), and the
+#   EXCEPT-LIB message of boot 221 was gone. The NLL installer's own INIT file (IN-NLL-XX-H02:INIT, floppy 016307c9) names
+#   BACKUP-SYSTEM as the program "to look for with list-reentrant" and LINKAGE-LOADER as the standard domain.
+# So this row types that advice after part 1 (part 1b), then LIST-REENTRANT, then runs K02 through module 3 and the copy.
+# SET-UP as MLA-NLLF5K: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), NO LANE2_MON_LOG, no debugger, keep the pack and the file list before and after.
+#   LANE2_FILES: (SYSTEM)EXCEPT-LIB-D02:NRF from floppy 210511D02-XX-01D (image md5 a1ffea6503f22440d06217873f3c0039).
+#   Floppy unit 0 = 210319H02-XX-01D (md5 016307c989e20c2997e68723f0298637); LANE2_FLOPPY_NEXT 1 = 210190K02-XX-01D
+#   (md5 7cde7e416ca1ec59c9698dc06896d4a0) for the MOUNT row.
+# READ: LIST-STANDARD-DOMAINS and LIST-REENTRANT after part 1b; K02 module 3's answer; module 4's output and the files made.
+# part 1: Linkage-Loader H02
+@	30	SET-TERMINAL-TYPE ,93
+@	60	LIST-FILES (DOMAIN-USER)LINKAGE-LOAD,TERMINAL
+@	60	LIST-FILES (UTILITY)LINKAGE-LOAD,TERMINAL
+@	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:LINK,TERMINAL
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+Press "CR"	600	(210319H02-XX-01D:FLOPPY-USER)IN-NLL-XX-H02
+Press "CR"	120
+Press "CR"	120
+default:'1'	120
+place the domain	120	1
+utility files	120
+default:'2'	300
+previous version	300	2
+current version	120	N
+default:'3'	600	N
+default:'4'	600	3
+Remove floppy	900	
+I  S  H  E  D	120	
+ND500-HENT	120	
+default:'5'	120	
+copy IN-NLL-XX-H02:INST to floppy	300	
+IN:@	60	
+@	60	LIST-FILES (DOMAIN-USER)LINKAGE-LOAD,TERMINAL
+@	60	LIST-FILES (UTILITY)LINKAGE-LOAD,TERMINAL
+@	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:LINK,TERMINAL
+@	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:PSEG,TERMINAL
+@	30	LIST-STANDARD-DOMAINS
+@	30	RELEASE-DIRECTORY 210319H02-XX-01D
+MOUNT	60	0
+# part 1b: the standard domain, typed as the NLL install advises
+ND-5000: *$	60	ND-500-MONITOR
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN LINKAGE-LOADER (DOMAIN-USER)LINKAGE-LOAD-H02
+ND-5000: *$	60	LIST-STANDARD-DOMAINS
+IN:@	30	EXIT
+@	30	LIST-REENTRANT
+# part 2: FORTRAN-500 K02
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+Press "CR" to continue	60	(210190K02-XX-01D:FLOPPY-USER)IN-FORT-XX-K02
+Select module \(default:'1'\)	60
+On which user do want	60
+Give your choice	60
+Select module \(default:'2'\)	60
+delete previous version	60
+delete former revision	60	N
+delete current version	60	N
+Select module \(default:'3'\)	60	N
+Select module \(default:'4'\)	600
+Press "CR" to continue	900
+Press "CR" to continue	300
+Select module \(default:'5'\)	300
+save the installation parameters	60
+IN:@	60	N
+@	30	WHO-IS-ON
+@	30	LIST-REENTRANT
+@	30	LIST-FILES (SYSTEM)IN-FORT,TERMINAL
+@	30	LIST-FILES (SYSTEM)FORTRAN-,TERMINAL
+@	30	LIST-FILES (SYSTEM)X-COM-,TERMINAL
