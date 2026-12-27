@@ -1,0 +1,16 @@
+# MLA-ISAM2 (app lane, 2026-12-27): ISAM Service Program 203460G (ISAM-SERVICE-G, floppy ND-10073G-PART2) on real
+#   SINTRAN: LOAD-BINARY from the floppy, HELP at the first question, ESCAPE. No lane-2 boot has run it before.
+# Why: sintranx m34 (WSL ~/app-keep/sys-isvc34-m34): " I S A M  Service Program        Version 203460G",
+#   "  Do you want information?"; HELP typed there leads to ">>"; ESCAPE gives USER BREAK AT 172311B. This row measures
+#   real's screen and MON calls for the same keys.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 = ND-10073G-PART2 (catalogue md5 5643e3f2d542654f0abcba1f2737d997, a *-run* copy).
+# READ: the banner, what HELP at the first question gives, the prompt, the USER BREAK address.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+KEYS	30	LOAD-BINARY (ND-10073G-PART2:FLOPPY-USER)ISAM-SERVICE-G\r
+SLEEP	20
+KEYS	30	HELP\r
+SLEEP	10
+ESC	15
+@	30	WHO-IS-ON
