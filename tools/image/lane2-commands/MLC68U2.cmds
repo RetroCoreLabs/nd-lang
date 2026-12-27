@@ -1,0 +1,5 @@
+# MLC68U2: the programs of MLC68U (boot 332) that boots 338-341 did not redo, rerun without LANE2_MON_LOG (lane 7, 2026-12-27). Boots 330-335 ran with LANE2_MON_LOG=100000, and in 330, 332 and 333 a program gave no MON call after its last one (WSL ~/mlow-keep/NOTE-round68-LANE2_MON_LOG.txt). Each program is typed at the @ prompt, the run waits until the console has been quiet 2 s (at most the seconds given), then ESCAPE. LANE2_MON_LOG NOT set. The guest MON trace (ND100X_GUEST_MON_TRACE=1) is on. No debugger.
+# Logged in as USER-ENVIRONMENT. Same pack as boot 332: base8u.img md5 47111d9d3d6fada3047bb7153b14b54e. Put the same files from the sintranx test root as boot 332 (its b332-images.txt), md5 as there.
+# UE-PMAN-NO-B00 was redone in boots 339 and 341 and is left out. Put only UE-FUNC-NO-B01:PROG.
+KEYS	60	UE-FUNC-NO-B01\r
+ESC	20

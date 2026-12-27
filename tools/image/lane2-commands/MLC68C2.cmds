@@ -1,0 +1,4 @@
+# MLC68C2: the programs of MLC68C (boot 334) that boots 338-341 did not redo, rerun without LANE2_MON_LOG (lane 7, 2026-12-27). Boots 330-335 ran with LANE2_MON_LOG=100000, and in 330, 332 and 333 a program gave no MON call after its last one (WSL ~/mlow-keep/NOTE-round68-LANE2_MON_LOG.txt). Each program is typed at the @ prompt, the run waits until the console has been quiet 2 s (at most the seconds given), then ESCAPE. LANE2_MON_LOG NOT set. The guest MON trace (ND100X_GUEST_MON_TRACE=1) is on. No debugger.
+# Logged in as CVS. Same pack as boot 334: base8u.img md5 47111d9d3d6fada3047bb7153b14b54e. Put the same files from the sintranx test root as boot 334 (its b334-images.txt), md5 as there.
+KEYS	60	FILE-EXTRACT\r
+ESC	20
