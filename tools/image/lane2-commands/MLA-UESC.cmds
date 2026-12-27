@@ -1,0 +1,33 @@
+# MLA-UESC (app lane, 2026-12-27): Phase 3 use "ESC during a compile", FORTRAN-100-F02 and PLANC-500-G00.
+#   Not measured on either lane before. The sources are 3000 generated lines each, so the compile runs long:
+#   on sintranx m27 (WSL ~/app-keep/sys-ulong-m27) F02 took "CPU TIME USED: 2 MINUTES 4.8 SECONDS" for APPFL
+#   and printed nothing until its end; PLANC-500 printed "LINE:    100", "LINE:    200" ... as it went and
+#   needed more than 120 s for APPQL.
+#   ESC timing: PLANC-500's ESC goes after its "LINE:    200" progress line. F02 prints nothing during the
+#   compile, so its ESC goes 10 s after the echo of the COMPILE line (the compile ran about 2 minutes on sintranx).
+#   READ: the USER BREAK line and its address, what the next @ command does, and which files are left
+#   (half-written BRF/NRF/LIST? a file still open: DELETE-FILE answers it).
+# SET-UP: a copy of ~/laneH-keep/nll/NLL.IMG (md5 ea6f132b32aeab714eb9de3c3deb1671), user SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), NO LANE2_MON_LOG, no debugger, keep the file list before and after.
+#   LANE2_FILES from the test root: (SYSTEM)FORTRAN-100-F02:PROG (md5 4004c2ba5d0c22964a0072cf503885c3) and
+#   (SYSTEM)FORT32-2BANK-G02:BRF (md5 dfb63939a32695a205e67e5d517a6908); from ~/nd-planc-image/ND-PLANC.IMG:
+#   (DOMAIN-USER)PLANC-500-G00:DOM (md5 b55b3134315b6a85a0ce6215c723bc0b, --quotaadd DOMAIN-USER 600 as in plg).
+#   Sources, as (SYSTEM) files put with CR LF and even parity like APPF2: tools/image/nd100-probes/APPFL.FTN as
+#   APPFL:SYMB (md5 of the LF file 3306cddd), tools/image/nd500-probes/APPQL.PLNC as APPQL:PLNC (907e5224).
+@	30	SET-TERMINAL-TYPE ,93
+FTN:	60	FORTRAN-100-F02
+APPFL:BRF"	30	COMPILE APPFL:SYMB,"APPFL:LIST","APPFL:BRF"
+SLEEP	10
+ESC	20	
+@	30	LIST-FILES APPFL,,
+@	30	DELETE-FILE APPFL:BRF
+@	30	DELETE-FILE APPFL:LIST
+ND-5000: *$	60	ND-500-MONITOR
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN PLANC-500 (DOMAIN-USER)PLANC-500-G00
+@	30	EXIT
+\*	60	ND PLANC-500
+LINE:    200	120	COMPILE APPQL:PLNC,"APPQL:LIST","APPQL-O:NRF"
+ESC	20	
+@	30	LIST-FILES APPQL,,
+@	30	DELETE-FILE APPQL-O:NRF
+@	30	DELETE-FILE APPQL:LIST
