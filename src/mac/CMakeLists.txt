@@ -43,6 +43,9 @@ add_test(NAME mac_brf_literal COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/ma
 # Library marks as statements ("P1; SAA 1 ;", a mark after a ';', -NAME) and )KILL in a false region: 9 MAC texts and the BRF
 # of the real MAC (tests/mac/mark/MANIFEST).
 add_test(NAME mac_brf_mark COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/mac/mark 9 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+# A statement that holds only labels ("NAME," alone) puts a word 000000: 12 MAC texts, the BRF and the diagnostic count
+# of the real MAC (tests/mac/label/MANIFEST).
+add_test(NAME mac_brf_label COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/mac/label 12 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 # Macros ()MCDEF: a parameter with a blank or the line end after it), '*' inside an expression and the rebuilt L07 build-file
 # macros: 14 MAC texts and the BRF of the real MAC (tests/mac/macro/MANIFEST).
 add_test(NAME mac_brf_macro COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/mac/macro 14 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})

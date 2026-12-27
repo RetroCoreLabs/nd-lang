@@ -9765,3 +9765,22 @@ Our build takes 8BACS from the marks file (`^8BACS`), so the `-8BACS` regions ar
 U30 differ. Not solved: what in ND's build made both regions assemble. A per-region switch would copy L07's result,
 not find the cause, and was not written. Evidence: docs/measurements/nd-source-all-units-2026-12-26.md, section on
 the marks file against the listing (2026-12-27).
+
+## B51 - mac: no word for a statement that holds only labels (CLOSED 2026-12-27, found 2026-12-27)
+
+What: ND's U06 has `PIOOUTINT,` alone on its line before `JMP FINI`. The real MAC (FMAC-1408D) writes a word 000000
+there; our mac wrote none, so every later word moved up one. The rule, measured on the ND-100 oracle lane
+(tests/mac/label XL01-XL13): when a statement holds only labels, they are defined at the location counter and one
+word 000000 is put there. Blanks, a `%` comment, a blank line after it, standing before or after a `;`, a name
+already defined (ALREADY DEFINED), standing before a mark or before )FILL (the word comes ahead of the pool) all
+still put the word; inside a false region nothing is put. Before the fix 10 of the first 10 probes differed.
+
+Fixed 2026-12-27: assemble_after_label() in src/mac/src/mac_stmt.c, used by both label paths. Test: ctest
+mac_brf_label (12 pairs).
+
+## B52 - mac: two labels on one line, and ALREADY DEFINED not counted (OPEN, found 2026-12-27)
+
+What, measured on the real MAC (tests/mac/label): (a) `A5, B5,` (XL05): the real MAC gives ILL. EXPRESSION twice and
+ends its object file with control byte 022; ours takes both labels. XL05 is left out of the mac_brf_label list.
+(b) ALREADY DEFINED (XL12): the real MAC counts it as one diagnostic; ours adds it to st->warnings, which no
+diagnostic count reads. XL12 is checked on the object file only.

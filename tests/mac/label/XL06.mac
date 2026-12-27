@@ -1,0 +1,11 @@
+JMP P1
+L6,
+"P1; SAA 1 ;"
+SAA 2
+L6B,
+"P2; SAA 3 ;"
+SAA 4
+EXIT
+%
+)LINE
+%

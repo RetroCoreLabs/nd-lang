@@ -1,0 +1,11 @@
+JMP A9
+JMP B9
+JMP C9
+A9,
+B9,
+C9, SAA 2
+JMP A9
+EXIT
+%
+)LINE
+%

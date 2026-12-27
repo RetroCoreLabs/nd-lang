@@ -82,6 +82,27 @@ static bool arg8_subtracts(const char *expr, const char *name)
     return false;
 }
 
+/* The statement after a label's ','. A statement that holds only labels ("NAME," alone, or with blanks after it; the
+ * comment is already taken off) puts one word 000000 at the location counter, so the labels name that word. Measured
+ * on the real MAC (FMAC-1408D), ND-100 oracle 2026-12-27, tests/mac/label: XL01-XL04 alone on the line, with a comment
+ * or blanks; XL06/XL07 before a mark and before )FILL; XL09 three in a row; XL10 after EXIT; XL11 before a ';'; XL12
+ * a label that is already defined; XL13 after a ';'. A label line in a false region puts nothing (XL08: such a
+ * statement never reaches here). */
+static void assemble_after_label(mac_state *st, char *rest)
+{
+    const char *p = rest;
+    while (*p != '\0' && isspace((unsigned char)*p))
+    {
+        p++;
+    }
+    if (*p == '\0')
+    {
+        emit(st, 0);
+        return;
+    }
+    assemble_stmt(st, rest);
+}
+
 /* ---------------------------------------------------------------------- */
 
 void assemble_stmt(mac_state *st, char *stmt)
@@ -277,7 +298,7 @@ void assemble_stmt(mac_state *st, char *stmt)
                  * LBYTE2 all collide - and the golden ASYMB keeps the FIRST
                  * (LBYTE=010375), proving first-definition-wins.          */
                 st->warnings++;
-                assemble_stmt(st, comma + 1);
+                assemble_after_label(st, comma + 1);
                 return;
             }
             if (!sym_take_local(st, s))
@@ -293,7 +314,7 @@ void assemble_stmt(mac_state *st, char *stmt)
             mac_fixup **head = pending_chain_for(s);
             sym_resolve_fixups(st, s, head);
             /* continue with the remainder after the comma */
-            assemble_stmt(st, comma + 1);
+            assemble_after_label(st, comma + 1);
             return;
         }
     }

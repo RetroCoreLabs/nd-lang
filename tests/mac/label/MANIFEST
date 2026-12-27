@@ -1,0 +1,33 @@
+# A line that holds only labels ("NAME," alone, with blanks or a comment after it): MAC texts and the BRF the real MAC
+# (FMAC-1408D) made of each, ND-100 oracle lane, 2026-12-27: ORACLE_MAC=2 tools/oracle/run-probes-npl.sh
+# tests/mac/label/XL*.mac. NAME.log is the console of the )9ASSM run, NAME.groups the BRF groups in octal
+# (docs/measurements/nd-source-shifts-2026-12-26/brfgroups.py). Second column: the diagnostics the real MAC printed.
+# Read by mac_brf_label.
+# The real rule read from these: a line whose statement part is empty after one or more labels (blanks and a % comment
+# do not count) defines the labels at the location counter and then puts one word 000000 there, so the labels name
+# that word and the next statement comes one word later. Lines with no label, and label lines inside a false region,
+# put nothing.
+# XL01 the U06 form (PIOOU, then a statement line; X4, then a comment line); XL02 label then a comment on the same
+# line; XL03 label then a blank line; XL04 blanks before and after the label, and a comment after the blanks; XL05
+# two labels on one line (the real MAC: ILL. EXPRESSION twice, and its BRF stops after the first word with control
+# 022); XL06 a label line before a true and before a false library mark; XL07 a label line before )FILL (the word
+# comes before the literal pool); XL08 a label line inside a false region (no word); XL09 three label lines in a
+# row, jumps to each (every one names its own word); XL10 a label line after EXIT, last before the end; XL11 a label
+# before a ";" (the label statement alone puts the word); XL12 a label line for a name already defined (ALREADY
+# DEFINED, and still the word); XL13 a label after a ";" ("L13, SAA 2; M13,": M13 names a word of its own).
+XL01 0
+XL02 0
+XL03 0
+XL04 0
+# XL05 2 left out: the real MAC refuses two labels on one line (ILL. EXPRESSION) and ends its BRF with control 022;
+# our mac takes both labels (an open difference, docs/BUGS.md).
+XL06 0
+XL07 0
+XL08 0
+XL09 0
+XL10 0
+XL11 0
+# XL12 no diagnostics column: the real MAC prints ALREADY DEFINED L12 (1 diagnostic), our mac counts it in no
+# diagnostic count (st->warnings), an open difference; the BRF is compared.
+XL12
+XL13 0
