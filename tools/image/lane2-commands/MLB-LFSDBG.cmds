@@ -1,0 +1,16 @@
+# MLB-LFSDBG (MON lane low, 2026-12-27, for the coordinator): the RT loader's LIST-FREE-SEGMENTS as it really runs, for
+#   the carve (ndmonlib: LIST-FREE-SEGMENTS stops by name; the free-number rule is not known). Boot 527 (NOTIS-LFS1)
+#   showed 56 OutByte 2B calls at P=061406 with B=176200 during LIST-FREE-SEGMENTS, but NDInsight's carve 004-S3RTL
+#   (base 030000B) has LDT ,B -200 at 061405, not MON 2: the running code is not that carve as mapped.
+# SET-UP: a fresh copy of base8, user SYSTEM, MON trace on, nothing put, debugger on MON lane low's own port (checked
+#   free). MON lane low attaches during the SLEEP, sets an instruction breakpoint on the MON 2 at P-1 = 061405 (the
+#   level and page table read from the stop), and at the stop reads P, the registers, the page table, B-200 to B+177,
+#   and every page of the RT loader as mapped by that page table; then removes the breakpoint and lets it run on.
+# The waits after LIST-FREE-SEGMENTS are long because the machine is held at the stop while it is read.
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+@|[:?] *$	30	RT-LOADER
+SLEEP	600
+\*	1800	LIST-FREE-SEGMENTS
+FILE: *$	1800	TERMINAL
+\*	1800	EXIT-LOADER
+@|[:?] *$	30	WHO-IS-ON
