@@ -1568,9 +1568,8 @@ MRI_STORES = {0o000000, 0o004000, 0o010000, 0o014000, 0o020000, 0o030000}
 MRI_JUMPS = {0o124000, 0o134000}
 
 
-def _name_forms(part, name):
-    """The REFUSED_FORMS of every place NAME (canon5) stands in the statement text PART."""
-    forms = set()
+def _name_places(part, name):
+    """(text before, between quotes) of every place NAME (canon5) stands in the NPL text PART, in order."""
     quote = False
     for m in re.finditer(r'"|' + SRC_NAME.pattern, part):
         tok = m.group(0)
@@ -1578,8 +1577,20 @@ def _name_forms(part, name):
             quote = not quote
             continue
         before = part[:m.start()]
-        if canon5(tok) != name or before[-1:].isalnum():
-            continue
+        if canon5(tok) == name and not before[-1:].isalnum():
+            yield before, quote
+
+
+def quoted_only(source, name):
+    """True when NAME (canon5) stands in the NPL text SOURCE, and every place it stands is between quotes ("P")."""
+    places = [q for part in source.upper().split(";") for _b, q in _name_places(part, name)]
+    return bool(places) and all(places)
+
+
+def _name_forms(part, name):
+    """The REFUSED_FORMS of every place NAME (canon5) stands in the statement text PART."""
+    forms = set()
+    for before, quote in _name_places(part, name):
         lead = before.rstrip()
         if quote:
             # the text before the opening quote decides: X."P" or =:"P"
@@ -1881,8 +1892,10 @@ def mac_equates(mac_lines, names):
     return {k: v for k, v in out.items() if k not in bad}
 
 
-def name_rows(rows, mac_lines, names, values, getw, line_names=None, equated=False):
-    """Every listing row that is a use of one outside name: (name, address, our word, image word). ROWS: parse_listing
+def name_rows(rows, mac_lines, names, values, getw, line_names=None, equated=False, quoted_lines=None):
+    """Every listing row that is a use of one outside name: (name, address, our word, image word, quoted). QUOTED is
+    True when QUOTED_LINES ({MAC line: outside names that stand only between quotes on its NPL line}, quoted_only)
+    has the name for the row's MAC line (quoted_use_kind reads it). ROWS: parse_listing
     rows (MAC line, address, words, symbol); MAC_LINES: the MAC text the listing numbers; NAMES: the outside names;
     VALUES: their list values; GETW(a): the image word at a. A row counts when its MAC line is a memory reference
     instruction (mac_instruction: ours is read from the text) whose operand names exactly one outside name, and the
@@ -1910,7 +1923,7 @@ def name_rows(rows, mac_lines, names, values, getw, line_names=None, equated=Fal
             continue
         img = getw(addr)
         if img is not None:
-            yield hit[0], addr, ours, img
+            yield hit[0], addr, ours, img, hit[0] in (quoted_lines or {}).get(macline, ())
 
 
 def place_lone_groups(groups, equal_at):
@@ -1955,15 +1968,32 @@ def arg_rows(rows, mac_lines, names, values, getw, line_names):
             yield hit[0], addr, toks[0], img
 
 
-def image_kinds(rows, mac_lines, names, values, getw, line_names=None):
-    """The image_kind of every outside name, from our listing: every use name_rows gives (the arguments are its own).
+def quoted_use_kind(kind, image, quoted):
+    """The kind of a use from the kind its image word IMAGE gives (KIND): "pointer" in place of "disp" when the use is
+    QUOTED (the name stands only between quotes on its NPL line, name_rows) and IMAGE is a one-word ",B" direct
+    word; else KIND. Real NPL-1896D writes "DV" of a DISP INTEGER as its value (X:="DV" is LDX (DV, probe QX01) and
+    refuses it stored to (A=:"DV": ILL. OPERATION, QX02), and writes "DV" of a DISP INTEGER POINTER as the pointer's
+    own word ",B" direct, loaded and stored (LDX ,B DV, STA ,B DV, QX03; QK04): a ",B" direct word on a quoted use
+    is only the pointer's. Probes QX01..QX03 in docs/measurements/nd-source-all-units-2026-12-26.md (U30 section,
+    2026-12-27): L07 U30 X:="CINDADDR" (LDX ,B -35), read as "disp", flipped CINDA between the two forms every round."""
+    b = _mri(image)
+    if quoted and kind == "disp" and b is not None and b[1] == MRI_B and b[0] not in MRI_WIDE:
+        return "pointer"
+    return kind
+
+
+def image_kinds(rows, mac_lines, names, values, getw, line_names=None, quoted_lines=None):
+    """The image_kind of every outside name, from our listing: every use name_rows gives (the arguments are its own);
+    a quoted use's kind through quoted_use_kind.
     Returns ({name: kind}, {name: [kinds]}, {name: image word}): a name whose rows give more than one kind is
     left out of the first and put in the second."""
     seen = {}
-    for name, addr, ours, img in name_rows(rows, mac_lines, names, values, getw, line_names):
+    for name, addr, ours, img, quoted in name_rows(rows, mac_lines, names, values, getw, line_names,
+                                                   quoted_lines=quoted_lines):
         v = values[name]
         k = (image_kind(ours, img, addr, v, getw) or width_kind(ours, img, v) or disp_array_kind(ours, img, v)
              or symbol_kind(ours, img, v))
+        k = quoted_use_kind(k, img, quoted)
         if k:
             seen.setdefault(name, []).append((k, img))
     # a SYMBOL in an argument instruction against the image's memory reference word (arg_kind)
@@ -1973,7 +2003,7 @@ def image_kinds(rows, mac_lines, names, values, getw, line_names=None):
             seen.setdefault(name, []).append((k, img))
     # an array placed on an outside name: only through its MAC equate (an array declared on the name itself is the
     # name's own array, "INTEGER ARRAY NAME", and its ",X I" cell holds the value too)
-    for name, addr, ours, img in name_rows(rows, mac_lines, names, values, getw, line_names, equated=True):
+    for name, addr, ours, img, _q in name_rows(rows, mac_lines, names, values, getw, line_names, equated=True):
         k = array_cell_kind(ours, img, addr, values[name], getw)
         if k:
             seen.setdefault(name, []).append((k, img))
@@ -2067,17 +2097,20 @@ def base_loaded(getw, addr, base, word):
             return False
 
 
-def listing_base_uses(rows, mac_lines, names, values, getw, line_names=None):
+def listing_base_uses(rows, mac_lines, names, values, getw, line_names=None, quoted_lines=None):
     """The uses of outside names whose value does not fit a DISP, from our listing (name_rows, the same arguments):
     [(name, address, image word, GETW)] for every row where the image word is the same memory reference operation as
     ours (GETW goes with each use: base_loaded reads the image before it)."""
     out = []
-    for name, addr, ours, img in name_rows(rows, mac_lines, names, values, getw, line_names):
+    for name, addr, ours, img, quoted in name_rows(rows, mac_lines, names, values, getw, line_names,
+                                                   quoted_lines=quoted_lines):
         if disp_fits(values[name]):
             continue
         a, b = _mri(ours), _mri(img)
         if a is not None and b is not None and a[0] == b[0]:
-            out.append((name, addr, img, getw))
+            # a quoted use whose image word is ,B direct is the pointer's own word (quoted_use_kind)
+            kind = quoted_use_kind("disp", img, quoted)
+            out.append((name, addr, img, getw) + (("pointer",) if kind == "pointer" else ()))
     return out
 
 

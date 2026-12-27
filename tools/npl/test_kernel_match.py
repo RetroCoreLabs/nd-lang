@@ -840,6 +840,30 @@ check("refused base uses: a quoted name stored to is a use as a pointer",
 BDQ, BCQ, _b, _k = km.base_decls([("CINDA", 0o105, 0o044743, LG)] + BRQ, BV)
 check("base decls: a quoted pointer use and a ,B direct use of one name -> DISP d INTEGER POINTER",
       BDQ == {"CINDA": "DISP 177743; INTEGER POINTER CINDA; PSID"} and BCQ == {})
+# a name that stands only between quotes on its NPL line: real NPL-1896D writes "DV" of a DISP INTEGER as its value
+# (X:="DV" is LDX (DV, probe QX01 of the 2026-12-27 U30 section) and "DV" of a DISP INTEGER POINTER as the pointer's
+# own word ,B direct (LDX ,B DV, QX03). So an image ,B direct word on a quoted use is a pointer, whatever our word is.
+# L07 U30 X:="CINDADDR": with CINDA a DISP INTEGER ours is LDX (CINDA, the image LDX ,B -35 (054743); with CINDA a
+# DISP INTEGER POINTER both are LDX ,B -35. Read as "disp", the two rounds asked for each other's form for ever.
+check("quoted only: a name that stands only between quotes on the line",
+      km.quoted_only('X:="CINDADDR"; *POF; LDD ,X; PON', "CINDA") and km.quoted_only('FI; "CINDADDR"+2=:"CINDADDR"', "CINDA")
+      and not km.quoted_only("A:=CINDADDR", "CINDA") and not km.quoted_only('X:="CINDADDR"; A:=CINDADDR', "CINDA")
+      and not km.quoted_only('X:="ICINDADDR"', "CINDA") and not km.quoted_only("A:=B", "CINDA"))
+QIMG = {0o100: 0o054743, 0o102: 0o177743}.get
+QIK, _qc, _qw = km.image_kinds([(1, 0o100, [0o054002], "")], ["LDX          (CINDA"], {"CINDA"}, {"CINDA": 0o177743},
+                               QIMG, None, {1: {"CINDA"}})
+QIK0, _qc0, _qw0 = km.image_kinds([(1, 0o100, [0o054002], "")], ["LDX          (CINDA"], {"CINDA"}, {"CINDA": 0o177743},
+                                  QIMG)
+check("image kinds: a quoted use whose image word is ,B direct is a pointer; the same word on a plain use a DISP",
+      QIK == {"CINDA": "pointer"} and QIK0 == {"CINDA": "disp"})
+QLG = {**LIMG, 0o105: 0o054743}.get   # the base load of LIMG, LDX ,B -35
+BLQ = km.listing_base_uses([(1, 0o105, [0o054743], "")], ["LDX     ,B    CINDA"], {"CINDA"}, BV, QLG, None,
+                           {1: {"CINDA"}})
+check("listing base uses: a quoted use whose image word is ,B direct is a use as a pointer",
+      BLQ == [("CINDA", 0o105, 0o054743, QLG, "pointer")])
+BDP, BCP, _b, _k = km.base_decls(BLQ, BV)
+check("base decls: quoted ,B direct uses alone (the pointer's own word, ours equal to the image) -> the pointer",
+      BDP == {"CINDA": "DISP 177743; INTEGER POINTER CINDA; PSID"} and BCP == {})
 
 # a quoted sum of a SYMBOL and a name in no list added to a register: real NPL takes "N1-N2" of two SYMBOLs as one
 # argument (T+"BRRSR-BRRDR" is AAT 1, probe NQ06) and refuses an INTEGER in it (ILL. OPERATION, NQ01). L07 U19 line

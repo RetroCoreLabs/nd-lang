@@ -980,3 +980,101 @@ the image ask for the other one. Why: not read (open; a defect of the image rule
 costs time, U02 gains 716 words - the next all-45 run should use `--rounds 20` and read `rounds_cap_hit`.
 
 No tools/npl file changed; `all_units.py` only (`--rounds`, `rounds_cap_hit`).
+
+## U30's CINDA flip: a quoted use read as a DISP; all 45 end by themselves (2026-12-27)
+
+**Why CINDA flipped.** CINDA (list value 170343) is a field of the base 170400, so its declaration comes from the
+base-field rule (`base_decls`), fed by two kinds of use. ND's source uses it only between quotes:
+`XIOBUTAB=:"CINDADDR"`, `X:="CINDADDR"`, `"CINDADDR"+2=:"CINDADDR"` (U30 lines 532-550, 1072-1114, 2349-2357).
+
+- With `DISP 177743; INTEGER CINDA; PSID`: our npl refuses the quoted stores, and the refused-statement rule marks a
+  quoted store as a pointer (`refused_base_uses`). Our `X:="CINDADDR"` is `LDX (CINDA` (a literal), and L07 has
+  `LDX ,B -35` (054743) there. The two together give the POINTER.
+- With `DISP 177743; INTEGER POINTER CINDA; PSID`: nothing is refused, ours is `LDX ,B -35` like L07, and
+  `image_base` reads a `,B` direct word as "disp". With no pointer use left, the rule asks for the INTEGER.
+
+**What the real NPL-1896D does** (probes QX01-QX03, run on the real compiler today with `tools/oracle/run-probes-npl.sh`;
+the sources were scratch files, deleted afterwards. The results are recorded here):
+
+| Probe | Declaration | Source | Real NPL |
+|---|---|---|---|
+| QX01 | `DISP 177743; INTEGER DV; PSID` | `X:="DV"; A:="DV"+2=:B` | `LDX (DV`, `LDA (DV`, `AAA 2`, 0 errors |
+| QX02 | `DISP 177743; INTEGER DV; PSID` | `A=:"DV"` | `ERROR, ILL. OPERATION -DV-` |
+| QX03 | `DISP 177743; INTEGER POINTER DV; PSID` | `X:="DV"; "DV"+2=:"DV"; A=:"DV"` | `LDX ,B DV`, `LDA ,B DV`, `AAA 2`, `STA ,B DV`, `STA ,B DV`, 0 errors |
+
+So a quoted name gives a `,B` direct word only when it is a DISP INTEGER POINTER (its own word, as QK04 showed). For a
+DISP INTEGER, the quoted name is its value as a literal. A `,B` direct image word on a quoted use therefore means
+POINTER, and L07's `LDX ,B -35` proves CINDA is the pointer.
+
+**Fix** (tools/npl/kernel-match.py): `quoted_only(source, name)` tells whether a name stands only between quotes on a
+line. It shares `_name_places` with `_name_forms`, the one tokenizer for both. `name_rows` now also says whether a use
+is quoted, using a `quoted_lines` map that `all_units.line_names` makes from unit.map. `quoted_use_kind` turns "disp"
+into "pointer" for a quoted use whose image word is a one-word `,B` direct word. `image_kinds` and `listing_base_uses`
+both use it. Nothing in the fix looks at a name or an address. Four new unit tests in test_kernel_match.py failed first
+(no `quoted_only`), and now all 174 pass.
+
+**U30 and U02 alone, `--rounds 20`:** U30 now stops by itself after 6 rounds, with CINDA the POINTER from round 1 on,
+at 5151/7681. That is the same number as before: the flip happened after the words had settled, so it cost time, not
+words. U02 stops after 8 rounds at 4924/4926.
+
+**All 45, `--rounds 20`** (Release build of the working tree in a new `/tmp` folder, deleted after; every npl and mac
+call under `ulimit -v 2000000` and `timeout 60`; J units in the corpus; `--build-macros
+../nd-source-build-macros-2026-12-27/L07-BUILD-MACROS.MAC`): **every unit ends by itself**, the most rounds being U02's
+8, and no unit has `rounds_cap_hit`. Total **66,208/76,656, 439 records**. The section above had 65,090/76,669, 440.
+
+| Unit | Rounds | Equal/compared | Records | Above (where written) |
+|---|---|---|---|---|
+| U01 | 1 | 0/0 | 380 | |
+| U02 | 8 | 4924/4926 | 0 | 4208/4931 |
+| U03 | 1 | 14/573 | 0 | |
+| U04 | 2 | 985/999 | 0 | 985/999 |
+| U05 | 1 | 349/364 | 0 | |
+| U06 | 4 | 2673/3614 | 0 | 2673/3614 |
+| U07 | 3 | 424/424 | 0 | |
+| U08 | 3 | 1122/1163 | 1 | |
+| U09 | 4 | 2832/2844 | 0 | |
+| U10 | 4 | 1395/1443 | 0 | |
+| U11 | 2 | 911/911 | 0 | |
+| U12 | 2 | 637/637 | 0 | |
+| U13 | 4 | 2062/2727 | 2 | 2062/2727 |
+| U14 | 3 | 1628/1796 | 0 | 1628/1796 |
+| U15 | 2 | 917/1096 | 0 | |
+| U16 | 2 | 1657/1801 | 0 | 1657/1801 |
+| U17 | 2 | 748/752 | 0 | 748/752 |
+| U18 | 2 | 1209/1209 | 0 | |
+| U19 | 3 | 906/906 | 0 | |
+| U20 | 2 | 4272/5193 | 6 | 4272/5193 |
+| U21 | 4 | 3742/3746 | 0 | |
+| U22 | 1 | 932/932 | 0 | |
+| U23 | 2 | 2419/2440 | 0 | 2419/2440 |
+| U24 | 1 | 43/786 | 0 | |
+| U25 | 3 | 1716/1716 | 0 | |
+| U26 | 2 | 1285/2128 | 2 | |
+| U27 | 2 | 1734/1759 | 0 | |
+| U28 | 1 | 356/366 | 0 | |
+| U29 | 1 | 852/853 | 0 | |
+| U30 | 6 | 5151/7681 | 6 | 5151/7681 |
+| U31 | 3 | 943/1802 | 13 | |
+| U32 | 1 | 375/419 | 0 | |
+| U33 | 2 | 1413/1869 | 8 | |
+| U34 | 2 | 317/318 | 0 | |
+| U35 | 1 | 29/136 | 3 | |
+| U36 | 2 | 62/439 | 3 | |
+| U37 | 3 | 6532/6739 | 0 | 6394/6740 |
+| U38 | 2 | 315/490 | 15 | |
+| U39 | 2 | 1751/2020 | 0 | 1751/2020 |
+| U40 | 2 | 905/905 | 0 | |
+| U41 | 3 | 1728/1783 | 0 | 1728/1783 |
+| U42 | 2 | 2638/2638 | 0 | |
+| U43 | 2 | 565/573 | 0 | |
+| U44 | 2 | 608/608 | 0 | 608/608 |
+| U45 | 1 | 132/132 | 0 | 132/132 |
+
+That is +1,118 equal words in all. U02 gives +716 (the round cap) and U37 +138. The other +264 are in units with no
+written "before" number, so which units they are in is not known (GUESS, NOT VALIDATED: the rounds past 6 and the
+quoted-pointer rule). The compared total is 13 words lower and there is one record fewer. Which unit these come from
+was not read.
+
+**Default:** since all 45 end by themselves in at most 8 rounds, `all_units.py --rounds` now defaults to 20.
+`rounds_cap_hit` still names any unit that reaches the cap. A loop check that names a flip was not added: no unit
+flips now.

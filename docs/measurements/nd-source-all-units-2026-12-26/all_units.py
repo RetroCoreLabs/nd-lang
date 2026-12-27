@@ -21,8 +21,8 @@ before the unit is cleaned). New here:
     there (kernel-match.place_lone_groups: a local label can have another unit's L07 symbol name);
   - the image rules: kernel-match.image_kinds on every group's words against its image, refused_decls at the refused
     statements, and base_decls (names of a base field) over the whole unit; the declarations they give
-    replace the prelude's (apply_decls), and the unit is compiled again, until no new declaration comes (at most 6
-    rounds). No rule looks at a name or an address of its own: only the words and the list values;
+    replace the prelude's (apply_decls), and the unit is compiled again, until no new declaration comes (at most
+    --rounds, default 20). No rule looks at a name or an address of its own: only the words and the list values;
   - the @LIB names the listing proves true (kernel-match.listing_lib_names: the address goes on after a plain
     "@LIB N" and never after "@LIB N-,") get an "@STLIB N" line after the prelude;
   - the MAC library marks the listing proves (kernel-match.listing_mark_names: the address goes on after a *"EXPR
@@ -89,20 +89,25 @@ def label_groups(rows, mac_lines, values):
 
 
 def line_names(work, names):
-    """{listing MAC line: outside names on its NPL line}: unit.map holds the NPL line of every MAC line of unit.mac;
-    the listing's line 1 is the ORIGIN/ line, so listing line m is unit.mac line m - 1."""
+    """({listing MAC line: outside names on its NPL line}, {listing MAC line: those of them that stand only between
+    quotes there, kernel-match.quoted_only}): unit.map holds the NPL line of every MAC line of unit.mac; the
+    listing's line 1 is the ORIGIN/ line, so listing line m is unit.mac line m - 1."""
     mp = os.path.join(work, "unit.map")
     if not os.path.exists(mp):
-        return {}
+        return {}, {}
     nplof = [int(x) for x in open(mp).read().split()]
     src = open(os.path.join(work, "unit.npl"), encoding="latin-1").read().split("\n")
-    out = {}
+    out, quoted = {}, {}
     for i, nl in enumerate(nplof):
         if 0 < nl <= len(src):
-            hit = {km.canon5(n) for n in re.findall(r"[0-9A-Z]+", src[nl - 1].upper())} & names
+            line = src[nl - 1].upper()
+            hit = {km.canon5(n) for n in re.findall(r"[0-9A-Z]+", line)} & names
             if hit:
                 out[i + 2] = hit
-    return out
+                q = {n for n in hit if km.quoted_only(line, n)}
+                if q:
+                    quoted[i + 2] = q
+    return out, quoted
 
 
 def compare(rows, lo, hi, img):
@@ -224,7 +229,7 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
         lst0, ml0, _d = place.assemble(km, o.mac, text, "0", marks, values, work, "0")
         rows0 = km.parse_listing(lst0, continued=True)
         groups = label_groups(rows0, ml0, values)
-        lnames = line_names(work, names)
+        lnames, qnames = line_names(work, names)
         out = []
         decls = {}
         conflicts = {}
@@ -269,9 +274,9 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
                 ik = main
             eq, n, diffs = compare(rows, glo, ghi, images[ik])
             grows = [r for r in rows if glo <= r[1] < ghi]
-            kinds, conf, iwords = km.image_kinds(grows, ml, names, values, images[ik].get, lnames)
+            kinds, conf, iwords = km.image_kinds(grows, ml, names, values, images[ik].get, lnames, qnames)
             gplaced[len(out)] = (rows, images[ik])
-            buses.extend(km.listing_base_uses(grows, ml, names, values, images[ik].get, lnames))
+            buses.extend(km.listing_base_uses(grows, ml, names, values, images[ik].get, lnames, qnames))
             for nm, k in kinds.items():
                 t = km.image_decl(k, nm, values[nm], iwords[nm])
                 if t is not None:
@@ -359,7 +364,7 @@ def main():
                     help="more kernel-match unit files for the corpus only (made_preludes): the units, the files they "
                          "were cleaned from, the listings")
     ap.add_argument("--only", action="append")
-    ap.add_argument("--rounds", type=int, default=6, help="most compile rounds per unit (default 6); a unit whose last "
+    ap.add_argument("--rounds", type=int, default=20, help="most compile rounds per unit (default 20: every L07 unit ends by itself in at most 8, 2026-12-27); a unit whose last "
                     "round still found new image declarations stops there, its new_decls not yet applied")
     ap.add_argument("--build-macros", action="append", metavar="FILE",
                     help="a MAC text assembled in front of every unit (place.assemble), e.g. the rebuilt build-file "
