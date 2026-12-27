@@ -1,0 +1,37 @@
+# MLA-COB3P2 (app lane, 2026-12-27): MLA-COB3P1 corrected. COBOL-100-H03PRE opens its own program file as
+#   "(SYS)COBOL-100-H03PRE:PROG" (m34 run sys-cob3p34c-m34, MON 50B #98, error 56B when it is only on the floppy), so
+#   MLA-COB3P1's part 2, which copies only COBOL-ERRORS-H03:DATA, cannot compile. This row copies the compiler and its
+#   error file to (SYSTEM), starts it from there, compiles HI, links with COBOL-1B-H03PRE loaded straight from the floppy,
+#   runs (part 1); then links from a COPY-FILE of the library on SYSTEM (part 2).
+# Why: sintranx m34 (WSL ~/app-keep/sys-cob3p34-m34, sys-cob3p34b-m34):
+#   part 1: "Number of errors found:         0", "Number of warnings given:       0", "Number of source lines:         6";
+#     LOAD HI gives FREE: P 000043-177777 D 000403-177777; LOAD of the library from the floppy stops sintranx in MON 117B:
+#     "the pages of the file are not known (ndfs:0/FLOPPY-USER/COBOL-1B-H03PRE.BRF: a file that is not indexed with no
+#     pages in its side file)".
+#   part 2: the copied library gives "COBOL-1B-H03PRE851218" and "Brl message: File does not contain BRF-code".
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 = ND-COBOL (catalogue md5 008d5872655b1871c9e3148d2cc04dac, 1261568 bytes, a *-run* copy).
+#   (SYSTEM)HI:SYMB = new-planc tools/image/nd100-probes/HI.SYMB placed with CR LF and even parity, as MLA-COB3P1.
+# READ: the compile summary; every Brl FREE line and message; what PHI and PHI2 print; the [GMON 117B] lines.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+@	60	COPY-FILE "COBOL-100-H03PRE:PROG",(ND-COBOL:FLOPPY-USER)COBOL-100-H03PRE:PROG
+@	60	COPY-FILE "COBOL-ERRORS-H03:DATA",(ND-COBOL:FLOPPY-USER)COBOL-ERRORS-H03:DATA
+\*	60	COBOL-100-H03PRE
+\*	120	COMPILE HI:SYMB,0,"HI:BRF"
+@	30	EXIT
+Brl: 	60	BRF-LINKER-C01
+Brl: 	30	PROGRAM-FILE "PHI"
+Brl: 	60	LOAD HI
+Brl: 	120	LOAD (ND-COBOL:FLOPPY-USER)COBOL-1B-H03PRE
+@	60	EXIT
+@	60	PHI
+# part 2
+@	120	COPY-FILE "COBOL-1B-H03PRE:BRF",(ND-COBOL:FLOPPY-USER)COBOL-1B-H03PRE:BRF
+Brl: 	60	BRF-LINKER-C01
+Brl: 	30	PROGRAM-FILE "PHI2"
+Brl: 	60	LOAD HI
+Brl: 	120	LOAD COBOL-1B-H03PRE
+@	60	EXIT
+@	60	PHI2
+@	30	WHO-IS-ON
