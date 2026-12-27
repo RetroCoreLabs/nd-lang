@@ -1183,12 +1183,12 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     loader). The numbers are not in sintranx: it keeps only its own count of the pages the RT loader has given out
     in file 0. It has no segment-file sizes, no files 1 and 2, and no record of SINTRAN's own segments.
   - **Options:**
-    - (a) give the test files a record of the segment files as lane 2 has them: the three sizes, and the pages
+    - (a) (recommended since 27 Dec, see "How ID reads it" below) give the test files a record of the segment files as lane 2 has them: the three sizes, and the pages
       SINTRAN's own segments take, copied once from lane 2's dump. The command then prints what lane 2 prints,
       plus the pages sintranx's RT loader gives out. Cost: new data in the test files that only this command uses,
       and the RT loader's page count (today from page 0, as Ronny decided) would have to start after SINTRAN's
       pages to stay true, which changes the MASS ADDR. numbers sintranx prints elsewhere.
-    - (b) (recommended) print sintranx's own state: file 0 with the pages its RT loader has given out, sized to
+    - (b) print sintranx's own state: file 0 with the pages its RT loader has given out, sized to
       them, and files 1 to 3 NOT DEFINED, in lane 2's format. Cost: the numbers differ from lane 2's, because
       sintranx really has no SINTRAN segments in a segment file; nothing new is added to the test files.
     - (c) leave it as it is: the command stops by name and the NOTIS DS batch job ends there.
@@ -1213,6 +1213,15 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
       file 0 with almost nothing free and files 1-3 NOT DEFINED, so DS would most likely say there is not enough
       space and the install would stop there; (c) stops by name, as today. **So option (b) may not unblock DS (NOT
       VALIDATED).** A watch on the reads of TEMP-FILE-1D in the NOTIS lane's lane-2 boot 5 settles it.
+  - **How ID reads it (NOTIS lane, 27 Dec, read from the installer's own text on floppy 211093A00-EN-01D,
+    IN-DS-ID-EN-A00:PROG lines 3825-3889 and :INIT lines 192-195; not run):** the job writes the dump to
+    (user)TEMP-FILE-<terminal>:TEMP, and ID reads only the lines with `NUMBER OF CONTINUOUS`, takes the octal number
+    and needs at least 515 pages (1003B) in one segment file. Nothing else in the output is read. On lane 2 only
+    file 2 passes (1750B). So (a) passes; (b) passes only if sintranx's file 0 shows 515 free pages in one run,
+    and as written it would not, so ID would print "The segfile has NOT enough continuous pages free." and stop.
+    That is why the recommendation moved from (b) to (a). DS and RG read the output from compiled programs, so
+    their rule is NOT VALIDATED (DS needs 1114 pages, from its own message). Record:
+    new-planc docs/measurements/notis-lane-2026-12-23.md, section "Q70 facts".
   - **Blocks:** the NOTIS DS install's batch job on sintranx, and the NOTIS ID install as well (the NOTIS lane:
     ID's RT-LOADER job types `DUMP-SEGFIL-BITMAP,,,`, lane 2 run nida5, emulator.err line 64694; not re-read by the
     core lane). So the answer has to cover the `,,,` form too, and the printout ID writes to
