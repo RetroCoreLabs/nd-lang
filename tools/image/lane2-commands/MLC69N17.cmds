@@ -1,0 +1,6 @@
+# MLC69N17 (lane 7, 2026-12-27): one silent row of round 69, run alone on lane 2 because lane 2 may hold the terminal after ESC. WP-CMD-N09: no clean lane-2 run of its ESC answer as its own user is on a page.
+# Logged in as NOTIS. Pack base8u.img md5 47111d9d3d6fada3047bb7153b14b54e. Put NOTIS/WP-CMD-N09:PROG from the sintranx test root, md5 89d84fcc052e08c85d632e4311e89dfb. LANE2_MON_LOG NOT set. The guest MON trace (ND100X_GUEST_MON_TRACE=1) is on. No debugger.
+# The program is typed at @, the run waits until the console is quiet 2 s (at most 120 s), then one ESCAPE and up to 20 s for @. IN:@ then types WHO-IS-ON without the runner's recovery keys, so the screen shows whether the terminal was given back.
+KEYS	120	WP-CMD-N09\r
+ESC	20	
+IN:@	30	WHO-IS-ON

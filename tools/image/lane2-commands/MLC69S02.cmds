@@ -1,0 +1,6 @@
+# MLC69S02 (lane 7, 2026-12-27): one silent row of round 69, run alone on lane 2 because lane 2 may hold the terminal after ESC. OR-UTILITY-C00: the ESC answer recorded on lane 2 so far (round 11, as user LANE2) does not match round 69: lane 2 held the terminal, sintranx printed USER BREAK and @.
+# Logged in as SYSTEM. Pack base8.img md5 76b596e9e24c9029ed741b1387aa7eae. Put SYSTEM/OR-UTILITY-C00:PROG from the sintranx test root, md5 0597653b3c6b8691def369505674b30f. LANE2_MON_LOG NOT set. The guest MON trace (ND100X_GUEST_MON_TRACE=1) is on. No debugger.
+# The program is typed at @, the run waits until the console is quiet 2 s (at most 120 s), then one ESCAPE and up to 20 s for @. IN:@ then types WHO-IS-ON without the runner's recovery keys, so the screen shows whether the terminal was given back.
+KEYS	120	OR-UTILITY-C00\r
+ESC	20	
+IN:@	30	WHO-IS-ON
