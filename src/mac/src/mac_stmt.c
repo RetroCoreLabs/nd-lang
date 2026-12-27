@@ -444,8 +444,10 @@ void assemble_stmt(mac_state *st, char *stmt)
      * leading token, so they are unaffected (verified against the sources).  */
     if (cls == MAC_CLS_PLAIN && op[0] != '\0' && rest[0] != '\0')
     {
-        bool clean_sym = true;
-        for (int i = 0; op[i] != '\0'; i++)
+        /* a number in front ("5 * 10", real FMAC-1408D 2026-12-27) is a value,
+         * not an instruction name */
+        bool clean_sym = !mac_is_number(op);
+        for (int i = 0; clean_sym && op[i] != '\0'; i++)
         {
             if (!isalnum((unsigned char)op[i]))
             {

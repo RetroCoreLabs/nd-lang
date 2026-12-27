@@ -1,0 +1,12 @@
+
+)MCDEF MP $FLD
+SAA $FLD
+]
+A=5
+MP 3
+MP A
+7
+EXIT
+%
+)LINE
+%

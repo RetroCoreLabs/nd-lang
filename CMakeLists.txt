@@ -121,6 +121,9 @@ if(ORACLE_PYTHON3)
   # tools/npl/kernel-match.py: which kernel routines are proved to come from NPL source lines.
   add_test(NAME npl_kernel_match_unit
            COMMAND ${ORACLE_PYTHON3} -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/npl/test_kernel_match.py)
+  # tools/npl/test_build_macros.py: the rebuilt L07 build-file macros through our mac, against the L07 words.
+  add_test(NAME npl_build_macros_unit
+           COMMAND ${ORACLE_PYTHON3} -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/npl/test_build_macros.py $<TARGET_FILE:mac>)
   # tools/npl/unit-map.py: where each NPL unit sits in the carved SINTRAN images.
   add_test(NAME npl_unit_map_unit
            COMMAND ${ORACLE_PYTHON3} -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/npl/test_unit_map.py)

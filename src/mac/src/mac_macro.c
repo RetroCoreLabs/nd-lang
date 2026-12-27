@@ -147,6 +147,44 @@ bool macro_capture_line(mac_state *st, const char *line)
     return done;
 }
 
+/* The value of the dummy parameter that starts at B (a '$'), or NULL when
+ * the text there is no parameter of M. *END is set to the character after
+ * the parameter name. A parameter with no argument in the call is empty.  */
+static const char *macro_param_value(const mac_macro *m, const char *b,
+                                     const char (*args)[128], int nargs,
+                                     const char **end)
+{
+    char dp[16];
+    int d = 0;
+    const char *q = b;
+    dp[d++] = *q++;
+    while (*q != '\0' && !isspace((unsigned char)*q) && *q != ',' &&
+           *q != ';' && d < 15)
+    {
+        dp[d++] = *q++;
+    }
+    dp[d] = '\0';
+    for (int k = 0; k < m->nparams; k++)
+    {
+        if (strcmp(m->params[k], dp) == 0)
+        {
+            *end = q;
+            return (k < nargs) ? args[k] : "";
+        }
+    }
+    return NULL;
+}
+
+/* Assemble one expanded body line. A body line belongs to the call line:
+ * the listing and the -S source map name the call line for its words, and
+ * the lines after the call keep their own numbers (mac_line_inner bumps
+ * cur_line first). */
+static void macro_expand_line(mac_state *st, int call_line, const char *text)
+{
+    st->cur_line = call_line - 1;
+    mac_line(st, text);
+}
+
 /* Expand a macro call: substitute the arguments for the dummy parameters
  * and feed the resulting lines back through mac_line().                   */
 void macro_expand(mac_state *st, int idx, const char *arglist)
@@ -190,71 +228,58 @@ void macro_expand(mac_state *st, int idx, const char *arglist)
     }
     st->expand_depth++;
 
-    /* walk the body line by line, substituting '$Pn' followed by space/EOL */
+    /* Walk the body, substituting a dummy parameter followed by a blank or
+     * the line end. That following character is dropped (ND-60.096.01 sec
+     * 4.2.9.2), so a parameter at the end of a body line swallows the line
+     * end and the next body line is read as the rest of the same line (real
+     * FMAC-1408D, tests/mac/macro XM08: "SAA $FLD" then "SWAP SB DX", called
+     * with 3, is the one word "SAA 3SWAP SB DX"). A line still open when the
+     * body ends is dropped and writes no word (XM06). The source lines after
+     * such a call are read as usual, and the open line does not run into the
+     * body of a following macro call (real FMAC-1408D probes of 2026-12-27,
+     * docs/real-compiler-faults.md). */
     const char *b = m->body;
     char out[1024];
+    size_t o = 0;
     while (*b != '\0')
     {
-        size_t o = 0;
-        while (*b != '\0' && *b != '\n' && o < sizeof(out) - 1)
-        {
-            if (*b == '$')
-            {
-                /* collect the dummy-parameter token */
-                char dp[16];
-                int d = 0;
-                dp[d++] = '$';
-                const char *q = b + 1;
-                while (*q != '\0' && !isspace((unsigned char)*q) &&
-                       *q != '\n' && *q != ',' && *q != ';' && d < 15)
-                {
-                    dp[d++] = *q++;
-                }
-                dp[d] = '\0';
-                int found = -1;
-                for (int k = 0; k < m->nparams; k++)
-                {
-                    if (strcmp(m->params[k], dp) == 0)
-                    {
-                        found = k;
-                        break;
-                    }
-                }
-                if (found >= 0)
-                {
-                    const char *rep = (found < nargs) ? args[found] : "";
-                    size_t rl = strlen(rep);
-                    if (o + rl < sizeof(out) - 1)
-                    {
-                        memcpy(out + o, rep, rl);
-                        o += rl;
-                    }
-                    b = q;
-                    /* the single space that terminated the parameter is
-                     * consumed and NOT copied (manual sec 4.2.9.2)         */
-                    if (*b == ' ')
-                    {
-                        b++;
-                    }
-                    continue;
-                }
-                /* not a dummy parameter: copy the '$' verbatim */
-                out[o++] = *b++;
-                continue;
-            }
-            out[o++] = *b++;
-        }
-        out[o] = '\0';
         if (*b == '\n')
         {
+            out[o] = '\0';
             b++;
+            macro_expand_line(st, call_line, out);
+            o = 0;
+            continue;
         }
-        /* a body line belongs to the call line: the listing and the -S source map
-         * name the call line for its words, and the lines after the call keep
-         * their own numbers (mac_line_inner bumps cur_line first) */
-        st->cur_line = call_line - 1;
-        mac_line(st, out);
+        if (o >= sizeof(out) - 1)
+        {
+            b++; /* the line is full: the rest of it is cut */
+            continue;
+        }
+        if (*b == '$')
+        {
+            const char *q = NULL;
+            const char *rep = macro_param_value(m, b, (const char(*)[128])args, nargs, &q);
+            if (rep != NULL)
+            {
+                size_t rl = strlen(rep);
+                if (o + rl < sizeof(out) - 1)
+                {
+                    memcpy(out + o, rep, rl);
+                    o += rl;
+                }
+                b = q;
+                /* the blank or line end that ended the parameter is dropped */
+                if (*b == ' ' || *b == '\n')
+                {
+                    b++;
+                }
+                continue;
+            }
+        }
+        out[o++] = *b++;
     }
+    /* o > 0 here only when a parameter swallowed the last line end: that line is dropped */
     st->cur_line = call_line;
     st->expand_depth--;
 }

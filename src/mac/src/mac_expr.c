@@ -76,6 +76,33 @@ uint16_t eval_term(mac_state *st, const char *tok, mac_sym **undef_sym,
      * digit (TSS uses 8LP, 9TTI, 9PPT, 9ASSM, and the built-in 2OR3), so a
      * token is a number ONLY if every character is a digit, with an optional
      * trailing '.' meaning decimal. Otherwise it is a symbol.              */
+    if (mac_is_number(tok))
+    {
+        size_t n = strlen(tok);
+        return (uint16_t)strtol(tok, NULL, tok[n - 1] == '.' ? 10 : 8);
+    }
+    /* symbol */
+    mac_sym *s = sym_intern(st, tok);
+    if (!s->defined)
+    {
+        if (*undef_sym == NULL)
+        {
+            *undef_sym = s;
+        }
+        return 0;
+    }
+    if (s->address)
+    {
+        *is_addr = true;
+        st->term_off = s->brf_off;
+    }
+    return s->value;
+}
+
+/* True when TOK is a number: digits only, with an optional trailing '.' for
+ * decimal. A digit-leading token that is no number is a symbol (345A, 932). */
+bool mac_is_number(const char *tok)
+{
     if (isdigit((unsigned char)tok[0]))
     {
         size_t n = strlen(tok);
@@ -102,28 +129,9 @@ uint16_t eval_term(mac_state *st, const char *tok, mac_sym **undef_sym,
                 break;
             }
         }
-        if (all_digits)
-        {
-            return (uint16_t)strtol(tok, NULL, decimal ? 10 : 8);
-        }
-        /* else: fall through and treat as a symbol */
+        return all_digits;
     }
-    /* symbol */
-    mac_sym *s = sym_intern(st, tok);
-    if (!s->defined)
-    {
-        if (*undef_sym == NULL)
-        {
-            *undef_sym = s;
-        }
-        return 0;
-    }
-    if (s->address)
-    {
-        *is_addr = true;
-        st->term_off = s->brf_off;
-    }
-    return s->value;
+    return false;
 }
 
 /* Evaluate a full expression string (already comment-stripped, trimmed).
@@ -166,7 +174,12 @@ uint16_t eval_expr(mac_state *st, const char *expr, mac_sym **undef_sym,
             p += 2;
             continue;
         }
-        if (c == '+' || c == '-' || c == '@' || c == '\0' ||
+        /* '*' is the special symbol for the location counter (ND-60.096.01
+         * sec 3.2.1.3), so it ends the term in front of it like a blank: real
+         * FMAC-1408D reads 5*10 as 5 + * + 10 and 5* as 5 + * (tests/mac/macro
+         * XM07 and the probes of 2026-12-27). */
+        bool star = (c == '*' && ti > 0);
+        if (c == '+' || c == '-' || c == '@' || c == '\0' || star ||
             isspace((unsigned char)c))
         {
             if (ti > 0)
@@ -245,7 +258,7 @@ uint16_t eval_expr(mac_state *st, const char *expr, mac_sym **undef_sym,
                 }
                 ti = 0;
                 /* a blank does not change the sign; '+'/'-' below do */
-                if (isspace((unsigned char)c))
+                if (isspace((unsigned char)c) || star)
                 {
                     sign = 1;
                 }
@@ -253,6 +266,11 @@ uint16_t eval_expr(mac_state *st, const char *expr, mac_sym **undef_sym,
             if (c == '\0')
             {
                 break;
+            }
+            if (star)
+            {
+                tok[ti++] = c; /* the '*' starts the next term ("*" or "*N") */
+                continue;
             }
             if (c == '+')
             {

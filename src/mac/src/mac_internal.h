@@ -128,6 +128,7 @@ void brf_write(mac_state *st);
 /* ---------------------------------------------------------------------- */
 
 const char *skip_char_const(const char *p);
+bool        mac_is_number(const char *tok);
 uint16_t    eval_term(mac_state *st, const char *tok, mac_sym **undef_sym,
                       bool *is_addr);
 uint16_t    eval_expr(mac_state *st, const char *expr, mac_sym **undef_sym,

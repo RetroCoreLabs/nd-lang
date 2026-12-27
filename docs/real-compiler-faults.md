@@ -2337,3 +2337,19 @@ docs/measurements/npl-segment-006-S3FS-2026-12-21/probes-round24) with the macro
   `B:="SBF"` -SBF-, `B:="SBF+1"` -SBF-, `B:="1+IV"` -IV-, `D:="SY"` -SY- (SY a SYMBOL). A flag word is a name too:
   `A:=Q`, `A:=K`, `A:=Z`, `A:=O`, `A:=M` name the flag. With no name after the register it is the register: `D:=5` -D-.
 - **Ours:** copied (src/npl/compiler/expr.inc err_op_rq).
+
+## MAC: a macro parameter at a line end swallows the line end; `*` splits a term (FMAC-1408D, 2026-12-27)
+
+- **Manual:** ND-60.096.01 sec 4.2.9.2: a dummy parameter is replaced only when a blank or the line end follows it,
+  and that character is not copied. Sec 3.2.1.3: `*` is the special symbol whose value is the location counter;
+  sec 3.2.1.4 names `+`, `-` and `@` as the only operators, so `*` is no multiply.
+- **Real MAC** (ND-100 oracle, tests/mac/macro): a parameter at the end of a body line takes the line end with it,
+  so the next body line is the rest of the same line (`SAA $FLD` then `SWAP SB DX`, called with 3, is the one word
+  `SAA 3SWAP SB DX`, XM08). A line still open when the body ends is dropped: the call writes no word (XM06, XM12,
+  XM14), and the open line does not run into the body of the next call (XM13). `5*10` is `5 + * + 10` and `5*` is
+  `5 + *` (XM07, XM11). `*` as the first word of the program is `LR 1` (ours gives the same; why 1 was not read,
+  XM11). An undefined name (`3SWAP`) writes `LR 0` with no diagnostic (XM08, XM11).
+- **Ours:** copied (macro_expand in src/mac/src/mac_macro.c, the `*` term split in eval_expr, mac_is_number in
+  src/mac/src/mac_expr.c). Not copied: the undefined name keeps our undefined-operand error (the word is the same).
+  Not measured: `-5*10` (ours adds the `*` term, as after a blank), a parameter followed by `,` or `;` (ours
+  replaces it, as before).

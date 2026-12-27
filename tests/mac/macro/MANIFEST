@@ -9,6 +9,12 @@
 # word; XM07 "*" in an expression is not a multiply; XM08 a parameter with the line end after it joins the next
 # line; XM09 docs/measurements/nd-source-build-macros-2026-12-27/L07-BUILD-MACROS.MAC as it is, then every macro
 # in it called with two ARG values; XM10 a parameter with a blank after it.
+# XM11 to XM15, measured the same way on 2026-12-27 under the names YA1, YD1, YD3, YC4, YD2 (the NAME.log keeps that name):
+# XM11 "*" as a data word (the first word is at relative 1), 5+*+10, 5 * 10, 5*, *10, and an undefined 3SWAP (the real
+# MAC writes LR 0 with no diagnostic; ours keeps its undefined-operand error, docs/real-compiler-faults.md); XM12 the
+# line left open at the end of a macro body is dropped, the source lines after the call are read as usual; XM13 the
+# open line does not run into the body of the next macro call; XM14 XM06 with a data word after the second call; XM15 a
+# call "MP 3 ; C" with a comment writes one LR 0 word (the cause not read; ours gives the same).
 XM01
 XM02
 XM04
@@ -18,3 +24,8 @@ XM07
 XM08
 XM09
 XM10
+XM11
+XM12
+XM13
+XM14
+XM15

@@ -9738,3 +9738,18 @@ Fixed 2026-12-27 in src/mac/src/mac_stmt.c: mark_stmt handles one mark statement
 splitter, runs each statement (marks always, the rest only while the block is on). Probes tests/mac/mark MM01-MM09
 with the real MAC's BRF and logs; test mac_brf_mark. MM04, MM05 and MM09 also show that `-NAME` (NOT) and `)KILL`
 already worked as in the real MAC.
+
+## B49 - mac: a macro parameter at a line end, and `*` inside an expression (CLOSED 2026-12-27, found 2026-12-27)
+
+What, measured on the real FMAC-1408D (ND-100 oracle; tests/mac/macro XM06-XM08, XM11-XM15):
+1. A macro parameter followed by the line end takes the line end with it (ND-60.096.01 section 4.2.9.2), so the next
+   body line is the rest of the same line ("SAA $FLD" then "SWAP SB DX" with 3 gives the one word SAA 3SWAP SB DX,
+   XM08). A line still open when the body ends is dropped and writes no word (XM06, XM12, XM14); it does not run into
+   the next call's body (XM13). Ours dropped only a following blank and kept the line end.
+2. `*` is the location-counter symbol (section 3.2.1.3), not a multiply: 5*10 is 5 + * + 10, and 5* is 5 + * (XM07,
+   XM11). Ours read "5*10" as one undefined name; "5 * 10" also reported "undefined instruction: 5".
+Found by the probes for the rebuilt L07 build-file macros (docs/measurements/nd-source-build-macros-2026-12-27).
+Fixed 2026-12-27: macro_expand with macro_param_value and macro_expand_line (src/mac/src/mac_macro.c); the `*` term
+split in eval_expr and one shared mac_is_number (src/mac/src/mac_expr.c, also used by mac_stmt.c). Before the fix
+mac_brf_tests gave 3 of 9 pairs different; test mac_brf_macro now 14 pairs, 0 different. Not measured: -5*10, and a
+parameter followed by , or ;.
