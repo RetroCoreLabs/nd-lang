@@ -1,0 +1,23 @@
+# MLC74-M224D (lane 7, 2026-12-27, for the coordinator and the core lane, BUGS M224): what keeps OEC-EDIT-A00 in its
+#   start-up loop on real (round62-sort-2026-12-25 section 9.15). The loop is the program's own start code, 000002B to
+#   000340B: 34B at 000012B, 33B at 000014B, 27B at 000045B, 323B (SegmentOverlay, A=3) at 000303B. After the 323B
+#   returns, 000304B `LDD I 102` (relative, indirect: the pointer is the word at 000304B+102B = 000406B) loads a
+#   double word, and 000305B-000320B test it (EXIT at 000312B when DT is not less than SD).
+# SET-UP: as boot 573/603 (base8 copy, user ND-OPERATIONS added by ndtool, ND_WORK_USER=ND-OPERATIONS),
+#   OEC-EDIT-A00:PROG md5 84a953c6e2c54cd1a122f4fc1cb3dc62 put under ND-OPERATIONS by ndtool; guest MON trace on;
+#   debugger on MON lane low's own port.
+# AT THE STOP: an instruction breakpoint at 000304B (hex 0x00C4), condition PIL == 1, set during the SLEEP after the
+#   program name has been typed (address 000304B is low and other programs on level 1 may pass it too; check that the
+#   stop's B and PCR match the 323B's [GMON] line just before it). Read, at the first stop and again at about the
+#   100th:
+#   - P, A, D, T, X, B, L, STS and the page-table register;
+#   - the word at 000406B (hex 0x0106), the pointer, and the double word it points to;
+#   - the words 000002B to 000117B and 000260B to 000420B as mapped (the start code and its data);
+#   - the words the 323B was given: A=3 and X=26B point at a parameter list; read 000020B to 000030B.
+#   Then remove the breakpoint and let it run on.
+# The waits are long because the machine is held at the stop while it is read.
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	OEC-EDIT-A00\r
+SLEEP	600
+ESC	20
+IN:@	30	WHO-IS-ON
