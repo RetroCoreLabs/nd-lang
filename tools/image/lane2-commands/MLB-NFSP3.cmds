@@ -1,0 +1,10 @@
+# MLB-NFSP3 (MON lane low, 2026-12-27; plan P2-3): NFS-PLACE-PC-A00, -FS-A00 and -PM-A00 on real, for the line count after
+#   the echo. sintranx rounds 61-73: PC and FS print 4 CR LF after the echoed name, PM 3; lane 2 measured PC only (3, nd-lang
+#   docs/measurements/p2-3-to-p2-7-lane2-2026-12-20.md). The MON calls of all three write the same bytes in round 73
+#   (CR LF CR LF, NO SUCH USER NAME IN MAIN DIRECTORY CR LF, then device 2), so the extra line is not a MON byte.
+# SET-UP: a base8 copy, user SYSTEM, MON trace on, no debugger; LANE2_FILES: the test root's SYSTEM/NFS-PLACE-PC-A00.PROG,
+#   -FS-A00.PROG and -PM-A00.PROG as (SYSTEM)NAME:PROG. READ: session.log bytes from each echoed name to the next @.
+@	90	NFS-PLACE-PC-A00
+@	90	NFS-PLACE-FS-A00
+@	90	NFS-PLACE-PM-A00
+@	30	WHO-IS-ON
