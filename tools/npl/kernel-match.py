@@ -2385,6 +2385,15 @@ def _add_line(out, n, text):
     return False
 
 
+# the MAC line our npl writes for a stand-in INTEGER (rewrite_mac): "NAME=*;0", one ";0" a word
+STANDIN_MAC_LINE = re.compile(r"^([A-Z0-9]{1,5})=\*(?:;0)+$")
+
+
+def standin_mac_names(text):
+    """The names of TEXT's stand-in lines (STANDIN_MAC_LINE), in text order: npl's MAC text before rewrite_mac."""
+    return [m.group(1) for m in map(STANDIN_MAC_LINE.match, text.split("\n")) if m]
+
+
 def rewrite_mac(text, standins, values):
     """mode "value": our npl writes a stand-in INTEGER as the MAC line "NAME=*;0" (a word of the
     unit). For a stand-in the symbol list has, that line becomes "NAME=octal": the NPL code for
@@ -2393,7 +2402,7 @@ def rewrite_mac(text, standins, values):
     want = {nm for nm in standins if nm in values}
     out = []
     for ln in text.split("\n"):
-        m = re.match(r"^([A-Z0-9]{1,5})=\*(?:;0)+$", ln)
+        m = STANDIN_MAC_LINE.match(ln)
         if m and m.group(1) in want:
             ln = "%s=%o" % (m.group(1), values[m.group(1)])
         out.append(ln)
@@ -2434,6 +2443,94 @@ def lines_after_unit(lines, defs):
     return lines[:last + 1] + new + lines[last + 1:], last + 1
 
 
+def literal_value_groups(mac_text, values):
+    """(the names and numbers of MAC_TEXT's literals "(X", {16-bit value: the literals of that value}): a literal's
+    value is its octal number, a NAME=octal line of MAC_TEXT, or VALUES (the version's lists); a literal with none of
+    these is in no group. Two literals in one group share a pool cell in the real MAC when both are known at their
+    use, and get a cell each when they are defined after it (fifteenth run, src/mac/tests/test_mac.c [33])."""
+    up = mac_text.upper()
+    local = {m.group(1): int(m.group(2), 8) for m in re.finditer(r"^\s*([A-Z0-9]{1,5})\s*=\s*([0-7]+)\s*$", up, re.M)}
+    lits = set(re.findall(r"\(\s*([A-Z0-9]+)", up))
+    groups = {}
+    for t in lits:
+        if re.match(r"^[0-7]+$", t):
+            v = int(t, 8)
+        elif t in local:
+            v = local[t]
+        elif t in values:
+            v = values[t]
+        else:
+            continue
+        groups.setdefault(v & 0xFFFF, set()).add(t)
+    return lits, groups
+
+
+def build_definition_lines(listing_lines):
+    """{name: the 0-based line of LISTING_LINES (ND's build listing, NDInsight SINTRAN/NPL-SOURCE/s3vs-4.symb) where
+    it is first defined}: a MAC "NAME=" at the start of the text or after a ";", or a label "NAME:" ("A=:X" is a
+    store, "X:=" an assignment; the text after "%" is a comment and not read)."""
+    out = {}
+    rx = re.compile(r"(?:^|;)\s*([A-Z0-9]{1,5})\s*(?:=(?![:=])|:(?!=))")
+    for i, ln in enumerate(listing_lines):
+        t = re.sub(r"^[0-7]{6}", "", ln.split("%", 1)[0])
+        for m in rx.finditer(t):
+            out.setdefault(m.group(1), i)
+    return out
+
+
+def build_unit_line(listing_lines, stem):
+    """The 0-based line of the "@DEV (S-S-L)STEM:NPL" line that starts unit STEM in ND's build listing, or None."""
+    want = "@DEV (S-S-L)%s:NPL" % stem
+    for i, ln in enumerate(listing_lines):
+        if want in ln:
+            return i
+    return None
+
+
+def late_stand_ins(mac_text, names, values):
+    """The NAMES (stand-ins rewrite_mac gave a "NAME=octal" line at the top) that the real build had not defined yet
+    where the unit uses them, by the rule mac_defines uses for AFTER: every use is a literal "(NAME"
+    (literal_only_names, the NAME=octal line itself not counted) and another literal of the unit has the same value
+    (literal_value_groups). Defined at the top, our mac shares one cell for them; defined after the unit, each gets
+    its own, as in the image. L07 U30 045077: LDX (LSMPT and LDX (LSIPT, both 63; ND's listing defines both in the
+    generation text after U30 (s3vs-4.symb line 79744, U30's use at line 20409). Sorted list."""
+    want = set(names)
+    defs = re.compile(r"^\s*([A-Z0-9]{1,5})\s*=\s*[0-7]+\s*$")
+    uses = "\n".join(ln for ln in mac_text.split("\n") if not (defs.match(ln) and defs.match(ln).group(1) in want))
+    only = literal_only_names(uses)
+    _lits, groups = literal_value_groups(mac_text, values)
+    late = set()
+    for v, ts in groups.items():
+        if len(ts) > 1:
+            late.update(t for t in ts if t in want and t in only)
+    return sorted(late)
+
+
+def define_after(mac_text, names, after=None):
+    """MAC_TEXT with the "NAME=octal" line of each of NAMES made an empty line (the lines keep their numbers) and the
+    same definitions, in text order, on new lines after the last line, or after line AFTER (0-based) when given:
+    the names are defined after their use, as late_stand_ins finds them in the real build. AFTER is for a text whose
+    end our mac does not assemble (L07 U30: the lines after its last word are skipped, so names put at the very end
+    stay undefined and get their value in front by mac -d, sharing a cell again)."""
+    want = set(names)
+    if not want:
+        return mac_text
+    out, moved = [], []
+    for ln in mac_text.split("\n"):
+        m = re.match(r"^\s*([A-Z0-9]{1,5})\s*=\s*[0-7]+\s*$", ln)
+        if m and m.group(1) in want:
+            moved.append(ln.strip())
+            ln = ""
+        out.append(ln)
+    if moved and after is not None and 0 <= after < len(out) - 1:
+        return "\n".join(out[:after + 1] + moved + out[after + 1:])
+    text = "\n".join(out)
+    if not moved:
+        return text
+    sep = "" if text.endswith("\n") or not text else "\n"
+    return text + sep + "\n".join(moved) + "\n"
+
+
 def mac_defines(undefined, values, mac_text, marks, added=(), after=None, refused=None):
     """mac -d arguments for the names our mac leaves undefined at the end of a unit's assembly (mac -u):
     a name used only in a "*" MAC line, or only in a quote, gets no stand-in, and our mac assembles an
@@ -2464,28 +2561,12 @@ def mac_defines(undefined, values, mac_text, marks, added=(), after=None, refuse
         if t.startswith('"'):
             cond.update(re.findall(r"[A-Z0-9]+", t.upper()))
     up = mac_text.upper()
-    local = {m.group(1): int(m.group(2), 8) for m in re.finditer(r"^\s*([A-Z0-9]{1,5})\s*=\s*([0-7]+)\s*$", up, re.M)}
-    lits = set(re.findall(r"\(\s*([A-Z0-9]+)", up))
     # a label of the unit itself ("NAME=*") gets no value from the other lists (ADDED: the names whose value came
     # from them, parse_symbol_lists): K05 U26 XONRE=* and XONRE=043447 in SYMBOL-2-LIST; with the value given, the
     # label was read at the value line and U26's routines lost their labels. Names of the base list keep the
     # treatment they had before (K05 U20 NSTOP, U37 ERR, J16 MORET are given their value as in the thirteenth run).
     cond.update(n for n in re.findall(r"^\s*([A-Z0-9]{1,5})\s*=\s*\*", up, re.M) if n in added)
-
-    def lit_value(t):
-        if re.match(r"^[0-7]+$", t):
-            return int(t, 8) & 0xFFFF
-        if t in local:
-            return local[t] & 0xFFFF
-        if t in values:
-            return values[t] & 0xFFFF
-        return None
-
-    lit_vals = {}
-    for t in lits:
-        v = lit_value(t)
-        if v is not None:
-            lit_vals.setdefault(v, set()).add(t)
+    lits, lit_vals = literal_value_groups(mac_text, values)
     only = literal_only_names(mac_text) if after is not None else set()
     late = set()
     for t in lits:

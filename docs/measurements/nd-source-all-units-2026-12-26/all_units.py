@@ -237,8 +237,28 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
         if text is None:
             res["error"] = "our npl wrote no MAC text"
             return res
-        lst0, ml0, _d = place.assemble(km, o.mac, text, "0", marks, values, work, "0")
+        # stand-ins defined after the unit (kernel-match.late_stand_ins: literal-only, value shared with another
+        # literal): in the real build they were not defined yet at their use, so each has its own pool cell
+        raw = open(os.path.join(work, "unit.mac"), encoding="latin-1").read()
+        late = km.late_stand_ins(text, [n for n in km.standin_mac_names(raw) if n in values], values)
+        # only the names ND's build listing defines after this unit's @DEV line (--build-listing); a name it defines
+        # before, or nowhere, keeps its value in front (L07 U40 PISEG/PIPPA share one cell in the image)
+        at = km.build_unit_line(o.build_lines, os.path.splitext(os.path.basename(unit))[0]) if o.build_lines else None
+        late = [n for n in late if at is not None and o.build_defs.get(n, -1) > at]
+        moved = km.define_after(text, late)
+        lst0, ml0, _d = place.assemble(km, o.mac, moved, "0", marks, values, work, "0")
         rows0 = km.parse_listing(lst0, continued=True)
+        if late and any(d.split("=", 1)[0] in late for d in _d[1::2]):
+            # our mac did not reach the end of the text (L07 U30): put them after the unit's last line that wrote a
+            # word (the listing's MAC line, 1 = the origin line in front of the text)
+            last = max((r[0] for r in rows0 if r[2]), default=None)
+            if last is not None:
+                moved = km.define_after(text, late, last - 2)
+                lst0, ml0, _d = place.assemble(km, o.mac, moved, "0", marks, values, work, "0")
+                rows0 = km.parse_listing(lst0, continued=True)
+        text = moved
+        if late:
+            res["defined_after"] = late
         groups = label_groups(rows0, ml0, values, fit)
         lnames, qnames, qsums = line_names(work, names)
         out = []
@@ -382,7 +402,11 @@ def main():
                     help="a MAC text assembled in front of every unit (place.assemble), e.g. the rebuilt build-file "
                          "macros ../nd-source-build-macros-2026-12-27/L07-BUILD-MACROS.MAC; not used by the "
                          "prelude maker (made_preludes), which runs as before")
+    ap.add_argument("--build-listing", help="ND's build listing (NDInsight SINTRAN/NPL-SOURCE/s3vs-4.symb): a stand-in "
+                    "it defines after the unit is defined after the unit here too (kernel-match.late_stand_ins)")
     o = ap.parse_args()
+    o.build_lines = (open(o.build_listing, encoding="latin-1").read().split("\n") if o.build_listing else [])
+    o.build_defs = km.build_definition_lines(o.build_lines)
     if o.build_macros:
         o.mac = [o.mac] + [os.path.abspath(f) for f in o.build_macros]
     files = sorted(f for f in os.listdir(o.src) if f.upper().endswith(".NPL"))

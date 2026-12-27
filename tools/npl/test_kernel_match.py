@@ -1165,4 +1165,33 @@ check("clean-unit.py: the call UIOX RSTAT and the definition kept, the printed L
       len(mout) == 21 and mout[10].strip() == "UIOX  RSTAT" and mout[11:19] == [""] * 8
       and mout[19].strip().startswith("STA") and mout[2].strip() == "LDT   HDEV ,B")
 
+# A stand-in rewritten to "NAME=octal" at the top (rewrite_mac) is defined before its use; in the real build a name of
+# another unit is not defined yet there. L07 U30 045077: LSMPT and LSIPT (both 63, SYMBOL-2-LIST) are LDX (LSMPT and
+# LDX (LSIPT only; ND's listing defines them in the generation text after U30 (s3vs-4.symb line 79744, U30 at 20409),
+# and the L07 pool has a cell for each, while ours shared one and every later cell of the pool sat 1-3 words early.
+# The same rule as mac_defines' AFTER (fifteenth run): literal-only names whose value another literal has.
+LT = ("LSMPT=63\nLSIPT=63\nOTHER=5\nONE=7\n  LDX (LSMPT\n  LDX (LSIPT\n  LDA (OTHER\n  LDA (5\n  LDA OTHER\n"
+      "  LDA (ONE\n)FILL\n")
+LV = {"LSMPT": 0o63, "LSIPT": 0o63, "OTHER": 5, "ONE": 7}
+check("late stand-ins: literal-only stand-ins whose value another literal has; not one also used outside a literal, "
+      "not one whose value is its own",
+      km.late_stand_ins(LT, ["LSMPT", "LSIPT", "OTHER", "ONE"], LV) == ["LSIPT", "LSMPT"])
+check("define after: the NAME=octal lines of the late names become empty lines, the definitions go after the last line",
+      km.define_after(LT, ["LSIPT", "LSMPT"]) ==
+      "\n\nOTHER=5\nONE=7\n  LDX (LSMPT\n  LDX (LSIPT\n  LDA (OTHER\n  LDA (5\n  LDA OTHER\n  LDA (ONE\n)FILL\n"
+      "LSMPT=63\nLSIPT=63\n"
+      and km.define_after(LT, []) == LT)
+# Which names ND's build defines after a unit: the build listing (s3vs-4.symb). Lines as in it: U30's @DEV line at
+# 019630, its use of LSMPT, the generation text's definitions; "A=:X" is a store and "X:=" an assignment, not
+# definitions; a label "PM164:" is one; a "%" comment is not read.
+BL = ["041352   @DEV (S-S-L)PH-P2-OPPSTART:NPL", "045011             X:=\"LSMPT\"; CALL FAR CRWDISC  % LSIPT=1",
+      "114271   PM164: A=:PISEG:=\"PIMPA\"", "000000  MSMPT=SGMAD;LSMPT=63;)KILL SGMAD"]
+check("build definitions: the first line where the listing defines each name; stores and comments are not",
+      km.build_definition_lines(BL) == {"PM164": 2, "MSMPT": 3, "LSMPT": 3}
+      and km.build_unit_line(BL, "PH-P2-OPPSTART") == 0 and km.build_unit_line(BL, "NONE") is None)
+check("define after: with AFTER the definitions go after that line (0-based), not at the end",
+      km.define_after("A=63\n  LDX (A\n)FILL\n\"8X\nSKIPPED\n", ["A"], 2) == "\n  LDX (A\n)FILL\nA=63\n\"8X\nSKIPPED\n")
+check("stand-in MAC names: the NAME=*;0 lines npl writes for a stand-in INTEGER, not a label or a value line",
+      km.standin_mac_names("LSMPT=*;0\nWIDEV=*;0;0\nLAB=*\nK=5\n  LDA (LSMPT\n") == ["LSMPT", "WIDEV"])
+
 sys.exit(1 if FAILS else 0)

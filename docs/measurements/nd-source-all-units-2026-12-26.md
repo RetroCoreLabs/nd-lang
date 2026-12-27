@@ -1251,3 +1251,46 @@ IFILL-MACRO.MAC belongs with the other rebuilt macros. It sits here because
 ../nd-source-build-macros-2026-12-27/L07-BUILD-MACROS.MAC was outside this task's files.
 
 `ctest -R 'npl|mac' </dev/null` on the same build: 23 of 23 passed.
+
+## U30's two points: pool cells of names the build defines later; BDISK's resident value (2026-12-27)
+
+**Point 2, 045077 (fixed).** `LDX (LSMPT` is `054051` in ours and `054054` in L07. The pool behind it (IFILL at L07
+045134) holds three cells of 000063 in L07 and one in ours: LSRPT, LSMPT and LSIPT are all 63 (SYMBOL-2-LIST), each is
+used only as a literal `(NAME`, and ours wrote all three as `NAME=63` in front of the unit (rewrite_mac), so our mac
+gave them one cell. ND's build listing (NDInsight SINTRAN/NPL-SOURCE/s3vs-4.symb) defines them in the generation text
+(`MSMPT=SGMAD;LSMPT=63;...`, line 79744), after U30 (its `@DEV` line is 19630). Names defined after their use get a
+cell each in the real MAC (fifteenth run, src/mac/tests/test_mac.c [33]). Not every list name is defined later: with
+the rule applied to all list names, U40 went 905/905 -> 869/906 (PISEG, PIPPA share one cell in the image; the
+listing defines neither) and U03, U21, U31 got worse too. So the rule takes the build listing's order:
+
+- `tools/npl/kernel-match.py`: `literal_value_groups` (the value groups of a text's literals; mac_defines now uses it
+  instead of its own copy), `late_stand_ins` (stand-ins used only as literals whose value another literal has),
+  `define_after` (the `NAME=octal` line made empty, the definition put after the last line or after a given line),
+  `standin_mac_names`, `build_definition_lines` (first line where the build listing defines each name: `NAME=` or a
+  label `NAME:`, not `A=:X`, not `X:=`, not in a `%` comment), `build_unit_line` (the unit's `@DEV (S-S-L)STEM:NPL`).
+- `all_units.py --build-listing s3vs-4.symb`: a late stand-in the listing defines after the unit's `@DEV` line is
+  defined after the unit. U30's last lines are not assembled by our mac (they sit in a mark condition that is false),
+  so a definition at the very end stayed undefined and mac -d put it in front again; then it goes after the unit's
+  last line that wrote a word.
+- The order is ND's s3vs-4 listing, not an L07 listing: that L07 was built in the same order is GUESS, NOT VALIDATED.
+- Tests in `tools/npl/test_kernel_match.py`: late_stand_ins, define_after and build_definition_lines were seen failing
+  first (`AttributeError`); standin_mac_names and the AFTER form of define_after were written after the code and
+  passed the first time. 188 of 188 pass.
+
+**Run** (Release build of the working tree in a new WSL `/tmp` folder, deleted after; every npl and mac call under
+`ulimit -v 2000000` and `timeout 60`; J units in the corpus; both `--build-macros` files as before, `--rounds 20`,
+`--build-listing`). Before: `result-L07-ifill.json`, 68,139 / 76,690. After: `result-L07-late.json`,
+**68,525 / 76,700** (+386). Changed: U27 1734/1759 -> 1760/1760 (2 names), U30 5742/7710 -> 6102/7719 (34 names).
+No unit got worse. U30's group from 044613 now runs past 045077; its next differences are 045002/045003 and the
+BDISK/SCSWD cells below, then 045142 (`IFILL`, ours 044517, L07 044515; not read).
+
+**Point 1, 045014/045015 (cause found, not fixed).** In the L07 resident image (`SINTRAN-DATA_commoncode.bin`) 074436
+holds `124003 043501 076151`: `JMP *3`, the version letters "GA", an address; ND's build listing has the disc driver
+there: `BDISK=*` at 074436 (s3vs-4.symb line 25884, after `EN999=*` at 074436, line 25325), then `JMP MORE9`, `#GA`,
+`DRIAR`. SCSWD is `SUBR SCSWD` / `SCSWD:` at 102020 in the same listing (line 29901-30046); L07 resident 102020 holds
+`030746 014751 ...`. So in the build of the resident code BDISK and SCSWD are the drivers' own labels, defined after
+U30 in the same build. SYMBOL-2-LIST's BDISK=074613 is the value the segment images use; no L07 list has the
+resident 074436 for BDISK, and none has SCSWD. Only the driver sources assembled with U30 can give these values; they
+are not among the 45 units. No list or image rule writes them, so the two cells stay different.
+
+`ctest -R 'npl|mac' </dev/null` on the same build: 23 of 23 passed.
