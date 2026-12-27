@@ -1,0 +1,26 @@
+# MLB-NDFALL2 (MON lane low, 2026-12-27): MLB-NDFALL with LED-B03 last. In boot 445 ND LED-B03 (an entry of
+#   (SYSTEM)DESCRIPTION-FILE only) started LED for DOMAIN-USER, and ESCAPE did not end it, so ND CPU-STAT and ND
+#   CONVERT-DOM-A03 were typed into LED ("No such command."): those two were not measured. Here they come first,
+#   each followed by WHO-IS-ON at @ to show the prompt is back. Set-up as MLB-NDFALL (fresh NLL.IMG copy, md5
+#   ea6f132b32aeab714eb9de3c3deb1671, SYSTEM first, MON trace on, no debugger, no floppy, no LANE2_FILES).
+# READ: per name, NO SUCH DOMAIN or the banner; the GMON 50B opens.
+@	30	SET-TERMINAL-TYPE ,93
+--EXIT--	30	LOGOUT
+KEYS	5	\033
+KEYS	15	DOMAIN-USER\r\r
+SLEEP	5
+@	30	WHO-IS-ON
+KEYS	30	ND CPU-STAT\r
+SLEEP	15
+KEYS	10	\033
+SLEEP	5
+KEYS	10	\r
+@	30	WHO-IS-ON
+KEYS	30	ND CONVERT-DOM-A03\r
+SLEEP	15
+KEYS	10	\033
+SLEEP	5
+KEYS	10	\r
+@	30	WHO-IS-ON
+KEYS	30	ND LED-B03\r
+SLEEP	15
