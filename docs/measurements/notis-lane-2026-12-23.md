@@ -1380,3 +1380,24 @@ directory record for an entered directory`, `at P=074077: A=000667 D=000027 T=00
 On real the install goes on to the TERMINAL-STATUS question. This is the same 244B stop as UE C03 and RG C02 (Q67, BUGS
 M207): RP C02 is a third installer on that one case. (The later EN typed at @ gave AMBIGUOUS COMMAND; the reentrant list
 there is the test root's, from how the root was made, not compared.)
+
+### sue10: the set-up probe again on m33 (2026-12-27)
+
+SET-UP PROBE ONLY, as sue9: copy of rb8ue/root with UE-LOAD:MODE's access word 767 -> 1791 (public R). sintranx m33
+(md5 5857483048e6c7ca46bd451cd437b797; ndmonlib 901b930 with the segment fix d52e874). Same commands as sue8/sue9.
+
+- NEW-SEGMENT UESEG: 216 again (loader segments 210B-215B taken; follows the rule).
+- **The segment fix works:** the reentrant loads now go to 217B-226B (UE-MENU-C 217B, UE-RUN-C 220B, UE-LOGIN-C 221B,
+  UE-FUNC-C 222B, UE-PMAN-C 224B, UE-ME-C 226B); none lands on a loader segment or on UESEG 216. (sue9 on m32:
+  213B-222B, UE-FUNC-C on 216B together with UESEG.)
+- Up to there every line matches boot 425 apart from the numbers (real UESEG 132, UE-MENU-C 133B ... UE-ME-C 142B) and
+  the MASS ADDR. of UESEG (701 against 17763); both come from the root's segment tables, which are the test root's.
+- **Next differences, all from the set-up, not from sintranx:**
+  - LIST-REENTRANT: real also lists `ND-500 STANDARD DOMAIN: CAT-CAT5-B` and `NC-A` (boot 425); my root's reentrant
+    list holds only BACKUP-SYSTEM-I (built so from boot 520), so these two lines are missing.
+  - LIST-RT-PROGRAMS TERMINAL: real lists base8u's RT programs (DUMMY, STSIN, RTERR, 1SWAP ...); sintranx lists the
+    test root's RT-LOADER.json programs (DSDS, DSBS, IDMS, IDTS) plus the new UEXPS.
+  - `(NOTIS)WP-MAIN-N09`: real `NO SUCH SEGMENT NAME`, sintranx `You must log in via USER-ENVIRONMENT`. The test root's
+    tables carry the WP segments (WPMAINN 164B ...), base8u's do not; so the program gets further on sintranx.
+- So this root cannot take the comparison further. A fair root needs base8u's own segment table, RT programs and
+  reentrant list (with the two standard domains); pack2root.sh takes them from the test root today.
