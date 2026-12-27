@@ -1,0 +1,28 @@
+# MLA-SDRL1 (app lane, 2026-12-27): the SIBAS II version E DRL programs on real SINTRAN, each started from its floppy:
+#   part 1 MAKEDRL-E10 and SIB2-DRL-1-E10 (floppy ND-10166E-PART4), part 2 SIB2-DRL-2-E10 (floppy ND-10166E-PART5, typed
+#   after the floppy is changed). No lane-2 boot has run them before.
+# Why: sintranx m34 (WSL ~/app-keep/sys-mkdrl34-m34, sys-drl134-m34, sys-drl234-m34):
+#   MAKEDRL-E10 prints nothing: MON 50B, 76B, 41B, then 143B and MON 0, back to @.
+#   SIB2-DRL-1-E10: MON 50B opens "SIB2-DRL-E10:PROG", then MON 65B with A=56B prints NO SUCH FILE NAME and it ends.
+#   SIB2-DRL-2-E10 prints nothing and its MON log has no calls; ESCAPE gives USER BREAK AT 40700B.
+#   This row measures what real does for each.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 first = ND-10166E-PART4 (catalogue md5 eee7e4defd39a9ace0a320b037dde350, a *-run* copy);
+#   the runner changes it to ND-10166E-PART5 (md5 c63df8a5e8bcf9de76e8b96746063eab, a *-run* copy) before part 2.
+# READ: every line each program prints, the MON 50B file names, the [GMON 143B] answer, whether DRL-2 makes any
+#   MON call before ESCAPE, the USER BREAK address.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+KEYS	30	(ND-10166E-PART4:FLOPPY-USER)MAKEDRL-E10\r
+SLEEP	15
+ESC	15
+@	30	(ND-10166E-PART4:FLOPPY-USER)SIB2-DRL-1-E10
+SLEEP	10
+ESC	15
+@	30	RELEASE-DIRECTORY ND-10166E-PART4
+# part 2: the runner changes the floppy to ND-10166E-PART5 here
+@	60	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+KEYS	30	(ND-10166E-PART5:FLOPPY-USER)SIB2-DRL-2-E10\r
+SLEEP	15
+ESC	15
+@	30	WHO-IS-ON
