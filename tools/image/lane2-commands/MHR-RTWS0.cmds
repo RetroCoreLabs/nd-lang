@@ -6,7 +6,23 @@
 # for this pack). The L07 carve of 004-S3RTL holds no loader texts (no RTCOMMON, EMPTY or SEGMENT NOT in its bytes),
 # so the text is not carved. Also asks WRITE-SEGMENT 0 with no commas.
 # Run as SYSTEM with the MON trace on. Fresh pack, no floppy.
+# First lines (added 2026-12-27): the SIBAS E10 installer's mode file line ENABLE-TERMINATION-HANDLING
+#   BACKGROUND,36D,USER-BREAK (app lane kept root WSL ~/app-keep/root-sibi34s; real row MLA-SIBI2). sintranx stops it
+#   by name: third parameter not U or F, not measured. Read in the L07 carve of 003-S3CP: a keyword table at
+#   037025B-037042B holds RT' BACKGROUND' USER-BREAK' FATAL-ERROR', and the question at 033457B is
+#   "USER-BREAK OR FATAL-ERROR?"; the manual (ND-60.128.5) says "U for user break or F for fatal error". NOT
+#   VALIDATED: that USER-BREAK is taken as U is, and what 36D (not this terminal here) answers. Asked before and
+#   after a termination is defined (DEFINE as in nd-lang command file TRM2), then RT-LOADER as below.
 @|[:?] *$	30	SET-TERMINAL-TYPE ,93
+@|[:?] *$	30	ENABLE-TERMINATION-HANDLING BACKGROUND,36D,USER-BREAK
+@|[:?] *$	30	ENABLE-TERMINATION-HANDLING BACKGROUND,,USER-BREAK
+@|[:?] *$	30	DEFINE-TERMINATION-HANDLING,B,LIST-FILES HELLO
+@|[:?] *$	30	ENABLE-TERMINATION-HANDLING BACKGROUND,36D,USER-BREAK
+@|[:?] *$	30	ENABLE-TERMINATION-HANDLING BACKGROUND,,USER-BREAK
+@|[:?] *$	30	ENABLE-TERMINATION-HANDLING BACKGROUND,,FATAL-ERROR
+@|[:?] *$	30	ENABLE-TERMINATION-HANDLING BACKGROUND,,US
+OUTPUT	30	LIST-TERMINATION-HANDLING B
+@|[:?] *$	30	
 \*	60	RT-LOADER
 \*	60	WRITE-SEGMENT 0,,
 \*	60	WRITE-SEGMENT 0
