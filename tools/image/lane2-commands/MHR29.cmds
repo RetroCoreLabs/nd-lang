@@ -1,48 +1,47 @@
-# MHR29 (MON lane high, 2026-12-27): the app lane's COBOL-85 m26 steps, exactly, on real SINTRAN with the MON trace.
-# For: the 114B words (MON lane low), the SCRATCH-SEG-01 opens of COPY-DOMAIN, and ND HI-B's MON 422B, in one boot.
-# The m26 run is WSL ~/app-keep/sys-c85-m26 (n.txt and the five ND-500-MONITOR-*.LOG). The lane-2 run that printed HI,
-#   ~/app-keep/cobhi/transcript.txt, has no MON log and its pack is not known.
-#
-# Pack: a fresh copy of ~/laneH-keep/nll/NLL.IMG (md5 ea6f132b32aeab714eb9de3c3deb1671), which has the Linkage-Loader
-#   and the ND-500 monitor. NOT base8: boot 342 ran on base8, where "ND LINKAGE-LOAD-H02" gave NO SUCH DOMAIN and
-#   "ND-500-MONITOR" gave NO SUCH FILE NAME, so it measured nothing (~/mlow-keep/b342-transcript.txt). User SYSTEM. RUN WITH: ND100X_GUEST_MON_TRACE=1. Do NOT set
-#   LANE2_MON_LOG=100000 (boots 330-335 ran with it, and one of them, 332, behaved differently; NOT VALIDATED that it
-#   was the cause).
-# Floppy unit 0 (LANE2_FLOPPY): 210177K01-XX-01D, archive nd-210177-k01-d1-6a774ca2
-#   (md5 6a774ca2eac376a4a060d5a375d6ad2c), the image the m26 run used (app lane).
-# LANE2_FILES:
-#   - ~/app-keep/cobhi/HI.SYMB as SYSTEM/HI:SYMB (md5 10704917655cd1c2456a4f321a6bdefa, the same source m26 compiled);
-#   - EXCEPT-LIB-D02:NRF as SYSTEM/EXCEPT-LIB-D02:NRF. Take it off floppy 210511D02-XX-01D (catalogue md5 a1ffea65...)
-#     with ndtool -x. Neither NLL.IMG (ndtool -t, 2026-12-27) nor the test root holds it; m26's LOAD-SEGMENT of it
-#     gave 56B, and cobhi's pack printed "EXCEPT-LIB-204157-D02". Record the md5 of the extracted file in images.txt.
-# Known root difference (not a MON fix): NLL.IMG, like base8, has (SYSTEM)SCRATCH-SEG-01:PSEG and :DSEG (objects 73B
-#   and 74B) and no (SYSTEM) :LINK; DOMAIN-USER has :LINK, :DSEG and :PSEG (objects 3002B-3004B) (ndtool -t). The test
-#   root's SYSTEM has none of them. m26's #161 opens (PACK-ONE:SYSTEM)SCRATCH-SEG-01:LINK and gets 56B. This boot
-#   shows what real SINTRAN does at that open.
-# Results to MON lane high (and the 114B lines to MON lane low): transcript, and the emulator.err with every GMON/GRET
-#   and MFbus MON line.
+# MHR29 (MON lane high, 2026-12-27): where SINTRAN III writes the 64-byte answer of an ND-500 program's MON 334B
+# GetErrorMessage (ndmonlib BUGS M30, M47), followed live from 5RRTWT, the level-12 driver routine that restarts the
+# ND-100 process doing a forwarded ND-500 call. Read statically it stops at pointer words (BUGS M30 rounds 2-4).
+# This row only measures; ndmonlib fills nothing from it by itself.
+# The L07 address of 5RRTWT is 132352B, validated in the carve, not by NPL+200B alone: segment 026-S3IMPIT (NDInsight
+#   tools/sintran-segment-carver/versions/L-VSX-500/re/segments-ref/026-S3IMPIT/026-S3IMPIT.asm lines 34260-34274)
+#   holds at 132352B-132367B the same steps as NPL 5RRTWT (s3vs-4.symb line 58330, 132152B): 146145 COPY SL DA, STA
+#   to the two pointer words 132347B and 132350B (LREG, LRG), LDT I 60 (5MBBANK), AAX -1, LDATX, AAX 1 (5MSFL),
+#   BSKP ONE (A BIT 5SYSRES), LDDTX 3 (SENDE@3), SKP IF DA EQL SD (IF A=D). Several pointer words in the segment hold
+#   132352B (135301B, 135436B, 135512B and others: the NPL's CALL 5RRTWT sites).
+# The 334B case is LED-FORTRAN-A01's call for error number 10033B, after 413B and 72B (sintranx sys-led18-m33,
+#   ND-500 log call #73). Set-up: exactly as in the header of MLA-LED1.cmds (NLL.IMG copy md5 ea6f132b..., SYSTEM,
+#   the five LANE2_FILES and HELLO500:PLNC, MON trace on), plus a debugger. The command lines below are MLA-LED1's.
+# DBG (MON lane low's debugger checklist): connect, attach and continue at once.
+#   1. When "HELLO500" is typed into LED (after ND LED-FORTRAN-A01), set an instruction stop at 132352B on level 12
+#      (the ND-500 driver level), in level 12's own page table. At the first stop FIRST read that word: it must be
+#      146145B. If it is not, clear the stop, continue and report the word and the PCR.
+#   2. At EVERY stop: write down X, T, A, D, L and the hit number, turn the CPU trace ring on for all levels, and
+#      continue. When the next stop comes (or 5 s later), dump the trace ring (the last 4000 instructions) to
+#      b<N>-ring-<hit>.txt. Keep the stop until the program prints its last line after HELP, or 60 hits, then clear it.
+#   3. Also record, at each stop, the 20 words at X in the ND-500 message bank if the debugger can read it (the code
+#      reads them with T = the word at 5MBBANK, LDATX): if it cannot, say so and go on.
+# What MON lane high reads from it: which level-1 code runs after the hit that answers 334B, where it writes the
+#   64 bytes (ABUFA, NRBYT 100B) and from where.
+# Result to MON lane high: b<N>-dbg.txt (the hit list) and the ring files.
 @	30	SET-TERMINAL-TYPE ,93
-@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
-@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
-Nll: *$	60	ND LINKAGE-LOAD-H02
-Nll: *$	120	COPY-DOMAIN (210177K01-XX-01D:FLOPPY-USER)COBOL-85-K01,"COBOL-85-K01"
+\*	60	ND PLANC-500-G00
+\*	120	COMPILE HELLO500,"HELLO500:LIST","HELLO500"
 IN:@	30	EXIT
-ND-5000: *$	60	ND-500-MONITOR
-ND-5000: *$	60	DEFINE-STANDARD-DOMAIN COBOL-85-K01 (SYSTEM)COBOL-85-K01
-ND-5000: *$	60	LIST-STANDARD-DOMAINS
+KEYS	60	ND LINKER-B01\r
+SLEEP	15
+KEYS	30	OPEN-DOMAIN "HELLO500"\r
+SLEEP	10
+KEYS	30	LOAD HELLO500\r
+SLEEP	20
+KEYS	30	CLOSE\r
+SLEEP	30
 IN:@	30	EXIT
-@	60	COPY-FILE "COBOL-85-LIB-K01:NRF",(210177K01-XX-01D:FLOPPY-USER)COBOL-85-LIB-K01:NRF
-\*	90	ND COBOL-85-K01
-\*	180	COMPILE HI,"HI-L","HI-O"
-IN:@	60	EXIT
-Nll: *$	60	ND LINKAGE-LOAD-H02
-Nll: *$	30	SET-DOMAIN "HI-B"
-attributes: *$	30	OPEN-SEGMENT "HI-B"
-Nll: *$	30
-Nll: *$	60	LOAD-SEGMENT HI-O
-Nll: *$	120	LOAD-SEGMENT (SYSTEM)COBOL-85-LIB-K01
-Nll: *$	60	LOAD-SEGMENT (SYSTEM)EXCEPT-LIB-D02
-Nll: *$	30	LIST-ENTRIES-UNDEFINED
-IN:@	60	EXIT
-@	120	ND HI-B
-@	30	WHO-IS-ON
+KEYS	60	ND LED-FORTRAN-A01\r
+SLEEP	20
+KEYS	30	HELLO500\r
+SLEEP	20
+KEYS	30	HELP\r
+SLEEP	15
+KEYS	30	EXIT\r
+SLEEP	30
+@	60	WHO-IS-ON
