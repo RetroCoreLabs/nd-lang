@@ -47,6 +47,15 @@ static void literal_merge_undefined(mac_state *st)
     }
 }
 
+/* Whether the reference R can reach the cell at CELL: a data word always, an instruction only when the cell is
+ * -0200..0177 words from it. A cell out of reach is RANGE EXCEEDED on the real MAC, and the instruction keeps the word
+ * it had, with no AFR group (real FMAC-1408D, tests/mac/literal LP14: a pool 131 words after its use). */
+static bool literal_ref_reaches(const litref *r, uint16_t cell)
+{
+    int disp = (int)cell - (int)r->pc;
+    return r->absolute || (disp >= -0200 && disp <= 0177);
+}
+
 /* )FILL - dump the pending literal pool at the current location, then
  * resolve every P-relative reference to the cells just placed.            */
 void cmd_fill(mac_state *st)
@@ -97,21 +106,32 @@ void cmd_fill(mac_state *st)
                 st->loc++;
             }
         }
-        if (st->brf != NULL && L->rel != MAC_REL_BAD)
+        /* the references to this cell, in the order they were made (the list is newest first). One that reaches the cell
+         * gets an AFR group that adds the cell's place to its word (places: brf_place). One out of reach is RANGE
+         * EXCEEDED, and the object gets a word holding the location counter that the counter does not count (real
+         * FMAC-1408D, tests/mac/literal LP14, LP18, LP19 two such references to one cell, LP20 the AFR of the next cell
+         * one place short). Measured with out-of-reach references only, or with them on another cell than the AFRs: the
+         * order when one cell has both kinds is not measured, so the order of use is kept. */
+        const litref *refs[256];
+        int nr = 0;
+        for (const litref *q = g_litrefs; q != NULL && nr < 256; q = q->next)
         {
-            /* the references to this cell, in the order they were made (the list is newest first): one AFR group each, that adds
-             * the cell's place to the word of the reference (places: brf_place) */
-            int refs[256], nr = 0;
-            for (litref *q = g_litrefs; q != NULL && nr < 256; q = q->next)
+            if (q->lit_index == i)
             {
-                if (q->lit_index == i)
-                {
-                    refs[nr++] = (int)q->addr;
-                }
+                refs[nr++] = q;
             }
-            while (nr > 0)
+        }
+        while (nr > 0)
+        {
+            const litref *q = refs[--nr];
+            if (!literal_ref_reaches(q, L->cell))
             {
-                brf_afr(st, brf_place(st, L->cell), brf_place(st, (uint16_t)refs[--nr]));
+                mac_err(st, "RANGE EXCEEDED", NULL);
+                brf_uncounted_word(st, st->loc);
+            }
+            else if (st->brf != NULL && L->rel != MAC_REL_BAD)
+            {
+                brf_afr(st, brf_place(st, L->cell), brf_place(st, q->addr));
             }
         }
     }
@@ -128,6 +148,10 @@ void cmd_fill(mac_state *st)
             {
                 /* data word: the literal's cell ADDRESS is the value */
                 st->mem[r->addr] = (uint16_t)(st->mem[r->addr] + L->cell);
+            }
+            else if (!literal_ref_reaches(r, L->cell))
+            {
+                /* out of reach: the word keeps what was stored (RANGE EXCEEDED above, at the cell) */
             }
             else
             {

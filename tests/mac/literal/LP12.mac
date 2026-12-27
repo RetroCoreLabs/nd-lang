@@ -1,0 +1,12 @@
+              CC=*
+              QA=11065
+              QB=11065
+LDA          (QA
+LDA          (QB
+LDA          (QA
+LDA          (11065
+EXIT
+)FILL
+%
+)LINE
+%

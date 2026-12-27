@@ -6,6 +6,11 @@
 # LP03 a number three times; LP04 uses after the definition; LP05 two )FILLs, defined between them;
 # LP06 uses before and after the definition, (NAME+1; LP07 no )FILL; LP08 NAME=5 defined before the )FILL;
 # LP09 a use between two )FILLs.
+# 2026-12-27 (docs/measurements/nd-source-pools-2026-12-27): LP10 )FILL after a ';' (JMP ,X; )FILL); LP11 )FILL after ';'
+# with no blank, and statements after it on the same line; LP12 two names and a number of one absolute value share one cell;
+# LP13 two labels at one address share one cell; LP14 a pool 131 words after its use (RANGE EXCEEDED); LP15 NAME2=NAME1
+# (the MAC text of NPL's DOUBLE D=I) shares the cell; LP16 the same with an absolute value; LP17 QB=QA+0 and (QA+0;
+# LP18 out of reach, a word after the )FILL; LP19 two literals, three references out of reach; LP20 one out of reach, one not.
 LP01 0
 LP02 0
 LP03 0
@@ -15,3 +20,14 @@ LP06 0
 LP07 0
 LP08 0
 LP09 0
+LP10 0
+LP11 0
+LP12 0
+LP13 0
+LP14 1
+LP15 0
+LP16 0
+LP17 0
+LP18 1
+LP19 3
+LP20 1

@@ -1,0 +1,15 @@
+
+GOTAB=*
+*4/
+              S=*
+LDA          (1000
+COPY  ST  DX
+LDX ,X I     (GOTAB
+JMP ,X; )FILL
+LDA          (1000
+)FILL
+)KILL GOTAB
+%
+)LINE
+%
+

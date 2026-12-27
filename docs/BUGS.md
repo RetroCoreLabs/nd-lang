@@ -9784,3 +9784,17 @@ What, measured on the real MAC (tests/mac/label): (a) `A5, B5,` (XL05): the real
 ends its object file with control byte 022; ours takes both labels. XL05 is left out of the mac_brf_label list.
 (b) ALREADY DEFINED (XL12): the real MAC counts it as one diagnostic; ours adds it to st->warnings, which no
 diagnostic count reads. XL12 is checked on the object file only.
+
+## B53 - mac: )FILL after a ; was an undefined name, and a literal out of reach wrapped silently (CLOSED 2026-12-27, found 2026-12-27)
+
+What, measured on the real MAC FMAC-1408D (tests/mac/literal LP10-LP20): (a) ND's U15 line
+`X:=GOTAB(T); *2BANK; JMP ,X; )FILL`: the real MAC dumps the literal pool at a )FILL after a ; and goes on
+with the line; ours read )FILL there as an undefined name, wrote one word 000000 and no pool, so the cells
+went to the next )FILL 147 words on. (b) A reference that cannot reach its cell: the real MAC prints RANGE
+EXCEEDED, keeps the instruction's first form with no fix-up record, and writes one extra load word holding
+the location counter without moving the counter; ours wrapped the distance (*-109) with no error.
+Not measured: one cell with references both in and out of reach.
+
+Fixed 2026-12-27: )FILL as a statement after ; in src/mac/src/mac_stmt.c; literal_ref_reaches in
+src/mac/src/mac_cmd.c used by the fix-up and the patch loop, the RANGE EXCEEDED error and the uncounted word
+(brf_uncounted_word in mac_brf.c). Test: ctest mac_brf_literal, 20 pairs (LP10, LP11, LP14 failed before).

@@ -1,0 +1,13 @@
+
+ZPREG=*;0
+              S=*
+LDA           ZPREG
+AAA           177777
+STA           ZPREG
+JMP    I     (S
+)FILL
+)KILL ZPREG
+%
+)LINE
+%
+

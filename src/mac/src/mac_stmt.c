@@ -1420,7 +1420,7 @@ static void line_statements(mac_state *st, char *s)
             /* "SAA -A; JMP I (SPOP; )KILL A": a )KILL after ';' kills, as the
              * real MAC does (real SINTRAN macro FLEAV, NPL-SOURCE-2 05-SSCOM;
              * measured 2026-12-21, 006-S3FS round 24 MH07: SDATA's A=6 after
-             * FLEAV is no error). Only )KILL was measured after a ';'. */
+             * FLEAV is no error). )KILL and )FILL were measured after a ';'. */
             if (mark_stmt(st, tp) || !st->cond_active)
             {
                 /* a mark statement, or a statement in a false region: nothing to assemble */
@@ -1428,6 +1428,13 @@ static void line_statements(mac_state *st, char *s)
             else if (strncmp(tp, ")KILL", 5) == 0)
             {
                 cmd_kill(st, tp + 5);
+            }
+            else if (strncmp(tp, ")FILL", 5) == 0)
+            {
+                /* "JMP ,X; )FILL": a )FILL after ';' dumps the pool there, and statements after it on the line are
+                 * assembled after the pool (real FMAC-1408D, tests/mac/literal LP10, LP11; ND's MP-P2-2 line
+                 * "X:=GOTAB(T); *2BANK; JMP ,X; )FILL"). Before, the text was taken as an undefined name. */
+                cmd_fill(st);
             }
             else
             {

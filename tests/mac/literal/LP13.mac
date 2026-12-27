@@ -1,0 +1,11 @@
+              CC=*
+              QA=*
+              QB=*
+LDA          (QA
+LDA          (QB
+LDA          (QA
+EXIT
+)FILL
+%
+)LINE
+%

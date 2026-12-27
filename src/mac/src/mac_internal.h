@@ -115,6 +115,7 @@ void        emit(mac_state *st, uint16_t word);
 int  brf_rel_class(const mac_state *st, bool has_undef);
 void brf_word(mac_state *st, uint16_t addr, uint16_t word, int rel);
 void brf_afr(mac_state *st, uint16_t w1, uint16_t w2);
+void brf_uncounted_word(mac_state *st, uint16_t word);
 void brf_setloc(mac_state *st, uint16_t loc);
 void brf_origin(mac_state *st, uint16_t loc, int rel, uint8_t off);
 uint16_t brf_place(const mac_state *st, uint16_t addr);

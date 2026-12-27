@@ -1,0 +1,10 @@
+              CC=*
+LDA          (1000
+JMP ,X; )FILL
+SAA           1
+LDA          (1000
+EXIT
+)FILL
+%
+)LINE
+%

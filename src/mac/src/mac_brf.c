@@ -103,6 +103,29 @@ void brf_word(mac_state *st, uint16_t addr, uint16_t word, int rel)
     st->brf_pos = (uint16_t)(addr + 1);
 }
 
+/* An LF word in the object that the location counter does not count: no address is taken and the next word follows
+ * as if this one were not there, with no SRL. The real MAC writes one for each literal reference out of reach of its
+ * cell, holding the counter (tests/mac/literal LP14, LP18, LP19, LP20). */
+void brf_uncounted_word(mac_state *st, uint16_t word)
+{
+    mac_brf_ev *e;
+    if (st->brf == NULL)
+    {
+        return;
+    }
+    e = ev_new(st);
+    if (e == NULL)
+    {
+        return;
+    }
+    e->kind = MAC_BEV_WORD;
+    e->rel = MAC_REL_ABS;
+    e->off = st->brf_off;
+    e->voff = 0;
+    e->addr = st->loc;
+    e->a = word;
+}
+
 /* The place in the object of the word at `addr`: the address plus the offset of the area the word was stored in (the area now
  * when no word is stored there yet). */
 uint16_t brf_place(const mac_state *st, uint16_t addr)

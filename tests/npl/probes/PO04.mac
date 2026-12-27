@@ -1,0 +1,15 @@
+
+B1COU=*;0
+BCIND=*;0
+B5TU1=*;0
+B5TU2=*;0
+BD5TU=B5TU1
+              S=*
+LDA    I     (B5TU1
+
+LDA    I     (B5TU1
+)FILL
+%
+)LINE
+%
+

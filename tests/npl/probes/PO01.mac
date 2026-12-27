@@ -1,0 +1,13 @@
+
+ZPREG=*;0
+              S=*
+LDA           ZPREG
+AAA           177777
+STA           ZPREG
+
+)FILL
+)KILL ZPREG
+%
+)LINE
+%
+
