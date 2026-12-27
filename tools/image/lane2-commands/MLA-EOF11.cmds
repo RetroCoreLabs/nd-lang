@@ -1,0 +1,50 @@
+# MLA-EOF11 (app lane, 2026-12-27; page docs/measurements/r64-end-of-file-rows-2026-12-26.md): LOAD-BINARY of the 11 of the 17
+#   "END OF FILE at load" rows that were judged only by the shape of the file. Boots 132 and 164 loaded the other 6.
+# SET-UP: as MLB164: a fresh copy of base8, user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1), no debugger.
+#   LANE2_FILES, each from the round's root ~/ts62-work/root-src (binary, no parity), put on SYSTEM with its own name:
+#     UTILITY/ENCOS-SER-B2-B01.BPUN  79ac6f2bf6aadd17fae5b5668b482a9a  131205 bytes
+#     UTILITY/ENCOS-SER-B3-B01.BPUN  7001bcddde77445b08f43d71a7b656b0  131205
+#     UTILITY/XDA0002.BPUN           c5b11b9b1db39c3bd9b2f005cdc7521f   82053
+#     TCP-IP/TCP-SER-B0-D02.BPUN     831023770f7d4189f6b33078bd2032a9  131205
+#     TCP-IP/TCP-SER-B1-D02.BPUN     a6cc45afca146a2f299f6fe3abe3894b  131205
+#     TCP-IP/TCP-SER-B2-D02.BPUN     79ac6f2bf6aadd17fae5b5668b482a9a  131205 (the same bytes as ENCOS-SER-B2-B01)
+#     TCP-IP/TCP-SER-B3-D02.BPUN     7f945e56af426de5adbe68fb7c1b1daf  131205
+#     BPUN-FILES/DMAC-1915G.BPUN     fb303fb06bb224dddd741d6db50b4915   57476
+#     SYSTEM/RONNY.BPUN              937f5109c16c6550de14f7f48db5c376   88064
+#     BPUN-FILES/INSTRUCTION-B.BPUN  d6befcef782e25c9a038ab3a7c9c4087   46566
+#     BPUN-FILES/MEMTOF-2326A.BPUN   292d0b90967c29c78b5f1acf73ee143f    2612
+# sintranx (rounds 64-72): each prints a blank line, END OF FILE, a blank line and @.
+# READ: what each LOAD-BINARY prints, and whether a program is left running (WHO-IS-ON after ESC).
+@	120	LOAD-BINARY ENCOS-SER-B2-B01
+ESC	15
+@	30	WHO-IS-ON
+@	120	LOAD-BINARY ENCOS-SER-B3-B01
+ESC	15
+@	30	WHO-IS-ON
+@	120	LOAD-BINARY XDA0002
+ESC	15
+@	30	WHO-IS-ON
+@	120	LOAD-BINARY TCP-SER-B0-D02
+ESC	15
+@	30	WHO-IS-ON
+@	120	LOAD-BINARY TCP-SER-B1-D02
+ESC	15
+@	30	WHO-IS-ON
+@	120	LOAD-BINARY TCP-SER-B2-D02
+ESC	15
+@	30	WHO-IS-ON
+@	120	LOAD-BINARY TCP-SER-B3-D02
+ESC	15
+@	30	WHO-IS-ON
+@	120	LOAD-BINARY DMAC-1915G
+ESC	15
+@	30	WHO-IS-ON
+@	120	LOAD-BINARY RONNY
+ESC	15
+@	30	WHO-IS-ON
+@	120	LOAD-BINARY INSTRUCTION-B
+ESC	15
+@	30	WHO-IS-ON
+@	120	LOAD-BINARY MEMTOF-2326A
+ESC	15
+@	30	WHO-IS-ON
