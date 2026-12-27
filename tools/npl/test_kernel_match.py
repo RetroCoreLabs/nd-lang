@@ -1095,6 +1095,26 @@ LEQ = {(1, 0o65602): 1, (1, 0o64144): 400, (3, 0o64151): 20, (3, 0o64150): 20}
 check("lone groups: a one-label group takes the distance before it when that has more equal words; two labels "
       "or a tie keep their own",
       km.place_lone_groups(LG, lambda i, d: LEQ.get((i, d), 0)) == [0o64144, 0o64144, 0o64150, 0o64151])
+# the group after it counts too. Real numbers, L07 U13 (IP-P2-SEGADM.NPL, last round of all_units 2026-12-27): the
+# local ERR after SEGIN/LRU has another program's value (055027: 1 equal word in 27), 1 at SEGIN's distance 034073
+# and 25 at the distance of the group after it, GETLA/GETXS/SEGSO (034101). L07 U30 (PH-P2-OPPSTART.NPL): PL021 0 of
+# 140 at its own 041630, 1 at PL020's 041420, 49 at PL022's 041673
+LG2 = [(0o34073, ["SEGIN", "LRU"]), (0o55027, ["ERR"]), (0o34101, ["GETLA", "GETXS", "SEGSO"]),
+       (0o41420, ["PL020"]), (0o41630, ["PL021"]), (0o41673, ["PL022"])]
+LEQ2 = {(1, 0o55027): 1, (1, 0o34073): 1, (1, 0o34101): 25, (3, 0o41420): 30,
+        (4, 0o41630): 0, (4, 0o41420): 1, (4, 0o41673): 49, (5, 0o41673): 44}
+check("lone groups: a one-label group takes the distance of the group after it when that has the most equal words "
+      "(U13 ERR, U30 PL021)",
+      km.place_lone_groups(LG2, lambda i, d: LEQ2.get((i, d), 0)) == [0o34073, 0o34101, 0o34101, 0o41420, 0o41673,
+                                                                       0o41673])
+# a group whose label's own word is equal at its own distance keeps it: L07 U39 (RP-P2-N500.NPL) 5SWRT, first
+# round, 25 of 91 equal at its own 126622 (its value is right: 2020 of 2021 after the image rules declare SWPIN),
+# 65 at the next group's 126623 (our text is one word short before the SWPIN fix)
+LG3 = [(0o126622, ["5SWRT"]), (0o126623, ["NNT30", "N500S"])]
+LEQ3 = {(0, 0o126622): 25, (0, 0o126623): 65}
+check("lone groups: the label's own word equal at its own distance keeps the own distance (U39 5SWRT)",
+      km.place_lone_groups(LG3, lambda i, d: LEQ3.get((i, d), 0), lambda i, d: d == 0o126622)
+      == [0o126622, 0o126623])
 
 # a label whose L07 value is another program's symbol of the same name, found by ND's listing (listing_labels,
 # listing_fit_values). Real lines and values: MP-P2-TERM-DRIV.NPL (U26), the L07 lists: TWRIT 055613 -> 055771 and

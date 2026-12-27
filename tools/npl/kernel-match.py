@@ -1985,18 +1985,31 @@ def listing_fit_values(labels, values):
     return out
 
 
-def place_lone_groups(groups, equal_at):
+def place_lone_groups(groups, equal_at, holds=None):
     """The distance to compare each label group at. GROUPS: [(distance, labels)] in our address order (a group is
     neighbouring labels with one distance, value - our address); EQUAL_AT(i, d): the equal words of group i at
     distance d. A group of two or more labels keeps its distance: they agree on it. A group one label alone places
     takes the distance used for the group before it when that gives strictly more equal words: a local label can
     share its name with another unit's L07 symbol (L07 U11's CHSEN has U12's value: 1 of 407 words equal there, the
     words in step at the group before's distance; U21's and U42's ERR; docs/measurements/nd-source-shifts-2026-12-26).
-    The first group has none before it and keeps its own."""
+    The distance of the group after it (its labels' own) is a candidate too: L07 U13's ERR after SEGIN/LRU has
+    another program's value, 1 equal word there and at the group before's distance, 25 of 27 at the group after's
+    (docs/measurements/nd-source-all-units-2026-12-26.md, section "Rows 3, 5, 7 of nd-source-remaining3"). The group
+    takes the candidate with the most equal words; its own distance wins a tie, then the group before's.
+    HOLDS(i, d), when given: True when the word at group i's label is equal at distance d. A label whose own word is
+    equal at its own distance has a value that fits, and the group keeps it: L07 U39's 5SWRT, first round, 25 of 91
+    equal at its own distance and 65 at the next group's, because our text is one word short before it until the image
+    rules declare SWPIN (moved, that declaration is not found and the unit ends at 1993 of 2020, not 2020 of 2021)."""
     out = []
     for i, (d, labels) in enumerate(groups):
-        if i > 0 and len(labels) < 2 and out[-1] != d and equal_at(i, out[-1]) > equal_at(i, d):
-            d = out[-1]
+        if len(labels) < 2 and not (holds is not None and holds(i, d)):
+            near = ([out[-1]] if i > 0 else []) + ([groups[i + 1][0]] if i + 1 < len(groups) else [])
+            best = equal_at(i, d)
+            for c in near:
+                if c != d:
+                    e = equal_at(i, c)
+                    if e > best:
+                        d, best = c, e
         out.append(d)
     return out
 

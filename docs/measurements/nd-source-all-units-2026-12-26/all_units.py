@@ -285,8 +285,17 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
             glo, ghi, rows, _ml, (ik, _k) = window(i, d)
             return -1 if ik is None else compare(rows, glo, ghi, images[ik])[0]
 
+        labv = dict(values, **fit) if fit else values   # the values label_groups placed by
+
+        def holds(i, d):
+            """True when our word at group i's first label is equal to its image word at distance d."""
+            _glo, _ghi, rows, _ml, (ik, _k) = window(i, d)
+            v = labv[groups[i][3][0]]
+            w = next((ws[v - a] for _m, a, ws, _s in rows if ws and a <= v < a + len(ws)), None)
+            return ik is not None and w is not None and images[ik].get(v) == w
+
         # a group one label alone places is checked against the words (kernel-match.place_lone_groups)
-        dists = km.place_lone_groups([(g[0], g[3]) for g in groups], equal_at)
+        dists = km.place_lone_groups([(g[0], g[3]) for g in groups], equal_at, holds)
         placed = [(g[3],) + window(i, dists[i]) for i, g in enumerate(groups)]
         # the unit's main image: the one with the most words over the groups it is best for; every group inside it is
         # compared there (a short group can match words anywhere)

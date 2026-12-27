@@ -1294,3 +1294,52 @@ resident 074436 for BDISK, and none has SCSWD. Only the driver sources assembled
 are not among the 45 units. No list or image rule writes them, so the two cells stay different.
 
 `ctest -R 'npl|mac' </dev/null` on the same build: 23 of 23 passed.
+
+## Rows 3, 5, 7 of nd-source-remaining3: where the groups were compared; lone labels look at the group after (2026-12-27)
+
+Question: rows 3, 5 and 7 of table 2 in `nd-source-remaining3-2026-12-27/README.md` looked like placement faults (a
+group compared against other code, or in an image that holds only 000000). For each: which labels placed the group,
+which image was picked, and why. Read from that folder's `result-L07.json` (the groups, their image and their diffs as
+all_units.py compared them) and from a run of all_units.py that printed every lone group's candidates.
+
+| Row | Group (labels) | Compared at / in | What the result file says | Cause |
+|---|---|---|---|---|
+| 3 | U13 g7 (SEGIN, LRU) | 036651, 065-S3SIPIT | the first words are equal (405 of 591; ND's listing has SEGIN at 036651). First differences are pool cells; at 037523 ours has one word 000000 for `LDXCM PAGLI`, L07 has 6 words there and every later word is 5 further on | Not placement. `LDXCM` is one of the 5 build-file macros left out of L07-BUILD-MACROS.MAC (class 3). The remaining3 README took "ours has line 837 at 036651" from drift.py, whose words there are not the words all_units compared. Why drift.py assembles other words: not read |
+| 5 | U30 g14 (PL024) | 050625, resident | the first 31 words are equal; the first difference is 050664 `STA I (CSGNO`, a pool cell (ours 005101, L07 004404), then more pool cells | Not placement. The group's own label is right; the run is pool cells (cause not read). The same drift.py view as row 3 |
+| 7 | U13 g16 (ERR) | 060724, 010-S3RTFIL | ERR is a label of U13 with another program's value (060724); one label alone placed the group. place_lone_groups compared it at the group before's distance too (034136: 6 equal, the same as at its own), and kept its own on the tie. 010-S3RTFIL then won on 6 zero words | **Placement.** The group after (LINKO, 034146) was never tried. The same for U13 g8 (the other ERR: 1 equal at its own and at the group before's, 25 of 27 at the group after's) and U30's PL021 (0 of 140 at its own, 1 at the group before's, 49 at the group after's) |
+
+**The rule (kernel-match.place_lone_groups):** a group placed by one label alone is compared at its own distance,
+the distance used for the group before it, and the distance of the group after it; it takes the one with the most
+equal words (own wins a tie, then the group before). But a group whose label's own word is equal at its own distance
+keeps its own distance: the value fits, and moving the group only hides a length difference before or inside it.
+Measured why the second part is needed: with only the first part the total went to 69,003 / 76,691, but U13 fell
+2062 -> 1903 and U39 2020 -> 1993. In U39's first round 5SWRT has 25 of 91 equal at its own distance and 65 at the
+next group's, because our text is one word short until the image rules declare SWPIN; moved, the SWPIN declaration is
+never found (U13 the same with SWPFL and TSEGC). Also with only the first part U06 rose 2998 -> 3431 and U41
+1733 -> 1749: CTR2M and NOVER moved by 2 and 3 words. Their labels' own words are equal at their own distance, so the
+move only covered the 2 pool cells of row 1 of remaining3 (cause still open), and the second part takes it back.
+
+- `tools/npl/kernel-match.py`: `place_lone_groups(groups, equal_at, holds=None)`.
+- `all_units.py`: `holds(i, d)`, our word at the group's first label equal to its image word at that distance.
+- Tests in `tools/npl/test_kernel_match.py`, from the real numbers: U13 ERR and U30 PL021 (the group after), seen
+  failing first (wrong answer), and U39 5SWRT (own word holds), seen failing first (`TypeError`). 190 of 190 pass.
+
+**Run** (Release build of the working tree in a new WSL `/tmp` folder, deleted after; every npl and mac call under
+`ulimit -v 2000000` and `timeout 60`; J units in the corpus; both `--build-macros` files, `--rounds 20`,
+`--build-listing`). Before (the same build with the old rule): 68,525 / 76,700, the same as the section above. After:
+`result-L07-lone.json`, **68,662 / 76,704** (+137). No unit got worse:
+
+| Unit | Before | After |
+|---|---|---|
+| U03 | 20/575 | 21/578 |
+| U13 | 2062/2727 | 2089/2729 |
+| U20 | 4337/5193 | 4344/5193 |
+| U26 | 1301/2128 | 1308/2128 |
+| U30 | 6102/7719 | 6174/7718 |
+| U37 | 6532/6739 | 6547/6739 |
+| U38 | 315/490 | 323/490 |
+
+The other 38 units are the same. U13's two ERR groups are now in 065-S3SIPIT (g8 at 037776, 25 of 27; g16 at 040762,
+8 of 138). Why g16 still has only 8 of 138 equal: not read.
+
+`ctest -R 'npl|mac' </dev/null` on the same build: 23 of 23 passed.
