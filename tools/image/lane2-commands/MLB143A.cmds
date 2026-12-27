@@ -1,0 +1,12 @@
+# MLB143A (MON lane low, 2026-12-27): does MON 143B (ExecutionInfo) return in ACCOUN-SERV-PROG on real SINTRAN? Boot 330:
+# GMON 143B at P=101730 (A=0 D=124 T=1 X=021132 B=021320 L=023047) has no GRET line, and the program makes no other
+# MON call up to the ESCAPE (USER BREAK AT 2176B). sintranx returns P+1 with D=45 T=45 X=0. A missing GRET line is not
+# proof that the call blocks (app lane: 33B had none in BG-RAST either, and the program went on).
+# Set-up: fresh base8, SYSTEM, MON trace on, SYSTEM/ACCOUN-SERV-PROG:PROG from the sintranx test root.
+# Debugger, stops set after the log-in, condition PIL == 1: 101730B (the MON 143B; read PCR, A, D, T, X), 101731B and
+# 101732B (the two returns; read A, D, T, X), then with PCR == the value read at 101730B: 002176B.
+# Then a pause 30 s after the start: read P and the registers. Continue at once after each.
+KEYS	60	ACCOUN-SERV-PROG\r
+SLEEP	40
+ESC	20
+@	20	WHO-IS-ON
