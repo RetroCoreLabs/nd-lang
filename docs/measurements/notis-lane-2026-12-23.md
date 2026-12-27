@@ -679,3 +679,16 @@ Both sides print the banner "Installation of NOTIS-RG & NOTIS-RP version C on ND
 This is the same 244B stop as for directory 50B in the UE installs (b248, b263). MON lane high owns it (244B for
 entered directories). After the stop, the program's later answers (EN, C) went to the command processor ("AMBIGUOUS
 COMMAND"). Nothing beyond 244B is learned from this run.
+
+## NOTIS-DRAW B04 and NOTIS-BG C04 install on sintranx m27 against boot 217 (2026-12-27, run ~/notis-lane/sx/sdi1)
+
+No floppy: the products' own mode files, `MODE (NOTIS)DUMP-DRAW-B-100:MODE,,` then `MODE (NOTIS)BG-100-DUMP-C:MODE,,`,
+then LIST-REENTRANT, as on boot 217 (row NOTIS-INST1) [V, transcript.bin]. **No stop; both mode files run to the end.**
+The four subsystems are made on both sides with the same START/RESTART: NOTIS-DRAW-B 0B/1B, NOTIS-BG 0B/1B,
+BG-PROD-EN-C 0B/1B, BG-RAST-C 11B/1B.
+Differences, all from the set-up (the test root already holds these subsystems, base8 does not) [V]:
+- DELETE-REENTRANT NOTIS-DRAW-B / NOTIS-BG: real "NO SUCH NAME"; sintranx says nothing (the name exists there).
+- RT-LOADER CLEAR-SEGMENT NDR1B-3B, BGEN1C-2C, PREN1C-3C: real "SEGMENT NAME NOT DEFINED" then Y; sintranx asks
+  `CLEARING "REENTRANT-SUBSYSTEM" SEGMENT? Y`. NDR0B, BGEN0C, PREN0C: "SEGMENT NAME NOT DEFINED" on both.
+- Segment numbers: real 132B/136B/141B/145B, sintranx 134B/140B/143B/147B (different free segments on the two packs).
+To compare the RT-LOADER answers on the same footing, the run needs a root without these subsystems [OPEN].
