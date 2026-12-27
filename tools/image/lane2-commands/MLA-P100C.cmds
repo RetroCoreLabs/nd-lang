@@ -1,0 +1,24 @@
+# MLA-P100C (app lane, 2026-12-27): PLANC-100 C compile, link and run on real SINTRAN: the same steps as the sintranx
+#   m25 run (WSL ~/app-keep/sys-p100b-m25), which compiles APPP3 (8 lines, 0 diagnostics), links it with
+#   BRF-LINKER-C01 and PLANC-1BANK-E, and runs PAPPP3, printing HELLO, WORLD. There is no real record of a full
+#   PLANC-100 compile yet (boot 87 only started PLANC-100-B-I01 and typed ESC).
+# SET-UP: a fresh copy of base8 (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), NO LANE2_MON_LOG, no debugger, keep the file list before and after.
+#   LANE2_FILES: (SYSTEM)PLANC-100-C:PROG from the test root (md5 284b53c6348ef0989f6cc4bcb5a9c7a7);
+#   tools/image/nd100-probes/APPP3.PLNC as (SYSTEM)APPP3:PLNC, CR line ends, even parity.
+#   Floppy unit 0 = ND-10309E (catalogue md5 20e7dc2b17480b35d321fefc30f60076: PLANC-100-C:PROG, PLANC-1BANK-E:BRF,
+#   PLANC-2BANK-E:BRF).
+# READ: the compiler banner and listing, the linker FREE: lines, and what PAPPP3 prints.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+\*	60	PLANC-100-C
+\*	180	COMPILE APPP3:PLNC,1,"APPP3:BRF"
+@	30	EXIT
+Brl: 	60	BRF-LINKER-C01
+Brl: 	30	PROGRAM-FILE "PAPPP3"
+Brl: 	60	LOAD APPP3
+Brl: 	60	LOAD (ND-10309E:FLOPPY-USER)PLANC-1BANK-E
+@	60	EXIT
+@	60	PAPPP3
+@	30	WHO-IS-ON
