@@ -1140,3 +1140,11 @@ probe is the measurement.
 
 **So Q67's answer covers RG too:** the same call, device, unit and directory; the 16 disc words come from RG's floppy
 image, the other 5 and A from the same device-table record. Q101 can be folded into Q67.
+- **Boot 526 (NOTIS-RP3, nothing put on the pack, MON trace on):** real still answers `"INST-RP-100-C02"` / NO SUCH FILE
+  NAME after `ENTER-DIRECTORY,,FLOPPY-DISC-1,0` (b526 transcript), the same as 508 and 509. So the 0-byte MLAMACIMG:DATA
+  was not the cause. The MON trace has no line with the name (the command processor's lookup is SINTRAN's own code, not a
+  program's MON call; grep of b526-emulator.err for INST-RP finds nothing), so which names it tried is not in the trace.
+  Left from the list: the nd100x build. nirpchk ran 2026-12-23 18:38; the nd100x commits before that time are 35fe7ed
+  (16:15) and earlier, but which binary nirpchk used is not recorded (its driver script is gone) [OPEN]. Lane 2 is real
+  SINTRAN on nd100x, so a build that changes this answer would be an nd100x difference (for example in the floppy
+  controller), not a SINTRAN rule. nirpchk stays the only start and is not reproduced in three boots.
