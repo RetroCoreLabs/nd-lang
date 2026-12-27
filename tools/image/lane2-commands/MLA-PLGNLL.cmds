@@ -1,0 +1,33 @@
+# MLA-PLGNLL (app lane, 2026-12-27): PLANC-500 G00 compile, link and run on a fresh copy of NLL.IMG, as SYSTEM.
+# Why: on sintranx m26 (WSL ~/app-keep/sys-plg26c-m26) the first SET-DOMAIN "HELLO-N" prints "The "DESCRIPTION-FILE" will
+#   now be initialized", "(PACK-ONE:SYSTEM)SCRATCH-SEG-01", "NO SUCH FILE NAME" (MON 50B answers 56B, call #128), then goes
+#   on. Lane 2 (~/app-keep/plg) printed only "Nll:", but on a pack where the linker had been used before. Boot 294 has no
+#   SET-DOMAIN. The sintranx root's (DOMAIN-USER)DESCRIPTION-FILE:DESC is byte for byte NLL.IMG's (md5 713b8ce5), so this
+#   row shows what real SINTRAN prints at a first SET-DOMAIN with that file.
+# SET-UP: a copy of ~/laneH-keep/nll/NLL.IMG (md5 ea6f132b32aeab714eb9de3c3deb1671), user SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), NO LANE2_MON_LOG, no debugger, keep the file list before and after.
+#   LANE2_FILES, both taken from ~/nd-planc-image/ND-PLANC.IMG (md5 32a9d68e) with ndtool -x:
+#   (DOMAIN-USER)PLANC-500-G00:DOM (md5 b55b3134315b6a85a0ce6215c723bc0b; needs --quotaadd DOMAIN-USER 600 as in plg) and
+#   (PLANC)HELLO500:PLNC put on as (SYSTEM)HELLO500:PLNC (md5 2bd8aa37a87d2bb34f9547ec28c1f056).
+# READ: the answer to the first SET-DOMAIN, LIST-ENTRIES-UNDEFINED after HELLO500-O, and what ND HELLO-N prints.
+@	30	SET-TERMINAL-TYPE ,93
+ND-5000: *$	60	ND-500-MONITOR
+ND-5000: *$	60	DEFINE-STANDARD-DOMAIN PLANC-500 (DOMAIN-USER)PLANC-500-G00
+ND-5000: *$	60	LIST-STANDARD-DOMAINS
+@	30	EXIT
+\*	60	ND PLANC-500
+\*	120	COMPILE HELLO500:PLNC,"HELLO500:LIST","HELLO500-O:NRF"
+@	30	EXIT
+Nll:	60	ND (DOMAIN-USER)LINKAGE-LOAD-H02
+Nll:	60	SET-DOMAIN "HELLO-N"
+Nll:	30	SET-IO-BUFFER 30D
+Segment-attributes	30	OPEN-SEGMENT "HELLO-N"
+Nll:	30	
+Nll:	60	LOAD-SEGMENT HELLO500-O
+Nll:	30	LIST-ENTRIES-UNDEFINED
+Nll:	60	LOAD-SEGMENT (SYSTEM)PLANC-LIB
+Nll:	30	LIST-ENTRIES-UNDEFINED
+@	60	EXIT
+@	60	ND HELLO-N
+@	30	LIST-FILES (SYSTEM)SCRATCH-SEG,TERMINAL
+@	30	LIST-FILES (DOMAIN-USER)SCRATCH-SEG,TERMINAL
