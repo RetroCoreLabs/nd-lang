@@ -1077,3 +1077,17 @@ not found in ~/mlow-keep or among the committed rows (only MLB169D.cmds itself, 
 - device-name words 11B, 12B, 14B, 15B (capacity 232B, 400B, 030656B, 001146B): only their values, not what sets them;
 - whether segment 101-S3DNAM's stored entry equals the live one in every word;
 - FLOPPY-DISC-2 and DISC-SCSI-1 records (no measurement).
+- **The installer's own 244B record, from boot 263** (MON lane low: MLB169D again with ND100X_GUEST_MON_DUMP=245@74120,
+  same set-up as boot 248; WSL ~/mlow-keep/b263-dump245.txt, 262144 bytes, md5 f6026b4988a3e428626cd72b291bba99) [V,
+  decoded here]: the dump file is 64K words of I space then 64K words of D space, big-endian (nd100x
+  src/cpu/cpu_guest_mon_debug.c, cpu_guest_mon_dump_at), taken at the first 245B from P=074120 before it is answered
+  (b263-emulator.err line 49503; the 244B just before, line 49501-49502: A=X=667B D=27B T=50B B=1141B, skip, A=3). D space
+  at 667B holds `100000 001145 022001 002620 117732 031061 030065 030470 041460 031455 051527 026460 030504 040000 001146
+  040000 000776 000000 000462 000000 000001`: the same 21 words as probe APPGB, in the installer's own run. So the first
+  "still unmeasured" item above is closed for 244B. 245B's answer (14 words into 651B, T=1) is NOT in this dump: it was
+  taken before the call was answered; 651B then holds `000612 000000` and part of the floppy name. The 14 words of 245B in
+  the installer's run are still unmeasured (a dump at the next call after 245B would give them; MHNE's probe values are
+  the expected answer).
+  The installer's next call after that 245B is 243B at P=074060 (b263-emulator.err line 67252, B=1141B, the second 243B
+  from that P). So the same boot with `ND100X_GUEST_MON_DUMP=243@74060` and `ND100X_GUEST_MON_DUMP_NTH=2` would hold the
+  245B answer at D 651B (14 words), unless the program changes 651B between the two calls (NOT VALIDATED).
