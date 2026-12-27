@@ -1,0 +1,33 @@
+# MLB-NDFALL (MON lane low, 2026-12-27; sintranx nd500_domain.c bare-name look-up): does a bare `ND <name>` typed by a
+#   user who is not SYSTEM fall back to SYSTEM's DESCRIPTION-FILE, or to a SYSTEM :DOM? sintranx does both; boot 385
+#   (MLA-NDLOOK) measured only the own file and standard domains. Pack: a fresh copy of ~/laneH-keep/nll/NLL.IMG
+#   (md5 ea6f132b32aeab714eb9de3c3deb1671), user SYSTEM first, MON trace on, no debugger, no floppy, no LANE2_FILES.
+#   On that pack (ndtool -t and the two DESCRIPTION-FILE:DESC read with ndtool -x, 2026-12-27):
+#     LED-B03 is an entry of (SYSTEM)DESCRIPTION-FILE only (DOMAIN-USER's holds SCRATCH-DOMAIN and LINKAGE-LOAD-H02);
+#     CPU-STAT is (SYSTEM)CPU-STAT:DOM only; CONVERT-DOM-A03 is (DOMAIN-USER)CONVERT-DOM-A03:DOM (the own :DOM, control).
+#   DOMAIN-USER logs in with an empty password (boot 385). Each name: typed, 15 s, ESCAPE, 5 s (a program that started
+#   is stopped by ESCAPE; at @ ESCAPE does nothing).
+# READ: per name, NO SUCH DOMAIN or the program's banner, and the GMON 50B opens it makes (which user's :DOM or
+#   DESCRIPTION-FILE:DESC, and the answer).
+@	30	SET-TERMINAL-TYPE ,93
+@	30	WHO-IS-ON
+--EXIT--	30	LOGOUT
+KEYS	5	\033
+KEYS	15	DOMAIN-USER\r\r
+SLEEP	5
+@	30	WHO-IS-ON
+KEYS	30	ND LED-B03\r
+SLEEP	15
+KEYS	10	\033
+SLEEP	5
+KEYS	30	ND CPU-STAT\r
+SLEEP	15
+KEYS	10	\033
+SLEEP	5
+KEYS	30	ND CONVERT-DOM-A03\r
+SLEEP	15
+KEYS	10	\033
+SLEEP	5
+KEYS	30	\r
+SLEEP	3
+@	30	WHO-IS-ON
