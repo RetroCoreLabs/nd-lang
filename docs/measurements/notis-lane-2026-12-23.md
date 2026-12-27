@@ -1443,3 +1443,33 @@ SET-UP PROBE ONLY, as sue9: copy of rb8ue/root with UE-LOAD:MODE's access word 7
   - Checked: ~/app-l2/nclseg does not exist any more, and no transcript under ~/app-l2 contains NOTIS-CALC-SW-D03; so the
     record behind ndmonlib's comment could not be read. A lane-2 row that types NOTIS-CALC-SW-D03 in boot 425's state
     and once without the log-in after UE-LOAD would settle which rule holds.
+
+## Boot 539 (MLB-SYSACC1): SYSTEM on another user's file with public access none (2026-12-27)
+
+Records WSL ~/mlow-keep/b539-* (row by MON lane low; probe nd500-probes/G50V.PLNC, run as SYSTEM). The row set the
+access with ndtool before the boot (b539-inputs.txt): (LANE2)G50VA:DATA 0x04FF -> 0x02FF (= 1377B, own RWACD, friend
+RWA+D, public none: the UE-LOAD:MODE case), (LANE2)G50VB:DATA 0x04FF -> 0x001F (friend and public none). Result
+(transcript, `ND (LANE2)G50V`):
+- G50VA read 111B, write 106B, append 110B; G50VB read 111B, write 106B, append 110B.
+- So **real SINTRAN also refuses SYSTEM's read open (111B NOT READ ACCESS)** on a file with public none when SYSTEM is
+  not a friend. sintranx's 111B for (USER-ENVIRONMENT)UE-LOAD:MODE in sue8 is the same rule as real.
+- Then why did boot 425 run UE-LOAD:MODE? Its files were put with ndtool --put (row NOTIS-UE1B), and ndtool --put gives
+  a new file 0x04FF (public R): that is the "before" value of both files in b539-inputs.txt. So on boot 425's pack
+  UE-LOAD:MODE was public R, not the 767 (1377B) my rb8ue root took from the boot-248 pack's .xat. That 425's own copy
+  had 0x04FF is NOT VALIDATED (its pack was not kept); it is what ndtool --put gave in boot 539.
+- So the sue8 "first difference" was a set-up difference of my root, and the public-R "probe" of sue9-sue11 is in fact
+  boot 425's set-up. The SYSTEM access rule in ndmonlib needs no change for this case.
+
+## Boot 541 (MLB169E): the installer's 245B answer, Q67 (2026-12-27)
+
+Records WSL ~/mlow-keep/b541-* (dump ~/mlow-keep/b541-dump66.bin, taken at 66B@103361 NTH=1574). Checked in
+b541-emulator.err: 1573 calls 66B@103361 come before the first [GRET 245B], and the next line is
+`[GMON 66B] P=103361 A=000001 D=101671 ...` - the same call as b528 line 49797. So the dump is at the call right after
+the first 245B, as planned.
+- **D 651B-664B (245B's 14 words):** `043114 047520 050131 026504 044523 041455 030447 000000 000000 000232 000400 020401
+  030656 001146` - **exactly probe MHNE's values (BUGS M209)**: FLOPPY-DISC-1', 0, 000232, 000400, 020401, 030656,
+  001146. The installer gets the same 245B answer as the probe.
+- D 667B-713B (the 21 words 244B gave just before): `100000 001145 022001 002620 117732 031061 030065 030470 041460
+  031455 051527 026460 030504 040000 001146 040000 000776 000000 000462 000000 000001` (word 3 002620 and word 4 117732
+  as in the Q67 facts above).
+- The install went on to "The UE system will now be loaded and dumped reentrant" (session log line 415).
