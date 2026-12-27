@@ -1,0 +1,19 @@
+# MLB-LREA2 (MON lane low, 2026-12-27): LIST-REENTRANT with a name that fits two ND-500 standard domains, and with a
+#   name that fits a standard domain and a subsystem. Boot 524 (MLB-LREA1) measured several SUBSYSTEMS (all listed,
+#   one heading); these two forms still stop by name in ndmonlib (run_list_reentrant) as not measured.
+# SET-UP: a copy of ~/lane2-packs/fortran500/FORTRAN500.IMG (md5 58934e3e4313499d52997b869a43e6b2), user SYSTEM,
+#   MON trace on, no debugger, no floppy, nothing put on the pack.
+# The names are from boot 74's full list on this pack (~/mlow-keep/b74-transcript.txt lines 54-63): standard domains
+#   CAT-CAT5-B, NC-A, LINKAGE-LOADER, COBOL; subsystems BACKUP-SYSTEM-I (130B), ND-500-MONITOR (132B), in that order:
+#   CAT-CAT5-B, NC-A, BACKUP-SYSTEM-I, ND-500-MONITOR, LINKAGE-LOADER, COBOL.
+# READ: for each line, the lines listed, their order, and whether the heading comes once.
+#   C     fits CAT-CAT5-B and COBOL (two domains, no subsystem)
+#   N     fits NC-A (domain) and ND-500-MONITOR (subsystem)
+#   CO    fits COBOL only (one domain, as measured before: the control)
+#   (none) LIST-REENTRANT alone, the full list again, to see the order on this boot
+@	30	SET-TERMINAL-TYPE ,93
+@	30	LIST-REENTRANT C
+@	30	LIST-REENTRANT N
+@	30	LIST-REENTRANT CO
+@	30	LIST-REENTRANT
+@	30	WHO-IS-ON
