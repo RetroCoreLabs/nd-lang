@@ -1,0 +1,30 @@
+U20 group 15 at 136264, 103 words, 017-S3SMPIT, NPL 1491: CALL SUNLOCK
+    ours  135017 JPL    I *15 ; target=136303   | MAC JPL    I     (SUNLO
+    image 135020 JPL    I *16 ; target=136304   | P-relative shift 1
+U30 group 13 at 046125, 100 words, resident SINTRAN-DATA_commoncode, NPL 1742: OD; GO OVFI4; *)FILL
+    ours  170417 SAA    15   | MAC )FILL
+    image 002000 STZ    0,X   | P-relative shift None
+U31 group 4 at 035610, 88 words, resident SINTRAN-DATA_commoncode, NPL 1297: INTEGER FLEND
+    ours  000000 STZ    *0 ; target=035610   | MAC FLEND=*;0
+    image 146101 RCLR   DD   | P-relative shift None
+U30 group 4 at 043156, 79 words, resident SINTRAN-DATA_commoncode, NPL 1198: LABL1: FOR X:=0 TO 17 DO; 0=:TMMAP(X); OD
+    ours  003072 STZ    ,X I *58 ; target=043250   | MAC STZ ,X I     (TMMAP
+    image 003040 STZ    ,X I *32 ; target=043216   | P-relative shift -26
+U28 group 0 at 036212, 76 words, resident SINTRAN-DATA_commoncode, NPL 22: @MAC
+    ours  001360 STZ    I *-16 ; target=036172   | MAC 1; 1360; HDIF1;HDOF1;IDHM1;UDHM1;150    
+    image 001362 STZ    I *-14 ; target=036174   | P-relative shift 2
+U30 group 7 at 044320, 66 words, resident SINTRAN-DATA_commoncode, NPL 1443: IF D BIT 10 THEN CALL ERRFATAL FI
+    ours  135030 JPL    I *24 ; target=044350   | MAC JPL    I     (ERRFA
+    image 135027 JPL    I *23 ; target=044347   | P-relative shift -1
+U20 group 6 at 000010, 62 words, 011-S3ERRL, NPL 856: IF 5INITFLAG BIT BRESPLACE GO FAR EEIRESPL
+    ours  044410 LDA    8,B   | MAC LDA     ,B    5INIT
+    image 000000 STZ    *0 ; target=000010   | P-relative shift None
+U30 group 5 at 043620, 58 words, resident SINTRAN-DATA_commoncode, NPL 1306: FI; CSVXY+LPTBSIZE=:CSVXY
+    ours  061013 ADD    I *11 ; target=043633   | MAC ADD    I     (LPTBS
+    image 172420 AAA    16   | P-relative shift None
+U30 group 2 at 142004, 52 words, resident SINTRAN-DATA_commoncode, NPL 1026: XLOGPH: K:="0"
+    ours  174020 BSET   ZRO 2 STS   | MAC BSET  ZRO SSK
+    image 000000 STZ    *0 ; target=142004   | P-relative shift None
+U20 group 42 at 144300, 48 words, 017-S3SMPIT, NPL 3037: IF T:=5MFNC NBIT 5STAPRO GO FAR GETMAGNO
+    ours  051140 LDT    I *96 ; target=144440   | MAC LDT    I     (5MFNC
+    image 144601 ?   | P-relative shift None
