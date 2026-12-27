@@ -1,0 +1,17 @@
+# NOTIS-ENC1 (NOTIS lane, 2026-12-27): run INST-ENCRYPT-A01 (NOTIS encryption, ND-211004 A01, Norwegian) on real
+# SINTRAN with the same input as sintranx m31 run ~/notis-lane/sx/senc1, up to its first question or stop.
+# Pack: a COPY of app-wp1u (md5 149ab2db8a6bee9b62c7c2d0b75ad69a; check it and write it to the run's inputs file).
+# Floppy unit 0: a copy of 211004A01-NO-01D, md5 215e1892756481efe87945febe882f5c (archive
+# images/215e1892756481efe87945febe882f5c/ND211004A01-01D.img.gz; check it), mounted at boot.
+# Logged in as SYSTEM on terminal 1. MON trace on, LANE2_MON_LOG not set, no debugger. Nothing put on the pack.
+# sintranx senc1 made three MON calls: 34B NormalPageTable (A=1), 312B CheckMonCall for MON 322B (answered skip,
+# A=041424B), 33B AltPageTable (A=077102B), then stopped with "ERROR 24 AT 24443; PRIVILEGED INSTRUCTION".
+# Whether real answers MON 312B for 322B the same way, and what it runs at 24443B, is NOT VALIDATED.
+# What to read: the screen, and the program's GMON/GRET lines from its start (34B) to its end or first question,
+# especially the 312B answer (skip or P+1, and A).
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+@|[:?] *$	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@|[:?] *$	30	(211004A01-NO-01D:FLOPPY-USER)INST-ENCRYPT-A01
+SLEEP	30
+ESC	15
+@|[:?] *$	30	WHO-IS-ON
