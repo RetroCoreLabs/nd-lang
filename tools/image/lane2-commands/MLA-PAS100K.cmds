@@ -1,0 +1,46 @@
+# MLA-PAS100K (app lane, 2026-12-27): the ND-100 Pascal J install from the other J floppy, ND-10133J. Boot 559 (MLA-PAS100JC,
+#   floppy ND-10076J) typed the documented install (manual "Installation of ND-100 Pascal, version J", 18 January 1984, SINTRAN
+#   version I or later) and real did not make PASCAL: NRL's LOAD PASCAL-COD PASCAL-2LIB printed " C 0^RP U", DUMP left ##MAIN
+#   and ##CONT undefined, DUMP-PROGRAM-REENTRANT PASCAL,PASCAL answered NO SUCH FILE NAME. sintranx m33 gives the same, line by
+#   line. BRF-LINKER-C01 on the same file (sintranx m33) says "Undefined common label C 0^RP..177777 C" and "File does not contain
+#   BRF-code". The archive has a second PASCAL-COD-J:BRF on floppy ND-10133J (156365 bytes, md5 f53f6c83841de23a22d26fdacc896e37;
+#   the ND-10076J copy is 156350 bytes, md5 f581b35088629bed4791ce4f09279f3a; they differ from byte 618). On sintranx m33 the
+#   ND-10133J copy gives "LOAD PASCAL-COD PASCAL-2LIB000177" and "ILLEGAL BRF-CONTROL NO." (run sys-pas6-m33).
+#   NOT VALIDATED: whether real loads the ND-10133J copy. This row measures it, and if PASCAL is made, compiles APPPA.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   NO LANE2_MON_LOG, no debugger, keep the file list before and after. Floppy unit 0 = ND-10133J (catalogue md5
+#   35ece9b0d6755bdce61f641c1b80c6d2; FLOPPY-USER PASCAL-COD-J:BRF, PASCAL-LIB-J:BRF, PASCAL-2LIB-J:BRF, PASCAL-ERR-J:SYMB).
+#   LANE2_FILES as boot 559: (SYSTEM)NRL-1935L:PROG from the sintranx test root (md5 0afa219323b203c298333e361a43c341, binary,
+#   no parity); tools/image/nd100-probes/APPPA.PASC as (SYSTEM)APPPA:PASC, CR line ends, even parity.
+# The DUMP numbers 11,12 are what VALUE answered in boot 559; if VALUE answers other numbers here, the DUMP line is wrong and
+#   the row needs a B copy with them.
+# READ: what LOAD prints and how far it reads (the 117B/7B reads in the MON trace), the VALUE answers, DUMP, DUMP-PROGRAM-
+#   REENTRANT, LIST-FILES PASCAL, the compiler banner and listing, LOAD APPPA and RUN.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ND-10133J,FLOPPY-DISC-1,0
+@	30	LIST-FILES (ND-10133J:FLOPPY-USER),TERMINAL
+@	120	COPY-FILE "PASCAL-LIB:BRF",(ND-10133J:FLOPPY-USER)PASCAL-LIB-J:BRF
+@	120	COPY-FILE "PASCAL-2LIB:BRF",(ND-10133J:FLOPPY-USER)PASCAL-2LIB-J:BRF
+@	120	COPY-FILE "PASCAL-ERR:SYMB",(ND-10133J:FLOPPY-USER)PASCAL-ERR-J:SYMB
+@	300	COPY-FILE "PASCAL-COD:BRF",(ND-10133J:FLOPPY-USER)PASCAL-COD-J:BRF
+@	60	NRL-1935L
+\*	30	IMAGE-FILE 100
+\*	30	SIZE 1500
+\*	300	LOAD PASCAL-COD PASCAL-2LIB
+\*	30	VALUE PASCAL
+\*	30	VALUE CONTINU
+\*	120	DUMP "PASCAL:PROG",11,12
+IN:@	30	EXIT
+@	120	DUMP-PROGRAM-REENTRANT PASCAL,PASCAL
+@	30	LIST-FILES PASCAL,TERMINAL
+KEYS	60	PASCAL\r
+SLEEP	10
+KEYS	300	COMPILE APPPA,TERMINAL,"APPPA:BRF"\r
+SLEEP	60
+KEYS	30	EXIT\r
+SLEEP	10
+ESC	20	
+@	60	NRL-1935L
+\*	120	LOAD APPPA PASCAL-LIB
+IN:@	120	RUN
+@	30	WHO-IS-ON
