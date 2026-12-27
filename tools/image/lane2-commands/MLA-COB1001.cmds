@@ -1,0 +1,18 @@
+# MLA-COB1001 (app lane, 2026-12-27): ND-100 COBOL H00 started, one command, left, on real SINTRAN. No row has run
+#   COBOL-100 before.
+# SET-UP: a fresh copy of base8 (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), NO LANE2_MON_LOG, no debugger, no floppy.
+#   LANE2_FILES: (SYSTEM)COBOL-100-H00:PROG from the test root (md5 bf078c01af1dca5f422848b9b508d2c2; the product is on
+#   floppy 10176H00-D, ND-10176 H00, catalogue md5 58a521d4).
+# The compiler's prompt and commands are not recorded yet, so the row uses KEYS and SLEEP: HELP, then EXIT, then ESC
+#   in case EXIT is not a command.
+# READ: the banner and prompt, what HELP prints, and how it returns to @.
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	COBOL-100-H00\r
+SLEEP	10
+KEYS	20	HELP\r
+SLEEP	10
+KEYS	20	EXIT\r
+SLEEP	5
+ESC	20	
+@	30	WHO-IS-ON
