@@ -1,0 +1,32 @@
+# MLA-SCRD1 (app lane, 2026-12-27): SCREEN-DEFINE-K ("NORD SCREEN PICTURE", version 2155K, floppy ND-10013K-PART1) on real
+#   SINTRAN, started from its floppy at terminal type 93. No lane-2 boot has run it before.
+# Why: sintranx m33 (WSL ~/app-keep/sys-sd33-m33): LOAD-BINARY prints the banner and the INFOTON 400 note, then
+#   "*******  ILLEGAL TERMINAL TYPE FROM SINTRAN  *******.", the list of terminal types 0-7 and "TERMINAL TYPE?". HELP
+#   typed there gives "ND-NR: 10013K, 01-01-83" and " READY "; ESCAPE gives USER BREAK AT 100070B.
+#   The terminal type sintranx gives the program is the one SET-TERMINAL-TYPE ,93 set; whether real gives the program the
+#   same number (and so the same ILLEGAL line) is what this row measures. A second start after SET-TERMINAL-TYPE ,0
+#   (TDV2000 in the program's list) shows the path past the question. On sintranx part 2 gives the same ILLEGAL line
+#   (run sys-sd33b-m33): its one MON 16B GetTerminalType returns skip with A=000000B (in A=057312B, T=0), and the
+#   program still says ILLEGAL. What number or register the program expects is NOT VALIDATED; real's GMON/GRET 16B
+#   lines in this boot give real's answer for type 93 and type 0.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 = ND-10013K-PART1 (catalogue md5 ad4893a67433ed8af6e102fcbccf8671, a *-run* copy;
+#   FLOPPY-USER's SCREEN-DEFINE-K:BPUN, SCREEN-LIB-K3:BRF, SCREEN-RTL-K3:BRF).
+# READ: the banner, the ILLEGAL TERMINAL TYPE line (there or not), the MON call that gives the terminal type and its
+#   answer, what HELP gives at TERMINAL TYPE?, the USER BREAK address; part 2: what follows the banner at type 0.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+KEYS	30	LOAD-BINARY (ND-10013K-PART1:FLOPPY-USER)SCREEN-DEFINE-K\r
+SLEEP	20
+KEYS	30	HELP\r
+SLEEP	10
+ESC	15
+@	30	WHO-IS-ON
+# ---- part 2: terminal type 0 ----
+@	30	SET-TERMINAL-TYPE ,0
+KEYS	30	LOAD-BINARY (ND-10013K-PART1:FLOPPY-USER)SCREEN-DEFINE-K\r
+SLEEP	20
+ESC	15
+@	30	SET-TERMINAL-TYPE ,93
+@	30	WHO-IS-ON
