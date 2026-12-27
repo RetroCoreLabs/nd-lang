@@ -1,0 +1,10 @@
+# MLB-RTD3 (MON lane low, 2026-12-27; plan P2-3, Q139, ndmonlib BUGS M251): name the program whose RT description is
+#   at 147421B (the RTREF at the console CR at 061405B in boots 501, 506, 511). Boot 511 (MLB-RTD2): typed bare,
+#   LIST-RT-PROGRAMS asked "OUTPUT FILE:" and LIST-RT-DESCRIPTION asked "RT-PROGRAM (NAME OR ADDRESS (OCT)):", both
+#   answered with nothing; so this row gives them their parameters on the line.
+# SET-UP: a base8 copy, user SYSTEM, MON trace on, no debugger, no files.
+# READ: the RT description listed for address 147421 (its name), and the full RT program list with addresses.
+#   Whether TERMINAL is taken as LIST-RT-PROGRAMS' output file is NOT VALIDATED; the transcript shows it.
+@	60	LIST-RT-DESCRIPTION 147421
+@	120	LIST-RT-PROGRAMS TERMINAL
+@	30	WHO-IS-ON
