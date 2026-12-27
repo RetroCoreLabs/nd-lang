@@ -1,0 +1,18 @@
+# MLA-SIBX1 (app lane, 2026-12-27): SIBINTER-MX-E00, the SIBAS II version E interactive program (floppy ND-10166E-PART8),
+#   on real SINTRAN: started from its floppy, then HELP. No lane-2 boot has run it before.
+# Why: sintranx m34 (WSL ~/app-keep/sys-sibx34-m34): the program prints "Error in accessing UE-SIBINTER:ERR," and
+#   "***   SIBINTER terminating   ***", then calls MON 65B ErrorMessage with error number 121504B (P=135114, A=121504B
+#   D=020040B T=1 X=023655B B=121742B L=023660B). sintranx stops there: "not measured on SINTRAN III". This row measures
+#   what real prints for MON 65B with 121504B, and whether the program ends to @.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 = ND-10166E-PART8 (catalogue md5 8a01e23add630f45e0e1fba29d98957e, a *-run* copy;
+#   FLOPPY-USER's SIBINTER-MX-E00:PROG and UE-SIBINTER-E00:ERR).
+# READ: every line the program prints, the [GMON 65B] line and its registers, the text after it, where it ends.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+KEYS	30	(ND-10166E-PART8:FLOPPY-USER)SIBINTER-MX-E00\r
+SLEEP	20
+KEYS	30	HELP\r
+SLEEP	10
+ESC	15
+@	30	WHO-IS-ON
