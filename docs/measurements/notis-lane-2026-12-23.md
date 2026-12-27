@@ -917,3 +917,14 @@ m31 md5 da072f1b. Each root made by ~/notis-lane/tools/pack2root.sh from the pac
   privileged instruction (for example a ring or user it needs) is NOT VALIDATED.
 - **Correction:** segment 130B is on the wp1w-ds pack (`ndtool --segments`, octal numbers: 130, no name, 120 pages,
   segment file 0). The earlier "no BACKUP segment" read dropped every unnamed row.
+- **IN-DS-ID-EN-A00 on m31 with real's reentrant list (run ~/notis-lane/sx/sia4)** [V]: private root
+  ~/notis-lane/sx/rwp1wds-re/root = rwp1wds with SEGMENTS.JSON "reentrant" replaced by the 12 lines of boot 504's
+  LIST-REENTRANT (BACKUP-SYSTEM-I 0B/1B/130B ... DS-BACKUP-EN-C02 0B/1B/163B; the two ND-500 standard domains are not
+  in that list; the "segments" part is the test root's). Module 3 now prints "The computer's SINTRAN version is ok.",
+  "Subsystem BACKUP-SYSTEM exist.", "User SYSTEM has enough free pages.", "User NOTIS has enough free pages.", the same
+  as l2/nida5. **Next stop:** the program writes (SYSTEM)X-COM-001:MODE (`@DISABLE-ESCAPE-FUNCTION,,` / `@RT-LOADER` /
+  `DUMP-SEGFIL-BITMAP,,,` / `EXIT`) and runs it with MON 70B CallCommand (#1245, `MODE (SYSTEM)X-COM-001:MODE,
+  (SYSTEM)TEMP-FILE-1D:TEMP`), then ends by MON 0B. The TEMP file holds "RT-LOADER: the command DUMP-SEGFILE-BITMAP is
+  not built." and "*** BATCH JOB ABORTED ***"; nothing more is printed and the menu does not come back. nida5 goes on to
+  "There is enough continous pages free on SEGFILE." So it waits on Q70 (DUMP-SEGFILE-BITMAP), the same stop as DS C02
+  (sdc3).
