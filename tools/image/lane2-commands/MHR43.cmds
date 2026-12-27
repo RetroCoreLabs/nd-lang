@@ -1,0 +1,29 @@
+# MHR43 (MON lane high, 2026-12-27; ndmonlib BUGS M43): where 323B SegmentOverlay leaves D. Probe MONSO got D 000116B
+#   back in every case on lane 2 (D loaded 1111B); PLANC-100-A-I01 got its D back unchanged (23B). ndmonlib keeps D.
+# What the carve gives (L07; NDInsight tools/sintran-segment-carver/versions/L-VSX-500/re/segments-ref):
+#   - SPLRE (025-S3IRPIT 071066B) never stores to ,B 13 (ZDREG = 13B). The caller gets the D register as the worker
+#     leaves it (the workers run on the caller's level, boot 493).
+#   - The normal end goes 071515B -> ESPLRE 071043B. ESPLRE: LDA SVDFLAG (071042B); if bit 13 (5IESC) was clear before
+#     the call (ESCAPE on): GETDA 017307B, IOF, XGTDF 004475B (T = 177766B, DFLAG), BSET ZRO 150 DA, XSTDF 004515B,
+#     ION; then RETST 010331B. If 5IESC was set (ESCAPE off): straight to RETST.
+#   - XSTDF (SINTRAN-DATA_commoncode 004515B-004533B): D := A, A := D, D := X, ..., SWAP SD DX twice, STATX,
+#     X := D, EXIT: D ends as the address X held at entry (from GETDA/XGTDF). RETST 010331B-010361B writes only
+#     level 2's L, X and P (IRW 20 DL/DX/DP), not D.
+#   - So the GUESS, NOT VALIDATED: D = an address from GETDA/XGTDF when ESCAPE was on before the call; D as left
+#     by the area arithmetic (071271B-071310B) or earlier when ESCAPE was off. That 116B is that address: not known
+#     (no symbol in the L07 lists has the value 116B).
+# Probe: nd100-probes/MONSO.MAC (in git), put as SYSTEM/PMONSO:PROG (build it with lane2-nd100.sh first).
+# Set-up: a base8 copy (md5 76b596e9), ND_WORK_USER=SYSTEM, no network, debugger on a port MON lane low gives.
+# DBG (set after log-in):
+#   1. Instruction stops on level 1 at 071043B (ESPLRE), 004515B (XSTDF), 004533B (XSTDF's EXIT) and 010331B
+#      (RETST), with condition PIL == 1. At each hit read A D T X B L P, PCR, and at 071043B the word 071042B
+#      (SVDFLAG). At 017307B (GETDA) read A D T X on entry and at its EXIT (017321B or 017334B).
+#   2. Run 1: PMONSO with ESCAPE on (the default). Note D at each stop, and the D the probe prints.
+#   3. Run 2: DISABLE-ESCAPE-FUNCTION, then PMONSO again. Note the same; expected (GUESS): ESPLRE goes straight to
+#      RETST and D is not 116B.
+#   4. Clear the stops; ENABLE-ESCAPE-FUNCTION.
+# Results to MON lane high: dbg.txt, transcript, emulator.err. Nothing is built for D until this has run.
+@	60	PMONSO
+@	30	DISABLE-ESCAPE-FUNCTION
+@	60	PMONSO
+@	30	ENABLE-ESCAPE-FUNCTION
