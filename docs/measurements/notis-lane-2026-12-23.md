@@ -1168,3 +1168,44 @@ image, the other 5 and A from the same device-table record. Q101 can be folded i
   are a separate list). With this, a root for boot 425's set-up can be made from records only: base8u by pack2root, its
   SEGMENTS.JSON reentrant list = that line, the 31 UE files from a copy of b248-pack by md5, the USER-ENVIRONMENT quota
   line, and the two test-root files of b425-inputs-md5.txt. Not built yet.
+
+## Boot 425's steps on sintranx, root base8u + USER-ENVIRONMENT (run sue8, 2026-12-27)
+
+Root `~/notis-lane/sx/rb8ue/root`, private to the NOTIS lane, made from records only:
+
+- pack2root.sh of base8u.img (md5 47111d9d...), as MON lane low's boots used it;
+- 31 USER-ENVIRONMENT files taken from a copy of the boot-248 pack ND5000.IMG (unzipped md5
+  cd731e0d5af8a615f0f6f2c54e447e3e); every one matched its md5 in b425-inputs-md5.txt;
+- 4 NOTIS files from the test root, md5 matched to the records: WP-MAIN-N09:PROG fba6e2d4,
+  NCALC-DMP-SW-D03:MODE bdd7c203, NCALC-S1-SW-D03:PROG 68bc07e7, NCALC-S2-SW-D03:PROG 3fecefee;
+- (SYSTEM)NCALC-SW-D03:NDPF from the test root (51200 bytes, md5 0372ccf2ac712b8ed2a7df9853304838;
+  the records give no md5, only its size, 25 pages, which matches);
+- SEGMENTS.JSON reentrant list = BACKUP-SYSTEM-I on segment 130B only (as boot 520 read it);
+- USERS.JSON page counts from b425-files-before and b425-files-diff (USER-ENVIRONMENT reserved
+  2300, used 1978; NOTIS reserved 1000, used 503; SYSTEM used 17443).
+
+Run on m31 (sintranx md5 da072f1b), as SYSTEM, the same commands as boot 425 (no LOGOUT between
+steps, which boot 425 did have).
+
+**First difference: `MODE (USER-ENVIRONMENT)UE-LOAD:MODE,,`.**
+
+- Real SINTRAN (boot 425, user SYSTEM): the mode file runs (`@cc Load and start the User
+  Environment Profile Server.`, `@datcl`, `@unfix ueseg` ...).
+- sintranx (user SYSTEM): `NOT READ ACCESS`. run.log line 283:
+  `MON OPEN: '.../USER-ENVIRONMENT/UE-LOAD.MODE' access code 1, tier 00 -> 111B`.
+- The file's access word (ndfs.access_bits in its .xat, from ndtool -x --xat) is 767 = 1377B:
+  own RWACD, friend RWAD (no C), public none. USER-ENVIRONMENT has no friend list in
+  USERS.JSON. ndmonlib (src/support/mon_file_rights.c, mon_rights_for_user) gives a user who is
+  not the owner and not a friend the public tier, here 0, so SYSTEM is refused. On the real
+  machine SYSTEM opened the same file. Whether real SINTRAN gives user SYSTEM read on every file
+  or reads this word differently is NOT VALIDATED: boot 425 has no MON trace, so the real 50B
+  open is not on record.
+- Everything after it follows from it: no UE segments loaded, LIST-REENTRANT shows only
+  BACKUP-SYSTEM-I; `(NOTIS)WP-MAIN-N09` answers `You must log in via USER-ENVIRONMENT` (real:
+  `NO SUCH SEGMENT NAME`); NCALC-DMP mode loads NOTIS-CALC-SW-D03 on segment 176B (real: same
+  name loaded); `NOTIS-CALC-SW-D03` answers `TOO LONG PARAMETER` (real: `UE-ERRORMESSAGES not
+  available ... ERRCODE = 56B`). These later lines are not compared as differences, since the
+  first one already changes the state.
+
+To settle it: a lane-2 boot with the MON trace on, as SYSTEM, opening (USER-ENVIRONMENT)UE-LOAD:MODE
+(or any file with public access none and SYSTEM not a friend), recording the 50B registers in and out.
