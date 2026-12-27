@@ -1,0 +1,14 @@
+# MLA-INDX1 (app lane, 2026-12-27): INDX, the NOVA*STATUS dictionary index program (floppy GRAFS-5, user GRAFS-USER), on
+#   real SINTRAN: started from its floppy, HELP, ESCAPE. No lane-2 boot has run it before.
+# Why: sintranx m34 (WSL ~/app-keep/sys-indx34-m34): (GRAFS-5:GRAFS-USER)INDX prints " COMMAND:" with no banner; HELP
+#   prints "THIS PROGRAM DIVIDES THE SEQUENTIAL DICTIONARY INTO PAGES" and 8 commands (NEW ... END), then " COMMAND:";
+#   ESCAPE gives USER BREAK AT 53147B. This row measures real's screen and MON calls for the same keys.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 = GRAFS-5 (catalogue md5 fd990abb174697dd6845b15e9a8a6a3d, a *-run* copy).
+# READ: whether a banner prints, the HELP text, the USER BREAK address.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+COMMAND	60	(GRAFS-5:GRAFS-USER)INDX
+COMMAND	30	HELP
+ESC	15
+@	30	WHO-IS-ON
