@@ -1,0 +1,20 @@
+# MLA-ACC1 (app lane, 2026-12-27): the ACCESS installer INST-ACC-100-E02 (1.2 MB floppy 210185E02-XX-01D) on real SINTRAN,
+#   started from the floppy, to its first question or first stop. The run changes the system; that is fine on the fresh
+#   base8 copy. No lane-2 boot has run it before.
+# Why: sintranx m34 (WSL ~/app-keep/sys-acc34-m34, kept root ~/app-keep/root-acc34): "*** Please wait !! The installation
+#   program is initiated."; MON 70B runs SET-FILE-ACCESS on (SYSTEM)X-COM-036:MODE and :SAVE, the program writes
+#   (SYSTEM)X-COM-036:SAVE (67280 bytes; it holds "(PACK-4-BALDER:NQL-SOURCE-E)INST-ACC-100-E02:XCOM;1" and
+#   "(210185:F-U)INST-ACC-100-E:PROG") and a one-line @CC mode file, then MON 70B runs
+#   "MODE (SYSTEM)X-COM-036:MODE,(SYSTEM)TEMP-FILE-36D:TEMP" and MON 0. sintranx then prints "program name: not done: a
+#   program name with a user the directory does not have (not measured)" and @. This row measures what real does there.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 = 210185E02-XX-01D (catalogue md5 d8a8a930e8234ad26698a4a1f2539ae0, 1261568 bytes, a *-run*
+#   copy).
+# READ: every line after "Please wait", the MON 70B strings, what SINTRAN prints after the installer's MON 0, the first
+#   question if one comes.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+KEYS	30	(210185E02-XX-01D:FLOPPY-USER)INST-ACC-100-E02\r
+SLEEP	60
+ESC	15
+@	30	WHO-IS-ON
