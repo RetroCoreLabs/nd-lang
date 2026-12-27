@@ -2,13 +2,15 @@
 # (put as (SYSTEM)M141W:MAC, )9BEG ... )LINE, parity). fresh base8, SYSTEM, MON trace on. DEBUGGER: stop at 000002B with condition "A == 5" (A holds LST, 000005B) after the
 # log-in (the MON 141B), read the outside part of the output data field (boot 630: physical 1334200B; check its word 0 is 053622B)
 # words 13B-22B before and at 000003B after. Answer: the X count printed, then A in octal, then E.
+# Boot 647: the waits after )9TSS and EXIT looked for a bare @ while the linker showed "Brl:", so the runner broke it
+#   with ESCAPE and PM141W was never written (NO SUCH PAGE); the waits now match MLB-M134D.
 IMAGE	60	FMAC-1408D
-.	30	"M5MACIMG:DATA"
+.	30	"MLAMACIMG:DATA"
 DIAGNOSTICS	120	)9ASSM M141W:MAC,,"M141W:BRF"
-@	30	)9TSS
+IN:@	30	)9TSS
 Brl: 	120	BRF-LINKER-C01
 Brl: 	120	PROGRAM-FILE "PM141W"
 Brl: 	120	LOAD M141W
-@	60	EXIT
-@	60	PM141W
+IN:@	60	EXIT
+@ *$	60	PM141W
 @ *$	20	WHO-IS-ON
