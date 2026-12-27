@@ -9753,3 +9753,15 @@ Fixed 2026-12-27: macro_expand with macro_param_value and macro_expand_line (src
 split in eval_expr and one shared mac_is_number (src/mac/src/mac_expr.c, also used by mac_stmt.c). Before the fix
 mac_brf_tests gave 3 of 9 pairs different; test mac_brf_macro now 14 pairs, 0 different. Not measured: -5*10, and a
 parameter followed by , or ;.
+
+## B50 - U30 (PH-P2-OPPSTART): L07 assembled text under both `*"-8BACS` and `*"8BACS` (OPEN, found 2026-12-27)
+
+What: ND's listing of U30 has code after four `*"-8BACS` lines and after one `*"8BACS` line, and every one of those
+regions wrote words in L07 (the listing address and the L07 value of every label PL019..PL034 differ by the same
+066; the image holds the `*"8BACS` code at 050304). No line of U30 names 8BACS except those five mark lines, so
+nothing in the unit's text makes it a mark at 050216 and not a mark at 052140. The real MAC's rules (tests/mac/mark
+MM04: `-` is NOT; a name is a mark only after its first reference) do not give both from this text.
+Our build takes 8BACS from the marks file (`^8BACS`), so the `-8BACS` regions are skipped and about 190 words in
+U30 differ. Not solved: what in ND's build made both regions assemble. A per-region switch would copy L07's result,
+not find the cause, and was not written. Evidence: docs/measurements/nd-source-all-units-2026-12-26.md, section on
+the marks file against the listing (2026-12-27).
