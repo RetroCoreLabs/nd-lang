@@ -209,6 +209,115 @@ LIB_LINE = re.compile(r"^@(LIB|ELIB)\b\s*([0-9A-Z]*)(-,)?\s*$")
 NPL_WORD = re.compile(r"[0-9A-Z]+")
 
 
+MARK_TEXT = re.compile(r'^\*"(.*)$')
+MARK_TERM = re.compile(r"(-?)([0-9A-Z]+)")
+
+
+def listing_rows(listing_lines):
+    """The lines of a listing that have an address: [(address, text with the blanks around it off, is a listing-quote
+    line)]."""
+    rows = []
+    for raw in listing_lines:
+        m = LISTING_ADDR.match(raw.rstrip("\r"))
+        if m:
+            rows.append((int(m.group(2), 8), (m.group(3) or "").strip(), bool(m.group(1))))
+    return rows
+
+
+def _same_code(unit_text, listing_text):
+    """True when a cleaned unit line UNIT_TEXT (blanks round it off) is listing line LISTING_TEXT with its comment
+    maybe taken off: the listing text starts with it, or, for an empty unit line, has no code before a "%"."""
+    if unit_text:
+        return listing_text.startswith(unit_text)
+    return listing_text.split("%", 1)[0].strip(" \t\f\r\v") == ""
+
+
+def listing_line_words(listing_lines, unit_lines):
+    """[the number of words the build wrote for each line of UNIT_LINES, or None]: UNIT_LINES is the listing with its
+    address column off and maybe its comments too (tools/npl/clean-unit.py output, or that through the pilot's
+    strip.py: some lines dropped, none added, the order kept), each found as the next listing line whose text, parity
+    bit off, starts with the same code; an empty line is found as the next listing line with no code before a "%"
+    (a comment line, an empty line, a form feed). A line's words run from its address to the
+    address of the next listing line that has one; None when the line is not found, has no address, or the next
+    address is lower (the listing jumps back: L07 U33 line 762). Read from ND's listing, so it holds for a statement
+    our npl refused (L07 U02 line 941 "A:=0; AD SH 12=:DBUSTART": 5 words, the STD that decides DBUST the last)."""
+    rows = []      # (address or None, text) of every listing line
+    for raw in listing_lines:
+        line = "".join(chr(ord(c) & 0x7F) for c in raw.rstrip("\r"))
+        m = LISTING_ADDR.match(line)
+        rows.append((int(m.group(2), 8), (m.group(3) or "").strip()) if m else (None, line.strip()))
+    out = []
+    j = 0
+    for u in unit_lines:
+        t = u.strip()
+        k = next((x for x in range(j, len(rows)) if _same_code(t, rows[x][1])), None)
+        if k is None:
+            out.append(None)
+            continue
+        j = k + 1
+        here = rows[k][0]
+        nxt = next((a for a, _t in rows[k + 1:] if a is not None), None)
+        out.append(None if here is None or nxt is None or nxt < here else nxt - here)
+    return out
+
+
+def region_end(rows, i, starts):
+    """The address of the first row after row I of ROWS (listing_rows) whose text the pattern STARTS matches, or of the
+    last row when none does: where the region that row I opens ends."""
+    return next((a for a, t, _q in rows[i + 1:] if starts.match(t)), rows[-1][0])
+
+
+def listing_mark_names(listing_lines):
+    """The MAC library marks the build that made a listing took, read from the listing's address column, the same way
+    listing_lib_names reads @LIB: the text from a *"EXPR line (MAC text of an @MAC block, no quote before its
+    address) to the next *" line or the end of the file is a region; a region whose address goes on wrote words, so
+    EXPR was true (src/mac/src/mac_stmt.c eval_mark: the text after a "EXPR line is assembled only when EXPR is
+    true). An EXPR of AND terms only (no "+") then gives every term: NAME was a mark, -NAME was not. A region with no
+    words proves nothing (it can be empty), an EXPR with "+" proves no single name, a name given both ways proves
+    nothing. A line with a ";" (*"8N500; 60  ;", L07 PH-P2-START-BASE.NPL) is a condition closed on its own line,
+    so the address after it proves nothing: it is left out. Returns ([names proved marks], [names proved not marks],
+    {every name met: why}), in order of first proof."""
+    rows = listing_rows(listing_lines)
+    seen = {}     # {name: set of proved values}
+    order = []
+    why = {}
+    for i, (addr, text, quoted) in enumerate(rows):
+        mm = MARK_TEXT.match(text)
+        if mm is None or quoted or not mm.group(1).strip() or ";" in mm.group(1):
+            continue
+        expr = mm.group(1).split("%", 1)[0].strip()
+        terms = MARK_TERM.findall(expr)
+        wrote = region_end(rows, i, MARK_TEXT) > addr
+        for neg, nm in terms:
+            if nm not in seen:
+                seen[nm] = set()
+                order.append(nm)
+            if wrote and "+" not in expr:
+                seen[nm].add(not neg)
+            elif nm not in why:
+                why[nm] = "no words in any of its regions" if not wrote else "only in a + expression"
+    on, off = [], []
+    for nm in order:
+        vals = seen[nm]
+        if len(vals) == 2:
+            why[nm] = "both: a mark in one region with words, not a mark in another"
+        elif vals == {True}:
+            why[nm] = "a mark: words after an AND-only line naming it"
+            on.append(nm)
+        elif vals == {False}:
+            why[nm] = "not a mark: words after an AND-only line naming -%s" % nm
+            off.append(nm)
+    return on, off, why
+
+
+def unit_marks(marks, on, off):
+    """The library marks for one unit: the version's MARKS (parse_marks) less the names its listing proved not marks
+    (OFF) and with the names it proved marks (ON) added at the end, MARKS' order kept."""
+    out = [m for m in marks if m not in off]
+    out.extend(m for m in on if m not in out)
+    return out
+
+
 def listing_lib_names(listing_lines):
     """The @LIB names the build that made a listing took as true, read from the listing's address column: the text
     from an "@LIB N" line (no quote before its address) to the next @LIB/@ELIB line or the end of the file is a
@@ -217,11 +326,7 @@ def listing_lib_names(listing_lines):
     npl-lib-blocks-2026-12-20.md section 5). A name met in the unit's code outside @LIB lines (before a "%") is
     left to the compiler's own rule (true while undefined). Only one-name conditions are read.
     Returns ([the names proved true, in order of first @LIB], {every @LIB name: why it is or is not defined})."""
-    rows = []      # (address, text, is a listing-quote line)
-    for raw in listing_lines:
-        m = LISTING_ADDR.match(raw.rstrip("\r"))
-        if m:
-            rows.append((int(m.group(2), 8), (m.group(3) or "").strip(), bool(m.group(1))))
+    rows = listing_rows(listing_lines)
     met = set()
     regions = {}   # {name: [(negated, words written)]}
     order = []
@@ -232,7 +337,7 @@ def listing_lib_names(listing_lines):
             continue
         if quoted or lm.group(1) != "LIB" or not lm.group(2):
             continue
-        end = next((a for a, t, _q in rows[i + 1:] if LIB_LINE.match(t)), rows[-1][0])
+        end = region_end(rows, i, LIB_LINE)
         nm = lm.group(2)
         if nm not in regions:
             regions[nm] = []

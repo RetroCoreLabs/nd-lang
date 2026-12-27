@@ -582,6 +582,22 @@ check("listing_lib_names: OLD true; CXCPU both ways, SEEN met in the code, EMPTY
       LT == ["OLD"] and LWHY["CXCPU"].startswith("both") and LWHY["SEEN"].startswith("met")
       and LWHY["EMPTY"].startswith("no words") and LWHY["NOT"].startswith("no words"))
 
+# MAC library-mark lines the build took (listing_mark_names): a *"EXPR line after which the listing address goes on
+# (to the next *" line) shows EXPR was true; an EXPR of AND terms only then gives every term: NAME a mark, -NAME not a
+# mark. No words proves nothing (an empty region); a "+" term proves no single name; a name given both ways proves
+# nothing. Real shape: 5P-P2-MON60.NPL (U02) *"8N500 8F5UD -8MTRA at 026250, the next mark line at 026304
+MKL = ['026000   *"8N500', '026000          INTEGER A', '026250   *"8N500 8F5UD -8MTRA', '026250   A:=L=:5FUDLREG',
+       '026304   *"8N500+8SIBA', '026310   *"CC -DD', '026311   *"DD', '026312   *"QQ-RR', '026313   *"RR',
+       '026314   *"EE', '026314   *"', '026320   *"8N500; 60  ;"', '026321   *"']
+MON, MOFF, MWHY = km.listing_mark_names(MKL)
+check("listing_mark_names: 8N500 8F5UD CC QQ marks, 8MTRA not; a + region and an empty region prove nothing; DD and "
+      "RR given both ways prove nothing",
+      MON == ["8N500", "8F5UD", "CC", "QQ"] and MOFF == ["8MTRA"] and MWHY["DD"].startswith("both")
+      and MWHY["RR"].startswith("both") and MWHY["8SIBA"].startswith("only")
+      and MWHY["EE"].startswith("no words") and "60" not in MWHY)
+check("unit_marks: the version's marks with the listing's proved ones put right, file order kept",
+      km.unit_marks(["8N500", "8MTRA", "8F5UD"], ["8N500", "NEW"], ["8MTRA"]) == ["8N500", "8F5UD", "NEW"])
+
 # The evidence from every unit for mode uses --corpus (corpus_of): unit_uses results in, the corpus kinds of the
 # names each unit does not declare (corpus_kinds), and the quote-stored names and SUBR entries of all units joined.
 # prelude_entry: what prelude-<v>.json holds for a compiled unit (its prelude lines and the first part of each kind).
@@ -984,6 +1000,17 @@ check("statement shift: no place within reach -> 0; equal place -> 0",
 check("statement shift: a ,B word with another displacement is no match",
       km.statement_shift({0o100: 0o044405, 0o101: 0o044406, 0o102: 0o044407, 0o103: 0o044410},
                          {0o101: 0o044405, 0o102: 0o044406, 0o103: 0o044407, 0o104: 0o044411}.get, 0o104) == 0)
+
+# the words the build wrote for each line, from ND's listing (listing_line_words): the line's address to the next
+# address. Real shape: 5P-P2-MON60.NPL (U02) line 941 "A:=0; AD SH 12=:DBUSTART" at 027111, the next line 027116;
+# a dropped @DEV line, a comment line and a form feed that strip.py leaves empty, a comment after code, a line with no
+# address (to the next one that has), a jump back (U33 line 762) gives None
+LWL = ['027100   @DEV (S-S-L)5P-P2-MON60:NPL', '027100   %====', '\x0c', '027104   A=:5FBUM60=:D   % A COMMENT',
+       '027111   A:=0; AD SH 12=:DBUSTART', '@DEV 1', '027116   ', '027116   X:=1', '027120   Y:=2', '027117   Z:=3',
+       '027121   W:=4']
+check("listing line words: 5 words for the refused line, 0 for an empty one, None after a jump back or at the end",
+      km.listing_line_words(LWL, ["", "", "A=:5FBUM60=:D", "A:=0; AD SH 12=:DBUSTART", "", "X:=1", "Y:=2", "Z:=3",
+                                  "W:=4", "NOT THERE"]) == [4, None, 5, 5, 0, 2, None, 2, None, None])
 
 # a label group that one label alone places (its distance no second label gives) is checked against the words: at the
 # distance of the group before it, does it have more equal words? L07 U11's local CHSEN has the value of U12's CHSEN,

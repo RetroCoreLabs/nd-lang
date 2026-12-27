@@ -85,11 +85,13 @@ def word_lines(o, r, work, text, marks, values, images):
     return out, placed
 
 
-def words_at_error(placed, gi, line, nplof, n=3):
-    """(address, our words, image words) of the N words that follow the last word our npl wrote for the lines
-    before LINE in group GI: where the code of the refused statement sits in the image (when nothing before it
-    moved)."""
-    if gi not in placed:
+def words_at_error(placed, gi, line, nplof, n):
+    """(image address, our words, image words) of the N words of the refused statement at LINE in group GI (N: the
+    words ND's build wrote for that line, read from its listing, line_words). They start where our words before it
+    stand in the image: the address after the last word our npl wrote for the lines before LINE, moved by
+    kernel-match.statement_shift. Our words are listed from that last word on. None when our npl wrote nothing
+    before LINE or N is not known."""
+    if gi not in placed or n is None:
         return None
     rows, img = placed[gi]
     end = None
@@ -102,8 +104,17 @@ def words_at_error(placed, gi, line, nplof, n=3):
             end = max(end or 0, addr + len(words))
     if end is None:
         return None
-    return ("%06o" % end, ["%06o" % ours[a] if a in ours else None for a in range(end, end + n)],
-            ["%06o" % img.get(a) if img.get(a) is not None else None for a in range(end, end + n)])
+    start = (end + km.statement_shift(ours, img.get, end)) & 0xFFFF
+    return ("%06o" % start, ["%06o" % ours[a] if a in ours else None for a in range(end, end + n)],
+            ["%06o" % img.get(a) if img.get(a) is not None else None for a in range(start, start + n)])
+
+
+def line_words(lw, front, line):
+    """The words ND's build wrote for unit.npl line LINE: LW one entry per line of the cleaned unit
+    (kernel-match.listing_line_words, all_units' "line_words"), FRONT the unit.npl lines in front of the cleaned unit's
+    text (the prelude and the "@STLIB" lines, all_units.run_unit). None when LINE is not a line of the cleaned unit."""
+    k = line - 1 - front
+    return lw[k] if lw and 0 <= k < len(lw) else None
 
 
 def group_of_line(o, r, work, text, marks, values):
@@ -142,11 +153,14 @@ def main():
             continue
         src = open(os.path.join(work, "unit.npl"), encoding="latin-1").read().split("\n")
         plines = r["prelude"]
+        # the unit's library marks as all_units.py assembled it (unit_marks_of: what its listing proves)
+        ch = r.get("marks_changed", {})
+        umarks = km.unit_marks(marks, ch.get("on", []), ch.get("off", []))
         # the MAC text as the last compile wrote it, with the stand-ins' values (place.compile_unit does this)
         text = place.compile_unit(km, o.npl, plines, src[len(plines):], work, values) or ""
-        wl, placed = word_lines(o, r, work, text, marks, values, images) if r["rounds"][-1]["groups"] else ([], {})
+        wl, placed = word_lines(o, r, work, text, umarks, values, images) if r["rounds"][-1]["groups"] else ([], {})
         nplof = [int(x) for x in open(os.path.join(work, "unit.map")).read().split()]
-        g_of = group_of_line(o, r, work, text, marks, values) if wl else {}
+        g_of = group_of_line(o, r, work, text, umarks, values) if wl else {}
         counts = [0] * len(recs)
         egs = []
         for e in recs:
@@ -172,7 +186,7 @@ def main():
                            "decl": decl_of(plines, el) if el and not el.startswith(",") else None,
                            "value": "%o" % values[el] if el in values else None,
                            "words": counts[k], "diff_words_unit": len(wl),
-                           "at": words_at_error(placed, egs[k], e["line"], nplof)})
+                           "at": words_at_error(placed, egs[k], e["line"], nplof, line_words(r.get("line_words"), r.get("front", 0), e["line"]))})
         print("%s %d records, %d different words, %d counted" % (r["unit"], len(recs), len(wl), sum(counts)),
               flush=True)
     json.dump(allrec, open(o.out, "w"), indent=1)

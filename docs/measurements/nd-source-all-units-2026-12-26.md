@@ -691,3 +691,65 @@ code is left to the compiler. Each proved name gets an `@STLIB N` line after the
 (`base_decls`, the U14 way) gives `DISP 177600 PERR`, `177601 ACTLV`, `177602 IBITN`, `177603 PESER`, `177604 PEAER`
 (and `177607 14MON`); U15 has 0 npl records. No DISP line was dropped, so U44 is unchanged (433/605).
 Not looked at: U02's and U33's new records (1 -> 2, 3 -> 8), and why U36 stays at 17 equal words.
+
+## The whole refused statement, and the MAC library marks the listing proves (2026-12-27)
+
+Follows `nd-source-lib-units-2026-12-27/README.md` ("What follows", points 1 and 2). Two rules, each with a test
+seen failing first (`tools/npl/test_kernel_match.py`, 167 of 167 checks pass).
+
+**1. The image words of the whole refused statement.** `errs.words_at_error` read a fixed 3 image words where a
+refused statement starts, so U02's DBUST (the STD is the 5th word) and U36's PASST (the use word 7 words in) were
+never seen. Now the length is the words ND's build wrote for that line, read from ND's listing:
+`kernel-match.listing_line_words` finds every line of the cleaned unit (`WORK/unit.clean.npl`) in the listing it was
+cleaned from (code the same at the start; an empty line is a listing line with no code before a `%`) and gives the
+address of the next listing line minus its own; none when the listing jumps back (U33). `all_units.run_unit` stores
+it as `line_words` (with `front`, the prelude and `@STLIB` lines in front of the cleaned text), `errs.line_words`
+picks the line, and `words_at_error` now also applies `statement_shift` itself (all_units had that step on its own).
+Tried first and dropped: searching the image for our words of the next lines. It found no length for 414 of 465
+records: our npl writes words of its own for a refused line (U13 line 1158 `NSEGA=:TSEGA`, ours 1 word `STA 45,B`,
+the image 2 words `LDA`/`STA 135,B`), so our words after it do not stand in the image. Test: `listing line words`
+(`AttributeError ... no attribute 'listing_line_words'` before).
+
+**2. MAC library marks the listing proves.** `kernel-match.listing_mark_names`, the same address reading as
+`listing_lib_names` (the shared steps `listing_rows`, `region_end`): from a `*"EXPR` line to the next `*"` line is a
+region; when the address goes on, EXPR was true. An EXPR of AND terms only then gives each term: NAME was a mark,
+`-NAME` was not. A region with no words, an EXPR with `+`, a name given both ways, and a line with a `;`
+(`*"8N500; 60  ;"`, a condition closed on its own line, PH-P2-START-BASE) prove nothing. `kernel-match.unit_marks`
+puts the marks file right for that unit; `all_units.unit_marks_of` uses it for the prelude, the assembly and
+`errs.py` (result field `marks_changed`). Tests: `listing_mark_names`, `unit_marks` (`AttributeError` before; the
+`;` case seen failing with the `;` check taken out).
+
+Marks changed (on = made a mark, off = taken out): U02 off 8MTRA; U03 off 8RFAC; U05 on 8CP55; U08 on RVERR, off
+8DIMI; U14 on 8FDI1; U17 off 8DIMI; U25 off 8BACS; U28 on 8SMO3; U30 on 8FLMN, off 8DIMI; U31 on 8FLMN; U35 off
+8COSP 8BACS 8ADP; U37 off 8BACS; U41 on 8FLMN 8SREE. Why the marks file differs from these builds: not looked at.
+
+**The runs** (one Release build of the working tree in `/tmp`, deleted after; every npl call under
+`ulimit -v 2000000` and `timeout 60`; J units in the corpus as before; "fix 1 alone" / "fix 2 alone" are scratch
+wrappers around `all_units.main` that turn the other rule off, deleted after). Equal/compared, records:
+
+| Unit | Before | Fix 1 alone | Fix 2 alone | Both |
+|---|---|---|---|---|
+| U02 | 3971/4447, 2 | same | 4375/4920, 1 | **4505/4921, 0** |
+| U03 | 14/350, 0 | same | 14/573, 0 | 14/573, 0 |
+| U05 | 198/212, 0 | same | 349/364, 0 | 349/364, 0 |
+| U08 | 834/1071, 2 | same | 875/1169, 2 | 875/1169, 2 |
+| U14 | 1435/1675, 2 | 1498/1675, 0 | 1554/1795, 2 | 1617/1795, 0 |
+| U17 | 544/589, 0 | same | 714/751, 0 | 714/751, 0 |
+| U23 | 2168/2427, 1 | 2220/2429, 0 | same | 2220/2429, 0 |
+| U25 | 1595/1670, 0 | same | 1716/1716, 0 | 1716/1716, 0 |
+| U28 | 214/280, 0 | same | 334/410, 0 | 334/410, 0 |
+| U30 | 3442/5267, 21 | 3443/5278, 15 | 4891/7291, 13 | 4892/7303, 6 |
+| U31 | 742/1214, 15 | same | 741/1361, 15 | 741/1361, 15 |
+| U35 | 24/111, 3 | same | 29/136, 3 | 29/136, 3 |
+| U36 | 17/436, 5 | 62/439, 3 | same | 62/439, 3 |
+| U37 | 6156/6725, 1 | 6273/6729, 0 | 6235/6735, 1 | 6352/6739, 0 |
+| U41 | 822/1103, 0 | same | 1120/1609, 0 | 1120/1609, 0 |
+| other 30 | | same | same | same |
+| **All 45** | **56,984/70,994, 465** | **57,262/71,014, 453** | **59,940/75,110, 456** | **60,348/75,132, 442** |
+
+No unit has more records. One unit has one equal word fewer: U31, 742 -> 741, all in label group SETPT, 1/318 before
+and 0/465 after, placed at 033272 in place of 035231 now that the 8FLMN text is assembled. One equal word of 318 is
+not a placement, so the word lost was a chance match (the group's real place: not looked at).
+
+U36 is at 3 records, as the README probe: PASST is decided (`DISP 177637; INTEGER PASST; PSID`); BPIUS and BC1SE
+not (why not: not looked at).

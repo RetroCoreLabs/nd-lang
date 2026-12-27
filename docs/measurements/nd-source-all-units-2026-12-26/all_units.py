@@ -24,7 +24,9 @@ before the unit is cleaned). New here:
     replace the prelude's (apply_decls), and the unit is compiled again, until no new declaration comes (at most 6
     rounds). No rule looks at a name or an address of its own: only the words and the list values;
   - the @LIB names the listing proves true (kernel-match.listing_lib_names: the address goes on after a plain
-    "@LIB N" and never after "@LIB N-,") get an "@STLIB N" line after the prelude.
+    "@LIB N" and never after "@LIB N-,") get an "@STLIB N" line after the prelude;
+  - the MAC library marks the listing proves (kernel-match.listing_mark_names: the address goes on after a *"EXPR
+    line of AND terms) replace the marks file's where they disagree, for that unit (unit_marks_of).
 """
 import argparse
 import importlib.util
@@ -167,34 +169,51 @@ def corpus_unit_files(o):
     return out
 
 
-def made_preludes(o, unit_files, base, extra, marks):
+def unit_marks_of(marks, listing_lines):
+    """(the library marks one unit is assembled with, {"on": [...], "off": [...]} the names that differ from MARKS,
+    {name: why} for every mark name of its listing): MARKS (the version's marks file, kernel-match.parse_marks) put
+    right by what the unit's listing proves (kernel-match.listing_mark_names, unit_marks). L07 U02: the listing
+    assembled the text after *"8N500 8F5UD -8MTRA, while the marks file has 8MTRA."""
+    on, off, why = km.listing_mark_names(listing_lines)
+    changed = {"on": [n for n in on if n not in marks], "off": [n for n in off if n in marks]}
+    return km.unit_marks(marks, changed["on"], changed["off"]), changed, why
+
+
+def made_preludes(o, unit_files, base, extra, unit_marks):
     """The prelude of every unit made as kernel-match --prelude uses --corpus --define-undefined makes
     prelude-<v>.json: UNIT_FILES {key: a kernel-match unit file (place.standin_text)}; the corpus is the uses of all of
     them and of the --corpus-units (kernel-match.unit_uses, corpus_of), each unit then compiled by
-    kernel-match.compile_unit. Returns {key: prelude_entry, or None when our npl wrote no MAC text}."""
+    kernel-match.compile_unit with the unit's library marks UNIT_MARKS[key] (unit_marks_of). Returns {key: prelude_entry, or None when our npl wrote no MAC text}."""
     keys = sorted(unit_files)
     paths = [unit_files[k] for k in keys] + corpus_unit_files(o)
     corpus, corpus_q, corpus_e = km.corpus_of([km.unit_uses(o.npl, p) for p in paths])
     macwords = km.mac_words(o.mac)
     out = {}
     for k in keys:
-        cu = km.compile_unit(o.npl, o.mac, unit_files[k], os.path.join(o.work, "_prelude"), marks, "uses", base,
+        cu = km.compile_unit(o.npl, o.mac, unit_files[k], os.path.join(o.work, "_prelude"), unit_marks[k], "uses", base,
                              "default", corpus, True, corpus_q, corpus_e, macwords, extra_values=extra)
         out[k] = None if cu is None else km.prelude_entry(cu)
     return out
 
 
-def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work, lib_true=()):
+def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work, lib_true=(), lst_lines=None):
     """LINES: the unit's place.standin_text lines; PRE_LINES: the prelude lines that replace its stand-in lines;
     LIB_TRUE: the @LIB names the listing proves the build took (kernel-match.listing_lib_names), each set by an
     "@STLIB NAME" line after the prelude (real NPL-1896D, probes SL01-SL03 in the 2026-12-27 section: an @STLIB
-    before the first SUBR writes no words and holds through RBUS)."""
+    before the first SUBR writes no words and holds through RBUS). LST_LINES: the listing the unit was cleaned from
+    (closed_unit): the words ND's build wrote for each line (kernel-match.listing_line_words against WORK/unit.clean.npl)
+    give the length of a refused statement (errs.words_at_error)."""
     res = {"unit": key, "file": os.path.basename(unit), "rounds": [], "image_decls": {}, "conflicts": {}}
     nstand = len(km.prelude_names(lines))
     if len(pre_lines) != nstand:
         res["error"] = "prelude has %d lines, the unit %d stand-in lines" % (len(pre_lines), nstand)
         return res
     plines, body = list(pre_lines), ["@STLIB " + n for n in lib_true] + lines[nstand:]
+    clean = open(os.path.join(work, "unit.clean.npl"), encoding="latin-1").read().split("\n")
+    # the cleaned unit is the stand-in text after its stand-in lines, line for line (place.standin_text)
+    if lst_lines is not None and len(clean) == len(lines) - nstand:
+        res["line_words"] = km.listing_line_words(lst_lines, clean)
+    res["front"] = len(plines) + len(lib_true)
     names = set(kinds)
     for rnd in range(6):
         text = place.compile_unit(km, o.npl, plines, body, work, values)
@@ -274,14 +293,14 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
             ats = {}
             for r in recs:
                 eg = next((g_of[ln] for ln in range(r["line"], r["line"] + 50) if ln in g_of), None)
-                w = er.words_at_error(gplaced, eg, r["line"], nplof)
+                w = er.words_at_error(gplaced, eg, r["line"], nplof,
+                                      er.line_words(res.get("line_words"), res["front"], r["line"]))
                 if w:
-                    # read where our words before the statement stand in the image (kernel-match.statement_shift)
+                    # the image words of the whole statement, from where our words before it stand in the image
+                    # (errs.words_at_error: kernel-match.statement_shift and statement_length)
                     getw = gplaced[eg][1].get
-                    ours = {a + j: x for _ml, a, ws, _s in gplaced[eg][0] for j, x in enumerate(ws)}
-                    end = int(w[0], 8)
-                    end = (end + km.statement_shift(ours, getw, end)) & 0xFFFF
-                    ats[id(r)] = ([(end + k, getw(end + k)) for k in range(len(w[2]))], getw)
+                    start = int(w[0], 8)
+                    ats[id(r)] = ([(start + k, getw(start + k)) for k in range(len(w[2]))], getw)
             rdecls, rconf = km.refused_decls(recs, src, plines, values, lambda r: ats.get(id(r)))
             # a name in no list inside a refused quoted sum R+"U-K" (kernel-match.quoted_sum_decls)
             qdecls, qconf = km.quoted_sum_decls(recs, src, values, lambda r: ats.get(id(r)))
@@ -354,28 +373,32 @@ def main():
         text = place.standin_text(src, work)
         upath = os.path.join(o.work, "_units", key + ".npl")
         open(upath, "w", encoding="latin-1", newline="").write(text)
-        lib_true, lib_why = km.listing_lib_names(open(os.path.join(o.src, f), "rb").read().decode("latin-1")
-                                                 .split("\n"))
-        units[key] = (f, upath, text.split("\n"), added, still_open, lib_true, lib_why)
+        lst_lines = open(os.path.join(o.src, f), "rb").read().decode("latin-1").split("\n")
+        lib_true, lib_why = km.listing_lib_names(lst_lines)
+        umarks, mchanged, _mwhy = unit_marks_of(marks, lst_lines)
+        lst_src = open(src, "rb").read().decode("latin-1").split("\n")
+        units[key] = (f, upath, text.split("\n"), added, still_open, lib_true, lib_why, umarks, mchanged, lst_src)
     if o.prelude:
         pre = json.load(open(o.prelude))["units"]
     else:
-        pre = made_preludes(o, {k: u[1] for k, u in units.items()}, base, extra, marks)
+        pre = made_preludes(o, {k: u[1] for k, u in units.items()}, base, extra, {k: u[7] for k, u in units.items()})
         if o.prelude_out:
             json.dump(pre, open(o.prelude_out, "w"), indent=0)
     results = []
     for key in sorted(units):
         if o.only and key not in o.only:
             continue
-        f, _upath, lines, added, still_open, lib_true, lib_why = units[key]
+        f, _upath, lines, added, still_open, lib_true, lib_why, umarks, mchanged, lst_src = units[key]
         work = os.path.join(o.work, key)
         if pre.get(key) is None:
             r = {"unit": key, "file": f, "rounds": [], "image_decls": {}, "error": "no prelude made"}
         else:
-            r = run_unit(o, key, os.path.join(o.src, f), lines, pre[key]["lines"], pre[key]["kinds"], values, marks,
-                         images, work, lib_true)
+            r = run_unit(o, key, os.path.join(o.src, f), lines, pre[key]["lines"], pre[key]["kinds"], values, umarks,
+                         images, work, lib_true, lst_src)
         if lib_why:
             r["lib_names"] = lib_why
+        if mchanged["on"] or mchanged["off"]:
+            r["marks_changed"] = mchanged
         if added:
             r["mac_ends_added"] = added
         if still_open:
