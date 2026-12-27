@@ -1,0 +1,22 @@
+# NOTIS-RP4 (NOTIS lane, 2026-12-27): NOTIS-RP3 (boot 526) plus listings right after the floppy is entered, to see on
+# real SINTRAN whether the floppy is entered and under what full name INST-RP-100-C02:PROG is visible, before the
+# plain installer line that gave NO SUCH FILE NAME in boots 508, 509 and 526 (and started the installer in l2/nirpchk).
+# nirpchk's own typed line, read again in its transcript and session.log: `[typed: INST-RP-100-C02]` /
+# `@INST-RP-100-C02` - no user and no directory in front.
+# Pack: a COPY of app-wp1u (md5 149ab2db8a6bee9b62c7c2d0b75ad69a; check it). Floppy unit 0: a copy of 211065C02-EN-01D
+# (md5 4c149ba1966d2810c323d63772767265; check it), mounted at boot. NOTHING put on the pack (as boot 526,
+# MLOW_NOPUT=1). SYSTEM on terminal 1. MON trace on.
+# The command forms are the measured ones: `LIST-DIRECTORIES-ENTERED,,TERMINAL` (boot 389 transcript lines 24-27) and
+# `LIST-FILES <name>,,` (boot 281). The floppy's volume name 211065C02-EN-01D is from the catalogue.
+# What to read: the entered-directory lines; every file the floppy's FLOPPY-USER lists; the full name LIST-FILES gives for
+# INST-RP; then whether the plain INST-RP-100-C02 starts the installer or gives NO SUCH FILE NAME.
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+@|[:?] *$	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@|[:?] *$	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@|[:?] *$	60	LIST-FILES (211065C02-EN-01D:FLOPPY-USER),,
+@|[:?] *$	30	LIST-FILES (211065C02-EN-01D:FLOPPY-USER)INST-RP,,
+@|[:?] *$	30	LIST-FILES INST-RP,,
+@|[:?] *$	30	INST-RP-100-C02
+SLEEP	90
+ESC	15
+@|[:?] *$	30	WHO-IS-ON
