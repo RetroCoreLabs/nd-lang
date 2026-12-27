@@ -1,0 +1,5 @@
+C FTNH1 - application lane, 2026-12-27: the smallest program for FTN-2090I (ND-10023K): one line out.
+      WRITE(1,100)
+  100 FORMAT(6H HELLO)
+      STOP
+      END

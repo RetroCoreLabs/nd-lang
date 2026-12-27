@@ -1,0 +1,28 @@
+# MLA-FTN1 (app lane, 2026-12-27): NORD-10/ND-100 FORTRAN COMPILER FTN-2090I (floppy ND-10023K) on real SINTRAN: HELP,
+#   compile FTNH1, link with BRF-LINKER-C01 and the floppy's FTNLIBR-2091F, run. No lane-2 boot has run FTN-2090I.
+# Why: sintranx m34 (WSL ~/app-keep/sys-ftn34b-m34, sys-ftn34c-m34) with floppy copy 3ee862f4: the banner and the "$"
+#   prompt; HELP lists 20 commands; COMPILE FTNH1,1,"FTNH1" lists the 5 lines, "5 LINES COMPILED . OCTAL SIZE=     71",
+#   "CPU-TIME USED IS 0.1 SEC."; LOAD FTNH1 gives "FREE: P 000070-177777", LOAD FTNLIBR-2091F "FREE: P 012534-177777";
+#   PFTNH1 prints HELLO and "000023 STOP    0".
+#   The catalogue holds the file in two versions: md5 931b1316 (floppies 3ee862f4, 57957c86, d5799ff4, 48cb2648) and
+#   9029fd1d (2aab8d05, a33597b5). On sintranx m34 the 9029fd1d copy answers LOAD-BINARY with "CHECKSUM ERROR"
+#   (run sys-ftn34-m34). This row uses a 931b1316 copy; which of the two is damaged is NOT VALIDATED.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger, keep the file list before and after.
+#   LANE2_FILES: tools/image/nd100-probes/FTNH1.FTN as (SYSTEM)FTNH1:SYMB (CR LF line ends, even parity).
+#   Floppy unit 0 = ND-10023K (catalogue md5 3ee862f4e718bbcc69da70f06bc7a88a, a *-run* copy).
+# READ: the banner, HELP, the compile lines and size, the two FREE: lines, what PFTNH1 prints.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+\$	60	LOAD-BINARY (ND-10023K:FLOPPY-USER)FTN-2090I
+\$	30	HELP
+\$	120	COMPILE FTNH1,1,"FTNH1"
+@	30	EXIT
+@	30	LIST-FILES FTNH1,TERMINAL
+Brl: 	60	BRF-LINKER-C01
+Brl: 	30	PROGRAM-FILE "PFTNH1"
+Brl: 	60	LOAD FTNH1
+Brl: 	60	LOAD (ND-10023K:FLOPPY-USER)FTNLIBR-2091F
+@	60	EXIT
+@	60	PFTNH1
+@	30	WHO-IS-ON
