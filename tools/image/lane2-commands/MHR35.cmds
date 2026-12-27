@@ -1,0 +1,18 @@
+# MHR35 (MON lane high, 2026-12-27, for the NOTIS lane): LIST-TERMINATION-HANDLING,B,<file> into a new file and into an
+#   existing longer file, so the bytes real SINTRAN writes can be read back. INSTALL-DS-C C02's DS-XCOM gives this command
+#   through 317B (its call #1257: "LIST-TERMINATION-HANDLING,B,(SYSTEM)TEMP-FILE-1D:TEMP"), then 62B on that file gave 33B
+#   bytes on lane 2 (NOTIS lane run ndsv9) and 35B on sintranx (run sdc1), and the program then read "NO TERMINATION
+#   DEFINED!". sintranx's copy (WSL ~/notis-lane/sx/sdc1/root/SYSTEM/TEMP-FILE-1D.TEMP) starts with
+#   "\r\n@SCHEDULE 503\r\r\n"; whether the file was kept from an earlier use instead of written fresh is NOT VALIDATED.
+# Set-up: a fresh copy of base8 (~/mlow-bA/base8.img, md5 76b596e9), ND_WORK_USER=SYSTEM, ND100X_GUEST_MON_TRACE=1.
+#   LANE2_FILES: (SYSTEM)ZQTH2:TEMP, 300 bytes, each "X" with even parity (byte 0330B), no CR or LF, made just before the
+#   boot (record its md5 in images.txt). Case 1 makes a new file ZQTH1:TEMP; case 2 writes into ZQTH2:TEMP, which is
+#   longer than the listing; case 3 the same command to the terminal, so the text can be compared with the file bytes.
+# Results to MON lane high: transcript, emulator.err, and after the boot ndtool -x of (SYSTEM)ZQTH1:TEMP and
+#   (SYSTEM)ZQTH2:TEMP (whole files as bytes, with their sizes in bytes and pages), plus a FILE-STATISTICS of each below.
+@	30	LIST-TERMINATION-HANDLING,B,"ZQTH1:TEMP"
+@	30	LIST-TERMINATION-HANDLING,B,ZQTH2:TEMP
+@	30	LIST-TERMINATION-HANDLING,B,TERMINAL
+@	30	FILE-STATISTICS ZQTH1:TEMP
+@	30	FILE-STATISTICS ZQTH2:TEMP
+@	30	WHO-IS-ON
