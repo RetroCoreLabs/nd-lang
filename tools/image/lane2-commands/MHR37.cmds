@@ -13,14 +13,24 @@
 # Set-up: a base8 copy (md5 76b596e9), ND_WORK_USER=SYSTEM, ND100X_GUEST_MON_TRACE=1, debugger.
 # ARM: the stops must be in BEFORE SINTRAN starts its RT programs (the first 331B is at trace line 92). Start the
 #   machine held, set the stops, then let it run. If the runner cannot start held, say so and do not run the row.
-# DBG:
-#   1. Instruction stop at 132621B (the word after MSYSU's LDA ,B 20 at 132620B; NDInsight
-#      SINTRAN/OS/31-MON-CALL-HANDLER-TABLE.md gives MSYSU's entry 132567B). At each hit read A (the function word),
-#      B, X, the interrupt level, PCR, and RTREF (resident 004007B, the caller's RT description). From that address
-#      read 30B words (the RT description; its name is found by matching the address in LIST-RT-DESCRIPTION below).
-#   2. Instruction stop at 132567B (MSYSU's entry): at each hit read A (the list address) and the 4 words it points to
-#      (in the caller's page table), then continue.
-#   3. Keep every hit of both up to the log-in; then clear them.
+# DBG (rewritten 2026-12-27 after boot 487, where stops at 132567B / 132621B caught nothing useful):
+#   Carve (L07, read in the bytes): MCTAB[331B] (044-S3IDPIT 006151B) = 132567B, MSYSU's worker; MPPTA byte 331B
+#   (006374B, low byte) = 010B, so it runs on LEVEL 1 in page table 10 (025-S3IRPIT, load base 32000B), where
+#   132567B is MSYSU and 132620B is LDA ,B 20, 132621B SAT 17. Boot 487 filtered "level not 1" and so removed the
+#   real hits. The way in (carving skill dispatch model): MON -> ENT14 072167B (level 14) -> MGOTA[331B] = 001322B
+#   -> MFELL 072114B (IRW 20 DX passes the MON number, IRW 20 DP := CALLP 032201B, level switch) -> CALLP on the
+#   monitor level -> MCTAB[331B]. NOT VALIDATED: that MGOTA[331B] = 001322B reaches MFELL (not read).
+#   1. Instruction stop at 032201B (CALLP's entry). Keep only hits where the MON number is 331B: read A D T X B L,
+#      the level and PCR at each hit and say which register holds the MON number (the IRW 20 DX above suggests X;
+#      NOT VALIDATED). For a 331B hit, also read the word A points to and the 4 words after it, in the caller's page
+#      table (the caller's 331B list). This shows how the registers change between the caller's MON and the worker.
+#   2. Instruction stop at 132567B, on level 1 only. At each hit read PCR first; keep only hits whose page table is 10
+#      (any other page table is other code at that address: continue). For a kept hit read A D T X B L, the 4 words
+#      A points to (the list) and the word at B+20B; RTREF (resident 004007B, the caller's RT description) and the
+#      30B words it points to.
+#   3. Instruction stop at 132621B on level 1, page table 10 only: read A (the function word after LDA ,B 20).
+#   4. Set all three before the first continue (the first 331B came at trace line 92 in boots 100 and 487). Keep
+#      every kept hit up to the log-in; then clear them.
 # Results to MON lane high: dbg.txt, transcript, emulator.err.
 @	30	WHO-IS-ON
 @	60	LIST-RT-DESCRIPTION,,
