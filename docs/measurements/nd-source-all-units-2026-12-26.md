@@ -454,3 +454,71 @@ DISP DOUBLE (rule 1), 31 from a global INTEGER ARRAY to a DISP array (rule 2), 7
 3 and 4 together; the words of each are not counted apart, nor how many of the earlier "198 words" class they are),
 8 other (rules that were there before, reached now that the words are in step). `nd-source-all-units-2026-12-26/result-L07.json`
 (untracked) is the new run.
+
+## Rules for the names after npl errors, and the LPTBS rule (2026-12-27)
+
+From `nd-source-remaining-2026-12-27/README.md` (commit 9096183f3): class 1 (words after an npl error) and class 6
+(LPTBS). Each rule reads only our word or the source form, the image word and the list value (no name or address
+keys). In `tools/npl/kernel-match.py`:
+
+| Rule | Evidence | Declaration | Function |
+|---|---|---|---|
+| A pointer loaded ,B direct | a name the image uses through `I ,B` (or `X."P"`) and also loads/stores `v,B` direct: real NPL writes a DISP INTEGER POINTER's own word `,B` direct (`"LRSA"=:D` is `LDA ,B LRSA`, probe QK04). L07 U06 TRNSF (-12): `JPL I -12,B`, `LDA -12,X`, `LDA -12,B` | `DISP v; INTEGER POINTER NAME; PSID` in place of the conflict with `DISP v; INTEGER NAME; PSID` | `merge_decls` (used by `image_kinds`, `base_decls` and `all_units.py`) |
+| B statement shift | the image words of a refused statement are read where our 4 words before it stand in the image (-8..8 words; P-relative words may differ in the displacement only). L07 U30 line 1103 `X.SWHDEV=:HDEV`: our code before it 1 word later than the image's, `LDA 4,X` one word before our end | (the rules there were) | `statement_shift`, called in `all_units.py` |
+| C quoted base pointer | a quoted name stored to or after a period (`=:"P"`, `X."P"`) on a base field is a pointer (QK01, QK04) | `DISP d; INTEGER POINTER NAME; PSID` | `refused_base_uses` (QUOTED_FORMS), `base_decls` |
+| D SYMBOL in an argument word (class 6) | our `ADD/LDA/LDT/LDX` P-relative (direct or `I`) on a global against the image's `AAA/SAA/SAT/SAX v`, v = the list value (bare SYMBOL as value: probes K28, SH08). L07 U30 043620 `ADD I (LPTBS` / `AAA 20` | `SYMBOL NAME=v` | `symbol_kind` in `image_kinds` |
+| E quoted sum | a refused `R+"U-K"` with K a list name and U in no list: the image's AAB/AAA/AAT/AAX argument at the statement gives U (real NPL: `T+"BRRSR-BRRDR"` of two SYMBOLs is `AAT 1`, NQ06; an INTEGER in it is ILL. OPERATION, NQ01). L07 U19 `T+"RDCR-WDCR"`, WDCR 17, image `AAT -1` at all 3 places | `SYMBOL RDCR=16` | `quoted_sum_decls`, called in `all_units.py` |
+
+`split_decls` (new) is the one "one text or a conflict" step of `refused_decls` and `quoted_sum_decls`. The base-rule
+test "direct and through I on its base is a conflict" is now "... is a DISP INTEGER POINTER" (rule A, QK04); a new
+test keeps an INTEGER against a DOUBLE on one base a conflict.
+
+Tests: 10 new checks and 1 changed in `tools/npl/test_kernel_match.py`, each seen failing first (`FAIL image kinds: our ADD/LDA ...`,
+`AttributeError: ... 'merge_decls'`, `FAIL refused base uses: a quoted name ...`, `FAIL base decls: a quoted pointer
+use ...`, `AttributeError: ... 'quoted_sum_decls'`); now 160 of 160 pass; ctest `npl_kernel_match_unit` passed.
+
+### The 1,172 words "NPL text left in the MAC text"
+
+Not an npl error. U06 line 903 is `SUBR ND852` then `@MAC`; the MAC block ends with `)9SLPL` (line 1742), and NPL text
+follows. The NDInsight text is a listing, and a listing never prints the `@` line that ends an `@MAC` block
+(`kernel-match.mac_block_ends` / `add_mac_ends` put it back for kernel-match's own runs; `all_units.py`'s
+`place.unit_lines` does not). Our npl copies raw lines up to a line that holds only `@`, so with no `@` it copies the
+rest of the unit as MAC text until the end of the file (the `ILL. ELEM -EOF-` / `END OF FILE` records of U06, U28,
+U29, U30, U37 ...). U28 and U29 have the same `@MAC .. )9SLPL` blocks with no `@`. Whether the real NPL-1896D does the
+same with this input was not run (GUESS, NOT VALIDATED that it does; the input itself is the defect).
+
+Tried and taken out again (not in the "after" run): an `@` after every `)9SLPL` of an open block (run "a2"). Words
+44,221/56,211 became 47,157/62,463 (U06 1,135/3,576, U37 4,106/6,312, U28 204/270, U29 709/855), npl errors 505 -> 888
+(the NPL text now compiled: U37 170, U24 132, U06 74), and **our npl was killed on U15** (MP-P2-2, `@` after line 54
+`)9SLPL`, followed by `*"`): run by hand it grew until the system killed it (`Killed`), and U15 went from 44/44 to 0/0.
+That is a defect of our npl, not fixed here (src/npl is not this measurement's); the `@` rule needs it fixed first.
+
+### All 45 units, before and after
+
+Both with one fresh Release build of the working tree (`/tmp` build folder, deleted after). Before = the tree as it
+was, 44,221/56,211 and 505 npl errors, the same as the README of 9096183f3. Only changed units listed.
+
+| Unit | File | Equal/compared before | After | Change | Errors before | After |
+|---|---|---|---|---|---|---|
+| U06 | IP-P2-1 | 813/2327 | 988/2321 | +175 | 6 | 2 |
+| U14 | MP-P2-1 | 1432/1676 | 1435/1675 | +3 | 4 | 2 |
+| U19 | MP-P2-HDLC-DRIV | 752/903 | 906/906 | +154 | 3 | 0 |
+| U30 | PH-P2-OPPSTART | 2685/4925 | 3227/4920 | +542 | 45 | 23 |
+| other 41 | | unchanged | unchanged | +0 | | unchanged |
+| **All** | | **44221/56211** | **45095/56202** | **+874** | **505** | **474** |
+
+No unit has fewer equal words. Error groups (`nd-source-errors-2026-12-26/errs.py` + `groups.py`, their own word
+count, not the README's `account.py` count), before -> after: quoted field or store 29 records / 1,164 words -> 8 /
+138; field after a period 23 / 575 -> 19 / 388; quoted expression name in no list 3 / 95 -> 0; name in no list 2 / 8
+-> 1 / 7; other 11 / 414 -> 9 / 405; store width 4 / 43 unchanged; source damage unchanged.
+
+New or changed declarations: U06 TRNSF pointer, 5 more in U06 (3 DISP arrays, 2 DISP INTEGER), U14 CHCON pointer and
+PESER, U19 RDCR, U30 32 (among them CLINK pointer, LPTBS / TUDMS / TBLX2 SYMBOL, SWHDE, LOGHD, NOHDL, CDF1C, DMVHD
+fields). U30 CINDA came out `DISP 177743; INTEGER CINDA; PSID`, not a pointer, and its quoted stores
+(`=:"CINDADDR"`) give no npl error now; that this matches the real NPL is GUESS, NOT VALIDATED (QK03 refuses a quoted
+DISP INTEGER stored to; not read against this form).
+
+Left (read, no rule made): U14 ACTLV / PESER-type values that do not fit a DISP (`ILL. DISP` in the prelude, the base
+rule did not decide ACTLV); U30 HDLCS, SWDLO, CDTBL fields (the image word not in the 3 words read); U26 MNNAP, U30
+MNIDF/MNODF (`X."P"` with a SYMBOL: no group holds the address in the last round); U31 DODMA (`A."DODMA"`); store
+widths U08 TADRG, U13 SWPCO, U23 5TDAD, U30 DSREB; U35/U36 PASST on BFIELD. The result files are not kept.

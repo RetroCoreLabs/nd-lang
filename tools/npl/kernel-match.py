@@ -1203,6 +1203,26 @@ def arg_kind(op, image, addr, value, cell):
     return "disp" if b[1] == 0 and cell(_cell_target(addr, b[2])) == value else None
 
 
+# The argument instruction the image has in place of our memory reference word for a SYMBOL: the reverse of ARG_OPS.
+# Real NPL writes a bare SYMBOL as its value in the argument instruction (probe K28: SYMBOL ABCD=20, A:=ABCD+1 is
+# SAA 20; SH08: SYMBOL QQ=3, A:=X+"QQ" is AAA 3). Masks: the operation and its register field, without the argument.
+SYMBOL_ARG_OF = {0o060000: 0o172400, 0o044000: 0o170400, 0o050000: 0o171000, 0o054000: 0o171400}
+
+
+def symbol_kind(ours, image, value):
+    """"symbol" when OURS is a P-relative memory reference word (direct or "I", no ,X / ,B: our use of a global
+    INTEGER, LDA/ADD I (NAME) and IMAGE is the argument instruction of the same operation (SYMBOL_ARG_OF: ADD -> AAA,
+    LDA -> SAA, LDT -> SAT, LDX -> SAX) whose signed 8-bit argument is the list VALUE; else None. A value outside
+    -128..127 does not fit the argument (disp_fits), so it decides nothing. Measured in L07 U30 043620: our
+    ADD I (LPTBS, the image AAA 20, LPTBS's list value 20 (docs/measurements/nd-source-remaining-2026-12-27)."""
+    a = _mri(ours)
+    if a is None or a[1] & (MRI_X | MRI_B) or a[0] not in SYMBOL_ARG_OF or not disp_fits(value):
+        return None
+    if image & 0o177400 != SYMBOL_ARG_OF[a[0]] or image & 0o377 != value & 0o377:
+        return None
+    return "symbol"
+
+
 def disp_fits(value):
     """True when VALUE (a 16-bit word) is in -128..127, the only DISP values the real NPL-1896D takes: 177600 taken,
     177577, 200, 376, 377, 400, 170376 refused with ERROR, ILL. DISP (probes EDA0..EDS377, tests/npl/probes)."""
@@ -1372,6 +1392,72 @@ def _decl_shape(text):
     return text.startswith("DISP"), width
 
 
+DISP_DECL = re.compile(r"^DISP ([0-7]+); (INTEGER|INTEGER POINTER) ([0-9A-Z]+); PSID$")
+
+
+def merge_decls(texts):
+    """The one declaration the declaration TEXTS of one name (from different uses) give, or None when they disagree.
+    One text is itself. "DISP v; INTEGER N; PSID" with "DISP v; INTEGER POINTER N; PSID" (same v, same N) is the
+    pointer: the real NPL-1896D loads and stores a DISP INTEGER POINTER as a word ",B" direct ("LRSA"=:D is
+    LDA ,B LRSA, probe QK04), the same word a DISP INTEGER gives, so the ",B" uses say nothing against the uses
+    through it (I ,B; X."P"). L07 U06 TRNSF (-12): JPL I -12,B, LDA -12,X (X."TRNSF") and LDA -12,B. Any other
+    pair (another width, another value, another kind) is a real conflict."""
+    ts = set(texts)
+    if len(ts) == 1:
+        return next(iter(ts))
+    got = [DISP_DECL.match(t or "") for t in ts]
+    if None in got or len({(m.group(1), m.group(3)) for m in got}) != 1:
+        return None
+    ptr = [t for t, m in zip(ts, got) if m.group(2) == "INTEGER POINTER"]
+    return ptr[0] if len(ptr) == 1 else None
+
+
+# how far each way, and over how many of our words before a refused statement, statement_shift looks
+SHIFT_REACH = 8
+SHIFT_BACK = 4
+
+
+def _same_form(ours, image):
+    """True when our word OURS and the image word IMAGE are one instruction at two places: equal, or the same P-relative
+    memory reference operation and mode (no ,B, and ,X only with I) whose displacement differs: a literal cell or
+    a jump target reached from another place."""
+    if ours == image:
+        return True
+    a = _mri(ours)
+    if a is None or ours & 0o177400 != image & 0o177400:
+        return False
+    return not a[1] & MRI_B and (not a[1] & MRI_X or a[1] & MRI_I)
+
+
+def statement_shift(ours, getw, end):
+    """How many words (-SHIFT_REACH..SHIFT_REACH) the image has the code of a refused statement away from END, the
+    address after our last word before it. OURS: {address: our word}; GETW(a): the image word at a. The shift is the
+    one nearest 0 where our SHIFT_BACK words before END all stand in the image (_same_form); 0 when none does (the
+    words at END are then read, as before). Our code before the statement can be longer or shorter than the image's
+    (a name of another kind there): L07 U30 line 1103 X.SWHDEV=:HDEV, our words before one word later than the
+    image's, LDA 4,X one word before END."""
+    back = [ours.get(end - k) for k in range(1, SHIFT_BACK + 1)]
+    if None in back:
+        return 0
+    for s in sorted(range(-SHIFT_REACH, SHIFT_REACH + 1), key=lambda x: (abs(x), x)):
+        imgs = [getw(end - k + s) for k in range(1, SHIFT_BACK + 1)]
+        if None not in imgs and all(_same_form(o, i) for o, i in zip(back, imgs)):
+            return s
+    return 0
+
+
+def split_decls(seen):
+    """({name: text}, {name: [texts]}) from SEEN {name: set of declaration texts}: a name given one text is decided,
+    a name given more is a conflict."""
+    decls, conflicts = {}, {}
+    for n, ts in seen.items():
+        if len(ts) == 1:
+            decls[n] = next(iter(ts))
+        else:
+            conflicts[n] = sorted(ts)
+    return decls, conflicts
+
+
 def refused_decls(records, src_lines, plines, values, at):
     """The declarations the six rules give at our npl's refused statements. RECORDS: npl --messages=json records
     (line, classic, element); SRC_LINES: the compiled unit.npl lines; PLINES: its prelude lines; VALUES: list
@@ -1414,13 +1500,45 @@ def refused_decls(records, src_lines, plines, values, at):
                             or _decl_shape(now)[1] == _decl_shape(text)[1]):
                 continue
             seen.setdefault(n, set()).add(text)
-    decls, conflicts = {}, {}
-    for n, ts in seen.items():
-        if len(ts) == 1:
-            decls[n] = next(iter(ts))
-        else:
-            conflicts[n] = sorted(ts)
-    return decls, conflicts
+    return split_decls(seen)
+
+
+# R+"N1-N2" / R-"N1+N2": a register plus or minus a quoted sum of two names (ND-60.047.03: a quoted text is a MAC
+# expression), and the argument instruction that adds a constant to each register (AAB AAA AAT AAX)
+QUOTED_SUM = re.compile(r'(?<![0-9A-Z."])([ABTX])\s*([+-])\s*"([0-9A-Z]+)([+-])([0-9A-Z]+)"')
+ADD_ARG_OF = {"B": 0o172000, "A": 0o172400, "T": 0o173000, "X": 0o173400}
+
+
+def quoted_sum_decls(records, src_lines, values, at):
+    """The SYMBOL a name in no list has, from a refused statement R+"U-K" (any order of U and K, + or -) where K has a
+    list value and U none: the first image word where the statement's code sits that adds a constant to R
+    (ADD_ARG_OF) gives the sum, U is solved from it and declared "SYMBOL U=v". Real NPL takes a quoted sum of two
+    SYMBOLs as one argument (T+"BRRSR-BRRDR" is AAT 1, probe NQ06) and refuses an INTEGER in it (ILL. OPERATION,
+    NQ01); our npl refuses the sum while U has no declaration. RECORDS, SRC_LINES, VALUES, AT: as refused_decls.
+    Measured: L07 U19 T+"RDCR-WDCR" (WDCR 17), AAT -1 in the image at all three places. Returns ({name: text},
+    {name: [texts]})."""
+    seen = {}
+    for r in records:
+        if not 0 < r["line"] <= len(src_lines):
+            continue
+        got_at = at(r)
+        if not got_at or not got_at[0]:
+            continue
+        for m in QUOTED_SUM.finditer(src_lines[r["line"] - 1].upper()):
+            reg, sign, n1, op, n2 = m.groups()
+            c1, c2 = canon5(n1), canon5(n2)
+            if (c1 in values) == (c2 in values):
+                continue
+            arg = next((w for _a, w in got_at[0] if w is not None and w & 0o177400 == ADD_ARG_OF[reg]), None)
+            if arg is None:
+                continue
+            total = _sext8(arg & 0o377) * (1 if sign == "+" else -1)   # = n1 op n2
+            if c1 in values:
+                unknown, v = c2, (total - values[c1]) * (1 if op == "+" else -1)
+            else:
+                unknown, v = c1, total - values[c2] * (1 if op == "+" else -1)
+            seen.setdefault(unknown, set()).add("SYMBOL %s=%o" % (unknown, v & 0xFFFF))
+    return split_decls(seen)
 
 
 MAC_NAME = re.compile(r"(?<![0-9A-Z])[0-9A-Z]*[A-Z][0-9A-Z]*(?![0-9A-Z])")
@@ -1547,7 +1665,8 @@ def image_kinds(rows, mac_lines, names, values, getw, line_names=None):
     seen = {}
     for name, addr, ours, img in name_rows(rows, mac_lines, names, values, getw, line_names):
         v = values[name]
-        k = image_kind(ours, img, addr, v, getw) or width_kind(ours, img, v) or disp_array_kind(ours, img, v)
+        k = (image_kind(ours, img, addr, v, getw) or width_kind(ours, img, v) or disp_array_kind(ours, img, v)
+             or symbol_kind(ours, img, v))
         if k:
             seen.setdefault(name, []).append((k, img))
     # a SYMBOL in an argument instruction against the image's memory reference word (arg_kind)
@@ -1566,6 +1685,12 @@ def image_kinds(rows, mac_lines, names, values, getw, line_names=None):
         if len({k for k, _ in ks}) == 1:
             kinds[nm] = ks[0][0]
             iwords[nm] = ks[0][1]
+            continue
+        # the kinds of one name that are one declaration (merge_decls: a DISP INTEGER POINTER loaded ,B direct)
+        texts = {image_decl(k, nm, values[nm], w): (k, w) for k, w in ks}
+        one = merge_decls(texts) if None not in texts else None
+        if one is not None:
+            kinds[nm], iwords[nm] = texts[one]
         else:
             conflicts[nm] = sorted({k for k, _ in ks})
     return kinds, conflicts, iwords
@@ -1659,11 +1784,18 @@ def listing_base_uses(rows, mac_lines, names, values, getw, line_names=None):
     return out
 
 
+# The source forms that make a name a DISP INTEGER POINTER: real NPL-1896D takes =:"P" and X."P" for a pointer
+# (STT ,B P and LDA ,X P, probes QK01, QK04) and refuses a quoted DISP INTEGER stored to (ILL. OPERATION, QK03)
+QUOTED_FORMS = ("quoted_store", "quoted_field")
+
+
 def refused_base_uses(records, src_lines, values, at):
     """The same for the statements our npl refused (refused_decls's RECORDS, SRC_LINES, VALUES, AT): every outside
     name of the refused statement whose value does not fit a DISP and that stands after a period or is stored to
     (refused_form "field" / "store"), with every image word where the statement's code sits:
     [(name, address, image word, GETW)], GETW the image reader AT gives with the words.
+    A quoted name in those places (refused_form "quoted_store" / "quoted_field") is a pointer whatever the image
+    word's mode (QUOTED_FORMS): its uses are [(name, address, image word, GETW, "pointer")].
     Words that are not this name's use give bases that scatter; base_decls keeps only a base many names agree on."""
     out = []
     for r in records:
@@ -1674,10 +1806,12 @@ def refused_base_uses(records, src_lines, values, at):
             continue
         source = src_lines[r["line"] - 1].upper()
         for n in dict.fromkeys(canon5(x) for x in SRC_NAME.findall(source)):
-            if n not in values or disp_fits(values[n]) or refused_form(source, n) not in ("field", "store"):
+            form = refused_form(source, n)
+            if n not in values or disp_fits(values[n]) or form not in ("field", "store") + QUOTED_FORMS:
                 continue
             getw = got_at[1] if len(got_at) > 1 else None
-            out.extend((n, a, w, getw) for a, w in got_at[0] if w is not None)
+            kind = ("pointer",) if form in QUOTED_FORMS else ()
+            out.extend((n, a, w, getw) + kind for a, w in got_at[0] if w is not None)
     return out
 
 
@@ -1693,10 +1827,12 @@ def base_decls(uses, values):
     is a base given by at least BASE_MIN_NAMES names (the rule before the load check) or loaded."""
     per = {}
     loaded = set()
-    for n, a, w, g in uses:
+    for u in uses:
+        n, a, w, g = u[:4]
         got = image_base(w, values[n])
         if got:
-            per.setdefault(n, []).append((got[0], got[1], w))
+            # a use's own kind (refused_base_uses: a quoted name is a pointer) before the image word's mode
+            per.setdefault(n, []).append((got[0], u[4] if len(u) > 4 else got[1], w))
             if got[0] not in loaded and g is not None and base_loaded(g, a, got[0], w):
                 loaded.add(got[0])
     by_base = {}
@@ -1725,10 +1861,11 @@ def base_decls(uses, values):
             continue
         d = (values[n] - best[0]) & 0xFFFF
         texts = {image_decl(k, n, d, w) for b, k, w in us if b == best[0]}
-        if len(texts) == 1:
-            decls[n] = next(iter(texts))
+        one = merge_decls(texts) if None not in texts else None
+        if one is not None:
+            decls[n] = one
         else:
-            conflicts[n] = sorted(texts)
+            conflicts[n] = sorted(t for t in texts if t is not None)
     return decls, conflicts, {b: sorted(ns) for b, ns in bases.items()}, checks
 
 

@@ -219,10 +219,17 @@ def run_unit(o, key, unit, pre_lines, kinds, values, marks, images, work):
                 eg = next((g_of[ln] for ln in range(r["line"], r["line"] + 50) if ln in g_of), None)
                 w = er.words_at_error(gplaced, eg, r["line"], nplof)
                 if w:
+                    # read where our words before the statement stand in the image (kernel-match.statement_shift)
+                    getw = gplaced[eg][1].get
+                    ours = {a + j: x for _ml, a, ws, _s in gplaced[eg][0] for j, x in enumerate(ws)}
                     end = int(w[0], 8)
-                    ats[id(r)] = ([(end + k, None if x is None else int(x, 8)) for k, x in enumerate(w[2])],
-                                  gplaced[eg][1].get)
+                    end = (end + km.statement_shift(ours, getw, end)) & 0xFFFF
+                    ats[id(r)] = ([(end + k, getw(end + k)) for k in range(len(w[2]))], getw)
             rdecls, rconf = km.refused_decls(recs, src, plines, values, lambda r: ats.get(id(r)))
+            # a name in no list inside a refused quoted sum R+"U-K" (kernel-match.quoted_sum_decls)
+            qdecls, qconf = km.quoted_sum_decls(recs, src, values, lambda r: ats.get(id(r)))
+            rconf.update(qconf)
+            rdecls.update(qdecls)
             conflicts.update(rconf)
             for nm, t in rdecls.items():
                 decls.setdefault(nm, set()).add(t)
@@ -235,10 +242,11 @@ def run_unit(o, key, unit, pre_lines, kinds, values, marks, images, work):
             decls.setdefault(nm, set()).add(t)
         new = {}
         for nm, ts in decls.items():
-            if len(ts) != 1:
+            # the texts of one name that are one declaration (kernel-match.merge_decls)
+            t = km.merge_decls(ts)
+            if t is None:
                 conflicts[nm] = sorted(ts)
                 continue
-            t = next(iter(ts))
             # the name's whole present declaration (a DISP triple whole): "INTEGER 9CLO0" is new against
             # "DISP 4127; INTEGER 9CLO0; PSID" (the part-by-part test took it as already there)
             if km.current_decl(plines, nm) != t:

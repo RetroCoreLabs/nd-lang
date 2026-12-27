@@ -763,7 +763,12 @@ check("base decls: one name on a loaded base with a list symbol is enough (U14 P
 BD3, _BC3, BB3, BK3 = km.base_decls([("PERR", 0o205, 0o006200, LG)], {"PERR": 0o4655})
 check("base decls: a loaded base no list symbol has is not taken", BD3 == {} and BB3 == {} and BK3[0o5055] == (True, []))
 BD2, BC2, _BB2, _BK2 = km.base_decls(BU + [("XIOBU", 0o107, 0o045401, LG)], BV)
-check("base decls: a name used both direct and through I on its base is a conflict", "XIOBU" in BC2 and "XIOBU" not in BD2)
+# direct ,B and through I ,B on one base is one DISP INTEGER POINTER: real NPL writes the pointer's word ,B direct
+# ("LRSA"=:D is LDA ,B LRSA) and a use through it I ,B (probe QK04), so the two uses agree (merge_decls)
+check("base decls: a name used both direct and through I on its base is a DISP INTEGER POINTER",
+      "XIOBU" not in BC2 and BD2["XIOBU"] == "DISP 1; INTEGER POINTER XIOBU; PSID")
+BD5, BC5, _BB5, _BK5 = km.base_decls(BU + [("XIOBU", 0o107, 0o024401, LG)], BV)
+check("base decls: a name used as an INTEGER and a DOUBLE on its base is a conflict", "XIOBU" in BC5 and "XIOBU" not in BD5)
 BL = km.listing_base_uses([(1, 0o100, [0o044000], ""), (2, 0o101, [0o044000], ""), (3, 0o102, [0o044000], "")],
                           ["LDA          CINDA", "STA          XIOBU", "LDA          SMALL"],
                           {"CINDA", "XIOBU", "SMALL"}, BV, {0o100: 0o044743, 0o101: 0o044401, 0o102: 0o044412}.get)
@@ -773,6 +778,32 @@ BR = km.refused_base_uses([{"line": 1, "classic": "ERROR IN EXPR.", "element": "
                           lambda r: ([(0o200, 0o044012), (0o201, 0o006200)], LG))
 check("refused base uses: a name after a period gets every word of its statement, with its address and image",
       BR == [("PERR", 0o200, 0o044012, LG), ("PERR", 0o201, 0o006200, LG)])
+
+# a quoted name stored to or used after a period ("CINDADDR"+2=:"CINDADDR", L07 U30 line 1379; CINDA 170343 on the
+# base 170400) is a pointer: real NPL refuses a quoted DISP INTEGER that is stored to (ILL. OPERATION, probe QK03) and
+# writes a DISP INTEGER POINTER's word ,B direct (QK04). Its ,B direct use in the listing then says nothing against it
+BRQ = km.refused_base_uses([{"line": 1, "classic": "ERROR, ILL. OPERATION", "element": "CINDA"}],
+                           ['FI; "CINDADDR"+2=:"CINDADDR"'], BV, lambda r: ([(0o106, 0o004743)], LG))
+check("refused base uses: a quoted name stored to is a use as a pointer",
+      BRQ == [("CINDA", 0o106, 0o004743, LG, "pointer")])
+BDQ, BCQ, _b, _k = km.base_decls([("CINDA", 0o105, 0o044743, LG)] + BRQ, BV)
+check("base decls: a quoted pointer use and a ,B direct use of one name -> DISP d INTEGER POINTER",
+      BDQ == {"CINDA": "DISP 177743; INTEGER POINTER CINDA; PSID"} and BCQ == {})
+
+# a quoted sum of a SYMBOL and a name in no list added to a register: real NPL takes "N1-N2" of two SYMBOLs as one
+# argument (T+"BRRSR-BRRDR" is AAT 1, probe NQ06) and refuses an INTEGER in it (ILL. OPERATION, NQ01). L07 U19 line
+# 276 T+"RDCR-WDCR" (WDCR 17, RDCR in no list): the image has AAT -1 there, so RDCR is the SYMBOL 17 - 1 = 16
+QR = [{"line": 1, "classic": "ERROR, ILL. OPERATION", "element": "WDCR"}]
+QV = {"WDCR": 0o17}
+QD = km.quoted_sum_decls(QR, ['T+"RDCR-WDCR"; X:=-20;*EXR ST'], QV,
+                         lambda r: ([(0o104115, 0o173377), (0o104116, 0o171760)], None))
+QD2 = km.quoted_sum_decls(QR, ['A-"WDCR+RDCR"'], QV, lambda r: ([(0o100, 0o172403)], None))
+QD3 = km.quoted_sum_decls(QR, ['T+"RDCR-WDCR"'], QV, lambda r: ([(0o100, 0o172777)], None))
+QD4 = km.quoted_sum_decls(QR, ['T+"RDCR-WDCR"'], dict(QV, RDCR=0o16), lambda r: ([(0o100, 0o173377)], None))
+check("quoted sum: the image's AAx argument for R+\"U-K\" gives the name in no list U = arg + K as a SYMBOL; "
+      "R-\"K+U\" -> U = -arg - K; another register's word or two known names decide nothing",
+      QD == ({"RDCR": "SYMBOL RDCR=16"}, {}) and QD2 == ({"RDCR": "SYMBOL RDCR=177756"}, {})
+      and QD3 == ({}, {}) and QD4 == ({}, {}))
 
 # a declaration never follows a "*" MAC part on its line: NPL reads the rest of the line after "*" as MAC text
 # (nd-source-segment-060-2026-12-26: "ILL. OPERATION -5ACTI-" when _add_line put a SUBR after "*ID13=33666")
@@ -873,6 +904,52 @@ check("image kinds: our SAA/SAT v against the image's LDA/LDT v,B -> DISP v; INT
       "nothing, and a use the image writes as our SAA v too says nothing (the value may be a constant: U16 RTRES)",
       BK == {"MPRFU": "disp", "TDTAF": "disp"} and BK2 == {} and BK3 == {"MPRFU": "disp"} and BC3 == {}
       and km.image_decl("disp", "TDTAF", 0o15, BW["TDTAF"]) == "DISP 15; INTEGER TDTAF; PSID")
+
+# (5) a global INTEGER the image uses as a SYMBOL: our ADD I (LPTBS (through the cell holding its address) where the
+# image has AAA 20 and LPTBS's list value is 20 (L07 U30 043620, docs/measurements/nd-source-remaining-2026-12-27): the
+# reverse of (3)/(4); real NPL writes a bare SYMBOL as its value in the argument instruction (probes K28, SH08)
+YK, _c, YW = km.image_kinds([(1, 0o43620, [0o061005], "")], ["ADD    I     (LPTBS"], {"LPTBS"}, {"LPTBS": 0o20},
+                            {0o43620: 0o172420}.get)
+YK2, _c, _w = km.image_kinds([(1, 0o43620, [0o061005], "")], ["ADD    I     (LPTBS"], {"LPTBS"}, {"LPTBS": 0o21},
+                             {0o43620: 0o172420}.get)
+YK3, _c, _w = km.image_kinds([(1, 0o43620, [0o045005], "")], ["LDA    I     (LPTBS"], {"LPTBS"}, {"LPTBS": 0o20},
+                             {0o43620: 0o170420}.get)
+YK4, _c, _w = km.image_kinds([(1, 0o43620, [0o061005], "")], ["ADD    I     (LPTBS"], {"LPTBS"}, {"LPTBS": 0o20},
+                             {0o43620: 0o170420}.get)
+check("image kinds: our ADD/LDA through a global's cell against the image's AAA/SAA v, v = the value -> SYMBOL; "
+      "another value or another argument operation decides nothing",
+      YK == {"LPTBS": "symbol"} and YK2 == {} and YK3 == {"LPTBS": "symbol"} and YK4 == {}
+      and km.image_decl("symbol", "LPTBS", 0o20, YW["LPTBS"]) == "SYMBOL LPTBS=20")
+
+# a DISP INTEGER POINTER is loaded or stored as a word ",B" direct ("LRSA"=:D is LDA ,B LRSA, real NPL probe QK04) and
+# used through ("I ,B", X."LRSA"): both forms of one name are one pointer (L07 U06 TRNSF, -12: JPL I -12,B and
+# LDA -12,B), never a DISP INTEGER; a DOUBLE or another value is a real conflict
+PT = "DISP 177766; INTEGER POINTER TRNSF; PSID"
+check("merge decls: DISP INTEGER and DISP INTEGER POINTER of one value -> the pointer; other pairs -> None",
+      km.merge_decls({PT, "DISP 177766; INTEGER TRNSF; PSID"}) == PT and km.merge_decls({PT}) == PT
+      and km.merge_decls({PT, "DISP 177766; DOUBLE TRNSF; PSID"}) is None
+      and km.merge_decls({PT, "DISP 177765; INTEGER TRNSF; PSID"}) is None
+      and km.merge_decls({"INTEGER TRNSF", "SYMBOL TRNSF=177766"}) is None)
+PK, PC, PW = km.image_kinds([(1, 0o44026, [0o135000], ""), (2, 0o44030, [0o044000], "")],
+                            ["JPL    I     TRNSF", "LDA          TRNSF"], {"TRNSF"}, {"TRNSF": 0o177766},
+                            {0o44026: 0o135766, 0o44030: 0o044766}.get)
+check("image kinds: a name the image uses through I ,B and loads ,B direct is a DISP INTEGER POINTER",
+      PK == {"TRNSF": "pointer"} and PC == {} and PW["TRNSF"] == 0o135766)
+
+# the image words of a refused statement are read where our words before it stand in the image: our code before the
+# statement can be some words longer or shorter (L07 U30 line 1103 X.SWHDEV=:HDEV: our words before are one word later
+# than the image's, so LDA 4,X sits one word before our end). P-relative words differ only in the displacement there
+OURS = {0o42553: 0o124002, 0o42554: 0o135063, 0o42555: 0o004355, 0o42556: 0o055055, 0o42557: 0o057061}
+IMG = {0o42552: 0o124002, 0o42553: 0o135064, 0o42554: 0o004355, 0o42555: 0o055057, 0o42556: 0o057062,
+       0o42557: 0o046004, 0o42560: 0o004775}
+check("statement shift: our 4 words before END found 1 word earlier in the image (P-relative displacements free)",
+      km.statement_shift(OURS, IMG.get, 0o42560) == -1)
+check("statement shift: no place within reach -> 0; equal place -> 0",
+      km.statement_shift(OURS, {}.get, 0o42560) == 0
+      and km.statement_shift(OURS, {a + 0: w for a, w in OURS.items()}.get, 0o42560) == 0)
+check("statement shift: a ,B word with another displacement is no match",
+      km.statement_shift({0o100: 0o044405, 0o101: 0o044406, 0o102: 0o044407, 0o103: 0o044410},
+                         {0o101: 0o044405, 0o102: 0o044406, 0o103: 0o044407, 0o104: 0o044411}.get, 0o104) == 0)
 
 # a label group that one label alone places (its distance no second label gives) is checked against the words: at the
 # distance of the group before it, does it have more equal words? L07 U11's local CHSEN has the value of U12's CHSEN,
