@@ -720,3 +720,12 @@ found." Lane 2's pack has the reentrant subsystem BACKUP-SYSTEM-I (boot 217's LI
 pack); the sintranx test root has none (LIST-REENTRANT in run sdi1 lists no BACKUP-SYSTEM). So this is a set-up
 difference. How the installer looks for the subsystem was not traced (no 322B in the logs) [OPEN]. Next for ID: a root
 copy with BACKUP-SYSTEM loaded, or run after a Backup-System install (boot 244, INST-BASY-I05).
+
+**Correction to the DS C02 (sdc1) split, from MON lane low's comparison of calls #1-#1919 (mlow-cmp236.py)** [V by MON
+lane low, not re-run by this lane]: the first different answer is earlier than #1920. At #1918, 44B GetUserEntry
+"NOTIS-DS'", sintranx answers skip (user found), lane 2 answers P+1 with A=047B (no such user). The ndsv9 pack has no
+user NOTIS-DS; the sintranx test root has it (see "Set-up difference: the sintranx test root already has user
+NOTIS-DS" above). Also #1277, 62B on the file at X=515B: D=35B against 33B (the file's size differs), and #1123, 117B:
+lane 2 returns D=12 T=155241 X=031573, sintranx leaves them unchanged (NOT VALIDATED whether it matters). So the
+117B/66B split at #1938 follows a set-up difference and is not yet evidence for M236. Next: same users and files on
+both sides, then run again.
