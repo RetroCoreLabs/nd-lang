@@ -29,7 +29,6 @@ import importlib.util
 import json
 import os
 import re
-import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 P2 = os.path.join(HERE, "..", "nd-source-pilot2-2026-12-26")
@@ -146,29 +145,6 @@ def closed_unit(unit, work):
     return unit, added, still_open
 
 
-def standin_text(unit, work):
-    """The unit cleaned (tools/npl/clean-unit.py, then the pilot's strip.py: comments off) and with the stand-in
-    lines of tools/npl/add-prelude.py in front: the form of a kernel-match unit file. The same steps as
-    place.unit_lines (which also checks a stored prelude against them); place.py is not changed here."""
-    w = lambda n: os.path.join(work, n)
-    clean = place.run([sys.executable, "-I", os.path.join(place.P1, "strip.py")],
-                      place.run([sys.executable, "-I", os.path.join(place.TOOLS, "clean-unit.py"), unit]))
-    open(w("unit.clean.npl"), "w", encoding="latin-1", newline="\n").write(clean)
-    return place.run([sys.executable, "-I", os.path.join(place.TOOLS, "add-prelude.py"), w("unit.clean.npl")])
-
-
-def symbol_lists(symdir):
-    """(base values, values from the other lists) of the version's lists (kernel-match.parse_symbol_lists, the
-    lists of place.LISTS, SYMBOL-1-LIST the base), as kernel-match --symbols reads them."""
-    files = []
-    for nm in place.LISTS:
-        p = os.path.join(symdir, nm + ".SYMB.TXT")
-        if os.path.exists(p):
-            files.append((nm, open(p, encoding="latin-1").read()))
-    base, extra, _src, _cl = km.parse_symbol_lists(files, 1)
-    return base, extra
-
-
 def corpus_unit_files(o):
     """The unit files of every --corpus-units UDIR:SDIR:LDIR (kernel-match's --units V:UDIR:SDIR and --listings
     V:LDIR, as prelude-L07.json was made with the version J units): each as kernel-match compiles it
@@ -191,7 +167,7 @@ def corpus_unit_files(o):
 
 def made_preludes(o, unit_files, base, extra, marks):
     """The prelude of every unit made as kernel-match --prelude uses --corpus --define-undefined makes
-    prelude-<v>.json: UNIT_FILES {key: a kernel-match unit file (standin_text)}; the corpus is the uses of all of
+    prelude-<v>.json: UNIT_FILES {key: a kernel-match unit file (place.standin_text)}; the corpus is the uses of all of
     them and of the --corpus-units (kernel-match.unit_uses, corpus_of), each unit then compiled by
     kernel-match.compile_unit. Returns {key: prelude_entry, or None when our npl wrote no MAC text}."""
     keys = sorted(unit_files)
@@ -207,7 +183,7 @@ def made_preludes(o, unit_files, base, extra, marks):
 
 
 def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work):
-    """LINES: the unit's standin_text lines; PRE_LINES: the prelude lines that replace its stand-in lines."""
+    """LINES: the unit's place.standin_text lines; PRE_LINES: the prelude lines that replace its stand-in lines."""
     res = {"unit": key, "file": os.path.basename(unit), "rounds": [], "image_decls": {}, "conflicts": {}}
     nstand = len(km.prelude_names(lines))
     if len(pre_lines) != nstand:
@@ -356,9 +332,8 @@ def main():
     ap.add_argument("--only", action="append")
     o = ap.parse_args()
     files = sorted(f for f in os.listdir(o.src) if f.upper().endswith(".NPL"))
-    base, extra = symbol_lists(o.symdir)
-    values = dict(extra)
-    values.update(base)
+    base, extra = place.symbol_lists(km, o.symdir)
+    values = place.merged_values(base, extra)
     marks = km.parse_marks(open(os.path.join(o.symdir, "LIBRARY-MARKS.SYMB.TXT"), encoding="latin-1").read())
     images = km.load_images(o.carve)
     # every unit first: its text to compile (closed_unit) and its stand-in text, kept as a kernel-match unit file
@@ -371,7 +346,7 @@ def main():
         os.makedirs(work, exist_ok=True)
         src, added, still_open = (os.path.join(o.src, f), [], []) if o.open else closed_unit(os.path.join(o.src, f),
                                                                                             work)
-        text = standin_text(src, work)
+        text = place.standin_text(src, work)
         upath = os.path.join(o.work, "_units", key + ".npl")
         open(upath, "w", encoding="latin-1", newline="").write(text)
         units[key] = (f, upath, text.split("\n"), added, still_open)

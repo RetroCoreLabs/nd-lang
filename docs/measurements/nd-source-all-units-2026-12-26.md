@@ -595,3 +595,50 @@ END OF FILE at line 592, the open block) are gone. New: one END OF FILE at line 
 A rule can decide these: the prelude gives the kind disp with the list value, and the value does not fit a DISP
 (`km.disp_fits`, measured on the real NPL-1896D: only -128..127 is taken). The prelude step (`uses_prelude`) does not
 apply that check yet; not changed here. The END OF FILE at 711 is NOT looked at.
+
+## One copy of the stand-in and list steps; U15's ILL. DISP and END OF FILE (2026-12-27)
+
+**Shared steps.** `all_units.py` had its own `standin_text` and `symbol_lists`, copies of lines of
+`../nd-source-pilot2-2026-12-26/place.py`. `place.py` now has `standin_text(unit, work)` (clean-unit.py, strip.py,
+add-prelude.py; `unit_lines` calls it), `symbol_lists(km, symdir)` (base and other values, one base list) and
+`merged_values(base, extra)` (`version_values` is the two together). `all_units.py` calls them and has no copy left.
+Check: all 45 units run before and after with one Release build (every npl call under `ulimit -v 2000000` and
+`timeout 60`): the result JSON is the same byte for byte, **50,948 / 63,644 equal words, 465 npl records** (461
+errors, 4 notes), as the section before.
+
+**U15, the five ILL. DISP.** ACTLV, IBITN, PERR, PESER, PEAER have the SYMBOL-1-LIST values 4656, 4657, 4655, 4660,
+4661. U15 reads and stores them; the corpus gives them the kind disp (U14 uses X.ACTLV, X.PESERR), so the prelude
+writes `DISP 4656; INTEGER ACTLV; PSID`, which the real compiler refuses. What the image does with them, read in the
+L07 carve of U15's segment 017-S3SMPIT: the code of this part of MP-P2-2 has `LDA`/`STA` with `,B` and displacements
+-128..-124 (044600-044604, 004600-004604, e.g. 072647 `STA -125,B`, 072653 `STA -124,B`), and in U14 the image rules
+already give `DISP 177600 PERR`, `177602 IBITN`, `177603 PESER`, `177604 PEAER`. So they are DISP variables, but the
+list value is not their displacement (the list value is the absolute address; the displacement is that minus a B
+the list does not hold).
+
+A rule was tried and measured: `uses_prelude` writes no DISP whose list value does not fit (`km.disp_fits`) and
+keeps the plain stand-in `INTEGER NAME` (the same in the missing-name and quoted-pointer paths), test seen failing
+first. All 45 units: **50,874 / 63,603, 456 records**: 9 fewer records, 74 fewer equal words.
+
+| Unit | Before: equal/compared, records | With the rule |
+|---|---|---|
+| U14 | 1435/1675, 2 | 1435/1674, 1 |
+| U15 | 58/68, 6 | 33/35, 1 |
+| U33 | 39/45, 3 | 39/44, 2 |
+| U35 | 24/111, 3 | 23/110, 2 |
+| U36 | 17/216, 5 | 17/213, 2 |
+| U44 | 433/605, 0 | 385/603, 2 |
+
+U44 lost 4 image declarations (9CLO0, 9CLO1, RTSTA, RTEND): 9CLO0 was `DISP 4127`, refused, and the image rules
+that made it `INTEGER 9CLO0` (`array_cell_kind`, `refused_decls`) start from the refused statement; with no refusal
+they do not fire, and the missing names moved to other prelude lines. The rule was taken out again (tools/npl is as
+committed): it makes units worse, and in U15 it cannot reach the image anyway (next paragraph). Open: the
+displacement must come from the image words (the U14 way) also when the prelude does not write the refused DISP.
+
+**U15, END OF FILE at line 711.** Cause, read in WORK/U15/unit.npl and our MAC text: line 191 is `@LIB OLD` (after
+`MPRINT: ... X=:XREG`). OLD is never met before it, so under NPL-1896D's measured rules
+(`npl-lib-blocks-2026-12-20.md`, E08: `@LIB XX` with XX never met is false) the text is skipped up to an `@ELIB`, and
+the file has no `@ELIB` at all; the compile ends in END OF FILE after line 710 (the `@EOF` line). Our MAC text ends
+with `STX XREG`, the last statement before line 191. In ND's listing the addresses go on through the `@LIB OLD`
+regions (070624, 070625 ...), so the compile that made L07 took that text (the same as J17's `@LIB` regions,
+`npl-j17-listing-build-2026-12-21.md`). This is also why the five names' uses (lines 432-633) write no words here:
+they are all after line 191.

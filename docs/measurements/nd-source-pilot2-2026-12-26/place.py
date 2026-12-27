@@ -54,31 +54,49 @@ def read_edits(path):
     return out
 
 
-def unit_lines(km, unit, work, pre_lines):
-    """Steps 1-2: the cleaned unit with its stand-in lines replaced by PRE_LINES (one for one).
-    Returns (prelude lines, the unit's lines after the stand-ins)."""
+def standin_text(unit, work):
+    """Step 1: the unit cleaned (tools/npl/clean-unit.py, then the pilot's strip.py: comments off, written to
+    WORK/unit.clean.npl) with the stand-in lines of tools/npl/add-prelude.py in front: the form of a kernel-match
+    unit file. Returns that text."""
     w = lambda n: os.path.join(work, n)
     clean = run([sys.executable, "-I", os.path.join(P1, "strip.py")],
                 run([sys.executable, "-I", os.path.join(TOOLS, "clean-unit.py"), unit]))
     open(w("unit.clean.npl"), "w", encoding="latin-1", newline="\n").write(clean)
-    lines = run([sys.executable, "-I", os.path.join(TOOLS, "add-prelude.py"), w("unit.clean.npl")]).split("\n")
+    return run([sys.executable, "-I", os.path.join(TOOLS, "add-prelude.py"), w("unit.clean.npl")])
+
+
+def unit_lines(km, unit, work, pre_lines):
+    """Steps 1-2: the cleaned unit (standin_text) with its stand-in lines replaced by PRE_LINES (one for one).
+    Returns (prelude lines, the unit's lines after the stand-ins)."""
+    lines = standin_text(unit, work).split("\n")
     nstand = len(km.prelude_names(lines))
     if len(pre_lines) != nstand:
         raise ValueError("prelude has %d lines, the unit %d stand-in lines" % (len(pre_lines), nstand))
     return list(pre_lines), lines[nstand:]
 
 
-def version_values(km, symdir):
-    """{name: value} from the version's symbol lists (the base lists win, kernel-match.parse_symbol_lists)."""
+def symbol_lists(km, symdir):
+    """(base values, values from the other lists) of the version's lists in SYMDIR: kernel-match.parse_symbol_lists
+    on the lists of LISTS that exist, SYMBOL-1-LIST the one base list, as kernel-match --symbols reads them."""
     files = []
     for nm in LISTS:
         p = os.path.join(symdir, nm + ".SYMB.TXT")
         if os.path.exists(p):
             files.append((nm, open(p, encoding="latin-1").read()))
-    base, extra, _src, _cl = km.parse_symbol_lists(files)
+    base, extra, _src, _cl = km.parse_symbol_lists(files, 1)
+    return base, extra
+
+
+def merged_values(base, extra):
+    """{name: value}: EXTRA with BASE over it (a value of the base lists wins)."""
     values = dict(extra)
     values.update(base)
     return values
+
+
+def version_values(km, symdir):
+    """{name: value} from the version's symbol lists (symbol_lists; the base lists win)."""
+    return merged_values(*symbol_lists(km, symdir))
 
 
 def compile_unit(km, npl, plines, body, work, values):
