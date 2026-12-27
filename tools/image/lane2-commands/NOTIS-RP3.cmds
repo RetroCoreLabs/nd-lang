@@ -1,0 +1,26 @@
+# NOTIS-RP3 (NOTIS lane, 2026-12-27): NOTIS-RP2 (boot 509) again with the one pack difference taken away, to settle why
+# lane-2 run l2/nirpchk (2026-12-23) started INST-RP-100-C02 and boots 508 and 509 got "NO SUCH FILE NAME".
+# What is the same in nirpchk and 509 (records): pack app-wp1u md5 149ab2db8a6bee9b62c7c2d0b75ad69a; floppy
+# 211065C02-EN-01D md5 4c149ba1966d2810c323d63772767265 in floppy unit 0 from boot; machine.ini (the ND5000 SMD-only
+# machine, the same text as l2/nida5); SYSTEM on terminal 1; the typed lines SET-TERMINAL-TYPE ,93 /
+# ENTER-DIRECTORY,,FLOPPY-DISC-1,0 / INST-RP-100-C02; nirpchk's put.log and useradd.log are empty.
+# What differs (records):
+#  1. 509's runner puts (SYSTEM)MLAMACIMG:DATA (0 bytes) on the pack before the boot (b509-inputs.txt); nirpchk put
+#     nothing.
+#  2. The nd100x build: nirpchk ran on 2026-12-23, 509 on 2026-12-27.
+#  3. nirpchk had no MON trace (its emulator.err is 865 bytes of MFbus warnings), so the file name its command
+#     processor opened is not recorded.
+# This row: the same as NOTIS-RP2, but with NO file put on the pack (no MLAMACIMG:DATA; the runner's option for that),
+# and the MON trace ON. If INST-RP-100-C02 starts the installer here, difference 1 is the cause. If it still answers
+# NO SUCH FILE NAME, difference 2 is left: then the same row on the nd100x build of 2026-12-23 settles it.
+# Pack: a COPY of app-wp1u (md5 above; check it and write it to the inputs file). Floppy unit 0: a copy of
+# 211065C02-EN-01D (md5 above; check it), mounted at boot. Logged in as SYSTEM on terminal 1. No debugger.
+# What to read: whether the installer starts ("Installation of NOTIS-RP version C on ND-100") or "NO SUCH FILE NAME";
+# and in the MON trace, the calls between the INST-RP-100-C02 line and the next output (file names in MON 50B, 52B,
+# 256B, 274B, if any).
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+@|[:?] *$	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@|[:?] *$	30	INST-RP-100-C02
+SLEEP	90
+ESC	15
+@|[:?] *$	30	WHO-IS-ON
