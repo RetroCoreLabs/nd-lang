@@ -1,0 +1,18 @@
+# MLA-DBG1 (app lane, 2026-12-27): DEBUGGER-F01 as the FIRST program after log-in, on its own boot, MON trace on.
+# Why: every earlier lane-2 run of DEBUGGER-F01 (S78, M2DBU, MHR17, MLA-DBG) started it after other commands or
+#   programs. Here nothing runs before it, so its GMON lines are the first program calls in the trace and can be
+#   set against sintranx m26 call by call (sintranx: one 205B, then ERROR 14 AT 7; OUTSIDE SEGMENT BOUNDS, PAGE NO.: 100).
+# SET-UP: fresh base8 (md5 76b596e9e24c9029ed741b1387aa7eae), ND_WORK_USER=SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), NO LANE2_MON_LOG, no debugger, no floppy.
+#   LANE2_FILES: the test root's (BPUN-FILES)DEBUGGER-F01:BPUN (WSL ~/ts62-work/root-src/BPUN-FILES/DEBUGGER-F01.BPUN,
+#   107060 bytes, md5 e57902c4fcc38334e16c824f954b8d9e) put as (SYSTEM)DEBUGGER-F01:BPUN, as in M2DBU.
+# No command before LOAD-BINARY: the first line is typed at the first @ after log-in.
+# READ: every GMON line from LOAD-BINARY to the ERROR (or prompt), the screen, and the answers to HELP and EXIT.
+@	60	LOAD-BINARY DEBUGGER-F01:BPUN
+SLEEP	10
+KEYS	20	HELP\r
+SLEEP	10
+KEYS	20	EXIT\r
+SLEEP	10
+ESC	15
+@	30	WHO-IS-ON
