@@ -1,0 +1,26 @@
+# MLA-DENT1 (app lane, 2026-12-27): NORD DATA ENTRY 2196F (floppy ND-10053F-PART3) on real SINTRAN, started from its
+#   floppy: terminal type 0, roll mode, then HELP at its command prompt. No lane-2 boot has run it before.
+# Why: sintranx m33 (WSL ~/app-keep/sys-de33-m33, sys-de33b-m33, sys-de33c-m33): LOAD-BINARY prints
+#   "NORD DATA ENTRY: 2196F, 18.06.81", the terminal type list 0-7 and "TERMINAL TYPE?" (each typed character gets the
+#   question again until a digit). After 0 it prints "TERMINAL MODE (0=PAGE MODE,1=ROLL MODE)?" TWICE before reading;
+#   after 1 the screen shows "1&&", then HELP is echoed among tab characters and the prompt "COMMAND NAME:" follows.
+#   ESCAPE gives USER BREAK AT 1753B. Whether real prints the mode question once or twice, and "1&&", is what this row
+#   measures. Unlike SCREEN-DEFINE-K (MLA-SCRD1) this program does not print "ILLEGAL TERMINAL TYPE FROM SINTRAN".
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 = ND-10053F-PART3 (catalogue md5 90872aabc8e89d19a23bbd4c9a1f1028, a *-run* copy;
+#   FLOPPY-USER's DATA-ENTRY-2196F:BPUN, DATA-COMP-2195F:BPUN, DATA-EDIT-2392B:BRF, DATA-LOAD-2391B:BRF,
+#   DATA-MAIN-2393B:SYMB, DATA-BUNKE-A:SYMB).
+# READ: the banner; how many times each question prints; the bytes after "1" (the session log); what HELP gives at
+#   COMMAND NAME:; the USER BREAK address.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+TERMINAL TYPE	60	LOAD-BINARY (ND-10053F-PART3:FLOPPY-USER)DATA-ENTRY-2196F
+KEYS	30	0\r
+SLEEP	5
+KEYS	30	1\r
+SLEEP	10
+KEYS	30	HELP\r
+SLEEP	10
+ESC	15
+@	30	WHO-IS-ON
