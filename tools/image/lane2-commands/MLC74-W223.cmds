@@ -1,0 +1,25 @@
+# MLC74-W223 (lane 7, 2026-12-28, for main and MON lane low): what ACCRT-F00 reads at word 223B after TELNET-SERV-B05 ran
+#   on the same terminal. Why (round62-sort 9.45-9.46): ACCRT-F00 starts at 110143B, loads A from the word whose address
+#   is in 110254B (000223B) and ends at once (MON 134B, USER BREAK AT 110150B) when it is 0. On sintranx m38 it is 0 on a
+#   fresh terminal and non-zero after TELNET-SERV-B05 (whose image holds 150416B at 223B); real boot 260 gave NO SUCH
+#   FILE NAME / 110601B after the same four programs, and lane-c-round13 gave 110150B on a fresh log-in. This row runs only
+#   TELNET-SERV-B05, then ACCRT-F00, and reads the word.
+# SET-UP: a fresh copy of base8, ND_WORK_USER=SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1), debugger 4757 (attach
+#   after the first @). Put from the sintranx test root (WSL ~/ts62-work/root-src/<user>/<name>.<type>):
+#   (TCP-IP)TELNET-SERV-B05:PROG      356352  8d44a4795906d57d8614aa53e89a34ff
+#   (BPUN-FILES)ACCRT-F00:BPUN          8756  52840db76b224c2c83af8c571196d3ee
+# DEBUGGER, at flag "attached": a stop at 110146B (the JAF after LDA I 107), no condition. At each hit read the level and
+#   PCR from the stop itself (not assumed), then A (the value of word 223B as the program read it), then dspace:000223
+#   at that level, and the page-table entry of page 0 for that PCR. Continue at once. A stop that never comes is a result.
+# At flag "step1" (TELNET-SERV-B05 ended, ACCRT-F00 not yet typed): optional, read nothing (the program is not mapped).
+# Report: the screen line after LOAD-BINARY, the stop's level, PCR, A and the dspace word, and which program's pages map
+#   page 0 there if the page-table entry shows it.
+WAITFLAG	1800	attached
+.	60	(TCP-IP)TELNET-SERV-B05
+SLEEP	20
+ESC	20
+@	30	WHO-IS-ON
+WAITFLAG	1800	step1
+@	60	LOAD-BINARY (BPUN-FILES)ACCRT-F00
+ESC	20
+@	30	WHO-IS-ON

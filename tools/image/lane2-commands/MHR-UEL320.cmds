@@ -1,0 +1,42 @@
+# MHR-UEL320 (MON lane high, 2026-12-28, for NOTIS and main): what MON 320B UELogin reads and writes, from UE-LOGIN-C.
+#   m39 stops at it (NOTIS lane run sp12): UE-LOGIN-C call #313 at P=107240B, A=022000B D=1 T=0 X=022022B L=107232B.
+#   Real (boot 737, ~/mlow-keep/b737-emulator.err lines 14848-14855): 312B with A=320B first answers 050726B (the
+#   worker, UELOG in resident commoncode); then 320B from P=107241B, other programs' 131B/113B calls while it runs,
+#   and the return P+1 with A D T X unchanged. The carve (NDInsight re/mon-analysis/320B-UELogin) shows two loops over
+#   8-word records at 050726B, but not the argument meaning (link and arguments NOT VALIDATED). This row reads what
+#   the call changes in the program's memory.
+# SET-UP: as NOTIS-UEHL1 (boot 737): a fresh copy of ~/notis-lane/base/wp1w-dsid-rg.img.gz (unpacked md5
+#   438d034f474a62de81c245de9ff4f552), the machine.ini of ~/notis-lane/l2/nwp8, SYSTEM on the console, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), no floppy, no terminal 2; LANE2_DEBUGGER on a free port, LANE2_FLAG_DIR with flag
+#   'attached'.
+# DEBUGGER: check the attach with debug_status first. After 'attached', arm instruction stops at 107240B and 107241B
+#   with the condition A == 022000 (UE-LOGIN-C's own level and page table from the first stop; not assumed), and at
+#   050726B (the worker; any level). At 107240B (before the call): all registers, level, PCR, and 64 words at A
+#   (022000B-022077B) and 40 words at X (022022B up) read through that level; the 8 words at L-10B (107222B-107231B).
+#   At 050726B: all registers, level, PCR, and the CPU trace ring's last 200 instructions after it continues to the
+#   return (or the next stop). At 107241B (after the return): the same reads as at 107240B. Then disarm and continue.
+#   A stop that never comes is a result. If 320B is made twice (boot 737 had two), read both.
+# READ: the word-by-word difference of the A and X areas before and after; the worker's path in the trace ring;
+#   the screen (the UE main menu should come, as in 737).
+WAITFLAG	1800	attached
+@	30	SET-TERMINAL-TYPE ,93
+@	60	@MODE (USER-ENVIRONMENT)UE-LOAD:MODE,,,
+SLEEP	20
+KEYS	30	UE-FUNC-C START-PROFILE-MANAGER\r
+SLEEP	40
+KEYS	10	\r
+SLEEP	15
+@	30	LIST-REENTRANT
+KEYS	30	UE-LOGIN-C\r
+SLEEP	60
+KEYS	10	SYSTEM\r
+SLEEP	10
+KEYS	10	UEPASS\r
+SLEEP	10
+KEYS	10	\r
+SLEEP	60
+KEYS	10	7\r
+SLEEP	40
+KEYS	10	\033
+SLEEP	20	
+@	30	WHO-IS-ON
