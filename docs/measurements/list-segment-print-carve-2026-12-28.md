@@ -66,3 +66,30 @@ those values from somewhere measured (the open question for Q156), or the entry 
 
 - How the field reader at 035720B turns a name into the number **[NV]**.
 - Where the words of the table at 004321B come from for a segment ndmonlib loads itself **[NV]**.
+
+## How a segment NAME becomes the number (added 2026-12-28)
+
+Read from `003-S3CP.dis` and `.bin`. The reader LISTS calls (035720B, an entry of AGPAR) looks at the first character
+through the character classifier 036667B and jumps on its class (035766B-035777B) **[R]**. One of the targets,
+036272B, reads a word of letters and digits **[R]**:
+
+- 036301B-036323B: a run of digits, with an optional `D` or `B` after them, goes back to the number reader **[R]**.
+- 036342B-036373B: otherwise the characters are packed 6 bits each (036104B) into B-173B..B-171B, three words
+  **[R]**. A first character of class 1 gives the error at once (036356B-036362B). After the 7th character the count
+  test at 036367B-036372B (7 > count) fails and gives the error, so by this code a name may have at most 6
+  characters **[R]**. Real behaviour for 7 and 8 characters is NOT measured **[NV]**: S3XMSGD has 7.
+- 036405B-036421B: when B-176B is `S` (123B) the packed name goes to 037711B, the segment entry of the name
+  lookup **[R]**. B-176B is the value 027235B (O1REA) returned at 036272B, so it is not the typed character but a
+  mode the command gives (by this reading **[NV]**; `G` 107B is the other value tested, at 036334B).
+- 037711B: it unpacks the name back to text ending with an apostrophe and runs the MON call stored at 037710B,
+  **MON 322B GetSegmentNo (GSGNO)**, through `EXR` (037756B-037765B) **[R]**. The other entry, 037720B, does the same
+  with MON 151B (GetRTAddress) at 037707B for RT program names **[R]**. So the segment table search, and the rule for
+  shortened names, is GSGNO's (S3CP 041424B), the same one MON 322B gives a program. ndmonlib's 322B worker already
+  answers it from the host's segment list (lane 2 probes MONSG, MONSG4, MONSG5; mon_322B_GetSegmentNo.c).
+- A name GSGNO does not find takes the normal return (036421B, `JMP I` to 036260B): `LDA 11` loads 336B from
+  036271B, and MON 64B prints **ILLEGAL SEGMENT NAME** (036243B-036247B) **[R]**. This is what boot 772 measured for
+  PICD01 **[M]**. A name it finds takes the skip return to 036157B with the number in A, and LISTS goes on as for a
+  typed number **[R]**.
+
+So for ndmonlib: LIST-SEGMENT <name> = MON 322B's lookup of that name, then the number form above. The name rules
+(how short a form matches, at most 6 characters) are GSGNO's and the reader's; only PICD01 (unknown) is measured.
