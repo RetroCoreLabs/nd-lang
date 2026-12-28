@@ -1,0 +1,28 @@
+# MLC74-HLD2 (lane 7, 2026-12-28): CC-COM-100 alone, the half of row MLC74-HLD1 that never ran in boot 689
+#   (OES-MAIN-A00 did not leave on ESCAPE, so CC-COM-100 was typed into its menu).
+#   In boot 670 (row MLC74-CTL1) CC-COM-100's last call is MON 50B from 160106B (opening CC-COM-100:PROG, A=160016
+#   X=157623 T=3 D=124) with no return, and ESCAPE gives USER BREAK AT 2176B; sintranx m36 answers the same call skip
+#   with A=101 (round62-sort-2026-12-25 section 9.20). In boot 689 the OES-MAIN-A00 hold of boot 668 did not come back,
+#   with terminal 2 logged in; so this row keeps terminal 2 logged in the same way.
+#   Read: (1) in the timestamped session log (and the times index), whether [GRET 50B] for P=160106 comes, and when;
+#   (2) whether terminal 1 echoes HELP or the program takes it; (3) WHO-IS-ON on terminal 2 during the wait;
+#   (4) the ESCAPE answer (2176B, 154020B or other).
+# SET-UP: base8, user SYSTEM (ND_WORK_USER=SYSTEM); guest MON trace on; LANE2_TELNET_PORT (terminal 2); no debugger,
+#   no floppy. LANE2_FILES under SYSTEM: CC-COM-100:PROG b4c5191257dc242fbed6d56a522a22bf (as in boot 670).
+@ *$	30	SET-AVAILABLE
+2:KEYS	10	\r
+SLEEP	5	
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+SLEEP	5	
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	CC-COM-100\r
+SLEEP	60	
+2:KEYS	20	WHO-IS-ON\r
+SLEEP	10	
+KEYS	20	HELP\r
+SLEEP	10	
+ESC	20
+@	30	WHO-IS-ON
+2:KEYS	15	LOGOUT\r
+SLEEP	5	
