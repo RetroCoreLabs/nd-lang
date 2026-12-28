@@ -1,0 +1,40 @@
+# MHR-LEDT2 (MON lane high, 2026-12-28): LED-FORTRAN-A01 on terminal type 2 (not 93), for LED's 334B with error 10033B.
+# Why: sintranx m37 (app lane run WSL ~/app-keep/sys-t3-m37, n.txt) set SET-TERMINAL-TYPE ,2 before LED. Its 16B gave
+#   120002B, its DDBTABLES read holds "This terminal type is unknown", and LED's EXIT then ran 413B, 72B and 334B
+#   10033B (ND-500 log 3, #71-#73), which stops by name. Every real LED record so far ran on type 93 (boot 643 on
+#   terminal 1, boot 692 on terminal 39), and LED's EXIT there ran 413B, 72B, 504B x3 and MON 0, with no 334B. So
+#   the m37 stop may be the terminal type, not the terminal. NOT VALIDATED: that real calls 334B on type 2.
+# CHANGE FROM MLA-LED1: SET-TERMINAL-TYPE ,2 instead of ,93, and LANE2_MON_LOG=20000 (the ND-500 calls are the
+#   point). Everything else as MLA-LED1, on terminal 1.
+# SET-UP: a copy of ~/laneH-keep/nll/NLL.IMG (md5 ea6f132b32aeab714eb9de3c3deb1671), user SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), LANE2_MON_LOG=20000 (see CHANGE above), no debugger, keep the file list before and after.
+#   LANE2_FILES from the sintranx test root (SYSTEM): PLANC-500-G00:DOM (md5 b55b3134315b6a85a0ce6215c723bc0b),
+#   LINKER-B01:DOM (md5 a01e3fd3d307add8b4789e61c2c55e1a), LINKER-B01:INIT (md5 3d2c4df1a56f9af52286ff5aecdd457d),
+#   LINKER-B01:HELP (md5 c171183fdc2fbcda16a88a0f75493fa1), LED-FORTRAN-A01:DOM (md5 825ab7d2cd9a3d224ba9ce4a3be7b315).
+#   NOT VALIDATED: that NLL.IMG has room and that these files run there as they are; the screen will show it.
+#   Source, as a (SYSTEM) file put with CR LF and even parity like APPF2: tools/image/nd500-probes/HELLO500.PLNC as
+#   HELLO500:PLNC.
+# READ: the screen from ND LED-FORTRAN-A01 to @; in emulator.err LED's ND-500 calls from 16B and 17B to MON 0,
+#   and 334B with its answer (FUNCV, K, the bytes written) if it comes.
+@	30	SET-TERMINAL-TYPE ,2
+\*	60	ND PLANC-500-G00
+\*	120	COMPILE HELLO500,"HELLO500:LIST","HELLO500"
+IN:@	30	EXIT
+KEYS	60	ND LINKER-B01\r
+SLEEP	15
+KEYS	30	OPEN-DOMAIN "HELLO500"\r
+SLEEP	10
+KEYS	30	LOAD HELLO500\r
+SLEEP	20
+KEYS	30	CLOSE\r
+SLEEP	30
+IN:@	30	EXIT
+KEYS	60	ND LED-FORTRAN-A01\r
+SLEEP	20
+KEYS	30	HELLO500\r
+SLEEP	20
+KEYS	30	HELP\r
+SLEEP	15
+KEYS	30	EXIT\r
+SLEEP	30
+@	60	WHO-IS-ON
