@@ -1,0 +1,164 @@
+% RT44 - ND-100 probe as an RT program (NOTIS lane, 2026-12-28): MON 44B GetUserEntry called by an RT program, as the
+% User Environment profile server UEXPS does (it asks for "SYSTEM'" at 146226B; real boot 737 gave the skip, sintranx gave
+% P+1 A=25B; notis-lane page, "Q150, step 1"). The manual (44B YAML) says only user RT and user SYSTEM may read other
+% users' entries; what an RT program gets is not measured. Then MON 214B GetUserName with T 0, A 0 (as MONUS case U
+% asks for the user logged in): which user an RT program counts as.
+% Output on device 1 (as RTWT writes): for each case CR LF, the case letter, then N (P+1) or S (skip), A, and 8 words of
+% the buffer (052525 put in before the call, so an untouched buffer shows 052525).
+%   A  44B "SYSTEM'"     B  44B "RT'"     C  44B "NOSUCH'"     U  214B GetUserName (T 0, A 0, X the buffer)
+% Then MON 0. The subroutines are those of RTWT.MAC.
+START,  JPL I   KNL
+        SAA     101
+        JPL I   KOUT
+        LDA     KNA
+        JPL I   KC44
+        JPL I   KNL
+        SAA     102
+        JPL I   KOUT
+        LDA     KNB
+        JPL I   KC44
+        JPL I   KNL
+        SAA     103
+        JPL I   KOUT
+        LDA     KNC
+        JPL I   KC44
+        JPL I   KNL
+        SAA     125
+        JPL I   KOUT
+        JPL I   KFIL
+        SAT     0
+        SAA     0
+        LDX     KBUF
+        MON     214
+        JMP     UN
+        STA     RA
+        SAA     123
+        JMP     US
+UN,     STA     RA
+        SAA     116
+US,     JPL I   KSHO
+        JPL I   KNL
+        MON     0
+KNA,    NA
+KNB,    NB
+KNC,    NC
+KBUF,   BUF
+KC44,   C44
+KFIL,   FIL
+KSHO,   SHO
+KOUT,   OUT
+KNL,    NL
+KPOCT,  POCT
+KSPC,   SPC
+RA,     0
+)FILL
+NA,     'SYSTEM'''
+NB,     'RT'''
+NC,     'NOSUCH'''
+)FILL
+% C44: A the name. 44B with X the name and A the buffer, then N or S, A and the buffer words.
+C44,    STA     NAM
+        COPY    SL DA
+        STA     R44
+        JPL I   KFIL
+        LDX     NAM
+        LDA     KBUF
+        MON     44
+        JMP     C4N
+        STA     RA
+        SAA     123
+        JMP     C4S
+C4N,    STA     RA
+        SAA     116
+C4S,    JPL I   KSHO
+        JMP I   R44
+NAM,    0
+R44,    0
+% SHO: A the letter N or S, RA the A after the call: prints the letter, A, and 8 buffer words.
+SHO,    STA     LET
+        COPY    SL DA
+        STA     RSH
+        LDA     LET
+        JPL I   KOUT
+        JPL I   KSPC
+        LDA     RA
+        JPL I   KPOCT
+        LDA     KBUF
+        STA     BP
+        SAA     -10
+        STA     BC
+SHL,    JPL I   KSPC
+        LDX     BP
+        LDA     ,X
+        JPL I   KPOCT
+        MIN     BP
+        MIN     BC
+        JMP     SHL
+        JMP I   RSH
+LET,    0
+RSH,    0
+BP,     0
+BC,     0
+% FIL: 052525 into the 40B buffer words.
+FIL,    COPY    SL DA
+        STA     FRET
+        LDA     KBUF
+        STA     FP
+        SAA     -40
+        STA     FC
+FIL1,   LDA     K525
+        LDX     FP
+        STA     ,X
+        MIN     FP
+        MIN     FC
+        JMP     FIL1
+        JMP I   FRET
+FRET,   0
+FP,     0
+FC,     0
+K525,   52525
+)FILL
+BUF,    0
+*+40/
+NL,     COPY    SL DA
+        STA     NRET
+        SAA     15
+        JPL     OUT
+        SAA     12
+        JPL     OUT
+        JMP I   NRET
+SPC,    COPY    SL DA
+        STA     SRET
+        SAA     40
+        JPL     OUT
+        JMP I   SRET
+POCT,   STA     PV
+        COPY    SL DA
+        STA     PRET
+        LDA     PV
+        SHA     ROT 1
+        STA     PV
+        AND     (1
+        AAA     60
+        JPL     OUT
+        SAA     -5
+        STA     PCN
+PL,     LDA     PV
+        SHA     ROT 3
+        STA     PV
+        AND     (7
+        AAA     60
+        JPL     OUT
+        MIN     PCN
+        JMP     PL
+        JMP I   PRET
+OUT,    SAT     1
+        MON     2
+        JMP     *+1
+        EXIT
+NRET,   0
+SRET,   0
+PV,     0
+PRET,   0
+PCN,    0
+)FILL

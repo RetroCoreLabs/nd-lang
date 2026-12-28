@@ -1,0 +1,38 @@
+# RT44 (NOTIS lane, 2026-12-28): MON 44B GetUserEntry from an RT program, and which user an RT program counts as
+#   (MON 214B GetUserName, T 0, A 0). Why: in the User Environment log-in, the profile server UEXPS (an RT program, started
+#   with RT UEXPS) asks 44B for "SYSTEM'". Real boot 737 gave the skip, sintranx gave P+1 A=25B, and that 25B is the
+#   status UEXPS sends back to UE-LOGIN-C (notis-lane page, "Q150, step 1"). ndmonlib's 44B gives 25B when the session
+#   user is neither SYSTEM nor the user asked for. The manual says only RT and SYSTEM may read other users' entries; what
+#   an RT program gets is not measured.
+# The probe source is tools/image/nd100-probes/RT44.MAC. It is assembled and loaded the way row RTWT does it (FMAC,
+#   RT-LOADER, NEW-SEGMENT 135, CHANGE-RT-DESCRIPTION as RTWT), started with RT. Its output goes to device 1.
+#   Cases: A 44B "SYSTEM'", B 44B "RT'", C 44B "NOSUCH'", U 214B GetUserName. Each prints N or S, A, then 8 buffer words
+#   (052525 before the call).
+# SET-UP: as RTWT: ND_WORK_USER=SYSTEM, LANE2_FILES with RT44:MAC on SYSTEM, the default base image of RTWT. MON trace
+#   on (ND100X_GUEST_MON_TRACE=1), so the 44B and 214B calls and their registers are in emulator.err. No debugger.
+# NOT VALIDATED: that segment 135 is free on that pack (it was for RTWT), and that RT44 assembles clean - the DIAGNOSTICS
+#   line shows it.
+# READ: the four lines on the console; in emulator.err the GMON/GRET 44B and 214B lines of the RT program.
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM RT44:MAC,,"RT44:BRF"
+@	30	)9TSS
+LOADER	60	RT-LOADER
+\*	30	NEW-SEGMENT 135,2,,,
+ADDRESS	30	DECLARE-PROGRAM RT44
+\*	30
+\*	60	LOAD RT44,135,
+\*	60	END-LOAD
+PROGRAM	30	CHANGE-RT-DESCRIPTION
+PRIORITY	30	RT44
+ONE	30	50
+TWO	30	135
+ADDRESS	30
+RING	30
+INITIAL	30	2
+ALTERNATIVE	30
+\*	30
+@	30	EXIT-LOADER
+@	30	RT RT44
+SLEEP	15
+@	30	LIST-RT-DESCRIPTION RT44
