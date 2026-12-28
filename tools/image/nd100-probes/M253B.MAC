@@ -87,10 +87,10 @@ MAIN,   JPL     NL
         JPL     OUT
         LDX     (177701
         SAA     -77
-        JPL     FILL
+        JPL     FIL1
         SAX     0
         SAA     -100
-        JPL     FILL
+        JPL     FIL1
         LDX     (177701
         JPL     CALL
         JPL     NL
@@ -110,58 +110,6 @@ MAIN,   JPL     NL
         JPL     OUT
         JPL     NL
         MON     0
-% FILL: A = -count, X = the first word; each word set to 177777B
-FILL,   STA     FCN
-        COPY    SL DA
-        STA     FRET
-FL,     LDA     (177777
-        STA ,X  0
-        COPY    SX DA
-        AAA     1
-        COPY    SA DX
-        MIN     FCN
-        JMP     FL
-        JMP I   FRET
-% DUMP: A = -count, X = the first word; prints a space and each word in octal
-DUMP,   STA     DCN
-        COPY    SL DA
-        STA     DRET
-DL,     STX     DX
-        LDA ,X  0
-        JPL     WOCT
-        LDX     DX
-        COPY    SX DA
-        AAA     1
-        COPY    SA DX
-        MIN     DCN
-        JMP     DL
-        JMP I   DRET
-CALL,   COPY    SL DA
-        STA     CRET
-        SAA     56
-        MON     334
-        JMP     RN
-        STA     RA
-        SAA     123
-        JMP     RS
-RN,     STA     RA
-        SAA     116
-RS,     STA     RL
-        JPL     NL
-        LDA     RL
-        JPL     OUT
-        JPL     SPC
-        LDA     RA
-        JPL     POCT
-        JMP I   CRET
-RA,     0
-RL,     0
-CRET,   0
-FCN,    0
-FRET,   0
-DCN,    0
-DRET,   0
-DX,     0
 )FILL
 WOCT,   STA     WV
         COPY    SL DA
@@ -213,4 +161,56 @@ SRET,   0
 PV,     0
 PRET,   0
 PCN,    0
+% FIL1: A = -count, X = the first word; each word set to 177777B
+FIL1,   STA     FCN
+        COPY    SL DA
+        STA     FRET
+FL,     LDA     (177777
+        STA ,X  0
+        COPY    SX DA
+        AAA     1
+        COPY    SA DX
+        MIN     FCN
+        JMP     FL
+        JMP I   FRET
+% DUMP: A = -count, X = the first word; prints a space and each word in octal
+DUMP,   STA     DCN
+        COPY    SL DA
+        STA     DRET
+DLP,    STX     DXS
+        LDA ,X  0
+        JPL     WOCT
+        LDX     DXS
+        COPY    SX DA
+        AAA     1
+        COPY    SA DX
+        MIN     DCN
+        JMP     DLP
+        JMP I   DRET
+CALL,   COPY    SL DA
+        STA     CRET
+        SAA     56
+        MON     334
+        JMP     RN
+        STA     RA
+        SAA     123
+        JMP     RS
+RN,     STA     RA
+        SAA     116
+RS,     STA     RL
+        JPL     NL
+        LDA     RL
+        JPL     OUT
+        JPL     SPC
+        LDA     RA
+        JPL     POCT
+        JMP I   CRET
+RA,     0
+RL,     0
+CRET,   0
+FCN,    0
+FRET,   0
+DCN,    0
+DRET,   0
+DXS,    0
 )FILL
