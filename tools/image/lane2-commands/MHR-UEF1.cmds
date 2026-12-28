@@ -1,0 +1,16 @@
+# MHR-UEF1 (MON lane high, 2026-12-28): UE-FUNC-NO-B01 with HELP typed, as round 81 did; what 16B answers on real
+#   and whether real reaches the 65B at 117257B. new-planc docs/measurements/list-segment-print-carve-2026-12-28.md
+#   (section UE-FUNC-NO-B01). 2176B itself is explained (ESCER, CMDFF not 0; nd100-instruction-diffs-2026-12-23.md 5).
+# SET-UP: a copy of the base8u pack (md5 47111d9d, as boot 355), user USER-ENVIRONMENT, MON trace on, LANE2_DEBUGGER
+#   on a free port, LANE2_FLAG_DIR with flag 'attached'. The program file as on the pack.
+# DEBUGGER: after 'attached', instruction stops at 120425B (16B has returned) and 117256B (the 65B); the level and
+#   page table from the stop, not assumed. At 120425B read A and T; at 117256B read A D T X. Continue at once after
+#   each. A stop that never comes is a result too.
+# READ: the screen after HELP, the stops in order, the ESCAPE answer (USER BREAK address).
+WAITFLAG	1800	attached
+KEYS	60	UE-FUNC-NO-B01\r
+SLEEP	20	
+KEYS	60	HELP\r
+SLEEP	30	
+ESC	60	
+@	30	WHO-IS-ON

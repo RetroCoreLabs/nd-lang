@@ -120,13 +120,12 @@ the log) **[R]**:
   real would answer 0 for terminal 37 on base8u unless something set its type. Where sintranx gets 100000B is
   NOT VALIDATED (the host's start types are the first place to look). Then the program called 65B with A=010066B,
   so the 16B answer is the first candidate for the different path. That link is NOT VALIDATED.
-- **Where real waits at 2176B.** 2176B is not this program's own code: Bank 1 word 2176B is LDD ,B -163, not a MON
-  call. TCCOM and CC-COM-100 have other words there (TCCOM has 0), and real still gave USER BREAK AT 2176B for both.
-  GREP and FONTLOAD give 2176B as well when ESCAPE comes during a 1B line read
-  (escape-user-break-lane2-2026-12-20.md section 5), and so does an ESCAPE at a HOLD question through 70B.
-  So 2176B is the address SINTRAN shows for a program held in a line read, not a place in the program. Prediction
-  (NOT VALIDATED): in boots 332 and 355 real was held in the SAME first 1B as sintranx (113566B), because those
-  rows typed no HELP (round62-sort section 6.6, boot 332: "HELP not typed"). Real never got as far as 16B, so these
-  boots show no difference from m38 yet.
-- To settle it, a row must do what round 81 did. Run UE-FUNC-NO-B01 as USER-ENVIRONMENT on base8u, type HELP, keep
-  the MON log, and read the 16B answer and the call after it. ESCAPE then shows where real is held after HELP.
+- **Where real waits at 2176B: my first prediction was WRONG and is withdrawn.** nd100-instruction-diffs-2026-12-23.md
+  section 5 already measured this on lane 2 with HELP typed. Real still gives USER BREAK AT 2176B, so it is not a
+  missing HELP. DAP at ESCER (S3CP 042314B) showed that CMDFF was 144450B, not 0. ESCER then takes its first exception
+  and does not copy the program's P, so ESCOP's 002176B is what gets printed. 2176B is therefore not a call the
+  program is held in. That fits what I read: Bank 1 word 2176B is LDD ,B -163, and TCCOM and CC-COM-100 have other
+  words there. Commit 9cd1d454b (rows UEFN1-3, MON lane low) also says that from terminal 39 real makes 263B, 16B and
+  the 65B 10066B as sintranx does. Still open (from that page): which call sets CMDFF, and why round 81's terminal
+  differs. The row MHR-UEF1 (debugger stops after 16B and at the 65B, on the row's own terminal) reads the 16B
+  answer and whether the 65B is reached.
