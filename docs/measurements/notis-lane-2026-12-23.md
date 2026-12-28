@@ -1867,3 +1867,19 @@ Why the number is 36, read in the code:
 - The first stop on m36 is `UE-AUTOMATIC-LOGIN N,1,39`: "not done: ... with other than two parameters (one terminal) is not built". Real (boot 691) answers `@` and turns UE log-in on for terminal 39.
 - The questions form also stops by name on m36 (real asks ALL TERMINALS / ENABLE / TERMINAL NUMBER).
 - The "press any key" prompt takes the first letter of the next line, so the script types a spare WHO-IS-ON there. Run folder ~/notis-lane/sx/sue15 (60 MB, logs gzipped).
+
+## sue16: every UE-AUTOMATIC-LOGIN form on sintranx m37, against boot 691
+
+sintranx m37 (`/home/ronny/m37-sxpin/sintranx`, md5 869766658e882be08565b2c85c2f2f6e; sintranx 0abffd5 = nd100x 1c5b2c5 + nd500x a229652 + ndmonlib cdbd475). Same steps as sue15 (`notis-ue-forms.sh`, TERM 1 window closed). The profile server started ("UE P.server is started"); WHO-IS-ON showed only terminals 1 and 670.
+
+| Form | Real SINTRAN (boot 691) | m37 (sue16) | Same? |
+|---|---|---|---|
+| N,1,39 | @, UE log-in at ESC | stops by name: "with other than two parameters (one terminal) is not built" | no (first stop) |
+| N,0,39 | @ | @ | yes |
+| Y,1 | @, UE log-in at ESC | stops by name: "only Y 0 (all terminals, off) is built" | no |
+| Y,0 | @ | @ | yes |
+| N,2,39 | ILLEGAL PARAMETER | ILLEGAL PARAMETER | yes |
+| no parameters | ALL TERMINALS ? / ENABLE=1/DISABLE=0: / TERMINAL NUMBER:, then @ | the same three questions, in the same order; with N,1,39 as the answers it stops by name, as N,1,39 does | questions yes; answer N,1,39 no |
+| N,1,0 | @ (acts on its own terminal) | stops by name: "other than two parameters (one terminal) is not built" | no |
+
+All three stops are the forms that turn automatic log-in ON (Q146, still open). Every OFF form and the illegal form match boot 691.
