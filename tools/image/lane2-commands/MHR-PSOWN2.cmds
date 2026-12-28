@@ -1,0 +1,48 @@
+# MHR-PSOWN2 (MON lane high, 2026-12-28): ndmonlib BUGS M258, the open part: which directory SINTRAN III counts a
+#   :PSEG/:DSEG standard domain through when the user who defined it is not the user who runs it. sintranx makes the
+#   logged-in user the owner (nd500_domain.c), so it counts through that user's DESCRIPTION-FILE:DESC.
+#   Boot 742 (MHR-PSOWN, run by SYSTEM) moved no open count and no last-read time on any of the five files, but its
+#   trace held no ND-500 monitor calls, so whether the ND-500 opened them uncounted was not seen.
+# Here: SYSTEM defines a new standard domain MHRSD on (DOMAIN-USER)LINKAGE-LOAD-H02, then DOMAIN-USER runs it (ENTER,
+#   as in MLA-CPDOM), then SYSTEM reads the counts again.
+# SET-UP: a fresh copy of ~/laneH-keep/nll/NLL.IMG (md5 ea6f132b32aeab714eb9de3c3deb1671), user SYSTEM.
+#   RUN WITH: ND100X_GUEST_MON_TRACE=1 and LANE2_MON_LOG=100000 (so the ND-500's own monitor calls over the bus show,
+#   as in MLA-CPDOM). No debugger, no floppy, no extra files.
+# Step flags: none. This row has no debugger, so nothing can stop the CPU between steps; each step waits for its
+#   prompt on the screen.
+# NOT VALIDATED: that ENTER DOMAIN-USER needs no password on NLL.IMG (MLA-CPDOM used it on base8); the screen after it
+#   shows. That the ND-500 monitor prompt is ":" and Nll's is "Nll:" (boot 742 printed "Nll:").
+# READ:
+#   - LIST-STANDARD-DOMAINS before and after the DEFINE (who is shown as owner, if anything).
+#   - The open counts and last-read times of the five files at the three FILE-STATISTICS points: before the DEFINE,
+#     after the DEFINE, after DOMAIN-USER's run.
+#   - In the MON log: every 50B/43B (ND-100 and ND-500) between "ND MHRSD" and its EXIT, with the file name or number,
+#     decoded in order.
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (SYSTEM)DESCRIPTION-FILE:DESC,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (DOMAIN-USER)DESCRIPTION-FILE:DESC,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:PSEG,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:DSEG,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:LINK,TERMINAL
+ND-50	60	ND
+:	60	ABORT-BATCH-ON-ERR OFF
+:	60	LIST-STANDARD-DOMAINS
+:	60	DELETE-STANDARD-DOMAIN MHRSD
+:	60	DEFINE-STANDARD-DOMAIN MHRSD (DOMAIN-USER)LINKAGE-LOAD-H02
+:	60	LIST-STANDARD-DOMAINS
+IN:@	60	EXIT
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (SYSTEM)DESCRIPTION-FILE:DESC,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (DOMAIN-USER)DESCRIPTION-FILE:DESC,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:PSEG,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:DSEG,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:LINK,TERMINAL
+@	30	ENTER DOMAIN-USER
+@	30	WHO-IS-ON
+Nll: *$	60	ND MHRSD
+IN:@	30	EXIT
+@	30	ENTER SYSTEM
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (SYSTEM)DESCRIPTION-FILE:DESC,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (DOMAIN-USER)DESCRIPTION-FILE:DESC,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:PSEG,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:DSEG,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:LINK,TERMINAL
+@	30	WHO-IS-ON
