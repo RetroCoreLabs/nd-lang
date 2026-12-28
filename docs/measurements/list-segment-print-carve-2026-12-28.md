@@ -210,3 +210,34 @@ What would settle the open ones:
 - UE-RUN-NO-B02: a real run on terminal 39, as boot 717 did for UE-PMAN-NO-B00, with HELP typed and a late ESCAPE.
 - UE-RENAME: a real run with the same SYSTEM files as the test root (lane 7's note).
 - TELEFIX: the ESCAPE carve.
+
+## UE-RUN-NO-B02 on an ordinary terminal: already measured, the same (added 2026-12-28)
+
+Boot 717 (row MHR-UET3) already ran UE-RUN-NO-B02 on terminal 39 (47B) with HELP and a later ESCAPE
+(`~/mlow-keep/b717-emulator.err` from line 10580) **[V]**. Its calls, in order: 321B, 312B, 321B, 260B, 312B, 262B,
+143B (117016B), 13B, 263B, 16B, 48 × 2B from 120023B on T=47B, 3B, 4B, 1B (120107B, "H"), 312B, 321B (A=4), 312B,
+317B, 312B, 317B, 0B (116554B). The rest of HELP ("ELP") then went to @ (`"ELP"` NO SUCH FILE NAME). These are the
+same calls, return addresses and arguments as round 81 on terminal 37 (from #65 on: 2B, 3B, 4B, 1B, 312B, 321B A=4,
+312B, 317B, 312B, 317B, 0B). So **UE-RUN-NO-B02 is the same as real on an ordinary terminal**. Boot 678's loop was the
+console case, as for UE-PMAN-NO-B00. No new row is needed.
+
+## TELEFIX-A-RECE-C: its own escape path (prediction, added 2026-12-28)
+
+Read from the program file (SYSTEM TELEFIX-A-RECE-C:PROG, one bank 0-6021B, start 1303B; disassembled with
+nd100-dis after swapping the bytes) and the full sintranx MON log of round 75
+(`~/ts62-work/mon-logs-r75/g5898-07/TELEFIX-A-RECE-C-20261227-143306-T37-4.LOG`) **[R]**:
+
+- Call #2 is **71B DisableEscape** from 005241B (T=1, in the library wrapper at 005237B). sintranx made it and
+  answered P+1 ok. With escape off, an ESCAPE reaches the program as a byte, 033, through 1B.
+- The program then counts ESC bytes itself (001222B-001257B): it reads a byte through the 1B wrapper (004706B) and
+  compares it with 033 (SAT 33, SKP IF DA EQL ST). On a match it adds 1 to a counter, and when the counter reaches 3
+  it takes the exit at 001242B (A=0). The text `$*** TELEFIX-RECEIVER ABORTED ***` is at 001176B; its address is the
+  word at 001167B. The 70B CallCommand wrapper at 005233B is the likely way to the logout (`--EXIT--`), NOT
+  VALIDATED.
+- In sintranx's log the ESCAPE did arrive as data: one 1B returned A=033B. The program then went on with its protocol
+  and waited in 1B again (#76).
+- Prediction (NOT VALIDATED): the difference is **how many ESC bytes reach the program**, not a missing call. On real
+  three ESCs in a row came in (boot 670: the runner's ESCAPE plus its recovery ESCAPEs, which type ESCAPE up to twice).
+  In the round only one was counted. So the 71B path is built. To settle it, compare the ESC bytes typed in boot 670
+  with the round's, or run a row that types ESC three times. This is for MON lane low (ESCAPE). No ndmonlib change
+  is indicated yet.
