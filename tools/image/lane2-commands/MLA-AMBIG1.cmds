@@ -1,0 +1,21 @@
+# MLA-AMBIG1 (app lane, 2026-12-28): what real SINTRAN answers when a shortened file name fits two files.
+# Why: the UE C03 installer (UE-INSTALL-C01) opens "UE-RENAME:PROG" (MON 50B OpenFile, no user, type PROG). On sintranx
+# m39, with both (SYSTEM)UE-RENAME-A01:PROG and (SYSTEM)UEER-RENAME-D00:PROG present, that open returns error 57B and the
+# installer prints 'File "UE-RENAME:PROG" is not copied (error code 47 from open file).' (WSL ~/app-keep/sys-uec3-39,
+# log ...-T36-9.LOG, call #5161). Real lane B (queinst1b) had neither file, so it never met the case.
+# Pack: a copy of base8 (WSL ~/mlow-bA/base8.img, md5 76b596e9e24c9029ed741b1387aa7eae); base8 holds no *RENAME* file
+# (ndtool -t, 2026-12-28). Logged in as SYSTEM: ND_WORK_USER=SYSTEM.
+# LANE2_FILES, both raw from the sintranx test root, SYSTEM folder:
+#   UE-RENAME-A01.PROG  md5 551c6a0b2b5ab7f88cec00ef0e969435  as SYSTEM/UE-RENAME-A01:PROG
+#   UEER-RENAME-D00.PROG md5 45293a5c87f44be1385a450d62341256 as SYSTEM/UEER-RENAME-D00:PROG
+# The commands go through the command processor, not the installer's own MON 50B. That OPEN-FILE and LIST-FILES look the
+# name up the same way MON 50B does is NOT VALIDATED; a MON 50B probe would be the next step if they differ.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	LIST-FILES UE-RENAME:PROG,TERMINAL
+@	30	LIST-FILES UEER-RENAME:PROG,TERMINAL
+@	30	OPEN-FILE UE-RENAME:PROG,R
+@	30	OPEN-FILE UE-RENAME-A01:PROG,R
+@	30	OPEN-FILE UEER-RENAME:PROG,R
+@	30	LIST-OPEN-FILES
+@	30	CLOSE-FILE -1
+@	30	WHO-IS-ON
