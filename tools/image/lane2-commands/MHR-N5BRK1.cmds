@@ -6,15 +6,18 @@
 # SET-UP: as MHR-LEDT2 (boot 727): a copy of ~/laneH-keep/nll/NLL.IMG (md5 ea6f132b32aeab714eb9de3c3deb1671), user
 #   SYSTEM, MON trace on, LANE2_MON_LOG=20000, LED-FORTRAN-A01:DOM (md5 825ab7d2cd9a3d224ba9ce4a3be7b315) put on
 #   (SYSTEM); LANE2_DEBUGGER on a free port, LANE2_FLAG_DIR with flags 'attached' and 'esc'.
+# FOUND SINCE (MON high, from boot 727's MON trace lines 200230-200420): the ND-100 program ND-500-MON-J (the text is
+#   in (SYSTEM)ND-500-MON-J:PROG at file byte 170002, md5 67d0bbb5248646a06350e4902c8d46fd) prints the text itself with
+#   2B from P=176274B, after its waiting 60B (P=146257B, A=000463B) comes back skip A=0. Between the text and the
+#   numbers it makes 60B with A=000503B D=000077B; after the numbers 60B A=000304B D=3 and 60B A=000301B D=16, then 0B.
+#   So what this row must read is what those 60B calls get back (the MON trace shows registers only).
 # DEBUGGER: after 'attached', let LED start and reach its 503B wait (the screen shows nothing after ND LED-FORTRAN-A01).
-#   Then set flag 'esc'. Before the row types ESCAPE: turn the CPU trace ring on (as large as it goes) and arm an
-#   instruction stop on the terminal output path for terminal 1 if one is known (else rely on the ring). After the
-#   ESCAPE, pause as soon as the screen shows " *** N" (or after 2 s), and read the trace ring back to the first
-#   instruction that stored or output the byte 'N' (116B) after ' *** '. Note for that code: P, level, PCR, the
-#   segment the PCR maps there, 40 words around P, and where the text words come from (the address of "N500 USER
-#   BREAK" in memory, read through that PCR, with 40 words around it). Also the registers that hold 1 and 770416B
-#   (or this run's numbers) when they are turned into text.
-# READ: where the text is printed, which level and segment, where the two numbers come from.
+#   Then arm an instruction stop at 146257B (the return of ND-500-MON-J's MON 60B) with condition A == 000463 or
+#   A == 000503 or A == 000304 or A == 000301 (the ND-500-MON-J level; take the level and PCR from the first hit), and
+#   a second stop at 146256B (the MON 60B itself) with the same condition. Set flag 'esc'. At each 146256B hit (before
+#   the call): all registers, and 20 words at A and 20 at X through that PCR. At each 146257B hit (after): the same
+#   words again. Do this for the four calls after the ESCAPE. Then disarm and continue.
+# READ: the four 60B parameter blocks before and after (which words carry the break, the segment 1 and the 770416B).
 @	30	SET-TERMINAL-TYPE ,2
 WAITFLAG	1800	attached
 KEYS	60	ND LED-FORTRAN-A01\r
