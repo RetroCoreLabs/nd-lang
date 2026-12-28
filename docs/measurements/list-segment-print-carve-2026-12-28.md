@@ -329,3 +329,9 @@ whose registers are the same as real's.
 - Prediction, NOT VALIDATED: after the ESCAPE the block of the waiting function 12B call says "user break". The A=503B D=77
   call then returns the domain's segment and the address of the waiting monitor call (1, 770416B). The numbers are
   printed from that.
+- **Two texts, side by side [V]:** ND-500-MON-J's data bank (bank 2), from 045400B on, holds "N500 USER BREAK" and then
+  "N500 USER BREAK WHEN EXECUTING MONITOR CALL", each ending in a 0 byte, followed by "MON ...". So the program picks one
+  of two texts: a break while the ND-500 program is waiting in a monitor call (LED in 503B), or a break at another time.
+  Which block word decides between them is not carved. The code does not hold the text address as a plain word (one
+  coincidental 045411B in bank 1, at 037204B, is an instruction), so the program reaches it through a table. Boot 800's
+  blocks are the quicker way to name it.
