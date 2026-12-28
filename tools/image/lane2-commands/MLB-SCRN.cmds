@@ -1,0 +1,16 @@
+# MLB-SCRN (MON lane low, 2026-12-28): where real SINTRAN III puts a file named SCRATCH-... that is made with no (user).
+# Why: ndmonlib mon_path.c puts any SCRATCH-... name with no user into user SCRATCH's folder (from the first commit,
+#   fa4e599, comment "companion files for scratch files"; not measured). The ND-500 linkage loader on sintranx then makes
+#   SCRATCH-SEG-01 in SCRATCH and looks for it in SYSTEM (56B). base8's SYSTEM holds SCRATCH-SEG-01:PSEG/:DSEG.
+# Question: made by SYSTEM with no user, is SCRATCH-TEST:DATA SYSTEM's file or SCRATCH's? Read the two LIST-FILES lines.
+# Set-up: base8, user SYSTEM, no debugger, no files put.
+@	30	WHO-IS-ON
+@	30	CREATE-FILE SCRATCH-TEST:DATA,0
+@	30	LIST-FILES SCRATCH-TEST,,
+@	30	LIST-FILES (SCRATCH)SCRATCH-TEST,,
+@	30	LIST-FILES (SYSTEM)SCRATCH-TEST,,
+@	30	LIST-FILES (SYSTEM)SCRATCH-SEG-01,,
+@	30	LIST-FILES (SCRATCH)SCRATCH-,,
+@	30	CREATE-FILE SCRATCH-TEST:DATA,0
+@	30	DELETE-FILE SCRATCH-TEST:DATA
+@	30	LIST-FILES SCRATCH-TEST,,
