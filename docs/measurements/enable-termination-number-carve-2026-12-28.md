@@ -144,3 +144,21 @@ Checked in ndmonlib (src/support):
 Neither reads the S3CP form (minus allowed, D suffix = decimal, B suffix or none = octal, 8 or 9
 without D = error). The build should make ONE shared reader for that form and have both places use
 it, not a third copy.
+
+## The targets behind the pointer words (read from code, NOT VALIDATED)
+
+The code below 030000B that S3CP calls is S3IMED (base 026000B), per
+command-processor/ITEM1-MAIN-COMMAND-LOOP.md and segments-ref/041-S3IMED; 017471B and 017514B are
+named in segments-ref/SINTRAN-DATA_commoncode (FIBCK and GBTIN).
+
+- **027417B = LEAV2** (S3IMED symbol list): a routine return that pops the frame (B-116 less 13B),
+  next to 3LEAV at 027430B. So CHTER's jump through 037604B (at 037600B) and 035720B's jump through
+  036004B are returns, not choices.
+- **017471B = FIBCK** (common code): with X zero it returns at once. Otherwise it walks a list through
+  `LDA I ,X 14`, stops at an end word of -1, and returns when the word equals D, stepping X by 1.
+  So CHTER first looks D up in a list given by X. What the list holds (terminal numbers, files) was
+  not read.
+- **017514B = GBTIN** (common code, MBDYN's word 040124B): tests word 44B, bits 40 and 50 of word
+  X+3, then divides by 27B or 20B. What it returns was not worked out.
+
+The own-terminal choice is still not found in these routines. The next step is lane 2 (boot 690).
