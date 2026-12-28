@@ -1893,3 +1893,26 @@ Same m37 binary and root set-up as sue16 (`notis-prog.sh`, TERM 1 window closed)
 - **PED (sp3):** the keys of row MLA-PED2. Every answer matches lane-2 boot 514 (`~/mlow-keep/b514-transcript.txt`): "2 lines read (29 bytes)", the update question, "2 lines written (29 bytes)", "EXIT ND Program Editor", then XIT to @ as "NO SUCH FILE NAME" (the same on real), QED 14 WORDS READ and both lines, "1 PAGE , 29 BYTES IN FILE". PEDIN:SYMB and PEDOUT:SYMB md5 b1ae7498b745219a0deedd3aae622792, the same as the m31 run. No stop.
 - **NOTIS-WP:** not run. On real it starts only inside a User Environment session (lane-2 nwp1: "You must log in via USER-ENVIRONMENT" from a plain log-in; nwp8: it starts from the UE menu's "Go to SINTRAN"). The only measured way into that session is the UE log-in at ESC after UE-AUTOMATIC-LOGIN is turned on (boot 691), and on m37 every "on" form stops by name (sue16). So NOTIS-WP's first stop on m37 is that one: UE-AUTOMATIC-LOGIN on, core lane, waiting on Q146. Starting UE-LOGIN-C by hand at @ was not tried: real SINTRAN was never measured doing that, so there is nothing to compare it with.
 - (Run sp2 is void: the backslash keys were lost on the way into WSL, so QED never left its add mode. sp3 is the same run with the keys passed through a script file.)
+
+## The other NOTIS programs on sintranx m37 (2026-12-28, runs sx/tr1 to sx/tr24)
+
+m37 md5 869766658e882be08565b2c85c2f2f6e, a private copy of the shared test root (XMSG link removed, TERM 1 window closed), SYSTEM on the console, each program typed as `(NOTIS)NAME` (`~/notis-lane/tools/notis-tr.sh`). Programs with prompts: name, `53`, `HELP`, ESCAPE (the old n-runs' input). Silent programs: name, ESCAPE, WHO-IS-ON (lane 7's MLC69 rows, boots 390 to 410).
+
+| Program | Real record | m37 | Same? |
+|---|---|---|---|
+| DS-SUBSTITUTE | n1 | `USER BREAK AT 24562B` | yes |
+| ID-SETLNG-1-B03 | n3 | `Binary file (:D100):`, `:PROG file name (:PROG):`, NO SUCH FILE NAME | yes |
+| ID-TSSERVER-B03, ID-USSERVER-B03 | n4, n5 | `NO ROUTINEERROR HANDLER, ERRETURN=000123B` | yes |
+| BG-RAST-C04 | n6 | back at @ at once | yes |
+| DS-SUPPORT-D04 | n8 | "Unknown name (of server or system)", the version line, the three questions, `>>> ESCAPE <<<`, `EXIT  NOTIS-DS Support` | yes |
+| IR-SERVICE-SW-G3 | n11 | the Swedish function list, "Otill}ten funktion." for 53 and for HELP | yes |
+| IR-SERO, IR-EDIT, WP-SPOL, DS-SEG1, DS-SEG2, BA-SEG1, DRAW2, NCALC-S2, BG-PR1/2/3, BG-UI1/2, ID-UTIL-B04N, IR-DB, IR-START, TF-UTIL, WP-CMD/EDITOR/IO/RES | n9, n10, n14 to n16; boots 390 to 410 | print nothing; the MON log ends in the loop 27B, 323B, 34B, 33B (about 80000 calls in 30 s where the program held the terminal) | yes: what they print and which calls they make. The ESCAPE outcome (held, or USER BREAK at 0B to 41B) is not compared, under M129 |
+
+**Still differs: ESCAPE at HELP's `COMMAND:` question** (first seen in l2/bp). Real gives @. m37 gives nothing: the next line typed becomes HELP's command, and HELP then asks `OUTPUT FILE:` and answers NO SUCH FILE NAME (run tr1). On m2 the answer was "HELP: not done"; the question is now carried out, but ESCAPE still does not end it. This is the command processor, not a MON call; sent to main for an owner.
+
+**Not run here:**
+- NOTIS-WP, NOTIS-DS, DS-BACKUP: need a User Environment session (NOTIS-UEHL1 is queued for WP).
+- DS-SERVICE-D04: its first difference is the XMSG 200B answer (Q150, XMSG parked).
+- NOTIS-TF (real record boot 469, row NOTIS-TF1) and NOTIS-IR (row NIR): each needs a root made from its own pack. Next.
+- BG-PR0 and DRAW0: set-up questions already open (segments; Q59).
+- (Run tr1 ran every program in one session. Only its first five programs count, because of the HELP difference above.)
