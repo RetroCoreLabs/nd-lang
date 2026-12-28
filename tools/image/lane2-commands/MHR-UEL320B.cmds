@@ -1,0 +1,46 @@
+# MHR-UEL320 (MON lane high, 2026-12-28, for NOTIS and main): what MON 320B UELogin reads and writes, from UE-LOGIN-C.
+# MHR-UEL320B (MON lane high, 2026-12-28, for main): what MON 320B changes INSIDE SINTRAN, and who reads it later.
+#   Boot 790 (MHR-UEL320) showed the caller's side: 320B from P=107241B, back at P+1, A D T X and 022000B-022077B
+#   unchanged. The carve (SINTRAN-DATA_commoncode.asm 050726B-050747B; new-planc
+#   docs/measurements/list-segment-print-carve-2026-12-28.md) shows the code entered at 050726B writes kernel words:
+#   X+8 twice; MIN ,B -21; when the word through 050770B is not 0, bit 1 set in word 5 of two 8-word records
+#   (T from 050767B, X); MIN ,B 4 twice; then back to 050707B. In boot 790 the entry had B=144200B, X=144517B, PCR 045606.
+#   Which table that is, and whether 321B / the UE menu / LOGOUT read it, is OPEN. This row measures it.
+# SET-UP: exactly as MHR-UEL320 (boot 790): fresh ~/notis-lane/base/wp1w-dsid-rg.img.gz (md5 438d034f474a62de81c245de9ff4f552
+#   unpacked), the machine.ini of ~/notis-lane/l2/nwp8, SYSTEM on the console, MON trace on, no floppy, no terminal 2;
+#   LANE2_DEBUGGER on a free port, LANE2_FLAG_DIR with flag 'attached'.
+# DEBUGGER: after 'attached', arm 107240B (condition A == 022000) only. When it hits, arm 050726B (any level; the hit
+#   before the row typed anything in boot 790 is not ours - take the first hit after 107240B). At 050726B: all
+#   registers, level, PCR; through that PCR read B-21 .. B+10 (the words 144157B-144210B if B is again 144200B), the
+#   words at 050767B and 050770B and what they point at (8 words each), and the 8-word records at X+10B and X+20B.
+#   Then step instruction by instruction (or trace ring on, 2000 entries) until P is 107241B on the caller's level;
+#   at 107241B read the same kernel words again (same PCR as at 050726B). Then put data watchpoints (reads and writes)
+#   on B-21, B+4 and on word 5 of both records, and let the row go on: note every hit (P, level, PCR, the MON call
+#   the trace shows near it) through the menu, the "7", the ESC and the end. Disarm a watch that hits more than 50
+#   times and note that it did.
+#   ALSO at the 050726B hit, FIRST: read the instructions themselves, ispace 050660B-051030B through that PCR (and
+#   the PCR's page-table entry for page 050000B-051777B), because which segment is mapped there on that level is NOT
+#   VALIDATED: the carve read commoncode, and S3CP holds different words at the same addresses.
+# READ: the kernel words before and after 320B, the worker's path to its return, and every later reader of them.
+WAITFLAG	1800	attached
+@	30	SET-TERMINAL-TYPE ,93
+@	60	@MODE (USER-ENVIRONMENT)UE-LOAD:MODE,,,
+SLEEP	20
+KEYS	30	UE-FUNC-C START-PROFILE-MANAGER\r
+SLEEP	40
+KEYS	10	\r
+SLEEP	15
+@	30	LIST-REENTRANT
+KEYS	30	UE-LOGIN-C\r
+SLEEP	60
+KEYS	10	SYSTEM\r
+SLEEP	10
+KEYS	10	UEPASS\r
+SLEEP	10
+KEYS	10	\r
+SLEEP	60
+KEYS	10	7\r
+SLEEP	40
+KEYS	10	\033
+SLEEP	20	
+@	30	WHO-IS-ON
