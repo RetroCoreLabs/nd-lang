@@ -1,0 +1,57 @@
+# MLB-TT17 (MON lane low, 2026-12-28, for main and lane 7): does a type set by MON 17B stay for the next user, on the
+#   calling terminal and on another one, with A = 100000B as STAR-TREK's 17B gave it (lane 7: on sintranx that type is
+#   still in force for the next user after LOGOUT).
+# Why: docs/measurements/terminal-type-over-login-2026-12-12.md (row TTL, the command) and terminal-type-gtpb-zero-
+#   2026-12-12.md (TTG2: 17B of terminal 39 from the console; TTG5: the 2026-12-03 GTPA/GTPB run again) kept the type in
+#   every run; the 2026-12-03 run (terminal-numbers-2026-12-02.md section 11) had 0. None used 17B on the CALLING terminal,
+#   and none used A with bit 15 set.
+# Carve (NDInsight SINTRAN/NPL-SOURCE/NPL, NOT VALIDATED as complete): CTTYP is set to 0 at start-up (PH-P2-OPPSTART
+#   056142, 057107), at an MBNIU listen when the flag asks (MP-P2-TERM-DRIV 063264) and at an MTAD datafield init
+#   (064152); no log-out or log-in path in the listings writes it.
+# PREDICTION: both types stay: after LOGOUT and a new log-in at the console, PGTPE's 16B of 1 gives what PSTPE set; at
+#   terminal 48 the same. What 100000B gives as the type (bit 15 kept, or cut) is not predicted.
+# SET-UP: fresh base8 (md5 76b596e9...), ND_WORK_USER=SYSTEM, MON trace on, LANE2_TELNET_PORT=auto (terminal 48 is the
+#   key 2 of the telnet menu, as TTG4), no debugger. LANE2_FILES: tools/image/nd100-probes/STPE.MAC as SYSTEM/STPE:MAC and
+#   GTPE.MAC as SYSTEM/GTPE:MAC (raw source; lane 2 converts it). Both are assembled here with FMAC-1408D and linked
+#   with BRF-LINKER-C01 to PSTPE and PGTPE.
+# READ: every PSTPE / PGTPE line (T, N or S, A, T), the GET-TERMINAL-TYPE answers, in order.
+^@	30	SET-AVAILABLE
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM STPE:MAC,,"STPE:BRF"
+@	30	)9TSS
+IMAGE	60	FMAC-1408D
+.	30	M5MACIMG:DATA
+DIAGNOSTICS	120	)9ASSM GTPE:MAC,,"GTPE:BRF"
+@	30	)9TSS
+Brl:	60	BRF-LINKER-C01
+Brl:	60	PROGRAM-FILE "PSTPE"
+Brl:	60	LOAD STPE
+@	60	EXIT
+Brl:	60	BRF-LINKER-C01
+Brl:	60	PROGRAM-FILE "PGTPE"
+Brl:	60	LOAD GTPE
+@	60	EXIT
+@	20	GET-TERMINAL-TYPE 1
+@	20	GET-TERMINAL-TYPE 48
+@	30	PGTPE
+@	30	PSTPE
+@	30	PGTPE
+@	20	GET-TERMINAL-TYPE 1
+@	20	GET-TERMINAL-TYPE 48
+KEYS	15	LOGOUT\r
+SLEEP	10
+ESC	20	ENTER
+KEYS	15	SYSTEM\r\r
+SLEEP	10
+@	30	PGTPE
+@	20	GET-TERMINAL-TYPE 1
+@	20	GET-TERMINAL-TYPE 48
+2:KEYS	10	2
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+2:KEYS	15	PGTPE\r
+2:KEYS	10	GET-TERMINAL-TYPE 48\r
+@	20	GET-TERMINAL-TYPE 48
+2:KEYS	15	LOGOUT\r
+--EXIT--	30	LOGOUT
