@@ -1799,3 +1799,21 @@ sue11's steps on the same root (a copy of ~/notis-lane/sx/rb8b/root), with sintr
 - **What the two values mean is NOT VALIDATED:** #544's A is a value the server passes back as an XMSG port, and #545's A is used as X and A in the following calls.
 
 **Route:** XMSG is Ronny's work, so this goes to him through the coordinator. No change was made.
+
+## sue14: the UE-AUTOMATIC-LOGIN forms on sintranx m36, after the server start (2026-12-28)
+
+Same set-up as sue13, run folder ~/notis-lane/sx/sue14 (logs gzipped). After "UE P.server is started" and a key:
+
+| Typed | sintranx m36 |
+|---|---|
+| `UE-AUTOMATIC-LOGIN N,1,39` | arrived as `E-AUTOMATIC-LOGIN N,1,39`: the "press any key" prompt took the U (my driver's timing), so `TOO LONG PARAMETER`. Not a result. |
+| `UE-AUTOMATIC-LOGIN N,0,39`, `N,2,39`, `N,1,0` | `not done: ... with other than two parameters (one terminal) is not built` |
+| `UE-AUTOMATIC-LOGIN Y,1` | `not done: ... only Y 0 (all terminals, off) is built` |
+| `UE-AUTOMATIC-LOGIN Y,0` | accepted, no text |
+| `WHO-IS-ON` (after each form) | `1 SYSTEM`, `36 SYSTEM`, `670 SYSTEM` |
+| `LOGOUT`, then ESC | `--EXIT--`, then SINTRAN's own `ENTER` (no UE log-in form) |
+
+- **The XMSG difference (#544/#545, Q150) shows nowhere on the screen** up to here.
+- **sintranx stops by name on every form except Y,0**, as ndmonlib says it would. These are not compared with real yet: real's answers come from boot 691.
+- **Not checked:** whether real also shows terminals 36 and 670 in WHO-IS-ON.
+- **The leading-space case is dropped:** it came from my own driver, and nothing in NOTIS types a leading space.
