@@ -1,0 +1,26 @@
+# MLA-PICD1 (app lane, 2026-12-28): PICDISP-01 loaded as real SINTRAN meant it, through its own mode file
+#   (OTS-CRS-SOURC-1)LOAD-PICDISP-01:MODE, on a copy of Ronny's real pack c3-recovered.
+# Why: round 80 started PICDISP-01 by name and it stopped at "Open error of TAG-NAMES-01:TAGN". The mode file (read off
+#   the pack with ndtool, read only) says PICDISP-01 is a 2-bank RT program: it runs RT-LOADER with UNFIX PICD01,
+#   CL-SEG PICD01, C-S HELP, NEW-SEG HELP,,,,,,,, "LOAD KARK.(OTS-CRS-BRF-1)HELP-PICD01,,,,,", "LOAD FORT-1B,,,,,,",
+#   END-LOAD, NEW-SEG PICD01,2,DM,,,,,, READ-PROGFILE PICDISP-01:PROG,PICD01,1, END-LOAD,
+#   CH-RT-DESC PICD01,,PICD01,,11,2,1,1, END, EXIT.
+#   sintranx m37 (WSL ~/app-keep/sys-t22e-37, mode file put into the app lane's own root copy): UNFIX PICD01 answers
+#   ILLEGAL SEGMENT NAME, CL-SEG and C-S answer SEGMENT NAME NOT DEFINED, NEW-SEG HELP gives NEW SEGMENT NO: 216, then
+#   the six-parameter LOAD stops ("RT-LOADER: LOAD with no file or more than three parameters (not measured)").
+# SET-UP: a copy of c3-recovered.img (Ronny's pack folder ND/c3/2024, md5 f60c3f24409972b12e4f8685cfd265df, 75497472
+#   bytes; never the original). Whether this pack boots on lane 2 as it is (its SINTRAN, its hardware set-up) is
+#   NOT VALIDATED: no lane-2 boot is known to have used it. On the pack SYSTEM has a password (121224B in ndtool -u);
+#   OTS-CRS-SOURC-1 and RT have none. Log in as OTS-CRS-SOURC-1 (ND_WORK_USER=OTS-CRS-SOURC-1), so the mode file's names without a user
+#   (PICDISP-01:PROG) are found as on its owner's terminal. Whether RT-LOADER lets that user load and change RT
+#   programs is NOT VALIDATED; the answer is part of what this row measures. MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger, no floppy.
+# READ: every answer RT-LOADER gives, line by line, above all to the two LOAD lines (what KARK. does, which file
+#   "FORT-1B" is taken to be: the pack has FORT-WSEG-1B:BRF and E-FORT-1BANK:BRF), the segment numbers, the
+#   READ-PROGFILE and CH-RT-DESC answers; then LIST-RT-DESCRIPTION PICD01 and LIST-SEGMENT PICD01 (or their errors).
+@	30	SET-TERMINAL-TYPE ,93
+@	30	LIST-FILES LOAD-PICDISP-01:MODE,TERMINAL
+@	180	MODE LOAD-PICDISP-01:MODE,TERMINAL
+@	30	LIST-RT-DESCRIPTION PICD01
+@	30	LIST-SEGMENT PICD01
+@	30	WHO-IS-ON
