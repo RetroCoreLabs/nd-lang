@@ -1,0 +1,38 @@
+# MLC74-TUS1 (lane 7, 2026-12-28): MLB-TUSED3 again, with the stop moved to where 114B reads the time-used double word.
+#   Boot 728 (MLB-TUSED3, ~/mlow-keep/b728-dbg.txt): the stop at 041303B was hit twice under PCR 041606B level 1.
+#   The ispace words 041270B-041303B match 025-S3IRPIT.asm, so 041303B is TUSED itself [V]. The two hits are the
+#   probe's two 114B calls; the probe passes the same registers both times (D=123456 T=1234), with its busy loop
+#   between them. The watch was put on X+2 and X+3 of the X held at ENTRY (144340B), but that X is the caller's.
+#   TUSED computes its own X and T later. So the watch saw only the program-start clear loop at 002037B-002043B,
+#   which proves nothing about 114B.
+#   TUSED's steps (025-S3IRPIT.asm): 041304B LDA I 16 / 041305B SUB I 16 / SAT 26 / RDIV ST (the index), 041312B MPY 12 /
+#   041313B ADD I 12 (X := base + index * 5), 041314B X := A, 041315B LDT I 11 (T := bank word), 041316B LDDTX 2 (A,D :=
+#   the double word), 041317B STD ,B 12 (the answer to the caller).
+# DEBUGGER (MON lane low), after the attach flag:
+#   1. Instruction stop at 041316B (the LDDTX 2), condition PCR == 041606B (the PCR of boot 728's hits; check at the
+#      first hit that ispace 041316B reads 143322).
+#   2. At the hit read A D T X; step ONE instruction; read A and D again (the double word LDDTX loaded).
+#   3. Find the physical address LDDTX used. NOT VALIDATED: that it is T (bank) and X+2 combined. Read the physical
+#      words there and check that they equal the A,D from step 2. Only if they match, set a PHYSICAL write watch
+#      (P:) on those two words, clear the 041316B stop, and continue.
+#   4. For each of the first 40 writes: P, level, PCR, old and new values, and the instruction count since the last
+#      write. Then clear the watch and let the probe finish.
+#   5. If they do not match: step 2's A,D and T X are still the answer for one call; send them and the bytes of
+#      041316B, and lane 7 carves the LDDTX address rule.
+# WHAT IT ANSWERS (114B): which code adds to the time-used double word, by how much and how often. That gives the unit
+#   sintranx must count in. The first hit's A,D compared with the second also gives the amount used by the
+#   probe's busy loop.
+# SET-UP and the rows below are MLB-TUSED3's unchanged: fresh base8, user SYSTEM, MON trace on, DEBUGGER on, probe
+#   nd100-probes/MONPD.MAC as (SYSTEM)MONPD:MAC.
+WAITFLAG	1800	attached
+IMAGE	60	FMAC-1408D
+.	30	MLAMACIMG:DATA
+DIAGNOSTICS	120	)9ASSM MONPD:MAC,,"MONPD:BRF"
+IN:@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PMONPD"
+Brl: 	120	LOAD MONPD
+IN:@	60	EXIT
+@ *$	600	PMONPD
+@ *$	20	TIME-USED
+@ *$	20	WHO-IS-ON
