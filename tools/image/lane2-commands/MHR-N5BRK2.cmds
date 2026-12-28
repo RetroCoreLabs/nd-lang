@@ -1,4 +1,7 @@
 # MHR-N5BRK2 (MON lane high, 2026-12-28, for main and MON low): the second case of ND-500-MON-J's break text, beside
+# CHANGE 2026-12-28 (MON high): also stop at 146260B, the SKIP return of the MON 60 at 146256B (146257B is JMP 2,
+#   the normal return; 146260B is JPL I 23), no condition at either return (A has changed); disassembly of
+#   (SYSTEM)ND-500-MON-J:PROG md5 67d0bbb5248646a06350e4902c8d46fd.
 #   MHR-N5BRK1 (boot 800). ND-500-MON-J holds two texts at bank 2 045400B: "N500 USER BREAK" and "N500 USER BREAK WHEN
 #   EXECUTING MONITOR CALL". Boot 727 (LED waiting in 503B) gave the second. This row breaks an ND-500 program that is
 #   RUNNING (an endless loop with no monitor call), to see which text, which 60B answers and which blocks it gets.
