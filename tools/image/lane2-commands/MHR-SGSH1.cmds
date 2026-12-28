@@ -1,0 +1,42 @@
+# MHR-SGSH1 (MON lane high, 2026-12-28, for main): does a SHORTENED segment name match in the segment commands other
+#   than LIST-SEGMENT, and which control letter of the question text is AGPAR's mode.
+#   ndmonlib uses an exact-name lookup for LOAD-REENTRANT-SEGMENT's name check, CLEAR-REENTRANT-SEGMENT and RT-LOADER
+#   DELETE-SEGMENT-NAME, and a shortened-name lookup (as MON 322B) for LIST-SEGMENT. What the carve shows (003-S3CP,
+#   NOT VALIDATED): the 322B lookup (037711B) is reached only from AGPAR's name path (036405B, mode byte 'S'); the
+#   question texts start with two control letters: LIST-SEGMENT "GG" (033363B), LOAD-REENTRANT-SEGMENT segment "GS"
+#   (032736B), file "S " (033413B); CLEAR-REENTRANT-SEGMENT reads through 035700B with "N " (033114B).
+#   new-planc docs/measurements/list-segment-print-carve-2026-12-28.md.
+# SET-UP: a copy of WSL ~/mlow-bA/base8.img (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on,
+#   LANE2_DEBUGGER on a free port, LANE2_FLAG_DIR with flags 'attached' and 'step1'. LANE2_FILES:
+#   ~/sintranx-test/root/SYSTEM/CLEAR-DEVICE.PROG as (SYSTEM)LRP:PROG (as MLB-LSEG1).
+#   The row makes its own test segments SGSHTA and SGSHTB and removes them; no SINTRAN segment is touched.
+# DEBUGGER: check the attach with debug_status first. Arm after 'attached': an instruction stop at 036272B, no
+#   condition. At each stop: all registers, level and PCR, and the 4 words at the question-text address AGPAR holds
+#   (read through the stop's level; the address from the registers or the stack, not assumed), plus the mode byte
+#   it compares at 036272B. Record which command line each stop belongs to (the screen at the stop). Continue at
+#   once after reading. Disarm and set 'step1' after the LIST-SEGMENT S3C line comes back.
+# READ: every reply in full, the stop readings in order, LIST-FREE-SEGMENTS before and after.
+WAITFLAG	300	attached
+@	30	LIST-FREE-SEGMENTS
+@	120	LOAD-REENTRANT-SEGMENT (SYSTEM)LRP SGSHTA
+@	30	LIST-SEGMENT SGS
+WAITFLAG	300	step1
+@	120	LOAD-REENTRANT-SEGMENT (SYSTEM)LRP SGSHTB
+@	120	LOAD-REENTRANT-SEGMENT (SYSTEM)LRP SGSH
+@	30	LIST-SEGMENT SGSHTA
+@	30	LIST-SEGMENT SGSHTB
+@	30	LIST-SEGMENT SGSH
+@	30	LIST-FREE-SEGMENTS
+@	60	CLEAR-REENTRANT-SEGMENT SGSHT
+@	30	LIST-SEGMENT SGSHTA
+@	60	CLEAR-REENTRANT-SEGMENT SGSHTA
+@	30	LIST-SEGMENT SGSHTA
+@	60	RT-LOADER
+^\* *$	60	DELETE-SEGMENT-NAME SGSHT,,,,
+^\* *$	60	DELETE-SEGMENT-NAME SGSHTB,,,,
+^\* *$	60	EXIT
+@	30	LIST-SEGMENT SGSHTB
+@	30	LIST-SEGMENT SGSH
+@	60	CLEAR-REENTRANT-SEGMENT SGSH
+@	30	LIST-FREE-SEGMENTS
+@	30	WHO-IS-ON

@@ -93,3 +93,14 @@ through the character classifier 036667B and jumps on its class (035766B-035777B
 
 So for ndmonlib: LIST-SEGMENT <name> = MON 322B's lookup of that name, then the number form above. The name rules
 (how short a form matches, at most 6 characters) are GSGNO's and the reader's; only PICD01 (unknown) is measured.
+
+## Open: which control letter is AGPAR's mode (added 2026-12-28)
+
+Each question text starts with two control letters before its words: LIST-SEGMENT "GG" (033363B),
+LOAD-REENTRANT-SEGMENT's segment question "GS" (032736B), its file question "S " (033413B). CLEAR-REENTRANT-SEGMENT
+and DELETE-REENTRANT read through 035700B with "N " (033114B), not through AGPAR's entries. The 322B lookup (037711B)
+is reached only when the mode byte is 'S' (036405B) **[R]**. That does not fit both facts at once: LIST-SEGMENT has
+no 'S' but its unknown name printed ILLEGAL SEGMENT NAME **[M]**, and LOAD-REENTRANT-SEGMENT has 'S' but must take a
+NEW name. So which letter is the mode, and whether a shortened name matches in the other segment commands, is
+**open**. Row MHR-SGSH1 (debugger stop at 036272B for both commands, plus shortened names in
+LOAD-REENTRANT-SEGMENT, CLEAR-REENTRANT-SEGMENT and RT-LOADER DELETE-SEGMENT-NAME) measures it.
