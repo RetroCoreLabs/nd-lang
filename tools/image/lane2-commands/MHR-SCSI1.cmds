@@ -1,0 +1,47 @@
+# MHR-SCSI1 (MON lane high, 2026-12-28): MON 244B GetDirEntry and 245B GetNameEntry for a directory entered on
+#   DISC-SCSI-1 (ndmonlib BUGS M207, M209: sintranx stops by name for DISC-SCSI-n). As boots 308 and 584 did for the floppy.
+# What the carve says (006-S3FS COLDE and GDIEN, 101-S3DNAM; NOT VALIDATED on a machine). DISC-SCSI-1's device-name
+#   entry in 101-S3DNAM at 167770B: name, 0, 0, 0, 0 (capacity), 001000B, 002021B (word 13B, the flags), 030346B,
+#   000515B, 002210B (word 16B), 0 (word 17B). So, by the code:
+#   - ENTER-DIRECTORY asks only DEVICE UNIT (bit 15 of 002021B is 0: no FIXED/REMOVABLE; 002021B AND 7 = 1: no
+#     SUB-UNIT);
+#   - 244B A = 1 (bit 10 of 002021B is set), word 0 = 0 (bit 13 is 0), word 1 = 002210B + unit * 10000B, word 3 =
+#     index * 2 + 2500B; word 4 is not stored by COLDE (word 17B is 0, JXZ at 133050B): what 244B gives there is open;
+#   - word 2's high byte: open (the floppy's 044B is not explained, row MHR-W2HB1);
+#   - 245B for the SCSI's name index: words 0 to 15B of that entry (the 245B buffer is filled from GNAMA 127510B at
+#     run time, not from 101-S3DNAM directly; whether they are equal is open).
+#   The stored copy matched the live entry for FLOPPY-DISC-1 (166352B, 16 words) only.
+# SET-UP:
+#   - base8 copy, user SYSTEM on terminal 1. RUN WITH: ND100X_GUEST_MON_TRACE=1. No debugger, no floppy.
+#   - LANE2_SCSI0 = a COPY of WSL ~/repos/nd100x/SCSI-K.image (volume SCSI-PACK, 132415488 bytes, md5
+#     4dda2086c8b34320fad80abe5da93035, checked 2026-12-28). It is marked entered (ndtool -n --release: entered=yes,
+#     system number 51366B), so run ndtool --release on YOUR COPY, never on the source, and give the copy.
+#     (~/repos/nd100x/SCSI0.IMG is NOT it: its volume is PACK-ONE, the same name as the main pack.)
+#   - LANE2_FILES (as SYSTEM): MHSC1:MAC and MHNE1:MAC (new-planc tools/image/nd100-probes, SINTRAN text form).
+# READ: the ENTER-DIRECTORY screen (any question asked), LIST-DIRECTORIES-ENTERED (expect DISC-SCSI-1 UNIT 0 at DIR
+#   INDEX 1, as ~/n500-lane/ra), PMHSC1's lines for T 1, 2 and 0, and PMHNE1's for name indexes 0, 1 and 2.
+#   If the SCSI pack's DIR INDEX is not 1, say so: MHSC1 asks only 1, 2 and 0.
+#
+# ---- assemble and link ---------------------------------------------------------------------------------------------
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM MHSC1:MAC,,"MHSC1:BRF"
+DIAGNOSTICS	120	)9ASSM MHNE1:MAC,,"MHNE1:BRF"
+@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PMHSC1"
+Brl: 	120	LOAD MHSC1
+@	60	EXIT
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PMHNE1"
+Brl: 	120	LOAD MHNE1
+@	60	EXIT
+#
+# ---- enter the SCSI pack, then 244B and 245B ---------------------------------------------------------------------
+@|[:?] *$	60	ENTER-DIRECTORY,,DISC-SCSI-1,0
+@	40	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@|\? *$	60	PMHSC1
+@|\? *$	60	PMHNE1
+@	40	RELEASE-DIRECTORY SCSI-PACK
+@	40	LIST-DIRECTORIES-ENTERED,,TERMINAL
+@	30	WHO-IS-ON
