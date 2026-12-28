@@ -92,6 +92,28 @@ def label_groups(rows, mac_lines, values, fit=None):
     return groups
 
 
+def listing_candidates(groups, rows, nplof, line_addrs, front, labels, values):
+    """{group index: [distance]} for every group one label places (label_groups): the distance at which its first word
+    stands where ND's listing puts that word's line, moved by the label's listing offset (kernel-match.listing_distance),
+    a candidate for kernel-match.place_lone_groups. ROWS: our listing at origin 0; NPLOF: unit.map (unit.mac line ->
+    unit.npl line); LINE_ADDRS: the listing address of every line of the cleaned unit (kernel-match.listing_line_addresses),
+    FRONT the unit.npl lines in front of it; LABELS: {name: listing address} (kernel-match.listing_labels); VALUES: the
+    values the groups were placed by."""
+    out = {}
+    for i, (_d, lo, hi, labs) in enumerate(groups):
+        if len(labs) != 1 or not line_addrs:
+            continue
+        first = next(((ml, a) for ml, a, ws, _s in rows if ws and lo <= a < hi), None)
+        if first is None or not 0 <= first[0] - 2 < len(nplof):
+            continue
+        k = nplof[first[0] - 2] - 1 - front     # listing line m is unit.mac line m - 1 (line_names)
+        la = line_addrs[k] if 0 <= k < len(line_addrs) else None
+        d = km.listing_distance(la, labels.get(labs[0]), values.get(labs[0]), first[1])
+        if d is not None:
+            out[i] = [d]
+    return out
+
+
 def line_names(work, names):
     """({listing MAC line: outside names on its NPL line}, {listing MAC line: those of them that stand only between
     quotes there, kernel-match.quoted_only}, {listing MAC line: the quoted sums of outside names on its NPL line,
@@ -266,9 +288,13 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
     # the cleaned unit is the stand-in text after its stand-in lines, line for line (place.standin_text)
     if lst_lines is not None and len(clean) == len(lines) - nstand:
         res["line_words"] = km.listing_line_words(lst_lines, clean)
+        line_addrs = km.listing_line_addresses(lst_lines, clean)
+    else:
+        line_addrs = None
     res["front"] = len(plines) + len(lib_true)
     # labels whose L07 value is another program's symbol of the same name, by ND's listing (listing_fit_values)
-    fit = km.listing_fit_values(km.listing_labels(lst_lines), values) if lst_lines is not None else {}
+    llabs = km.listing_labels(lst_lines) if lst_lines is not None else {}
+    fit = km.listing_fit_values(llabs, values) if lst_lines is not None else {}
     if fit:
         res["label_fit"] = {n: "%06o" % v for n, v in sorted(fit.items())}
     names = set(kinds)
@@ -343,8 +369,12 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
             w = next((ws[v - a] for _m, a, ws, _s in rows if ws and a <= v < a + len(ws)), None)
             return ik is not None and w is not None and images[ik].get(v) == w
 
-        # a group one label alone places is checked against the words (kernel-match.place_lone_groups)
-        dists = km.place_lone_groups([(g[0], g[3]) for g in groups], equal_at, holds)
+        # a group one label alone places is checked against the words (kernel-match.place_lone_groups), with the
+        # distance ND's listing gives its first word as one more candidate (listing_candidates: L07 U35)
+        mp = os.path.join(work, "unit.map")
+        nplof0 = [int(x) for x in open(mp).read().split()] if os.path.exists(mp) else []
+        more = listing_candidates(groups, rows0, nplof0, line_addrs, res["front"], llabs, labv)
+        dists = km.place_lone_groups([(g[0], g[3]) for g in groups], equal_at, holds, more)
         placed = [(g[3],) + window(i, dists[i]) for i, g in enumerate(groups)]
         # the unit's main image: the one with the most words over the groups it is best for; every group inside it is
         # compared there (a short group can match words anywhere)
@@ -374,7 +404,12 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
             # errs.words_at_error looks for a refused statement through the view (kernel-match.LocalImage): near
             # where our words before it stand in the image, which can be more than SHIFT_REACH words on (L07 U36)
             gplaced[len(out)] = (rows, view)
-            for nm, v in km.clash_values(grows, ml, names, values, clash, images[ik].get, lnames, where).items():
+            # a name only MAC text uses (no stand-in) is a clash too when our mac left it undefined (L07 U24's
+            # "JPL I (XRTEN" in an @MAC block: 021361 in SYMBOL-2-LIST, 177611 in XMSG-SYMBOL-LIST). A name the text
+            # defines itself is the unit's own (L07 U20's label STAPROC, left undefined by our mac where it skips text)
+            own = set().union(*km.text_labels(text))
+            cnames = names | ((undefined & set(clash)) - own)
+            for nm, v in km.clash_values(grows, ml, cnames, values, clash, images[ik].get, lnames, where).items():
                 found.setdefault(nm, set()).add(v)
             buses.extend(km.listing_base_uses(grows, ml, names, values, images[ik].get, lnames, qnames, where=where))
             for nm, k in kinds.items():

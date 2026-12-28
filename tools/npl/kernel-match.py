@@ -307,15 +307,9 @@ def _same_code(unit_text, listing_text):
     return listing_text.split("%", 1)[0].strip(" \t\f\r\v") == ""
 
 
-def listing_line_words(listing_lines, unit_lines):
-    """[the number of words the build wrote for each line of UNIT_LINES, or None]: UNIT_LINES is the listing with its
-    address column off and maybe its comments too (tools/npl/clean-unit.py output, or that through the pilot's
-    strip.py: some lines dropped, none added, the order kept), each found as the next listing line whose text, parity
-    bit off, starts with the same code; an empty line is found as the next listing line with no code before a "%"
-    (a comment line, an empty line, a form feed). A line's words run from its address to the
-    address of the next listing line that has one; None when the line is not found, has no address, or the next
-    address is lower (the listing jumps back: L07 U33 line 762). Read from ND's listing, so it holds for a statement
-    our npl refused (L07 U02 line 941 "A:=0; AD SH 12=:DBUSTART": 5 words, the STD that decides DBUST the last)."""
+def _listing_line_spans(listing_lines, unit_lines):
+    """[(the listing address of each line of UNIT_LINES, the address of the next listing line that has one), or None
+    when the line is not found]: the walk of listing_line_words. Either address is None when the listing gives none."""
     rows = []      # (address or None, text) of every listing line
     for raw in listing_lines:
         line = "".join(chr(ord(c) & 0x7F) for c in raw.rstrip("\r"))
@@ -330,10 +324,26 @@ def listing_line_words(listing_lines, unit_lines):
             out.append(None)
             continue
         j = k + 1
-        here = rows[k][0]
-        nxt = next((a for a, _t in rows[k + 1:] if a is not None), None)
-        out.append(None if here is None or nxt is None or nxt < here else nxt - here)
+        out.append((rows[k][0], next((a for a, _t in rows[k + 1:] if a is not None), None)))
     return out
+
+
+def listing_line_words(listing_lines, unit_lines):
+    """[the number of words the build wrote for each line of UNIT_LINES, or None]: UNIT_LINES is the listing with its
+    address column off and maybe its comments too (tools/npl/clean-unit.py output, or that through the pilot's
+    strip.py: some lines dropped, none added, the order kept), each found as the next listing line whose text, parity
+    bit off, starts with the same code; an empty line is found as the next listing line with no code before a "%"
+    (a comment line, an empty line, a form feed). A line's words run from its address to the
+    address of the next listing line that has one; None when the line is not found, has no address, or the next
+    address is lower (the listing jumps back: L07 U33 line 762). Read from ND's listing, so it holds for a statement
+    our npl refused (L07 U02 line 941 "A:=0; AD SH 12=:DBUSTART": 5 words, the STD that decides DBUST the last)."""
+    return [None if sp is None or sp[0] is None or sp[1] is None or sp[1] < sp[0] else sp[1] - sp[0]
+            for sp in _listing_line_spans(listing_lines, unit_lines)]
+
+
+def listing_line_addresses(listing_lines, unit_lines):
+    """[ND's listing address of each line of UNIT_LINES, or None]: found the way listing_line_words finds them."""
+    return [None if sp is None else sp[0] for sp in _listing_line_spans(listing_lines, unit_lines)]
 
 
 def region_end(rows, i, starts):
@@ -1881,20 +1891,42 @@ def local_shifts(ours, getw, reach=LOCAL_REACH, k=SHIFT_BACK):
     the group's distance; GETW(a): the image word at a. Going up through our words from shift 0, each word keeps the
     shift before it when our K words before it stand there (_window_fits); else the shift nearest the one before
     (within REACH) where the K words before it stand, else the K words after it; else it keeps the shift before.
+    When the shift the K words before give does not hold the word's own operation (_same_operation) and the K words
+    after it stand at a shift that does, that one is taken: the first word after the image's extra words.
     A group placed by one label has our code before that label longer or shorter than the image's (a name the image
     addresses ",B" is a literal cell in ours, L07 U24: STA I (PIXLB at our 100257 is STA ,B 43 at 100307, 30 words
     on), so its uses are read in the image at their own place (name_rows WHERE), not at the group's distance."""
     out, s = {}, 0
     order = lambda x: (abs(x - s), x)
+
+    def fit(start):
+        return next((x for x in sorted(range(s - reach, s + reach + 1), key=order)
+                     if _window_fits(ours, getw, start, x, k)), None)
+
     for a in sorted(ours):
-        for start in (a - k, a + 1):
-            hit = next((x for x in sorted(range(s - reach, s + reach + 1), key=order)
-                        if _window_fits(ours, getw, start, x, k)), None)
-            if hit is not None:
-                s = hit
-                break
+        hit = fit(a - k)
+        if hit is None or not _same_operation(ours[a], getw((a + hit) & 0xFFFF)):
+            # the word right after a place where the image has words ours has not: the K words before it still
+            # stand at the old shift, the K after it at the new one, and its own operation says which it belongs to
+            # (L07 U15 072207, LDX (5234 at 0 against 146151, LDX I at 16 after the 16 words of missing source)
+            after = fit(a + 1)
+            if after is not None and (hit is None or _same_operation(ours[a], getw((a + after) & 0xFFFF))):
+                hit = after
+        if hit is not None:
+            s = hit
         out[a] = s
     return out
+
+
+def _same_operation(ours, image):
+    """True when OURS and IMAGE are equal, or the same memory reference operation in any address mode (the mode is
+    what image_kinds reads, so it may differ)."""
+    if image is None:
+        return False
+    if ours == image:
+        return True
+    a, b = _mri(ours), _mri(image)
+    return a is not None and b is not None and a[0] == b[0]
 
 
 def local_place(ours, getw):
@@ -2157,7 +2189,18 @@ def listing_fit_values(labels, values):
     return out
 
 
-def place_lone_groups(groups, equal_at, holds=None):
+def listing_distance(first_line_addr, label_listing_addr, label_value, our_first):
+    """The distance (value - our address) at which a group's first word stands where ND's listing puts its line, moved
+    by the group's label's offset k = L07 value - listing address: FIRST_LINE_ADDR the listing address of the NPL line
+    of the group's first word, LABEL_LISTING_ADDR and LABEL_VALUE the label's listing address and L07 value,
+    OUR_FIRST our address of that word. None when an address is not known. L07 U35 (RP-P2-CONFG): MNCFG 125047 in the
+    listing, 125205 in L07 (k 136); the unit's first DATA row is at 124305 in the listing, 124443 in 016-S3SRPIT."""
+    if None in (first_line_addr, label_listing_addr, label_value, our_first):
+        return None
+    return (first_line_addr + label_value - label_listing_addr - our_first) & 0xFFFF
+
+
+def place_lone_groups(groups, equal_at, holds=None, more=None):
     """The distance to compare each label group at. GROUPS: [(distance, labels)] in our address order (a group is
     neighbouring labels with one distance, value - our address); EQUAL_AT(i, d): the equal words of group i at
     distance d. A group of two or more labels keeps its distance: they agree on it. A group one label alone places
@@ -2171,11 +2214,15 @@ def place_lone_groups(groups, equal_at, holds=None):
     HOLDS(i, d), when given: True when the word at group i's label is equal at distance d. A label whose own word is
     equal at its own distance has a value that fits, and the group keeps it: L07 U39's 5SWRT, first round, 25 of 91
     equal at its own distance and 65 at the next group's, because our text is one word short before it until the image
-    rules declare SWPIN (moved, that declaration is not found and the unit ends at 1993 of 2020, not 2020 of 2021)."""
+    rules declare SWPIN (moved, that declaration is not found and the unit ends at 1993 of 2020, not 2020 of 2021).
+    MORE, when given: {i: [more candidate distances for group i]}, judged the same way after the two neighbours
+    (listing_distance: L07 U35's one label MNCFG stands after all our words, and our text is shorter than L07's
+    before it, so its own distance puts the group's words 333B words above their place: 124776, not 124443)."""
     out = []
     for i, (d, labels) in enumerate(groups):
         if len(labels) < 2 and not (holds is not None and holds(i, d)):
             near = ([out[-1]] if i > 0 else []) + ([groups[i + 1][0]] if i + 1 < len(groups) else [])
+            near += (more or {}).get(i, [])
             best = equal_at(i, d)
             for c in near:
                 if c != d:

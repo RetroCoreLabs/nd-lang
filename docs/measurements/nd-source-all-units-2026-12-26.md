@@ -1974,3 +1974,23 @@ not found exactly once stops the run. The rebuilt text is not ND's text.
 
 Run (three macro files, `--rounds 20`, `--build-listing`, `--rebuilt-lines`): **71,712 / 77,308**
 (`result-L07-rebuilt-lines.json`), against 71,663 / 77,373. Only U33 changed: 1520/1868 -> 1569/1803.
+
+## U35 placed by the listing, U15's MCLGF, U24's last word (2026-12-28)
+
+| Point | Cause, with the evidence | Rule |
+|---|---|---|
+| U35 placed in 044-S3IDPIT | One label, MNCFG, stands after all our 135 words (our mac leaves out the text after the open `*"-8F5UD`, B50). Its own distance puts our first word at 124776. ND's listing has the unit's first line with words at 124305 and MNCFG at 125047, which is 125205 in L07 (k 136). So the first word belongs at 124443 in 016-S3SRPIT | `kernel-match.listing_distance` (the distance where the listing puts a group's first word, moved by its label's k) and `place_lone_groups(..., more)`. `all_units.listing_candidates` gives this distance for every one-label group, and `kernel-match.listing_line_addresses` (with `listing_line_words`, through one shared walk `_listing_line_spans`) gives the listing addresses. The words decide, as for the two neighbours |
+| U15 MCLGF (a SYMBOL in our prelude) | `local_shifts` gave the first word after the 16 words of missing source (072207, our `LDX (5234`) the old shift 0, because the 4 words before it still stand there. The image word there is 146151; at shift 16 it is `LDX I` (055042) through the cell 072271 = 005234 | `local_shifts`: when the shift from the words before does not hold the word's own operation (`_same_operation`) and the words after stand at a shift that does, that shift is taken. MCLGF is now `INTEGER MCLGF` (round 1). Still 917/1097: the block is compared 16 words off, and that source is missing |
+| U24 the cell at 100110 (ours 000000, L07 021361) | `JPL I (XRTEN` in an @MAC block. XRTEN is 021361 in SYMBOL-2-LIST and 177611 in XMSG-SYMBOL-LIST, so it has no value; our mac leaves it undefined, and `clash_values` saw only stand-in names | `all_units.py`: names our mac left undefined that are list clashes go to `clash_values` too, except names the text defines itself (`text_labels`). A first version without that exception gave U20's own label STAPROC the value 140356: 4345 -> 4332 equal |
+
+Tests in `tools/npl/test_kernel_match.py`: listing_distance, place_lone_groups MORE, listing_line_addresses, the U15 local_shifts check (seen failing against HEAD's kernel-match.py; `AttributeError: listing_distance` for the others), and clash_values for a MAC-only name (it passes on HEAD too: the change for it is in `all_units.py`). 223 checks pass.
+
+**Run** (fresh Release build in a new WSL /tmp folder, deleted after; every npl and mac call under `ulimit -v 2000000` and `timeout 60`; three `--build-macros`, `--rounds 20`, `--build-listing s3vs-4.symb`, `--rebuilt-lines`). Before, HEAD aaef480ce: 71,712 / 77,308 (the same as `result-L07-rebuilt-lines.json`). After: `result-L07-listing-place.json`, **71,824 / 77,308**. Changed units, the other 42 the same, none worse:
+
+| Unit | Before | After | Why |
+|---|---|---|---|
+| U24 | 738/739 | 739/739 | XRTEN 021361 (clash_values) |
+| U26 | 1309/2124 | 1418/2124 | six one-label groups (DELAY, TFECH, MNINS, MNOUD, MTINS, MTC14) now take the listing distance: DELAY 1 -> 38 of 67, MTC14 7 -> 47 of 81 |
+| U35 | 25/135 | 27/135 | compared in 016-S3SRPIT at 124443. The rest is B50: L07 holds both regions of every mark pair |
+
+`ctest -R 'npl|mac' </dev/null` on the same build: 23 of 23 passed. No npl or mac change.

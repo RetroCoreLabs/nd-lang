@@ -1130,6 +1130,30 @@ LEQ3 = {(0, 0o126622): 25, (0, 0o126623): 65}
 check("lone groups: the label's own word equal at its own distance keeps the own distance (U39 5SWRT)",
       km.place_lone_groups(LG3, lambda i, d: LEQ3.get((i, d), 0), lambda i, d: d == 0o126622)
       == [0o126622, 0o126623])
+# L07 U35 (RP-P2-CONFG.NPL): one label, MNCFG, after all our 135 words (our mac leaves out the text after the open
+# *"-8F5UD). MNCFG is 125047 in ND's listing, 125205 in L07 (k 136); the unit's first line with words is 124305 in
+# the listing, so its first word is at 124443 in 016-S3SRPIT. Measured (all_units --only U35): 25 equal at MNCFG's own
+# distance 124776 (044-S3IDPIT, zeros), 27 at 124443 (016-S3SRPIT).
+check("listing distance: the first word where the listing puts its line, moved by the label's k (U35)",
+      km.listing_distance(0o124305, 0o125047, 0o125205, 0) == 0o124443
+      and km.listing_distance(None, 0o125047, 0o125205, 0) is None)
+LEQ5 = {(0, 0o124776): 25, (0, 0o124443): 27}
+check("lone groups: a MORE candidate with more equal words wins; without it the own distance stays (U35)",
+      km.place_lone_groups([(0o124776, ["MNCFG"])], lambda i, d: LEQ5.get((i, d), 0), None, {0: [0o124443]})
+      == [0o124443]
+      and km.place_lone_groups([(0o124776, ["MNCFG"])], lambda i, d: LEQ5.get((i, d), 0)) == [0o124776])
+LLA = ["124305   @DEV (S-S-L)RP-P2-CONFG:NPL", "124305   SUBR MNCFG", "124305   *\"8VSX0", "124312   *\"-8VSX0",
+       "125047   MNCFG:  CALL GET4                                   % GET PARAMETERS."]
+check("listing line addresses: each unit line's listing address, found as listing_line_words finds it",
+      km.listing_line_addresses(LLA, ["SUBR MNCFG", "*\"-8VSX0", "MNCFG:  CALL GET4", "NOT THERE"])
+      == [0o124305, 0o124312, 0o125047, None]
+      and km.listing_line_words(LLA, ["SUBR MNCFG", "*\"-8VSX0"]) == [0, 0o535])
+# a name only MAC text uses, with two list values: L07 U24 "JPL I (XRTEN" at 077657 (listing) in an @MAC block,
+# XRTEN 021361 in SYMBOL-2-LIST and 177611 in XMSG-SYMBOL-LIST; 017-S3SMPIT 100057 JPL I through 100110 = 021361
+check("clash values: a MAC-only name confirmed by the cell of its JPL I (U24 XRTEN)",
+      km.clash_values([(1, 0o100057, [0o135031], "")], ["JPL    I     (XRTEN"], {"XRTEN"}, {},
+                      {"XRTEN": {"021361": ["SYMBOL-2-LIST"], "177611": ["XMSG-SYMBOL-LIST"]}},
+                      {0o100057: 0o135031, 0o100110: 0o021361}.get) == {"XRTEN": 0o021361})
 
 # a label whose L07 value is another program's symbol of the same name, found by ND's listing (listing_labels,
 # listing_fit_values). Real lines and values: MP-P2-TERM-DRIV.NPL (U26), the L07 lists: TWRIT 055613 -> 055771 and
@@ -1331,6 +1355,22 @@ check("local place: our STA I (PIXLB is read 30 words on, where the image has ST
       == "disp")
 check("local place: words that stand at their own address keep shift 0",
       km.local_shifts(LPO, LPO.get) == {a: 0 for a in LPO})
+# the first word after the image's extra words: L07 U15 (MP-P2-2), 017-S3SMPIT 072202-072234. After STT ,B 14MON
+# (072206) the image has 16 words of source ND's listing lacks, then the "8DIR block: LDX I (MCLGF (055042, its cell
+# 072271 holds 005234), JXZ, LDX I (CMCLG ... Ours has LDX (5234 (054040, MCLGF a SYMBOL in the prelude) right after
+# the STT. The 4 words before it stand at shift 0, where the image word is 146151; its own operation stands 16 on.
+LSI = {0o072200 + k: w for k, w in enumerate([
+    0o124077, 0o150003, 0o150001, 0o135062, 0o054062, 0o144476, 0o010607, 0o146151,
+    0o150004, 0o070056, 0o156575, 0o171006, 0o141065, 0o124010, 0o171012, 0o143065,
+    0o124005, 0o004601, 0o170401, 0o004602, 0o125044, 0o146115, 0o050607, 0o055042,
+    0o133024, 0o055041, 0o171377, 0o142067, 0o124004])}
+LSI[0o072271] = 0o005234
+LSO = {**{a: LSI[a] for a in range(0o072202, 0o072207)},
+       **{0o072207 + k: w for k, w in enumerate([0o054040, 0o133024, 0o055037, 0o171377, 0o142067, 0o124004])}}
+LSS = km.local_shifts(LSO, LSI.get)
+check("local shifts: the word after the image's extra words takes the shift its own operation stands at (U15 MCLGF)",
+      LSS[0o072206] == 0 and LSS[0o072207] == 0o20 and LSS[0o072210] == 0o20
+      and km.image_kind(0o054040, LSI[0o072227], 0o072227, 0o5234, LSI.get) == "global")
 # clash_values: L07 U30 (PH-P2-OPPSTART). CSGNO is 170404 in SYMBOL-2-LIST and 000002 in N500-SYMBOLS, so the lists
 # give it no value. Our STA I (CSGNO at 050664 is STA ,B 4 (004404) in the resident image: 170404 (base 170400)
 # fits that word, 2 does not. A name both candidates fit, or neither, gets none.
