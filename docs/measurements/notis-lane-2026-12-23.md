@@ -2134,3 +2134,37 @@ Read in sintranx 2487429 (m38) and ndmonlib 8af9156e.
 - (b) Change only 44B to check `rt_program != NULL`.
 
 (a) is the mechanism; (b) would be a fix for one call only. Which repository: (a) is sintranx, whose RT start sets the session (plus ndmonlib if the user name comes from a helper); (b) is ndmonlib.
+
+## Q150: every place in ndmonlib that reads the session user, and which an RT program reaches (code read, ndmonlib 8af9156e, 2026-12-28)
+
+**Method:**
+- Every line in `src/handlers/*.c` and `src/support/*.c` that reads `mon_session()->user`, `s->user`, `session->user`, or `mon_config_get_current_user()` (that is `mon_session()->user`, mon_config.c line 65). Comment lines are left out.
+- Each line is named by its function. 31 files have such lines.
+- What RT programs reach: every MON log of an RT program (file name `...-RT-<n>.LOG`) under ~/ts62-work (all round folders, mon-logs, -r75 to -r77), ~/app-keep, ~/sintranx-test and ~/notis-lane.
+- **The rounds hold no RT-program log at all**, because every round row starts its program at a terminal. The only RT-program logs are the 6 UEXPS logs of my UE runs (sx/sue*, sp10, sp11).
+
+**What UEXPS calls** (from those 6 logs): 2B, 11B, 33B, 34B, 41B, 43B, 44B, 50B, 62B, 73B, 76B, 104B, 113B, 117B, 120B, 143B, 151B, 200B, 220B, 262B, 312B and 327B.
+
+**Handlers that read the user, and what an RT program gets today (user "GUEST"):**
+
+| Handler (function, line) | What it does with the user | RT program |
+|---|---|---|
+| 44B GetUserEntry (mon_work_44B, 111, 115) | "RT" stops by name; not SYSTEM and not the user asked for gives 025B | **reached by UEXPS**: 025B, the Q150 cause |
+| 143B ExecutionInfo (96) | reads the user, but takes an RT-program path first (A 3, comment: UEXPS on m10) | reached, already handles `rt_program` |
+| 200B XMSGFunction (777, XFPRV) | `rt_program == NULL && user != SYSTEM` refuses the privilege | reached; RT programs already pass by `rt_program` |
+| 220B DirectOpen (64) | uses `rt->started_by` for an RT program, the user otherwise | reached; already by `rt_program` |
+| 327B FileSystemFunction (full_name_of, 56) | the owner of a file with no owner on the host path: the current user | reached by UEXPS; "GUEST" would be given if the owner is empty (NOT VALIDATED that it happens) |
+| 125B, 133B, 17B (set_other), 241B, 255B, 256B, 257B, 315B, 331B, 343B, 421B, 54B, 56B, 57B | rights, names, the user type (241B gives RT 1 by `user == "RT"`) | not in any RT-program log |
+
+**Support routines that read the user** (reached through file and command calls):
+- **mon_file_table.c:** `file_contiguous` (2737, 2835, 2890). File rights at open: an RT program already opens as "RT", from probes MONDA/MONDB (line 2890: `rt_program != NULL ? "RT" : user`).
+- `current_user_upper` (5631) and its 9 callers (delete, rename and create checks, from 5673 on); `rename_empty_name`, `mon_file_set_temporary_new`, `mon_file_create_empty`, `file_is_open`, `mon_session_logout`.
+- **mon_path.c:** `check_name` (597, the "(:)" name takes the current user) and `is_remote_name` (296).
+- **Also read the user:** mon_command.c and mon_command_line.c (the commands: friends, termination handling, batch, RT, HOLD and more), mon_batch.c, mon_dump.c, mon_password.c, mon_parity.c, mon_terminal_state.c and mon_terminal_types.c. These serve typed commands and 317B ExecuteCommand. Whether an RT program reaches them is NOT VALIDATED (no RT-program log calls 317B).
+
+**What this means for change (a)** (give an RT program's session the user SINTRAN gives it):
+- The file layer already acts as user "RT" for RT programs, measured with MONDA/MONDB. That is evidence that SINTRAN III treats an RT program as user RT. RT44 (boot 764) will show it for 44B and 214B.
+- If the session user becomes "RT", 44B's own "RT" check would stop by name until RT44's answer replaces it. 241B would give user type 1.
+- 143B, 200B and 220B already decide by `rt_program`, so they would not change.
+- `current_user_upper`, `check_name` and 327B's `full_name_of` would use "RT" instead of "GUEST". No RT-program log shows them reached today, except 327B in UEXPS.
+- No round row changes, because no round row runs an RT program. Only the UE rows (UEXPS) and the RT probes do.
