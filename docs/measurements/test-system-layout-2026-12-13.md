@@ -1393,6 +1393,7 @@ and segments a domain takes from other files (BM-FILERE-B02, TEST-REAL). The run
     2026-12-23): `RTCOMMON LOGICAL ADDRESS AREA ON PIT.1:  164000 177777`, `FIRST PHYSICAL PAGE IN RTCOMMON:  14072`
     and `NUMBER OF PAGES IN RTCOMMON:  6`. The address range and the page count were set when the pack's system was
     generated. The physical page is where that SINTRAN put the block in its own memory, which sintranx does not have.
+  - **Boot 718, 28 Dec (row MHR-RTWS1, base8, SYSTEM).** `WRITE-SEGMENT 0` asks OUTPUT FILE: ; an empty answer prints RTCOMMON LOGICAL ADDRESS AREA ON PIT.1: 164000 177777 / FIRST PHYSICAL PAGE IN RTCOMMON: 14072 / NUMBER OF PAGES IN RTCOMMON: 6, then the * prompt. `WRITE-SEGMENT 0,,` prints the same three lines at once, with no question. Both forms the SIB2 installer's MODE file can use are measured, and the empty file answer means the terminal. Still open: ndmonlib keeps no RT common area (M255); the three values belong to base8's generation, and where SINTRAN reads them from was not carved.
   - **What it blocks.** The SIBAS install: its batch job runs `RT-LOADER` and then `WRITE-SEGMENT 0,,`, and sintranx
     stops there by name. It also blocks every program that uses MON 406B.
   - **Options.**
