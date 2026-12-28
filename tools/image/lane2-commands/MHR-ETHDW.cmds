@@ -1,0 +1,23 @@
+# MHR-ETHDW (MON lane low, 2026-12-28): MHR-ETHD with SLEEP 120 after the log-in, so the debugger can attach after the first @
+#   (boot 711 ran in about a minute and the stop at 076450B was missed). Set-up and READ as MHR-ETHD below.
+# MHR-ETHD (MON lane high, 2026-12-28): where ENABLE-TERMINATION-HANDLING keeps its setting (ndmonlib BUGS M256,
+#   question Q151 option c). Boot 690 (MHR-ETHN): with a termination defined, 36D (nobody logged in there) and 1D (the
+#   own terminal) printed USER-BREAK TERMINATION ENABLED. The L07 carve (docs/measurements/
+#   enable-termination-number-carve-2026-12-28.md): ENTRM (076450B, segment 003-S3CP at 030000B) calls GET1L (015013B)
+#   at 076655B, sets or clears one bit at 076666B-076673B, and calls PUT1L (015016B) at 076677B.
+# SET-UP: as MHR-ETHN (boot 690): base8, work user SYSTEM on terminal 1, MON trace on, no files. LANE2_DEBUGGER on a
+#   free port. Nobody else logged in.
+# DEBUGGER: check the attach with debug_status first; a failed continue means re-attach and continue at once.
+#   Arm before the first ENABLE row: instruction stops at 076655B (the GET1L call), 076657B (its return), 076677B (the
+#   PUT1L call) and 076701B (its return), each with the condition that the command processor's page table maps
+#   S3CP there (if that PCR is not known, stop once at 076450B ENTRM, read the PCR, then put it on the four stops).
+#   At 076655B: all registers and the PCR; then step into GET1L (015013B) and read how it turns X and T into a
+#   memory address (the physical address it reads, and the page table it uses). At 076657B: all registers (A =
+#   the word read). At 076677B: all registers (A = the word to write) and the word at that physical address. At
+#   076701B: the word at that physical address again. Do this for both ENABLE rows, then continue each time.
+#   Do not stop GET1L or PUT1L themselves without the ENTRM condition: other code calls them all the time.
+SLEEP	120
+@	30	DEFINE-TERMINATION-HANDLING,B,LIST-FILES HELLO
+@	60	ENABLE-TERMINATION-HANDLING BACKGROUND,36D,USER-BREAK
+@	60	ENABLE-TERMINATION-HANDLING BACKGROUND,1D,USER-BREAK
+@ *$	20	WHO-IS-ON
