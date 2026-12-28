@@ -12,6 +12,9 @@
 # Wait texts come from the m38 screen and are NOT VALIDATED on real SINTRAN. Answers are the defaults (RETURN),
 # except the two "delete ... version" questions, answered N.
 @	30	SET-TERMINAL-TYPE ,93
+# The whole reentrant list and the one the installer asks for, to compare with the sintranx root's SEGMENTS.JSON.
+@	60	LIST-REENTRANT
+@	60	LIST-REENTRANT BACKUP-SYSTEM
 @	60	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
 Press "CR" to continue	300	(211224B01-XX-01D:FLOPPY-USER)IN-LINK-XX-B01
 Press "CR" to continue	60
