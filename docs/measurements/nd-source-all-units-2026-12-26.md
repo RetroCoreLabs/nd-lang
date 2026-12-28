@@ -1424,3 +1424,62 @@ INTEGER) or the order of their definitions in the separate files assembled with 
 - `all_units.py --pool-cells`; `pool_cells.py` (this folder) reads the result.
 
 `ctest -R 'npl|mac' </dev/null` on the same build: 23 of 23 passed.
+
+## Equal-value literal names: where each name is defined, against the build listing's @EOF chains (2026-12-28)
+
+Question: is it one rule that "a name defined earlier in the same separately assembled part shares a cell by value; a
+name from outside that part gets one cell per name"? Measured only; no rule changed.
+
+**How.** The same run as the section before (Release build of the working tree in a new WSL `/tmp` folder, deleted
+after; every npl and mac call under `ulimit -v 2000000` and `timeout 60`; J units in the corpus; both `--build-macros`
+files; `--rounds 20`; `--build-listing s3vs-4.symb`; `--pool-cells`): **69,030 / 76,749** again, all 45 units.
+`pool_cells.py` now also prints, per name, the number of uses in the pool, and whether ND's build listing defines it
+in the unit's own chain (the listing's units come in chains `@DEV (S-S-L)X:NPL ... @DEV 1 ...`, each ended by an
+`@EOF` line: `declarations.eof_lines`, `chain_at`). `declarations.py --src NPL --src s3vs-4.symb` gave the declaring
+line of each name in the NPL sources (`build_definition_lines` does not see NPL `INTEGER`/`DOUBLE` declarations, so
+those names print "nowhere" in pool_cells; the table uses the declarations.py line). Uses and `)FILL` lines inside
+the unit were read in our MAC (`work/U20/unit.mac`).
+
+The listing's chains: 0 DP-P2-VARIABLES, then MAC files (9BBHD, 9FSTR, 9ESTR, QP100 at lines 3136-3275);
+1 CC-P2-COMMON, CC-P2-N500; ...; 4 PH-P2-MEMTOF, PH-P2-RESTART, PH-P2-CONFG-TAB; 5 PH-P2-OPPSTART;
+9 RP-P2-SEGADM ... RP-P2-MSYSU; 10 MP-P2-1 ... MP-P2-X21-DRIV, MP-P2-PERF-DATA, MP-P2-PERF-CODE, MP-P2-PERF-SAMP,
+MP-P2-N500, MP-P2-DIMIR (in that order); MAX12/MAX13 (`MAX12=*-ITB12`) sit after chain 10's `@EOF` (line 63419);
+16 5P-P2-MON60. (Chain numbers as pool_cells counts them; "chain 1" in its output for 9BBHD is the MAC text after
+DP's `@EOF`.)
+
+| Unit (image) | Names | Defined where | Before the use, in the unit's chain? | L07 |
+|---|---|---|---|---|
+| U04 CC-P2-N500 (resident) | 5AREG, 5LREG | U02 5P-P2-MON60 (`* 5AREG=5LREG`, `INTEGER 5LREG=?`), chain 16 | no (other chain, after) | split |
+| U20 MP-P2-N500 (017-S3SMPIT) | RTACT, XRTAC | not in the listing or the NPL sources; SYMBOL-1-LIST only (013552) | no | split |
+| U20, twice | 9BBHD, 9FSTR | listing MAC text after DP (`9BBHD=*`, `9FSTR=*`) | no (other chain, before) | split, split |
+| U20, twice | 9ESTR, QP100 | same MAC text (`9ESTR=*`, `QP100,0;...`) | no | split, split |
+| U20 | DVIO, NOUTS | U20's own labels (`DVIO:` `NOUTSTR:`); ours: uses at MAC lines 3092-3097, `)FILL` 3110, labels 3597 | no (after the use and after the `)FILL`) | split |
+| U20 | A5XMS, B5XMS | U20's own labels; uses 3098-3099, `)FILL` 3110, labels 4214 | no (after) | split |
+| U21 MP-P2-PERF-CODE (017) | 5FHPR, D5FHP | U22 MP-P2-PERF-DATA (`INTEGER 5FHPR`, `DOUBLE D5FHPR=5FHPR`), chain 10, before U21 | **yes** | shared |
+| U27 MP-P2-X21-DRIV (017) | MAX12, MAX13 | MAC text after MP-P2-DIMIR, after chain 10's `@EOF` | no (after) | split |
+| U27 | X2DNE, X2NEW | U27 itself (`INTEGER X2NEW:=0`, `DOUBLE X2DNEW=X2NEW`, source lines 140-142, before the uses) | **yes** | shared |
+| U30 PH-P2-OPPSTART (resident), 6 pools | LSRPT/LSMPT/LSIPT, LDDMW/LSMTS, LSUC1/LSUC2 (twice), LSBOP/LSEMG/LSPRM | 5P-P2-MON60 MAC lines, chain 16 | no (after) | split (5) |
+| U30 | EBPRT, PRVTT | RP-P2-MSYSU's MAC text (`EBPRT=*`, `PRVTT=*`), after U30 | no (after) | split |
+| U31 PH-P2-RESTART (resident) | GLOBP, SEGTB | not in the listing or the NPL sources; N500-SYMBOLS + SYMBOL-1-LIST (004320) | no | **shared** |
+| U33 RP-P2-1 (016-S3SRPIT), 3 pools | B5TU1/BD5TU, BCD1T/BCDTI, CCBPT/DCCBP | U05 DP-P2-VARIABLES (`INTEGER ...`, `DOUBLE BD5TUSE=B5TU1,...`), chain 0 | no (other chain, before) | split (3) |
+| U40 RP-P2-PIOC (016-S3SRPIT) | PIPPA, PISEG | not in the listing or the NPL sources; N500-SYMBOLS + SYMBOL-1-LIST (007257) | no | **shared** |
+
+Every split name has one image cell per name (QP100's two uses in U20's first pool read one cell; PRVTT's two
+uses one cell): the form LP01 gives a name still undefined at the `)FILL`.
+
+**Answer: "defined before the use in the unit's own @EOF chain: shared; otherwise one cell per name" holds for 20
+of the 22 and fails for two: U31 GLOBP/SEGTB and U40 PIPPA/PISEG share, though no listed chain defines them.** U20's
+own labels DVIO/NOUTS and A5XMS/B5XMS do not break it: they are defined after their uses and after the `)FILL`.
+U33's names are not an exception either: DP-P2-VARIABLES is a chain of its own. What separates the two exceptions
+from U20's RTACT/XRTAC (also defined in no listed chain, also SYMBOL-1-LIST, split) is not proved. Two rules fit all
+22 and the 22 cannot tell them apart:
+- the names are in N500-SYMBOLS (GLOBP, SEGTB, PIPPA, PISEG are; RTACT, XRTAC are not; 5LREG is, but its partner
+  5AREG is not);
+- the user unit's image: resident and 016-S3SRPIT units know the SYMBOL-1 names, 017-S3SMPIT units do not.
+GUESS, NOT VALIDATED: either one, or the part-1 build files (not in the listing) defining GLOBP/PIPPA as values and
+RTACT as an entry. Also not proved: that the listing's chains are L07's assembly parts (its addresses differ from
+L07's, e.g. 9BBHD 034165 in the listing, 031441 in L07). So no rule was put into the harness: there is no single
+rule with no exception.
+
+- `declarations.py`: `eof_lines`, `chain_at`.
+- `pool_cells.py`: each name's chain against the unit's, and its number of uses.
