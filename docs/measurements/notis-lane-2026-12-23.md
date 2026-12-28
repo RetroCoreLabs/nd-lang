@@ -2255,3 +2255,22 @@ no extra fields, and one with `,TERMINAL`, to see which form real accepts.
   the DRAW load file runs and makes NOTIS-DRAW-B.
 - **Row:** `tools/image/lane2-commands/NOTIS-DRAW5.cmds`. The control file is WSL `~/notis-lane/files/NOTIS-CTL.MODE`,
   md5 b2bc2ebf5e6530fa758b4fcfd42a04fb.
+
+## UEHL1 on m39 (run sp12), 2026-12-28
+
+Binary `/home/ronny/m39-sxpin/sintranx`, md5 a3ab0ad04ac23153c0e54278f06a7bbc (checked), ndmonlib 95aafe7c. Same items as
+sp10, own root copy, port 5941. Files: WSL `~/notis-lane/sx/sp12/` (transcript, `monlog/`).
+
+- **The 44B fix works.** UEXPS (RT program) call #665, MON 44B with `SYSTEM'`: `return skip (P+2)` and a 32-word entry
+  written (`..SYSTEM'...`). Call #726 with `USER-ENVIRONMENT'`: skip and an entry. On m38 the first one gave P+1 A=25B.
+- **The second exchange now matches real.** UE-LOGIN-C call #289: reply length X=240B = 160 bytes (real: 160 bytes; m38
+  gave 16 bytes with status 25B). UE-LOGIN-C now gets past the user name/password screen to `Utför ...`.
+- **New first difference: MON 320B.** UE-LOGIN-C call #313, MON 320B at P=107240 (return to 107241B) with A=022000 D=1
+  T=0 X=022022 L=107232. sx: `[STOP] MON 320B from an ND-100 program is not built`.
+  Real (boot 737, `~/mlow-keep/b737-emulator.err` lines 14848-14855, and again 14944-14951): `[GMON 320B] P=107241
+  A=022000 D=000001 T=000000 X=022022 B=022147 L=107232`, then `[GRET 320B] P+1 A=022000 D=000001 T=000000 X=022022`.
+  Real makes the call twice, and after it UE-LOGIN-C goes on with MON 321B (A=7 D=14B, skip) and 321B (A=3, skip).
+  What 320B reads or writes in memory is not in the real trace (the trace has registers only). The same registers on
+  both sides show the input is the same.
+- **Not compared:** the typed `LIST-REENTRANT` after the profile server's "press any key" lost its first letter (the key
+  press used the L), the same as in sp10. That is the row's own timing, not a difference.
