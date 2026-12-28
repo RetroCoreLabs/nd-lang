@@ -2418,3 +2418,25 @@ is of the Norwegian sibling NOTIS-DS-NO-D04, a different file
 DS-BACKUP-SW-D04: row `tools/image/lane2-commands/NOTIS-DSBA1.cmds` (boot 797). Its load-file lines come from
 DS-LOAD-SW-D04:MODE's "LOAD BA SECTION". NOTIS-DSSW1 was changed before it ran: it now loads DS1D and DS2D first, as
 the load file does.
+
+### Where "16962" comes from in tr61 (NOTIS-DS-SW-D04 on m39)
+
+Read in order in `~/notis-lane/sx/tr61/monlog/NOTIS-DS-SW-D04-*.LOG.gz`. The program makes 262B, 50B (opens
+`UE-ERMSG-EN-C`, skip, file 101B), 262B, then the XMSG exchange #25-#33:
+- #28 writes a 45-word message (`.A.V..*UEXPM...USERNAMEAUTHORIZLANGUAGE`, so it is addressed to the UE profile server
+  `*UEXPM`, asking for user name, authorization and language);
+- #30 returns A=020251B X=132B (the same length as the message written);
+- #31 returns A=2 D=126B X=177406B;
+- #32 and #33 return P+1.
+Then MON 323B (#34) and the OutByte calls that print the error line.
+
+**16962 (041102B, 0x4242) is not in any register or memory word of this log** (searched for `041102B`; no match). So
+it is not the plain answer of one MON call; the program makes it from something, and which data it uses is not in the
+log. I cannot name the call yet. No profile server was started in tr61 (no `UE-FUNC-C START-PROFILE-MANAGER`, unlike
+sp12), so `*UEXPM` had no owner. Whether that is why the exchange failed is NOT VALIDATED.
+
+**The sibling's real record has no MON trace that I can find.** I searched every lane-2 keep folder for the error
+text; the only hits are copies of the program file and segment files in the app lane's roots, not a transcript. So
+the real side of this comparison has to wait for boot 796 (NOTIS-DSSW1, MON trace on). There, the same exchange
+(#28-#33) can be read in the real trace: the GXFWRI/GXFREA lines give the message bytes, and the registers give the
+returns.
