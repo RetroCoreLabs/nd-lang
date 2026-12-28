@@ -176,6 +176,14 @@ real object shows it: argument-instruction forward references, `,B`/`,X` address
 
 - [ ] nd-lang public when PLANC, NPL and MAC are done (owner 2026-10-15); then the TSS token goes.
 - [ ] Reverse NPL: see the section "Reverse NPL" below.
+- [ ] ND's own NPL source against the L07 carve (state and method: `docs/measurements/nd-source-all-units-2026-12-26.md`,
+  newest section last; 71,663 of 77,373 compared words equal on 2026-12-28). Open, in this order (owner 2026-12-28):
+  1. [ ] B50: find how L07 was built so both `"NAME` and `"-NAME` regions (and both `@LIB CXCPU` versions) are
+     assembled - DMAC-1915G on floppy 250305L07, the build mode files (`docs/measurements/nd-l07-marks-2026-12-27`).
+  2. [ ] U33 RP-P2-1.NPL: put the lost line `ZPREG-1=:ZPREG; GO RETSTUPR` back in the cleaned copy from L07's words,
+     labelled as rebuilt (lines 762-779 repeat 208-225).
+  3. [ ] Names of equal value: when L07 shares one pool cell and when it gives one per name (22 places, no rule yet).
+  4. [ ] U35 placement (only MNCFG places it); U15 MCLGF/CMCLG are INTEGER in L07; U24's last word.
 - [ ] `MODULE`/`IMPORT`/`EXPORT` (Q-NPL6): only if a probe or the binary gives the syntax; the SINTRAN sources never use it.
 - [ ] FMAC: oracle experiments feeding `(SYSTEM)FMAC-1408D:PROG` small inputs; not started, not planned in detail.
 
