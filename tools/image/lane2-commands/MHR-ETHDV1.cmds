@@ -1,0 +1,24 @@
+# MHR-ETHDV1 (MON lane high, 2026-12-28): which datafield ENABLE-TERMINATION-HANDLING takes for a typed number.
+# Boot 755 (MHR-ETHDW2) gave X=136752B (entry 1) for 36D and X=136743B (entry 0) for 1D. The carve says:
+#   AGPAR reads 36D as 44B; the logical device table DV000 (066000B, common code) holds the input datafield of
+#   device n at 066001B+2n (resident image: device 1 -> 053607B DT01R, device 44B -> 053635B DT05R); ENTRM keeps that
+#   datafield in B-173 at 076541B (STA ,B -173); GBTIN 017514B gives (datafield - 053607B) / 26B as the entry.
+#   NOT VALIDATED: that A at 076541B is that datafield (CHTER 037572B, the step before, is not fully read).
+# SET-UP: as MHR-ETHDW2 (base8, work user SYSTEM on terminal 1, MON trace on, no files, LANE2_DEBUGGER on a free port,
+#   nobody else logged in). LANE2_FLAG_DIR with flags 'attached', 'step1', 'step2'.
+# DEBUGGER: check the attach with debug_status first; a failed continue means re-attach and continue at once.
+#   Arm before 'attached': one instruction stop at 076541B with the condition PCR == 045606.
+#   At each stop: all registers (A is the value to read), B, and PCR. Then read through level 1's page table, the one
+#   that runs S3CP at that stop: dspace:066003@1 count=2 (DV000+3B, device 1 input datafield) and dspace:066111@1
+#   count=2 (DV000+111B, device 44B input datafield); also dspace:053607@1 count=8 and dspace:053635@1 count=8 (word 3
+#   of each datafield, for GBTIN's bits 4 and 5). count is in BYTES. Then continue.
+#   After the 36D row's stop set 'step1'; after the 1D row's, 'step2'. Disarm after step2.
+#   Expected by the carve: A=053635B for 36D, A=053607B for 1D; DV000+3B=053607B, DV000+111B=053635B.
+# READ: the screen of both ENABLE rows, and the stop readings above for each.
+WAITFLAG	1800	attached
+@	30	DEFINE-TERMINATION-HANDLING,B,LIST-FILES HELLO
+KEYS	60	ENABLE-TERMINATION-HANDLING BACKGROUND,36D,USER-BREAK\r
+WAITFLAG	900	step1
+KEYS	60	ENABLE-TERMINATION-HANDLING BACKGROUND,1D,USER-BREAK\r
+WAITFLAG	900	step2
+@ *$	20	WHO-IS-ON
