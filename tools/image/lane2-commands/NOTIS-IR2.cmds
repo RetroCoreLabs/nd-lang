@@ -1,0 +1,32 @@
+# NOTIS-IR2 (NOTIS lane, 2026-12-28): NOTIS-IR-SW-G at its "IR:" command line. NIR measured only up to "IR:".
+#   Two cases sintranx m37 showed that real has no record of (notis-lane page, "NOTIS-TF and NOTIS-IR on m37", run sx/tr31):
+#   1. "93" typed at IR: - m37 writes "Ok{nt kommando" on row 2 and stays at IR:.
+#   2. ESCAPE at IR: - m37 does not end the program (it waits in MON 310B In8AndFlag, the call made again after the wait).
+#   Then: what ends the program on real. The keys after ESCAPE are tries, not known commands. SLUT is the end word in
+#   IR-SERVICE's own function list (run n11); whether NOTIS-IR takes it, or EXIT, is NOT VALIDATED - this row measures it.
+# SET-UP: exactly as NIR: a copy of ND5000.IMG with user NOTIS added and the IR-*-SW-G03:PROG files of the sintranx test root
+#   put there; ND_WORK_USER=SYSTEM. MON trace on (ND100X_GUEST_MON_TRACE=1), no debugger, no floppy.
+# READ: the bytes written after each key (row 2 messages, whether @ comes back), and in emulator.err the MON calls after the
+#   ESCAPE (does the 310B wait end, is there a 0B).
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (NOTIS)IR-START-SW-G IRSTSWG
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (NOTIS)IR-EDIT-SW-G IREDSWG
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (NOTIS)IR-SERO-SW-G IRSESWG
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (NOTIS)IR-DB-SW-G IRDBSWG
+(\*|:|[?]|@) *$	60	DUMP-PROGRAM-REENTRANT NOTIS-IR-SW-G,(NOTIS)IR-MAIN-SW-G,IRMASWG
+(\*|:|[?]|@|>) *$	60	NOTIS-IR-SW-G
+(\*|:|[?]|@|>) *$	60	93
+SLEEP	15
+KEYS	10	93\r
+SLEEP	15
+KEYS	10	\033
+SLEEP	30
+KEYS	10	WHO-IS-ON\r
+SLEEP	20
+KEYS	10	SLUT\r
+SLEEP	20
+KEYS	10	EXIT\r
+SLEEP	20
+KEYS	10	\033
+SLEEP	30
+KEYS	10	WHO-IS-ON\r
+SLEEP	20
