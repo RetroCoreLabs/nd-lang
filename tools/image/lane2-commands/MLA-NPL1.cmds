@@ -10,13 +10,16 @@
 #   is NOT VALIDATED, so they are put in any case. BRF-LINKER-C01 is the one the other MLA rows use.
 #   tools/image/nd100-probes/NHEL.NPL as (SYSTEM)NHEL:NPL (md5 d9996fe3014fc93f9412631c4739c49c as LF text; put with
 #   CR LF line ends, even parity).
+# Changed 2026-12-28 after boot 754: the step after NPL-1896D waited for "IGNORED", which never comes; NPL prints
+#   "NORD PL NOVEMBER 1979" and then reads its command line with no prompt, so the row now waits for that banner,
+#   for "- MAC -" after MAC-1415C and for the DIAGNOSTICS line after )9ASSM (the texts sintranx m37 shows).
 # READ: every line NPL prints for the compile (the end lines word for word), MAC's diagnostics line, the linker's FREE
 #   lines, what PNHEL prints, and the file list of NHEL (types and sizes of :LIST, :MAC, :BRF).
 @	30	SET-TERMINAL-TYPE ,93
-IGNORED	30	NPL-1896D
-@	60	@DEV NHEL:NPL,"NHEL:LIST","NHEL:MAC"
-IGNORED	30	MAC-1415C
-IGNORED	60	)9ASSM NHEL:MAC,,"NHEL:BRF"
+NOVEMBER 1979	30	NPL-1896D
+ERRORS DETECTED|@ *$	90	@DEV NHEL:NPL,"NHEL:LIST","NHEL:MAC"
+- MAC -	30	MAC-1415C
+DIAGNOSTICS	60	)9ASSM NHEL:MAC,,"NHEL:BRF"
 @	30	)9TSS
 Brl	30	BRF-LINKER-C01
 Brl	30	PROGRAM-FILE "PNHEL"
