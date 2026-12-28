@@ -1,0 +1,22 @@
+# MLC74-ERS2 (lane 7, 2026-12-28): the numeric report ERS3WD logs for ERROR 24.
+#   ND-895230.1G (page 9) says ERS3WD writes every report it gets from SINTRAN (on internal device 276B) in numeric
+#   form to (SYSTEM)ER-S3WD-LOG:DATA, an 11-page contiguous ring file it creates at start (round62-sort section 9.29).
+#   Here the log file is listed before and after one ERROR 24 (INSTALL-FH-C01, as in boot 11), so the record written
+#   for it can be cut out of the pack after the boot.
+#   Read: (1) both FILE-STATISTICS outputs (size, last-write time); (2) AFTER THE BOOT, take
+#   (SYSTEM)ER-S3WD-LOG:DATA out of the run's disc pack with ndtool, both from the pack before the boot and after it,
+#   and diff them word by word: the changed words are the record for this ERROR 24.
+# SET-UP: base8 (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM; guest MON trace on; no debugger, no floppy.
+#   KEEP THE DISC PACK AFTER THE BOOT (as for boot 618's b618-pack) - the record is read from it.
+#   PUT BY HAND, NOT PART OF ANY REAL INSTALL: SYSTEM/INSTALL-FH-C01:PROG from the sintranx test root
+#   (SYSTEM/INSTALL-FH-C01.PROG, md5 1831f358528d3cdd01d8758cc5caa1fc), as in row MLC74-FH1.
+@	30	FILE-STATISTICS (SYSTEM)ER-S3WD-LOG:DATA,TERMINAL
+@	30	LIST-FILES (SYSTEM)ER-S3WD-,TERMINAL
+KEYS	60	INSTALL-FH-C01\r
+SLEEP	30	
+KEYS	20	HELP\r
+SLEEP	20	
+ESC	20
+SLEEP	10	
+@	30	FILE-STATISTICS (SYSTEM)ER-S3WD-LOG:DATA,TERMINAL
+@	30	WHO-IS-ON
