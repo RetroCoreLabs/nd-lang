@@ -302,3 +302,30 @@ a typed "@@" line is skipped. **Where real skips the line is still OPEN.** It ne
 or a lane-2 trace (an instruction stop at 035636B while typing `@MODE ...`). Whether a MODE file line is treated the same
 way is OPEN too. The file lines in boot 788 that begin with "@@" are printed and skipped, but they come in through
 another path.
+
+### "N500 USER BREAK WHEN EXECUTING MONITOR CALL AT:" is printed by ND-500-MON-J (added 2026-12-28)
+
+**Where the text is [V]:** in (SYSTEM)ND-500-MON-J:PROG (file byte 170002, md5 67d0bbb5248646a06350e4902c8d46fd)
+and in SEGMENTS/212.SEG of the sintranx test root. It is not in the SINTRAN segments.
+
+**Boot 727's MON trace after the ESCAPE [V, b727-emulator.err lines 200230-200447]:**
+1. ND-500-MON-J's waiting 60B (from P=146256B, A=000463B) comes back skip, A=0.
+2. 2B from P=176274B prints CR, LF, " *** N500 USER BREAK WHEN EXECUTING MONITOR CALL AT: ", byte by byte.
+3. 60B with A=000503B, D=000077B, back skip A=0.
+4. 2B prints " 1", then spaces and "770416B".
+5. 2B prints " ***".
+6. 60B with A=000304B D=3, then 60B with A=000301B D=16 (both skip A=0), then MON 0.
+
+sintranx: ndmonlib's 60B (mon_60B_N500M.c line 696) stops the run with its own [STOP] text at the waiting call in step 1,
+whose registers are the same as real's.
+
+**ND-500-MON-J's 60B wrapper (carve, 146243B-146305B) [V, disassembly after swapping bytes]:**
+- A points at a parameter block. It makes MON 60 at 146256B, and the skip return goes to 146261B, which keeps A in B-160.
+- A = 002032B or A = 004017B (the words at 146304B and 146305B): A is stored in word 6 of the block at B-176, two
+  routines are called, and the code jumps back to 146254B, which makes the 60B again.
+- Any other A, so A = 0 here: return through the routine pointed to by 146307B.
+- So A = 0 is "done". The break itself must be told in the parameter block, which the MON trace does not show. Boot 800
+  (row MHR-N5BRK1) reads the four blocks before and after.
+- Prediction, NOT VALIDATED: after the ESCAPE the block of the waiting function 12B call says "user break". The A=503B D=77
+  call then returns the domain's segment and the address of the waiting monitor call (1, 770416B). The numbers are
+  printed from that.
