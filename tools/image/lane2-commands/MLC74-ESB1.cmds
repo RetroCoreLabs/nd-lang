@@ -1,0 +1,53 @@
+# MLC74-ESB1 (lane 7, 2026-12-28): who writes ESCBL, the block a program's start loads its registers from.
+#   round62-sort-2026-12-25 sections 9.24 and 9.25. A program's start loads level 1 from ESCBL (144330B) with the LRB
+#   at 032642B in MSTUS (NDInsight ESCBL-WRITERS-2026-12-25, measured 2026-12-25). In boot 706:
+#     - PREGSA started with 11 22 44 33 64 55 (X T A D L B; PREGSA's own end registers);
+#     - after an ESCAPE at @ it started with 40 1 0 26125 27043 144200 (the command processor's registers, from
+#       ESCOP's SRB at 002175B);
+#     - after one SET-TERMINAL-TYPE it started with 11 22 44 33 64 55 again.
+#   The known writers of ESCBL (ESCBL-WRITERS table):
+#     - ESCOP/XEROP: SRB at 002175B;
+#     - XJABO: SRB at 002210B, then a store at 002216B;
+#     - EDINB: SRB 40 at 013116B (an 8-word copy of B+7);
+#     - MENTR: SRB 40 at 017061B (the same copy, after MON 0);
+#     - a store at 042357B (ESCER, word 0 only);
+#     - an unread B-relative use at 002425B.
+#   Question: which code writes ESCBL at PREGSA's end, at the ESCAPE, and at the SET-TERMINAL-TYPE that puts the old
+#   values back? And what is B there (is B+7 the RT description's saved registers)?
+# SET-UP: base8 (it has (SYSTEM)PREGSA:PROG, 1 page; b665-files-before.txt line 130); user SYSTEM (ND_WORK_USER=SYSTEM);
+#   guest MON trace on; LANE2_DEBUGGER on a free port; no floppy; no LANE2_FILES.
+# DEBUGGER (the lessons of boots 700, 701 and 705):
+#   - Attach only after the first @ (the log-in) is in the transcript, never during start-up. Check with debug_status
+#     that the session is attached before setting anything. The 120 s SLEEP below is the time to do it.
+#   - Set a WRITE watch (data breakpoint) on ESCBL's eight words, read through the data page table:
+#     dspace:144330..144337@2 (the form ESCBL-WRITERS used). If the watch cannot cover 8 words, watch 144331
+#     (word 1, X), 144334 (word 4, D) and 144336 (word 6, status) at least.
+#   - At EVERY hit, record:
+#     - P (the address after the writing instruction) and the writer's own address (P-1, or the CPU trace ring's last
+#       instruction);
+#     - the level (PIL) and the PCR;
+#     - all registers, with B in particular;
+#     - the eight words at dspace:144330 after the write.
+#     If the writer is 013116B or 017061B, also read the eight words at B+7 and the RT description pointer at 004007B.
+#     Then continue at once.
+#   - Hits during the 120 s wait are wanted (any start or ESCAPE before the first PREGSA). Record them too.
+#   - Before disconnecting: clear the watch by setting one stop that is never hit (an empty list does not clear),
+#     continue, and disconnect only while the CPU runs. A failed continue means re-attach and continue at once.
+#   - If no hit comes at all during the row, the watch was not set right. Queue the row again; do not read the run
+#     as "nothing writes ESCBL".
+# READ: PREGSA's printed lines (X T A D L B as it started) against the hits between them.
+@	30	SET-TERMINAL-TYPE ,93
+SLEEP	120	
+@	30	PREGSA
+SLEEP	10	
+@	30	PREGSA
+SLEEP	10	
+ESC	20
+SLEEP	10	
+@	30	PREGSA
+SLEEP	10	
+@	30	SET-TERMINAL-TYPE ,93
+SLEEP	10	
+@	30	PREGSA
+SLEEP	10	
+@	30	WHO-IS-ON
