@@ -1,0 +1,25 @@
+# MHR-PSOWN (MON lane high, 2026-12-28): which directory SINTRAN III counts a :PSEG/:DSEG standard domain through when
+#   it is placed on the ND-500 (ndmonlib BUGS M258, the open part). sintranx gives such a domain (no :DOM) the old
+#   format with the logged-in user as owner, so ndmonlib counts it through (SYSTEM)DESCRIPTION-FILE:DESC; real was
+#   never measured. Here the domain is LINKAGE-LOADER, whose files are (DOMAIN-USER)LINKAGE-LOAD-H02:PSEG and :DSEG
+#   on NLL.IMG (ndtool -t, recorded in MHR29), run by SYSTEM.
+# Pack: a fresh copy of ~/laneH-keep/nll/NLL.IMG (md5 ea6f132b32aeab714eb9de3c3deb1671). User SYSTEM.
+#   RUN WITH: ND100X_GUEST_MON_TRACE=1. No LANE2_MON_LOG, no debugger, no extra files.
+# NOT VALIDATED: whether SYSTEM and DOMAIN-USER each have a DESCRIPTION-FILE:DESC on NLL.IMG; the first FILE-STATISTICS
+#   lines show it (NO SUCH FILE NAME is a result too).
+# READ: for each of the five files, the "opened" count and the last-read date, before and after ND LINKAGE-LOADER;
+#   which ones went up says which directory real counts the domain through. Also the MON trace's opens (50B/43B) of
+#   any DESCRIPTION-FILE while the domain is placed.
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (SYSTEM)DESCRIPTION-FILE:DESC,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (DOMAIN-USER)DESCRIPTION-FILE:DESC,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:PSEG,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:DSEG,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:LINK,TERMINAL
+Nll: *$	60	ND LINKAGE-LOADER
+IN:@	30	EXIT
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (SYSTEM)DESCRIPTION-FILE:DESC,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (DOMAIN-USER)DESCRIPTION-FILE:DESC,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:PSEG,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:DSEG,TERMINAL
+(\*|:|[?]|@|>|/) *$	60	FILE-STATISTICS (DOMAIN-USER)LINKAGE-LOAD-H02:LINK,TERMINAL
+@	30	WHO-IS-ON
