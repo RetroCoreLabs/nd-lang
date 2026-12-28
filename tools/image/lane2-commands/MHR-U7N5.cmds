@@ -14,7 +14,7 @@
 #   then after LED. NOT VALIDATED: that real loads PLANC-100-A-I01 at the same addresses.
 # READ: the screen of each PLANC-100-A-I01 start, and the words at X for each.
 @	30	SET-TERMINAL-TYPE ,93
-SLEEP	120	
+WAITFLAG	1800	attached
 \*	60	PLANC-100-A-I01
 IN:@	30	EXIT
 KEYS	60	ND LED-FORTRAN-A01\r
