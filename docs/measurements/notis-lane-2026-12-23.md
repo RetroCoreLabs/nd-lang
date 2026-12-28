@@ -1769,3 +1769,33 @@ sue11's steps on the same root (a copy of ~/notis-lane/sx/rb8b/root), with sintr
 **The name difference is gone.** The next step from here is the UE log-in, which waits on the UE-AUTOMATIC-LOGIN measurement (NOTIS-UEAL1 rerun with USER-ENVIRONMENT's friends).
 
 **Boot 677 (UEAL1 with USER-ENVIRONMENT's two friends added): the profile server starts.** b677-session.log line 215: `1988-12-16 09:37:04 UE P.server is started`. No call in the MON trace returns 113B. So the missing friends were the cause of 652 and 669. The run then hung at its first terminal-2 RETURN, which came more than 60 s after the log-in (nd100x's telnet timeout). The row is fixed and runs again as boot 691.
+
+## sue13: the UE profile-server start on sintranx m36, call by call against boot 677 (2026-12-28)
+
+**Set-up** (~/notis-lane/sx/sue13, script ~/notis-lane/tools/notis-sue13.sh, sintranx m36 md5 246739c98ffa0f573c64b909e03da641):
+- A copy of the rb8b root.
+- USERS.JSON gives USER-ENVIRONMENT the friends `SYSTEM=RWAD,RT=RWAD`, as on real (wp1w-dsid-rg, b248).
+- The three SYSTEM files boot 677 had, taken out of the b248 pack with `ndtool -x --xat`, md5s equal to b652-inputs-md5.txt: UE-ERMSG-EN-D00:ERR ad15fc0a..., UE-ERMSG-SW-D00:ERR 272bdf45..., UEER-RENAME-D00:PROG 45293a5c....
+- Steps: SET-TERMINAL-TYPE ,93, SET-AVAILABLE, MODE UE-LOAD, then `UE-FUNC-C START-PROFILE-MANAGER`.
+
+**Two set-up faults found on the way:**
+- Without the three SYSTEM files, the server printed `Cannot open the error message file: UE-ERMSG-EN-D:ERR`. The rb8b root has only UE-ERMSG-EN-C05.
+- My driver's leading space (` UE-FUNC-C ...`) made sintranx read the line and run nothing. The `x` typed next then started the XMSG command program. Whether real SINTRAN ignores a leading space is NOT VALIDATED.
+
+**Result:**
+- The screen is the same as boot 677: the QPL line, VÄNTA, `UE P.server is started`, then the "press any key" text.
+- **Calls:** UEXPS's sintranx log (614 calls) was compared with boot 677's `[GMON]/[GRET]` lines, starting at UEXPS's first call (MON 34B, 145613B), matching each call by number and address. Calls #1 to #543 are the same, registers in and out.
+- **First difference: #544, MON 200B (XMSG), return to 146323B,** with in A=002000 D=135507 T=000002 X=037154 on both sides.
+
+  | Call | Real out (b677-emulator.err line 23500) | sintranx out |
+  |---|---|---|
+  | #544 | A=161616 | A=161610 |
+  | #545 (in A = #544's out, T=000012) | A=000011 | A=000001 |
+
+  The other registers are equal.
+- **After that the order differs:**
+  - Real: the T=040015 call returns A=000011 T=000000 at once. The server waits in MON 104B while another program, at P=0026xxB, takes the 12-byte message "*UEXPM" and answers. Only then does the next T=040015 give A=022323 D=161616.
+  - sintranx: the first T=040015 already answers A=020271 D=161610.
+- **What the two values mean is NOT VALIDATED:** #544's A is a value the server passes back as an XMSG port, and #545's A is used as X and A in the following calls.
+
+**Route:** XMSG is Ronny's work, so this goes to him through the coordinator. No change was made.
