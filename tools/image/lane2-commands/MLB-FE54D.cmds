@@ -1,0 +1,37 @@
+# MLB-FE54D (MON lane low, 2026-12-28): what real SINTRAN reads as the name in FORTRAN-100-E00's MON 54B DeleteFile calls.
+# Why: boot 683 (row MLA-F77E2), 2-bank PFTNH2: 15 calls of MON 54B from P=020330B, X=005055B, A=000132B, D=000035B,
+#   B=005214B, L=020652B, T different each time, every one answered P+1 A=000021B (ILLEGAL CHARACTER IN PARAMETER)
+#   (b683-emulator.err lines 16116-16243). The trace keeps registers only, not the name bytes. sintranx m34
+#   (~/app-keep/sys-fe0034b-m34, call #60) enters the same call site with A=000127B, reads 124002B 000123B 124011B ...
+#   at 005055B and stops on the '(' (250B). Whether real reads the same bytes is not known.
+# SET-UP: as MLA-F77E2 (boot 683): a fresh base8 copy, user SYSTEM, floppy unit 0 = catalogue md5
+#   b1cf6b1be691da9c1f41ff1746e6cbbe, (SYSTEM)FTNH1:SYMB from nd100-probes/FTNH1.FTN (CR LF, even parity), MON trace on,
+#   DEBUGGER on a free port.
+# DEBUGGER: check the attach with debug_status first; a failed continue means re-attach and continue at once.
+#   Stop at P=020330B (the 54B), armed at connect; once the program's PCR is known add a PCR condition. At each hit read
+#   the registers, the PCR, 8 words at X and the word at T; at the first hit also disassemble the code before 020330B to
+#   see where A is loaded (m34 enters with 127B, real 132B). Then stop at the 217B, 43B and 73B call sites that follow
+#   (021035B, 020321B, 020341B) and read the registers.
+# CHANGE from MLA-F77E2: the wait after PFTNH2 is 900 s, so the reads at the stops fit before the ESCAPE.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+@	60	COPY-FILE "FORTRAN-100-E00:PROG",(FLOPPY:F-U)FORTRAN-100-E00:PROG
+FTN: 	60	FORTRAN-100-E00
+FTN: 	120	COMPILE FTNH1,1,"FTNH1"
+IN:@	30	EXIT
+@	30	FILE-STATISTICS FTNH1:BRF,TERMINAL
+Brl: 	60	BRF-LINKER-C01
+Brl: 	30	PROGRAM-FILE "PFTNH1"
+Brl: 	60	LOAD FTNH1
+Brl: 	60	LOAD (FLOPPY:FLOPPY-USER)FORT48-1BANK-E0
+IN:@	60	EXIT
+@	60	PFTNH1
+Brl: 	60	BRF-LINKER-C01
+Brl: 	30	PROGRAM-FILE "PFTNH2"
+Brl: 	60	LOAD FTNH1
+Brl: 	60	LOAD (FLOPPY:FLOPPY-USER)FORT48-2BANK-E0
+IN:@	60	EXIT
+KEYS	30	PFTNH2\r
+SLEEP	900
+ESC	15
+@	30	WHO-IS-ON
