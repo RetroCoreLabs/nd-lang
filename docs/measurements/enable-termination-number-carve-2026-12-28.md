@@ -105,11 +105,32 @@ until a lane-2 boot shows it.
   040152B), then it reloads B-200 and calls 035720B (040153B), which is not yet named. So an empty
   field (only CR) is seen here, and this is the best place found so far for "no number = own
   terminal". NOT VALIDATED: the routine at 035720B has not been read.
-- **Error path, 036240B.** A is set to 27B (entry 036240B) or 11B (entry 036260B, jumps back to
-  036243B); a third entry at 036242B uses A as it comes and keeps it in B-174. Then B-166 is loaded
-  into X and compared with 2 (036243B-036245B). When the test does not skip, MON 64 (ERMSG, 036247B)
-  prints SINTRAN error message number A, and when X is not zero after that, word 14B is stored at
-  1 past (B-116) - 13B. The texts of error numbers 27B and 11B have not been looked up.
+- **Error path, 036240B.** `LDA 27` and `LDA 11` are loads from memory relative to P, not fixed
+  values (a first reading on this page took them as error numbers 27B and 11B; that was wrong).
+  036240B + 27B = 036267B holds 337B; 036260B + 11B = 036271B holds 336B. A third entry at 036242B
+  uses A as it comes and keeps it in B-174. Then B-166 is loaded into X and compared with 2
+  (036243B-036245B); when the test does not skip, MON 64 (ERMSG, 036247B) prints error number A, and
+  when X is not zero after that, word 14B is stored at 1 past (B-116) - 13B.
+  The texts, from ndmonlib metadata/sintran_error_texts.txt (measured on lane 2, 2026-11-30):
+  337B = NOT OCTAL NUMBER, 336B = ILLEGAL SEGMENT NAME. So an 8 or 9 without D prints NOT OCTAL
+  NUMBER (NOT VALIDATED for this command: no boot has typed it yet). Code 23B NOT DECIMAL NUMBER is in
+  the same list; where S3CP uses it was not looked for.
+
+## The field reader at 035720B (read from code, NOT VALIDATED)
+
+035720B is called by MBDYN at 040153B. It clears B-166, B-167 (counters), B-144 and B-170 (the count
+of digits 8 and 9), keeps A in B-142, and reads characters through pointer words 036000B = 027222B
+(CREAD) and 036001B = 036667B. It stops at a carriage return (15B) or a comma (54B) (035754B-035760B).
+When B-166 is zero at that point (nothing in the field) it returns through B-36 (035762B-035764B);
+otherwise it goes on through 036004B = 027417B and 036005B = 027235B (O1REA). So an empty field
+returns early here, before the number reader; this matches "no number = own terminal" being decided
+by the caller, but which caller code picks the own terminal is still not read.
+
+## CHTER's pointer words
+
+037603B and 037604B are data words, not code: they hold 017471B and 027417B, the targets of the
+calls at 037575B and 037600B. 027417B is the same routine 035720B goes to after a non-empty field
+(036004B). Neither 017471B nor 027417B lies inside the 003-S3CP listing, so they were not read here.
 
 ## Number reader in ndmonlib today
 
