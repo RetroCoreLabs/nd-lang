@@ -1,0 +1,47 @@
+# MLB-DDSED (MON lane low, 2026-12-28, for main and the app lane): two things sintranx stops or refuses on, measured on
+#   real SINTRAN III VSX/500 L. Why: app lane run WSL ~/app-keep/sys-t23d-37 (INSTALL-DS-D D04 on m37):
+#   (1) MON 60B function 131B DELDOM (DELETE STANDARD DOMAIN, IDLSYDOM 031643B by
+#       new-planc docs/measurements/mon60b-subfunctions-2026-12-25.md) from an ND-100 program stops "not measured" at
+#       P=146256; here the ND-500 monitor's own DELETE-STANDARD-DOMAIN is typed, which by that note's log takes 131B
+#       (NOT VALIDATED that the monitor and INSTALL-DS-D pass the same parameter list; the MON trace shows both).
+#   (2) "@SET-ERROR-DEVICE 36D" through 70B gives ILLEGAL PARAMETER in sintranx (ndmonlib set_error_device_from_program:
+#       a number with a D ending is not read as decimal); real is measured only for 1, 37, 200, 0, 37B, X (probe MSED).
+#       Probe MSEE (nd100-probes/MSEE.MAC) gives 36D, 36, 39D, 44B, 1D and 39 through 70B, a GET after each.
+#       The same texts are also typed at @ to compare the command line with 70B.
+# SET-UP: a fresh copy of ~/laneH-keep/nll/NLL.IMG (md5 ea6f132b32aeab714eb9de3c3deb1671), user SYSTEM,
+#   ND100X_GUEST_MON_TRACE=1 (every ND-100 MON call with registers: the 60B parameter lists and the 70B texts),
+#   LANE2_FILES: nd100-probes/MSEE.MAC as (SYSTEM)MSEE:MAC (CR LF, even parity) and an empty MLAMACIMG:DATA. No debugger.
+# READ: (1) what LIST-STANDARD-DOMAIN shows before and after; what each DELETE-STANDARD-DOMAIN prints; the 60B 131B
+#   call's registers and parameter list in emulator.err; whether ND LINKAGE-LOADER still starts after the delete.
+#   (2) MSEE's print for each case, and the @ answers; GET-ERROR-DEVICE after each.
+# ---- 2: SET-ERROR-DEVICE at @ ----
+@	30	SET-ERROR-DEVICE 36D
+@	30	GET-ERROR-DEVICE
+@	30	SET-ERROR-DEVICE 39D
+@	30	GET-ERROR-DEVICE
+@	30	SET-ERROR-DEVICE 44B
+@	30	GET-ERROR-DEVICE
+@	30	SET-ERROR-DEVICE 1
+@	30	GET-ERROR-DEVICE
+# ---- 2: the same through 70B (MSEE) ----
+IMAGE	60	FMAC-1408D
+.	30	MLAMACIMG:DATA
+DIAGNOSTICS	180	)9ASSM MSEE:MAC,,"MSEE:BRF"
+IN:@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PMSEE"
+Brl: 	120	LOAD MSEE
+IN:@	60	EXIT
+@	60	PMSEE
+@	30	SET-ERROR-DEVICE 1
+@	30	GET-ERROR-DEVICE
+# ---- 1: DELETE-STANDARD-DOMAIN in the ND-500 monitor ----
+ND-5000: *$	600	ND
+ND-5000: *$	60	LIST-STANDARD-DOMAIN
+ND-5000: *$	60	DELETE-STANDARD-DOMAIN NOSUCH-DOMAIN
+ND-5000: *$	60	DELETE-STANDARD-DOMAIN LINKAGE-LOADER
+ND-5000: *$	60	LIST-STANDARD-DOMAIN
+IN:@	60	EXIT
+Nll: *$	120	ND LINKAGE-LOADER
+IN:@	60	EXIT
+@	30	WHO-IS-ON
