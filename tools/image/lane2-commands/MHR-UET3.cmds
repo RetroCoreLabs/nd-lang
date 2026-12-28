@@ -2,7 +2,8 @@
 # Boot 702: terminal 2 (telnet, terminal 39) answered SYSTEM UNAVAILABLE to every ESCAPE and never logged in. The same
 #   answer is recorded when SET-AVAILABLE was not given first (log-in-out-2026-12-02, escape-local-other-terminal-lane2-
 #   2026-12-10); MHR-LED39, which logged in on terminal 2, gives SET-AVAILABLE first as SYSTEM. So here the console
-#   works as SYSTEM and gives SET-AVAILABLE; terminal 2 still logs in as USER-ENVIRONMENT and runs both programs.
+#   works as SYSTEM and gives SET-AVAILABLE after terminal 2's first RETURN, before its ESCAPE (the order of
+#   NOTIS-UEAL1, boot 691, which also logged in on terminal 2); terminal 2 still logs in as USER-ENVIRONMENT and runs both programs.
 # CHANGE FROM MHR-UET2: ND_WORK_USER=SYSTEM (not USER-ENVIRONMENT) and the first console row. Everything else as below.
 #   Boot 678 ran both on terminal 1 (the console). UE-RUN looped: its 143B (ExecutionInfo) answered D=T=1 X=12B, then 13B
 #   with A=1, back to 34B. sintranx m36 on terminal 36 answered D=T=44B and went on. UE-PMAN was held in its 262B at
@@ -14,9 +15,9 @@
 #   55f70497de3507e304508c4ea98aa1df. The console stays logged in as the work user and types nothing until the end.
 #   Terminal 2 logs in as USER-ENVIRONMENT (empty password, as in 678). Read in the MON trace: the 143B answer and whether
 #   the 262B returns, for each program.
-@	30	SET-AVAILABLE
 2:KEYS	10	\r
-SLEEP	5	
+SLEEP	5
+@	30	SET-AVAILABLE
 2:ESC	20	ENTER
 2:KEYS	20	USER-ENVIRONMENT\r\r
 2:@ *$	30	SET-TERMINAL-TYPE ,93
