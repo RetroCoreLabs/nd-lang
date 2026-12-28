@@ -1,5 +1,6 @@
-# MHR-U7N6 (MON lane low, 2026-12-28, for MON lane high): MHR-U7N5 with SLEEP 120 after each program start and each EXIT,
-#   so a debugger stop cannot make the row type into the wrong program (boot 735 lost the LED case that way).
+# MHR-U7N6 (MON lane low, 2026-12-28, for MON lane high): MHR-U7N5 with a wait after each program start and each EXIT,
+#   so a debugger stop cannot make the row type into the wrong program (boot 735 lost the LED case that way). The waits
+#   are WAITFLAG step1..step6: the row types on only when the person at the debugger makes the flag (at most 900 s).
 #   DBG now: one stop, 177230B, condition A == 7 (and the program's PCR); read registers and 3 words at X, continue at once.
 # MHR-U7N5 (MON lane high, 2026-12-28): 321B function 7 (the caller's last error) in an ND-100 program started right after an
 #   ND-500 program that ended normally. sintranx m37 stops it by name ("after a program that ended neither by 0B, 65B
@@ -19,15 +20,15 @@
 @	30	SET-TERMINAL-TYPE ,93
 WAITFLAG	1800	attached
 \*	60	PLANC-100-A-I01
-SLEEP	120	
+WAITFLAG	900	step1
 IN:@	30	EXIT
-SLEEP	120	
+WAITFLAG	900	step2
 KEYS	60	ND LED-FORTRAN-A01\r
-SLEEP	120	
+WAITFLAG	900	step3
 KEYS	30	EXIT\r
-SLEEP	120	
+WAITFLAG	900	step4
 \*	60	PLANC-100-A-I01
-SLEEP	120	
+WAITFLAG	900	step5
 IN:@	30	EXIT
-SLEEP	120	
+WAITFLAG	900	step6
 @	60	WHO-IS-ON
