@@ -1,0 +1,15 @@
+# MHR-EOF1 (MON lane high, 2026-12-28): LOAD-BINARY of the three round-81 END OF FILE files not measured on their own
+#   (new-planc docs/measurements/list-segment-print-carve-2026-12-28.md, END OF FILE section; sintranx answers
+#   END OF FILE for all three).
+# SET-UP: a copy of WSL ~/mlow-bA/base8.img (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, no debugger.
+#   LANE2_FILES (put on SYSTEM, as real boot 465 did):
+#     ~/sintranx-test/root/RONNY/FS.BPUN as (SYSTEM)FS:BPUN                      md5 3aaceebd65f0b79f9ae1718d3241bf37 (124 bytes)
+#     ~/sintranx-test/root/BPUN-FILES/RTC.BPUN as (SYSTEM)RTC:BPUN               md5 f24855f7a257765b4d95a07164ac0cf4 (2342 bytes)
+#     ~/sintranx-test/root/UTILITY/ENCOS-SER-B1-B01.BPUN as (SYSTEM)ENCOS-SER-B1-B01:BPUN  md5 2f0c7771d90a25cd58ec10f037912318 (131205 bytes)
+# READ: each reply byte for byte from the session log. If a load starts a program instead, ESC stops it; record the
+#   USER BREAK line.
+@	60	LOAD-BINARY FS
+@	60	LOAD-BINARY RTC
+@	60	LOAD-BINARY ENCOS-SER-B1-B01
+ESC	30	
+@	30	WHO-IS-ON
