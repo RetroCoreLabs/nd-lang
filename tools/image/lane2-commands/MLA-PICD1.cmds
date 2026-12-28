@@ -16,8 +16,14 @@
 #     (OTS-CRS-SOURC-1)LOAD-PICDISP-01:MODE  946 bytes     md5 51b5cbee9ae6049bae237bf3fd54aa1c
 #     (OTS-CRS-SOURC-1)PICDISP-01:PROG       262144 bytes  md5 a366b0440c783fd8211c1d5b8bd7ca7f
 #     (OTS-CRS-BRF-1)HELP-PICD01:BRF         139 bytes     md5 334fe3b127ca652f4eec81c1ffa029ff
-#   PICDISP-01:PROG on the 1325 pack (the source of c3-recovered) failed its fsck check (replace-plan.json); whether
-#   the c3-recovered copy is whole is NOT VALIDATED. Log in as OTS-CRS-SOURC-1 (ND_WORK_USER=OTS-CRS-SOURC-1, no
+#   Is PICDISP-01:PROG whole? Checked 2026-12-28: its c3-recovered entry says 262144 bytes in 128 pages, and 128 x 2048
+#   = 262144, so the size fits. ndtool --fsck on a copy of c3-recovered (md5 unchanged after) gives "0 error(s) and
+#   2 warning(s)", IMAGE VERDICT DAMAGED from those warnings (orphaned blocks, SYSTEM's page count), and names no
+#   problem in this file. Its md5 a366b044... equals the core lane's copy in the sintranx test root. The file has
+#   148573 non-zero bytes and 35 all-zero pages (63, 65-96, 111, 112); the 1325 pack's own copy failed fsck with
+#   43 zero pages and 124097 non-zero bytes (p9-evidence/HDD-1325/c1325.json), so this is the more complete of the
+#   two. Whether the 35 zero pages are the program's own empty areas or lost pages is NOT VALIDATED; if real stops
+#   with a fault inside PICDISP-01, that is the first suspect. Log in as OTS-CRS-SOURC-1 (ND_WORK_USER=OTS-CRS-SOURC-1, no
 #   password), so the mode file's names without a user (PICDISP-01:PROG) are found as on its owner's terminal. Whether
 #   RT-LOADER lets that user load and change RT programs is NOT VALIDATED; the answer is part of what this row
 #   measures. "FORT-1B" in the mode file is not put: base8 has no FORT-1B or FORT-WSEG file
