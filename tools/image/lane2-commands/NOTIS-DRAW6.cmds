@@ -12,10 +12,10 @@
 #   (ND100X_GUEST_MON_TRACE=1), no floppy. LANE2_FILES: the five DRAW files of NOTIS-DRAW4/5 only
 #   ("<root>/NOTIS/DRAW0-B04.PROG=NOTIS/DRAW0-B04:PROG ... <root>/NOTIS/DUMP-DRAW-B-100.MODE=NOTIS/DUMP-DRAW-B-100:MODE",
 #   md5 f908b965, 44407c74, 317c74d6, e9403284, 85257c03).
-#   Debugger: WAITFLAG attached, then step1 before the MODE line. At step1, stops at P=043064 (the 117B call) and at
-#   043065 and 043066 (its error and normal return; MON returns to P+1 or P+2). The program making the call has
-#   B=000255 and L=065635 in the trace; take its level and page table at the stop. At each stop at 043064 read A, D,
-#   T, X and the 5 words at the address in A (expected 001134) in that program's page table. At 043065/043066 read
+#   Debugger: WAITFLAG attached, then step1 before the MODE line. At step1, stops at 043063 (the 117B call; the trace P=043064 is the return address) and at
+#   043064 and 043065 (its error and normal return). The program making the call has
+#   B=000255 and L=065635 in the trace; take its level and page table at the stop. At the stop at 043063 first read the word there (expected 153117 = MON 117B), then A, D,
+#   T, X and the 5 words at the address in A (expected 001134) in that program's page table. At 043064/043065 read
 #   A (error number or 0). Continue at once after each stop. No stop at all is also a result.
 #   PART 2 (step2, after LIST-REENTRANT): disarm the stops and continue; the row then types the dump line by hand.
 # READ: what each stop shows; what the MODE line prints; what the hand-typed DUMP-PROGRAM-REENTRANT prints (an error
