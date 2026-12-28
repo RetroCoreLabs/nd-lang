@@ -1,0 +1,35 @@
+# NOTIS-DSSW2 (NOTIS lane, 2026-12-28): NOTIS-DS-SW-D04 on real SINTRAN with the User Environment profile server
+#   running, so that real's "server running" answer is measured next to NOTIS-DSSW1's "no server" answer.
+# WHY: on sintranx m39, NOTIS-DS printed "Error occured when trying to communicate with UE server: 16962" with no
+#   profile server (run sx/tr61: its XMSG receive gave back its own 90-byte message to *UEXPM) and "You must be logged
+#   in thru User Environment to use NOTIS-DS." with the server started by UE-FUNC-C START-PROFILE-MANAGER (run
+#   sx/sp13: a 16-byte reply). NOTIS-DSSW1 (boot 796) measures the first case on real; this row the second.
+# PACK: the NOTIS-lane pack wp1w-dsid-rg.img, as NOTIS-UEHL1 / boot 737. On that pack UE-FUNC-C is already installed:
+#   in boot 737 the "@MODE (USER-ENVIRONMENT)UE-LOAD:MODE,,," line was a comment line (a typed "@@" line, see the
+#   NOTIS page, boot 781/788), and UE-FUNC-C START-PROFILE-MANAGER still started the server. So this row does not type
+#   any MODE line. Whether NOTIS-DS, DS1D and DS2D are already on that pack is not known; LIST-REENTRANT is typed
+#   first, and the load lines answer either way.
+# PREDICTION (from sx/sp13, NOT VALIDATED): "You must be logged in thru User Environment to use NOTIS-DS."
+# SET-UP: a fresh copy of WSL ~/notis-lane/base/wp1w-dsid-rg.img.gz (unpacked md5 438d034f474a62de81c245de9ff4f552),
+#   the machine.ini of nwp8 (WSL ~/notis-lane/l2/nwp8/machine.ini) as NOTIS-UEHL1, SYSTEM on the console, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), no debugger, no floppy, no terminal 2. LANE2_FILES from the sintranx test root
+#   ~/sintranx-test/root: "<root>/NOTIS/NOTIS-DS-SW-D04.PROG=NOTIS/NOTIS-DS-SW-D04:PROG
+#   <root>/NOTIS/DS-SEG1-D04.PROG=NOTIS/DS-SEG1-D04:PROG <root>/NOTIS/DS-SEG2-D04.PROG=NOTIS/DS-SEG2-D04:PROG",
+#   md5 24ea446afddac828e795408960011c43, aebbd99a09c29bd7b15c25ebbc1260e8, bed9bb14bde83ee67ab5712747d11335.
+#   If a file of that name is already on the pack, say so in the result (the put replaces it).
+# READ: the server start lines; LIST-REENTRANT before and after; the load answers; what NOTIS-DS prints; in
+#   emulator.err the XMSG exchange of NOTIS-DS (GXFWRI/GXFREA bytes and the 200B registers).
+@	30	SET-TERMINAL-TYPE ,93
+@	30	LIST-REENTRANT
+KEYS	30	UE-FUNC-C START-PROFILE-MANAGER\r
+SLEEP	40
+KEYS	10	\r
+SLEEP	15
+@	120	LOAD-REENTRANT-SEGMENT (NOTIS)DS-SEG1-D04 DS1D
+@	120	LOAD-REENTRANT-SEGMENT (NOTIS)DS-SEG2-D04 DS2D
+@	120	DUMP-PROGRAM-REENTRANT NOTIS-DS (NOTIS)NOTIS-DS-SW-D04 DSD
+@	30	LIST-REENTRANT
+@	120	NOTIS-DS
+ESC	20
+ESC	20
+IN:@	30	WHO-IS-ON

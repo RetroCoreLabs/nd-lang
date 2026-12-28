@@ -2467,3 +2467,12 @@ and prints the 16962 line. With a live server it gets a 16-byte reply and prints
 Environment" line. This is a reading of the two logs; that real SINTRAN gives the same two outcomes is NOT VALIDATED.
 The Norwegian sibling's 16962 line on real (row PRODS, no profile server started in that row) fits the first case.
 Boot 796 also starts no profile server, so the prediction for it is the 16962 line.
+
+**Parked with the XMSG work, NOT VALIDATED:** in tr61, when `*UEXPM` had no owner, NOTIS-DS's XMSG receive gave
+back the program's own 90-byte message at once (#30 X=132B, then #31 A=2). What real XMSG answers to a send to an
+unowned port is a question for the XMSG work (Ronny's), not for this lane now. Boot 796's trace will show what
+real does in that case, as data for that work; nothing here changes XMSG code.
+
+New row for the "server running" case on real: `tools/image/lane2-commands/NOTIS-DSSW2.cmds`. It uses the pack
+wp1w-dsid-rg (as NOTIS-UEHL1 / boot 737), starts the profile server with UE-FUNC-C START-PROFILE-MANAGER, then runs
+the DSSW1 steps. Prediction from sp13: "You must be logged in thru User Environment to use NOTIS-DS."
