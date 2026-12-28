@@ -382,10 +382,10 @@ Read from the transcripts ~/mlow-keep/b766-transcript.txt and b782-transcript.tx
   flags line is "PROTECT " alone, with no DEMAND and no OK.
 - **A name that does not exist:** "NOSUCHSG" (8 letters), "S3C", "ABCDEF" and "ABCDEFG" all print "ILLEGAL SEGMENT NAME".
   So a short form of S3CP is not taken. This matches boot 784: full names only.
-- **LIST-FREE-SEGMENTS with no parameter:** this machine prints `"LIST-FREE-SEGMENTS"` and then "TOO LONG PARAMETER",
-  both times. Why is OPEN; it is not carved.
-- **To compare with ndmonlib (next step):**
-  - The REE-SUB flag word.
-  - The empty flags line for segment 1.
-  - "PROTECT" alone for segment 77.
-  - The LIST-FREE-SEGMENTS answer.
+- **LIST-FREE-SEGMENTS at @:** this machine prints `"LIST-FREE-SEGMENTS"` and then "TOO LONG PARAMETER", both times.
+  The reason is settled. LIST-FREE-SEGMENTS is not one of SINTRAN's commands: it is missing from S3CP's command table
+  (ndmonlib src/support/mon_s3cp_cmdtable_gen.c) and is listed only as an RT-LOADER command (mon_rt_loader.c). So @ reads
+  it as a program name. At 18 characters that name is longer than a file name's 16, and @ answers TOO LONG PARAMETER.
+  That is the rule measured before (mon_command.c, the comment above reentrant_lookup).
+- **ndmonlib today:** it stops LIST-SEGMENT for a segment by name ("SINTRAN's own segment table, not kept here", BUGS
+  M234), so there are no lines to compare yet. Building it needs the segment table in ndmonlib; that is M234's work.
