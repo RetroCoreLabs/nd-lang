@@ -1,0 +1,45 @@
+# NOTIS-DSBPUN1 (NOTIS lane, 2026-12-28): DS-BDSEG-D04, DS-BSSEG-D04 and DS-DSSEG-D04 (:BPUN) started the way round 82
+#   starts them, so that all three get a real record.
+# WHY: round 82 (m39, WSL ~/ts62-work/res-r82-1.json and res-r82-2.json) gave, as user NOTIS:
+#   - LOAD-BINARY DS-BDSEG-D04: "ERROR 24 AT  17505; PRIVILEGED INSTRUCTION", then @;
+#   - LOAD-BINARY DS-BSSEG-D04: nothing; ESCAPE gave "USER BREAK AT  101117B";
+#   - LOAD-BINARY DS-DSSEG-D04: nothing; ESCAPE gave "USER BREAK AT   20537B".
+#   I found no real record of any of the three in the lane-2 keep folders (searched by name, 2026-12-28). The sibling
+#   DS-DDSEG-D04 gave "ERROR 24 AT 72235; PRIVILEGED INSTRUCTION" on both (boot 686 and round 82).
+# STEPS: as round 82's runner types them (~/ts62-work/scripts/runner_lo.py: the user name, then LOAD-BINARY <name>,
+#   then HELP, then ESCAPE), as user NOTIS, one file after the other, with a LOGOUT and a new log-in between, so each
+#   starts from a fresh @ as in the round.
+# PREDICTION (from round 82, NOT VALIDATED): the same three answers.
+# SET-UP: pack base8u.img md5 47111d9d3d6fada3047bb7153b14b54e, ND_WORK_USER=NOTIS, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), no debugger, no floppy. LANE2_FILES from the sintranx test root ~/sintranx-test/root:
+#   "<root>/NOTIS/DS-BDSEG-D04.BPUN=NOTIS/DS-BDSEG-D04:BPUN <root>/NOTIS/DS-BSSEG-D04.BPUN=NOTIS/DS-BSSEG-D04:BPUN
+#   <root>/NOTIS/DS-DSSEG-D04.BPUN=NOTIS/DS-DSSEG-D04:BPUN", md5 c6e3f9f58c734fc627f033e18003e4ff,
+#   c4522d7a749048799f1dfbea3cbd1d15, 973d1ac8a656985381b30cbb696fd263.
+# READ: what each LOAD-BINARY, HELP and ESCAPE prints, line by line; the MON calls of each.
+@	60	LOAD-BINARY DS-BDSEG-D04
+SLEEP	30
+KEYS	20	HELP\r
+SLEEP	20
+ESC	20
+SLEEP	10
+--EXIT--	30	LOGOUT
+--EXIT--	30
+KEYS	5	\033
+KEYS	15	NOTIS\r\r
+@	60	LOAD-BINARY DS-BSSEG-D04
+SLEEP	30
+KEYS	20	HELP\r
+SLEEP	20
+ESC	20
+SLEEP	10
+--EXIT--	30	LOGOUT
+--EXIT--	30
+KEYS	5	\033
+KEYS	15	NOTIS\r\r
+@	60	LOAD-BINARY DS-DSSEG-D04
+SLEEP	30
+KEYS	20	HELP\r
+SLEEP	20
+ESC	20
+SLEEP	10
+IN:@	30	WHO-IS-ON
