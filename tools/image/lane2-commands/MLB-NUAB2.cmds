@@ -1,0 +1,16 @@
+# MLB-NUAB2 (MON lane low, 2026-12-28, for main): MLB-NUAB's second case alone, on a fresh boot (boot 748 ran it as RT,
+#   left so by its first case). SYSTEM types PMONUS key H (241B NewUser to RT, password word 0), U (214B), then ESCAPE,
+#   then WHO-IS-ON: which user terminal 1 shows after a program that switched user is stopped. BUGS M260.
+# SET-UP: a copy of WSL ~/mlow-bA/base8.img (md5 76b596e9e24c9029ed741b1387aa7eae; it holds (SYSTEM)PMONUS:PROG,
+#   and user RT has password word 000000B, ndtool -u). User SYSTEM on terminal 1. ND100X_GUEST_MON_TRACE=1. No debugger.
+# READ: the H and U output, the USER BREAK line, and the user WHO-IS-ON shows for terminal 1.
+@	30	WHO-IS-ON
+KEYS	20	PMONUS\r
+SLEEP	5	
+KEYS	20	H
+SLEEP	5	
+KEYS	20	U
+SLEEP	5	
+ESC	20	
+SLEEP	5	
+@	30	WHO-IS-ON
