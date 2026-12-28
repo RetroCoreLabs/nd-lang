@@ -1,0 +1,16 @@
+# NOTIS-DRAW3 (NOTIS lane, 2026-12-28): DRAW3-B04 run alone, as lane 7's MLC69 rows ran the other NOTIS parts (MLC69N02 =
+#   DRAW2-B04, boot 391). DRAW1-B04 and DRAW3-B04 are the two NOTIS programs of the test root with no lane-2 record of their
+#   own; they appear only inside install and round rows. NOTIS-DRAW1 runs DRAW1; this row runs DRAW3. The static scan
+#   (docs/measurements/mon-usage-ranking-2026-12-17.md, "Static scan, per file") counts 127 MON sites in DRAW1-B04 and 113
+#   in DRAW3-B04. That counts calls in the code, not how often the program is run (no run count exists for either).
+# Logged in as NOTIS. Pack base8u.img md5 47111d9d3d6fada3047bb7153b14b54e (as MLC69N02). Put NOTIS/DRAW3-B04:PROG from the
+#   sintranx test root, md5 e9403284bff115cf994725b731f82e0c. LANE2_MON_LOG NOT set. The guest MON trace
+#   (ND100X_GUEST_MON_TRACE=1) is on. No debugger.
+# The program is typed at @, the run waits until the console is quiet 2 s (at most 120 s), then one ESCAPE and up to 20 s
+#   for @. IN:@ then types WHO-IS-ON without the runner's recovery keys, so the screen shows whether the terminal was given
+#   back.
+# READ: what it prints, the last 300 MON calls in emulator.err (is it the 27B/323B/33B/34B loop of DRAW2, boot 391), and
+#   whether @ comes back. The ESCAPE outcome in that loop is not compared (M129).
+KEYS	120	DRAW3-B04\r
+ESC	20
+IN:@	30	WHO-IS-ON

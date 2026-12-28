@@ -1,0 +1,18 @@
+# NOTIS-RG1 (NOTIS lane, 2026-12-28): NOTIS-RG1-EN-B run alone, again, so its lane-2 record exists. The first run
+#   (NOTIS-lane run l2/nrg1, 2026-12-24) was SAME as sintranx: nothing printed, the MON 34B/33B/27B/323B loop returning to
+#   13B, 15B, 46B and 304B, lane 2 passing A=000003 D=000035 T=000047 X=000026 to 323B (notis-lane page, first table).
+#   Its run folder was later reused for an INST-RG run, so that transcript and trace are gone. Keep this run's output
+#   under its own name (for example ~/mlow-keep/b<boot>-*).
+# Logged in as NOTIS. Pack base8u.img md5 47111d9d3d6fada3047bb7153b14b54e (as lane 7's MLC69 rows; which pack nrg1
+#   used is not kept, NOT VALIDATED that it was this one). Put NOTIS/NOTIS-RG1-EN-B:PROG taken off a private copy of
+#   archive floppy 10193B00-EN-0 (ND-10193 B00; images/9b0d87dcc08af2f0bf69e02ef16bad65/DISK43.img.gz, check md5
+#   9b0d87dcc08af2f0bf69e02ef16bad65 after gunzip) with ndtool --xat -x (no -p); give the file's md5. The floppy's other
+#   files (INST-RG-EN-100:PROG and :COM, XCOM:PROG) are not needed: the installer is not run, as in nrg1.
+#   LANE2_MON_LOG NOT set. The guest MON trace (ND100X_GUEST_MON_TRACE=1) is on. No debugger.
+# The program is typed at @, the run waits until the console is quiet 2 s (at most 120 s), then one ESCAPE and up to 20 s
+#   for @. IN:@ then types WHO-IS-ON without the runner's recovery keys.
+# READ: what it prints, the last 300 MON calls in emulator.err (the loop, its return addresses and the 323B in-registers
+#   above), and whether @ comes back. The ESCAPE outcome in that loop is not compared (M129).
+KEYS	120	NOTIS-RG1-EN-B\r
+ESC	20
+IN:@	30	WHO-IS-ON
