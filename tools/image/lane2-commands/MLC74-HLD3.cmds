@@ -1,0 +1,30 @@
+# MLC74-HLD3 (lane 7, 2026-12-28): boot 668's start of row MLC74-STA1, with ONE change: a 60 s wait after the name.
+#   In boot 668 (row MLC74-STA1) OES-MAIN-A00 was held in MON 143B from 051307B, and ESCAPE gave USER BREAK AT 2176B.
+#   In boot 689 (row MLC74-HLD1) the same call was answered at once, and SYSTEMSTATUS came 7 s after the name.
+#   round62-sort-2026-12-25 section 9.26 lists every difference between 668/670 and 689/708. The one changed here is
+#   the timing:
+#     - in 668 and 670, HELP was typed about 2 s after the name echo (KEYS waits for 2 s of quiet, see
+#       lane2-commands.sh), and ESCAPE about 2 s after that;
+#     - in 689 and 708, HELP or ESCAPE came 70 s after the name.
+#   This row keeps 668's set-up as it was:
+#     - base8, user SYSTEM, the same OES-MAIN-A00 file;
+#     - no SET-AVAILABLE and no terminal 2;
+#     - OES-MAIN-A00 the first program after the log-in;
+#     - SET-TERMINAL-TYPE ,93 first.
+#   It only adds SLEEP 60 between the name and HELP.
+#   Read:
+#     - whether [GRET 143B] for P=051307 comes, and whether SYSTEMSTATUS is drawn;
+#     - the HELP answer and the ESCAPE answer.
+#   If the hold does not come, the early HELP/ESCAPE (or the load at that time) made 668's hold. If it comes, it is
+#   not the timing.
+#   OES-MAIN-A00 does not leave on ESCAPE once its menu is up (boot 689), so nothing else runs after it.
+# SET-UP: base8, user SYSTEM (ND_WORK_USER=SYSTEM); guest MON trace on; no debugger, no floppy, no LANE2_TELNET_PORT.
+#   Run it as the only emulator on the machine. In 668 and 670 two boots ran at once (started 23:17:04 and 23:17:13)
+#   while sintranx round 78 also ran; 689 and 708 ran alone.
+#   LANE2_FILES under SYSTEM: OES-MAIN-A00:PROG 45db031ec2aa181f9250f59ea81f42b2 (as in boots 668 and 689).
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	OES-MAIN-A00\r
+SLEEP	60	
+KEYS	20	HELP\r
+ESC	20
+IN:@	30	WHO-IS-ON
