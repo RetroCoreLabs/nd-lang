@@ -21,6 +21,10 @@
 #   wrong answer is read as a result too); (7) a bad
 #   value (N,2,39). After (5) the console's own LOGOUT/ESCAPE is read, then the console logs in as SYSTEM again
 #   through whatever comes; if it lands in UE, ESCAPE twice and LOGOUT should give ENTER (NOT VALIDATED).
+# Terminal 2's first RETURN comes first: nd100x's telnet server drops a connection that has not picked a terminal
+#   within 60 s (TELNET_PENDING_TIMEOUT in src/ndlib/telnetserver.c, read by MON lane low 2026-12-28; boot 662).
+2:KEYS	10	\r
+SLEEP	5
 @|[:?] *$	30	SET-TERMINAL-TYPE ,93
 @|[:?] *$	30	SET-AVAILABLE
 @|[:?] *$	900	MODE (USER-ENVIRONMENT)UE-LOAD:MODE,,
