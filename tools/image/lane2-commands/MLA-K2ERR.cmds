@@ -34,9 +34,9 @@ save the installation parameters	60
 IN:@	60	N
 ND-5000: *$	60	ND-500-MONITOR
 ND-5000: *$	60	LIST-STANDARD-DOMAINS
-@	30	EXIT
+IN:@	30	EXIT
 # part 2: compile with errors
 FTN:	60	ND FORTRAN-500-K02
 FTN:	120	COMPILE APPFE,"APPFE-L","APPFE-O"
-@	30	EXIT
+IN:@	30	EXIT
 @	30	LIST-FILES APPFE,,

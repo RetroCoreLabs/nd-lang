@@ -35,7 +35,7 @@ save the installation parameters	60
 IN:@	60	N
 ND-5000: *$	60	ND-500-MONITOR
 ND-5000: *$	60	LIST-STANDARD-DOMAINS
-@	30	EXIT
+IN:@	30	EXIT
 # part 2: ESC during the compile
 FTN:	60	ND FORTRAN-500-K02
 APPFL-O"	30	COMPILE APPFL,"APPFL-L","APPFL-O"
