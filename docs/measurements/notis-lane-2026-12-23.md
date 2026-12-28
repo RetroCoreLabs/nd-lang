@@ -2440,3 +2440,30 @@ text; the only hits are copies of the program file and segment files in the app 
 the real side of this comparison has to wait for boot 796 (NOTIS-DSSW1, MON trace on). There, the same exchange
 (#28-#33) can be read in the real trace: the GXFWRI/GXFREA lines give the message bytes, and the registers give the
 returns.
+
+### NOTIS-DS-SW-D04 with the UE profile server running (run sx/sp13, m39), against tr61
+
+Root: the UE set-up root (rb8b copy plus the three b248 UE files, as sp12) with NOTIS-DS-SW-D04, DS-SEG1-D04 and
+DS-SEG2-D04 added from the test root. Port 5941. Steps: as sp12 up to `UE-FUNC-C START-PROFILE-MANAGER` ("UE P.server
+is started"), then the NOTIS-DSSW1 steps. Files: WSL `~/notis-lane/sx/sp13/`, screen `~/notis-lane/sx/sp13.out`.
+- The plain-file start did not happen: the profile server's "press any key" took the `x` and the first letter of the
+  next line, so `NOTIS)NOTIS-DS-SW-D04` gave NO SUCH FILE NAME. That is the row's timing, not a finding.
+- The three load lines ran (this root had no DS1D/DS2D/NOTIS-DS yet). `NOTIS-DS` then printed
+  **"You must be logged in thru User Environment to use NOTIS-DS."** instead of tr61's "Error occured when trying to
+  communicate with UE server: 16962".
+
+**The XMSG exchange, side by side (read only; no XMSG code looked at or changed):**
+
+| Call | tr61 (no profile server) | sp13 (profile server running) |
+|---|---|---|
+| #28 write | 45 words to `*UEXPM`, `USERNAME AUTHORIZ LANGUAGE` | the same 45 words |
+| next receive | #30: A=020251B X=132B (the length of its own message) | #30 waits (P+1, A=2 T=0); #33: A=020304B X=20B |
+| status | #31: A=2 D=126B X=177406B | #34: A=0 D=14B X=402B |
+| read | none | #35: 16 bytes `000000 000014 000402 016006 173000 172400 172000 171400` |
+| line | 16962 line | "You must be logged in thru User Environment to use NOTIS-DS." |
+
+So **16962 belongs to the case where nobody owns `*UEXPM`**: the program gets its own 90-byte message back, at once,
+and prints the 16962 line. With a live server it gets a 16-byte reply and prints the "logged in thru User
+Environment" line. This is a reading of the two logs; that real SINTRAN gives the same two outcomes is NOT VALIDATED.
+The Norwegian sibling's 16962 line on real (row PRODS, no profile server started in that row) fits the first case.
+Boot 796 also starts no profile server, so the prediction for it is the 16962 line.
