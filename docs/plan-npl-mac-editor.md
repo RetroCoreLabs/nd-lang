@@ -183,6 +183,13 @@ real object shows it: argument-instruction forward references, `,B`/`,X` address
      images; three causes ruled out on the real compilers. Owner 2026-12-28: only the partial SINTRAN source in
      NDInsight exists, no build disc. Open until DMAC-1915G can be run, or a new rule fits every unit.
   2. [ ] Names of equal value: when L07 shares one pool cell and when it gives one per name (22 places, no rule yet).
+  3. [ ] Proved NPL into the NDInsight kernel browser (`SINTRAN/kernel-browser/index.html`, per version K05/L07/M06),
+     handed to nd-lang by the NDInsight session 2026-12-28. Rules: proved only when ND's real NPL-1896D plus the
+     real MAC rebuild the exact L07 disk words (our npl/mac do not count; name the tools); real NPL like ND's
+     source; segments 130-141 get no NPL; a unit needing any macro rebuilt from L07 words is not proved; U38's
+     TAG-MACROS (rebuilt from ND's comment lines) needs Ronny's ruling first; no NDInsight commit until Ronny
+     says so. Candidates using no rebuilt macro: U42 RP-P2-TAD, U11 IP-P2-SCSI-MAGTP, U22 MP-P2-PERF-DATA, U24
+     MP-P2-PIOC-DRIV, U43 XC-P2-1. Nothing proved yet (segment 060 with the real tools: 319 of 2048 words).
 - [ ] `MODULE`/`IMPORT`/`EXPORT` (Q-NPL6): only if a probe or the binary gives the syntax; the SINTRAN sources never use it.
 - [ ] FMAC: oracle experiments feeding `(SYSTEM)FMAC-1408D:PROG` small inputs; not started, not planned in detail.
 
