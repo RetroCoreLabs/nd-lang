@@ -1,0 +1,11 @@
+# MHR-406S (MON lane high, 2026-12-28): the MON 406B AccessRTCommon cases boot 671 (MHR-406R) left open: a read that ends
+#   exactly at 177777B, a count of 0, an odd count, write errors, and whether RT common keeps bytes after the program
+#   that wrote them has ended (M406S runs twice; the second run's row 0 reads the first run's marker). ndmonlib BUGS
+#   M255, new-planc question 64, docs/measurements/mon406-rtcommon-carve-2026-12-27.md.
+# SET-UP: a fresh copy of base8 (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on, LANE2_FILES
+#   (SYSTEM)M406S:DOM, built from nd500-probes/M406S.PLNC by lane2-probes.sh (LANE2_LINK_ALL=1) on base8 first, with
+#   LANE2_LINK_PRE='DEFINE-ENTRY RW 37000000406B P' (as MHR-406R). No debugger.
+# READ: both runs' rows (row, R/N, ERRCODE, the routine value, the two buffer words).
+@	600	ND M406S
+@	600	ND M406S
+@ *$	20	WHO-IS-ON

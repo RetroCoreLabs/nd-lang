@@ -1,0 +1,13 @@
+# MHR-M253B (MON lane high, 2026-12-28): what 334B writes when the buffer runs past 177777B (ndmonlib BUGS M253; boot 664
+#   measured the skip return only). Probe nd100-probes/M253B.MAC; build and run lines as MHR-M253 (fixed after boot 650).
+# Work user SYSTEM, base8, MON trace on. READ: the N/S line, the 16 words from 177701B and words 0-7.
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM M253B:MAC,,"M253B:BRF"
+IN:@	30	)9TSS
+Brl: 	120	BRF-LINKER-C01
+Brl: 	120	PROGRAM-FILE "PM253B"
+Brl: 	120	LOAD M253B
+IN:@	60	EXIT
+@ *$	60	PM253B
+@ *$	20	WHO-IS-ON

@@ -1,0 +1,70 @@
+MODULE mM406S
+% M406S - ND-500 probe: the MON 406B AccessRTCommon cases M406R left open (boot 671 measured read, write, read back,
+% and 174B in W1 on the normal return for an address past the end, outside RT common, and function 2). Made from
+% M406R.PLNC: the same direct call (DEFINE-ENTRY RW 37000000406B P) and the same print: row, R or N, ERRCODE, the
+% routine value (W1), the two buffer words, all octal.
+%  0: read 8 bytes at 164010B: the marker row 9 writes (run twice in one boot, the second run's row 0 shows whether
+%     RT common keeps it after the program that wrote it has ended)
+%  1: read 4 bytes at 177776B (ends exactly at 177777B, the last byte of RT common)
+%  2: read 0 bytes at 164000B (the buffer is set to 55555555B first, to show whether anything is written)
+%  3: write 8 bytes 01234567B 76543210B at 164004B, then
+%  4: write 3 bytes (an odd count) 11111111B at 164004B, then
+%  5: read 8 bytes at 164004B: which bytes the odd write changed
+%  6: write 8 bytes at 177776B (past the end)
+%  7: write 8 bytes at 100B (outside RT common)
+%  8: write 0 bytes at 164004B, then row 85 reads 8 bytes at 164004B again (nothing should change)
+%  9: write the marker 22222222B 33333333B at 164010B
+IMPORT (ROUTINE STANDARD VOID,INTEGER (INTEGER READ WRITE, INTEGER READ WRITE, INTEGER READ WRITE,
+        INTEGER READ WRITE) : rw)
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY : buf(0:1)
+INTEGER : mr, mec, fn, ad, nb, fv
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID (INTEGER, INTEGER, INTEGER, INTEGER, INTEGER, INTEGER) : one(k, f, a, n, w0, w1)
+  ON ROUTINEERROR DO
+    1 =: mr
+    ERRCODE =: mec
+  ENDON
+  f =: fn
+  a =: ad
+  n =: nb
+  w0 =: buf(0)
+  w1 =: buf(1)
+  -1 =: fv
+  0 =: mr
+  0 =: mec
+  OUTPUT(1,'I3',k)
+  rw(fn, ad, nb, buf(0)) =: fv
+  IF mr = 1 THEN
+    OUTPUT(1,'A3',' R ')
+  ELSE
+    OUTPUT(1,'A3',' N ')
+  ENDIF
+  OUTPUT(1,'O12',mec)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',fv)
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',buf(0))
+  OUTPUT(1,'A1',' ')
+  OUTPUT(1,'O12',buf(1))
+  OUTPUT(1,'A2',crlf)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+one(0, 0, 164010B, 8, 0, 0)
+one(1, 0, 177776B, 4, 0, 0)
+one(2, 0, 164000B, 0, 55555555B, 55555555B)
+one(3, 1, 164004B, 8, 01234567B, 76543210B)
+one(4, 1, 164004B, 3, 11111111B, 11111111B)
+one(5, 0, 164004B, 8, 0, 0)
+one(6, 1, 177776B, 8, 0, 0)
+one(7, 1, 100B, 8, 0, 0)
+one(8, 1, 164004B, 0, 0, 0)
+one(85, 0, 164004B, 8, 0, 0)
+one(9, 1, 164010B, 8, 22222222B, 33333333B)
+OUTPUT(1,'A4','DONE')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE
