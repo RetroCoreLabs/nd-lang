@@ -368,3 +368,24 @@ whose registers are the same as real's.
   the whole command processor shares, and UUELO fills its first 7 words with blanks.
 - **OPEN:** who reads 145116B..145124B after 320B, and what X2OLD, PILER, PDRIV, HDFO1 and MNID0 do with the name at
   144744B. These cannot be settled from the carve alone, so they need one lane-2 row (data watchpoints).
+
+### LIST-SEGMENT: boot 766 (MLB-LSEG1) read with boot 782 (2026-12-28)
+
+Read from the transcripts ~/mlow-keep/b766-transcript.txt and b782-transcript.txt [V, real L].
+
+- **Segments loaded with LOAD-REENTRANT-SEGMENT:** they are found by their name and by their number. DS1D and 132 print
+  the same lines (first page 100B, length 70B, mass address 17763B). LRSK and 133 print the same lines too (first page
+  110B, length 7B, mass address 20053B). Both show "WPM RPM FPM " and then "DEMAND REE-SUB OK".
+- **Segment 1:** "FIRST PAGE: 0B LENGTH: 376B", "MASS. ADR: 0B", then "WPM RPM FPM RING1 ". The flags line after it is
+  empty: an empty line comes before the blank line and the @.
+- **Segment 77:** the same lines as S3XMSGD in boot 782 (first page 200B, length 50B, mass address 2760B, RING2). Its
+  flags line is "PROTECT " alone, with no DEMAND and no OK.
+- **A name that does not exist:** "NOSUCHSG" (8 letters), "S3C", "ABCDEF" and "ABCDEFG" all print "ILLEGAL SEGMENT NAME".
+  So a short form of S3CP is not taken. This matches boot 784: full names only.
+- **LIST-FREE-SEGMENTS with no parameter:** this machine prints `"LIST-FREE-SEGMENTS"` and then "TOO LONG PARAMETER",
+  both times. Why is OPEN; it is not carved.
+- **To compare with ndmonlib (next step):**
+  - The REE-SUB flag word.
+  - The empty flags line for segment 1.
+  - "PROTECT" alone for segment 77.
+  - The LIST-FREE-SEGMENTS answer.
