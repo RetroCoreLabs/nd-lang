@@ -11,6 +11,20 @@
 # SET-UP: a copy of WSL ~/mlow-bA/base8.img (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM on terminal 1. No files,
 #   no floppy, no debugger.
 # READ: for every unit, what SET prints (nothing, ILLEGAL UNIT or other) and what GET then gives.
+# PREDICTION (MON lane low, 2026-12-28, written before boot 776): none could be made offline, for this reason.
+#   LOGPH (resident 010376B, NDInsight .../L-VSX-500/resident/SINTRAN-DATA_commoncode.dis) takes the group
+#   number>>6 (groups 0-37B; group 32B is mapped to group 1), the table base from 004327B+group (the DPIT image
+#   053-S3SDPIT gives 066000B (DV000), 147514B, then 066201B, 066402B, ... one table of 201B words a group), then for all
+#   groups but 1 reads the entry with LDATX/LDXTX at T:X+1 and T:X+2, T taken from the word 006620B, which is 0 in the
+#   image and set at run time. Read as plain memory from the DPIT image, the DV000 words give units 1, 3, 5, ... 77B
+#   taken and 0, 2, 4, ... 76B illegal, which already contradicts boots 760 and MSED (44B = 36D taken, 37B = 31D
+#   illegal). So the table LOGPH walks is not the image's 066000B words as read here; the run-time bank (T) or the entry
+#   layout is not understood (NOT VALIDATED either way). This boot therefore also gets the debugger: one stop at LOGPH's
+#   LDATX (010434B), armed at step1 just before the first SET, read once (T, X, D and the physical words around T:X),
+#   then disarmed, so the whole table and the datafields' word 3 can be read in one go and the rule checked unit by
+#   unit against what SET prints.
+WAITFLAG	1800	attached
+WAITFLAG	1800	step1
 @	30	SET-ERROR-DEVICE 0B
 @	30	GET-ERROR-DEVICE
 @	30	SET-ERROR-DEVICE 1B
