@@ -104,3 +104,29 @@ no 'S' but its unknown name printed ILLEGAL SEGMENT NAME **[M]**, and LOAD-REENT
 NEW name. So which letter is the mode, and whether a shortened name matches in the other segment commands, is
 **open**. Row MHR-SGSH1 (debugger stop at 036272B for both commands, plus shortened names in
 LOAD-REENTRANT-SEGMENT, CLEAR-REENTRANT-SEGMENT and RT-LOADER DELETE-SEGMENT-NAME) measures it.
+
+## UE-FUNC-NO-B01: what 16B is asked and where real waits (prediction, added 2026-12-28)
+
+From the program file (USER-ENVIRONMENT UE-FUNC-NO-B01:PROG, md5 e4848637; header: start 20225B, Bank 1 0-125046B
+from file byte 512, Bank 2 2000B-47347B) and the round-81 MON log (`~/ts62-work/res-r81-2.json`, the stored end of
+the log) **[R]**:
+
+- The program first waits in 1B InByte (MON at 113566B). The round-81 row typed HELP: the 1B calls returned
+  110B 305B 314B 120B 215B (H E L P CR, E and L with bit 7 set). Then come 312B, 321B (function 1), 262B, 143B
+  ExecutionInfo (out D=T=45B, the row's terminal 37), 13B, 263B GetDeviceType (A=1), then 16B at 120424B.
+- 16B MGTTY is asked with T=45B: the type of the program's own terminal (the 143B answer). It takes no file name.
+  sintranx answered A=100000B with the skip return. The YAML (16B_GetTerminalType.yaml): the type is the
+  terminal's own, from SET-TERMINAL-TYPE; with nothing set real answers 0 (nd-lang M16, devices 1 and 0). So
+  real would answer 0 for terminal 37 on base8u unless something set its type. Where sintranx gets 100000B is
+  NOT VALIDATED (the host's start types are the first place to look). Then the program called 65B with A=010066B,
+  so the 16B answer is the first candidate for the different path. That link is NOT VALIDATED.
+- **Where real waits at 2176B.** 2176B is not this program's own code: Bank 1 word 2176B is LDD ,B -163, not a MON
+  call. TCCOM and CC-COM-100 have other words there (TCCOM has 0), and real still gave USER BREAK AT 2176B for both.
+  GREP and FONTLOAD give 2176B as well when ESCAPE comes during a 1B line read
+  (escape-user-break-lane2-2026-12-20.md section 5), and so does an ESCAPE at a HOLD question through 70B.
+  So 2176B is the address SINTRAN shows for a program held in a line read, not a place in the program. Prediction
+  (NOT VALIDATED): in boots 332 and 355 real was held in the SAME first 1B as sintranx (113566B), because those
+  rows typed no HELP (round62-sort section 6.6, boot 332: "HELP not typed"). Real never got as far as 16B, so these
+  boots show no difference from m38 yet.
+- To settle it, a row must do what round 81 did. Run UE-FUNC-NO-B01 as USER-ENVIRONMENT on base8u, type HELP, keep
+  the MON log, and read the 16B answer and the call after it. ESCAPE then shows where real is held after HELP.
