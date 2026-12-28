@@ -2300,3 +2300,32 @@ LOAD-REENTRANT-SEGMENT lines never ran. On sx tr55 the dump line came back at on
 
 What the second 117B asks for (the meaning of D and X here) I have not read in the manual; NOT VALIDATED. Whether this
 hang is real SINTRAN behaviour or an nd100x defect on lane 2 is not known: the real record is itself an emulator.
+
+### The unreturned 117B in boot 788, read closer (2026-12-28)
+
+- **What the registers mean.** `ndmonlib/metadata/calls/117B_ReadFromFile.yaml` (mac example): on the ND-100 MON 117B
+  takes **A = the address of a 5-word parameter list** (file number, return flag, buffer, block number, count in words).
+  So in `[GMON 117B] P=043064 A=001134 D=065754 T=000102 X=140000`, X=140000 is NOT a word count or a parameter; the
+  list is at 001134 in that program's memory, and the trace does not show memory. Both 117B calls use the same list
+  address 001134; the first (X=7) returned P+1 A=0 (no error). I have not read the L07 carve for 117B.
+- **The machine was not quiet, and it was not a 300 s cut-off.** Read in order after line 14746
+  (`b788-emulator.err`): about 96 MON 131B from P=007775 and two MON 11B (clock), then the command processor goes on by
+  itself: 122B, 122B, 164B, 123B (lines 14867-14874), prints CR LF, closes files with three 43B (14879-14891), MON 200B,
+  prints `CR LF @` and waits for input with 4B/3B (14900). There is no MON 1B (no typed key) between the 117B and that
+  `@`. So the MODE run ended on its own right after the dump line: no error text, no `GRET 117B`, and the three
+  LOAD-REENTRANT-SEGMENT lines never read. The runner's "prompt not back, recovered" came after that `@` was already
+  on the screen (transcript line 143 before 144), so it is about the runner's prompt pattern, not the machine.
+- **sx tr55 has no matching call.** sx does DUMP-PROGRAM-REENTRANT in its own code: `run.log` lines 46-50 open
+  `(NOTIS)DRAW0-B` (resolved to DRAW0-B04.PROG, file 66) and close it; no guest 117B is made, so there is no answer to
+  compare.
+- **So the difference is:** real DUMP-PROGRAM-REENTRANT of DRAW0-B04 (114 pages) ends silently after its second 117B and
+  the mode file is closed early; sx makes NOTIS-DRAW-B and goes on to the segment loads. Why real stops (an error the
+  dump does not print, a MODE abort, or an nd100x defect on lane 2) is NOT VALIDATED.
+- **Prediction (NOT VALIDATED):** the second 117B asks for a long direct transfer of DRAW0's program part, and its
+  error code in A ends the dump and the MODE file. A row with a debugger stop at the 117B return (P=043065/043066 of the
+  program at B=000255) would show A, and reading the 5 words at 001134 would show file, buffer, block and count.
+- **Proposed row NOTIS-DRAW6** (for MON low to set up the debugger part): as DRAW5 step 4 only
+  (`MODE (NOTIS)DUMP-DRAW-B-100:MODE,,,,,`), then `LIST-REENTRANT` and the error log listing; debugger stops at the
+  117B call P=043064 (read the 5 words at A=001134 in that program's page table) and at its return P=043065 and 043066
+  (read A); also run once without the debugger and type `DUMP-PROGRAM-REENTRANT NOTIS-DRAW-B (NOTIS)DRAW0-B NDR0B`
+  by hand, to see whether SINTRAN prints an error when it is not inside a MODE file.
