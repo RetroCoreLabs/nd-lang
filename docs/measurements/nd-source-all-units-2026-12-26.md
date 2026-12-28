@@ -1907,3 +1907,55 @@ Lines that reach the B52 change, from our mac's diagnostics (`mac-g.out`) in thi
 which now takes the new location): U03 2, U14 22, U19 1, U20 54, U26 117, U30 7, U38 5. That these redefined labels
 gave the same words before B52 because no compared word uses them after the redefinition is GUESS, NOT VALIDATED
 (the run before B52 was not repeated with its diagnostics kept, and the uses were not traced).
+
+## U36 g0 (the CXCPU block and the two cells before MNADP) and U30's ENDSP cell (2026-12-28)
+
+Question: run 2 of table 2 in `nd-source-remaining4-2026-12-28/README.md` (U36 g0, 341 words) and the ENDSP cell of
+U30 (the 2026-12-28 chain-rule section: ours 050515, L07 050514). Read with `nd-source-remaining4-2026-12-28/first_words.py`,
+ND's listing (NDInsight `SINTRAN/NPL-SOURCE/NPL/RP-P2-MON-ADP.NPL`, `PH-P2-OPPSTART.NPL`), the L07 lists and the
+carved images (016-S3SRPIT, the resident image).
+
+| Point | What L07 and ND's listing hold | Cause | Done |
+|---|---|---|---|
+| U36, the 3 words from 123677 | ND's listing line 101-106: `@LIB CXCPU` / `*IOF` / `CALL NW9ERR` / `*ION` (123541-123543), then `@LIB CXCPU-,` / `GO RETXIT` (123544). L07 016-S3SRPIT 123677-123702: 150401 (IOF), 135047 (JPL I), 150402 (ION), 125031 (JMP I): **both regions**. The same at 123756 / 123763 and 124010 / 124014. From 123534 every pool use in ours is 3 cells short of L07's, from 123641 4, and so on | CXCPU has words after the plain and after the `-,` lines; no single compile gives both (`npl-lib-blocks-2026-12-20.md` section 5, measured on the real NPL-1896D). The same kind as B50 (L07 holds both regions of a pair), here for an NPL `@LIB` name, not a MAC mark | **none**: no rule, as for B50 |
+| U36, 123532 `BPIUS=*;0`, 123533 `BC1SE=*;0` (ours 000000, L07 005263, 123507) | MNADP is 123534 in the L07 lists; ND's listing starts the unit with MNADP. So the two L07 words are the code before the unit, and ND's unit has no word there | The prelude (`uses_prelude`, from the other units' uses) wrote `DISP 144157; INTEGER BPIUS; PSID` and `DISP 144061; INTEGER BC1SE; PSID`, the absolute list values of two BFIELD fields. The real NPL refuses a DISP outside -128..127 (ILL. DISP, probes EDA200/EDA400B) and takes the declaration after it as a global, so each got a cell; our npl said `ILL. DISP` twice and `ERROR IN EXPR. -BPIUS-` at GTSEG | **Rule 1** below |
+| U36 GTSEG `A:="FREDS"+"BFIELD".BPIUSIX` | L07 124424: 044015 (LDA (FREDS), 054015 (LDX (144200), 062357 (ADD ,X -21), 004411: BPIUS is a BFIELD field at -21 (144200 - 21 = 144157, its list value) | Ours at 124403, 21 words before the image's place (the CXCPU words). `errs.words_at_error` looks for the refused statement only `SHIFT_REACH` (8) words around our address, found nothing there and read 135030 045030 130013; so the base-field rule never saw the ADD ,X -21 | **Rule 2** below: `DISP 177757; INTEGER BPIUS; PSID` found, 0 npl errors |
+| U30 ENDSP | ND's listing line 1371-1382: three `"ENDSP"` uses. In this run (no chain rule) the literal cells (`--pool-cells`, U30 alone) are ours 050514 / image 050514 for the uses at 050446 and 050461, and ours 050614 / image 050614 for 050525 | The one-cell offset was measured in the run with the chain rule, which made ENDSP one of 20 names defined after the unit; that rule was taken out (section "The chain rule taken out of the run"). With ENDSP declared at its use (`INTEGER ENDSP`, MAC value 123034) the cell is L07's | **closed**, nothing to change |
+
+**Rule 1.** `kernel-match.disp_decl(value, typ, name)`: the text `DISP v; TYP NAME; PSID`, or None when the value does
+not fit a DISP (`disp_fits`). `image_decl` uses it (no behaviour change there), and `uses_prelude` uses
+`disp_or_global`: a stand-in of the DISP form whose list value does not fit is written as the global `TYP NAME` whose
+MAC word gets the list value (as every global stand-in), and its `decided` entry says so (`DISP_NOT_FIT`). The first
+try left the line empty; that lost U44's 9CLO0 / 9CLO1 (608 -> 560 equal), whose image rule found `INTEGER 9CLO0`
+before, so the global form was taken. No name or address is keyed.
+
+**Rule 2.** `kernel-match.LocalImage(getw, shifts)`: the image seen from our addresses through the `local_shifts` of
+the group (the U24 rule). `local_place` is now its `place` (same function as before). `all_units.py` keeps a view per
+group and gives it to `errs.words_at_error`; `statement_shift` with a view searches the plain image first as before;
+only when that finds nothing and the view's shift at the statement is beyond `SHIFT_REACH` does it look through the
+view (U36 GTSEG, shift 21). `LocalImage.start_of` gives the image address back. A first version that let the view's
+shift win also within reach made U38 lose PASST (line 134, `IF "BFIELD".PASSTYPE=0`: the view had moved 2 there and
+gave a false fit at 132606, the image has the statement at 132604): 494 -> 484 equal; with the reach test it is back
+to 494. A trap found here: `errs.py` loads its own copy of kernel-match, so the view is known by its methods, not by
+its class.
+
+**Tests** in `tools/npl/test_kernel_match.py` from the U36 words (124365-124430) and the U38 words (132567-132611),
+`disp_decl` and the prelude case (BC1SE 144061, PASST 177637), and the open_as-disp check changed where it expected
+`DISP 200` (a value the real compiler refuses). Seen failing first against HEAD's kernel-match.py (`AttributeError:
+LocalImage`, `disp_decl`; `uses_prelude` gave `DISP 144061; INTEGER BC1SE; PSID`). The U38 check holds also for
+the first version of rule 2 (the excerpt does not reproduce the false fit); the run shows that case. 218 of 218
+checks pass.
+
+**Run** (fresh Release build in a new WSL /tmp folder, deleted after; every npl and mac call under `ulimit -v
+2000000` and `timeout 60`; three `--build-macros`, `--rounds 20`, `--build-listing s3vs-4.symb`). Before: HEAD
+9dded1ac2, 71,663 / 77,376 (`result-L07-global-width.json`, the same as HEAD's run). After:
+`result-L07-disp-fit.json`, **71,663 / 77,373**. Changed units, the other 41 the same:
+
+| Unit | Before | After | Why |
+|---|---|---|---|
+| U36 | 62/439 | 62/438 | BPIUS and BC1SE cells gone (rule 1); BPIUS DISP 177757 (rule 2), 0 npl errors (were 3). Still 62: the CXCPU words |
+| U33 | 1519/1869 | 1520/1868 | the `9CLO0=*;0` cell (prelude DISP 4127) at the group start is gone |
+| U35 | 26/136 | **25/135, one fewer with reason** | the `PASST=*;0` cell (prelude DISP 144037) is gone; that word was 000000 against 000000 in 044-S3IDPIT, where U35 is compared by mistake (U35's placement is open, section on U35) |
+| U44 | 608/608 | 608/608 | 9CLO0 / 9CLO1 are now globals from the prelude, so the image rule lists nothing new |
+
+`ctest -R 'npl|mac' </dev/null` on the same build: 23 of 23 passed. No npl or mac change.

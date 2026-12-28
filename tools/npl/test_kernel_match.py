@@ -223,7 +223,8 @@ check("uses prelude: stored and wide globals get the list value in MAC, a name w
 lines_d, _, macv_d = km.uses_prelude(PL, VALS2, {"8SCSI"}, USES, "disp")
 check("uses prelude, open_as disp: store and read names become DISP variables",
       lines_d[3] == "DISP 100; INTEGER STORV; PSID" and lines_d[4] == "DISP 7; INTEGER READV; PSID"
-      and not macv_d)
+      # WIDEV's 200 does not fit a DISP (ILL. DISP, probe EDA200): a global with its list value (disp_or_global)
+      and lines_d[5] == "DOUBLE WIDEV" and macv_d == {"WIDEV"})
 check("value in MAC: a DOUBLE stand-in's word NAME=*;0;0 becomes NAME=octal",
       km.rewrite_mac("WIDEV=*;0;0\nX=*;0;0;0\n", ["WIDEV", "X"], {"WIDEV": 0o200}) == "WIDEV=200\nX=*;0;0;0\n")
 check("routine ranges: SUBR to RBUS, 1-based, after the prelude",
@@ -1366,4 +1367,52 @@ with tempfile.TemporaryDirectory() as sd:
     check("place.symbol_lists reads through read_symbol_lists: the same base and extra values",
           place.symbol_lists(km, sd) == km.parse_symbol_lists(rl, 1)[:2]
           == ({"TODF": 0o142}, {"CSGNO": 0o2, "SLOCK": 0o23706}))
+# LocalImage: L07 U36 (RP-P2-MON-ADP), group 0 placed by MNADP. Our GTSEG (`A:="FREDS"+"BFIELD".BPIUSIX`, refused
+# while BPIUS had no DISP) is at 124403; in 016-S3SRPIT it is at 124424, 21 words on, after the `@LIB CXCPU` code
+# L07 holds and ours not. statement_shift looks SHIFT_REACH (8) words each way, so at our own address it found
+# nothing and read STA/JMP words; through the view it stands at 0 and reads LDA (FREDS, LDX (144200, ADD ,X -21.
+LIO = dict(zip(range(0o124365, 0o124407), [
+    0o004421, 0o170404, 0o004420, 0o000422, 0o001021, 0o044021, 0o146035, 0o153315, 0o125017, 0o124004,
+    0o143050, 0o124002, 0o135014, 0o125014, 0o044014, 0o054014, 0o004411, 0o125010]))
+LII = dict(zip(range(0o124400, 0o124431), [
+    0o125031, 0o045031, 0o131002, 0o135030, 0o045030, 0o130013, 0o004421, 0o170404,
+    0o004420, 0o000422, 0o001022, 0o044022, 0o146035, 0o153315, 0o125020, 0o124004,
+    0o143050, 0o124002, 0o135015, 0o125015, 0o044015, 0o054015, 0o062357, 0o004411, 0o125010]))
+LIV = km.LocalImage(LII.get, km.local_shifts(LIO, LII.get))
+check("local image: our GTSEG at 124403 is the image's 124424; through the view the refused statement is at shift 0",
+      LIV.at(0o124403) == 0o124424 and km.statement_shift(LIO, LIV.get, 0o124403) == 0
+      and LIV.start_of(0o124403) == 0o124424 and km.statement_shift(LIO, LII.get, 0o124403) == 0
+      and [LIV.get(0o124403 + k) for k in range(3)] == [0o044015, 0o054015, 0o062357])
+check("local image: place() is local_place (own shift, 0 off our words); at() takes the shift of the word below",
+      LIV.place(0o124403) == km.local_place(LIO, LII.get)(0o124403) == 0o124424
+      and LIV.place(0o130000) == 0o130000 and LIV.at(0o124410) == 0o124431 and LIV.at(0o124000) == 0o124000)
+# L07 U38 (RP-P2-MSYSU) line 134 `IF "BFIELD".PASSTYPE=0 THEN`, refused while PASST had no DISP: our words before it
+# (MSYSU from 132567) stand in 016-S3SRPIT at their own address, and the image has the statement at 132604 (LDX
+# (144200, LDA ,X -141). Our words after it are 2 short, and in the run the view had moved 2 there (at(132604) was
+# 132606; the shifts are given here as the run had them). Nothing fits there (our JAZ jumps 5, the image's 15), so
+# the plain rule's own address is read: the view's shift (2) is within the plain search's reach, and through the view
+# a false fit stood at 132606.
+MSO = dict(zip(range(0o132567, 0o132610), [
+    0o135000, 0o170404, 0o150307, 0o054422, 0o135000, 0o004423, 0o054422, 0o170400, 0o135000, 0o170777,
+    0o004425, 0o045000, 0o131005, 0o054000, 0o044000, 0o004412, 0o125000]))
+MSI = dict(zip(range(0o132567, 0o132612), [
+    0o135145, 0o170404, 0o150307, 0o054422, 0o135142, 0o004423, 0o054422, 0o170400, 0o135137, 0o170777,
+    0o004425, 0o045135, 0o131015, 0o054134, 0o046237, 0o131404, 0o044132, 0o004412, 0o125131]))
+MSV = km.LocalImage(MSI.get, {a: (2 if a >= 0o132604 else 0) for a in MSO})
+MSX = km.statement_shift(MSO, MSV.get, 0o132604)
+check("statement shift through a view: a view shift within reach is not searched; our own address (U38 line 134)",
+      MSV.at(0o132604) == 0o132606 and MSV.start_of(0o132604 + MSX) == 0o132604
+      and km.statement_shift(MSO, MSI.get, 0o132604) == 0)
+# disp_decl: the prelude's DISP is written only for a value that fits (U36: BPIUS 144157 and BC1SE 144061, BFIELD
+# fields; the real NPL-1896D answers ILL. DISP and makes each a cell NAME=*;0, two words before MNADP in ours);
+# otherwise the stand-in is a global whose MAC word is the list value (disp_or_global), no cell
+check("disp decl: a value outside -128..127 gives no DISP text; one inside gives it",
+      km.disp_decl(0o144157, "INTEGER", "BPIUS") is None
+      and km.disp_decl(0o177757, "INTEGER", "BPIUS") == "DISP 177757; INTEGER BPIUS; PSID")
+lDN, dDN, mDN = km.uses_prelude(["INTEGER BC1SE", "INTEGER PASST"], {"BC1SE": 0o144061, "PASST": 0o177637},
+                              set(), {"BC1SE": {"read": 1}, "PASST": {"read": 1}}, "default",
+                              corpus={"BC1SE": "disp", "PASST": "disp"})
+check("uses prelude: a DISP form whose list value does not fit is a global with the list value, and said",
+      lDN == ["INTEGER BC1SE", "DISP 177637; INTEGER PASST; PSID"] and mDN == {"BC1SE"}
+      and km.DISP_NOT_FIT in dDN["BC1SE"][1])
 sys.exit(1 if FAILS else 0)

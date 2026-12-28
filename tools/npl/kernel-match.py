@@ -34,6 +34,7 @@ The rule (a routine is linked to source only when all of it holds):
      No other word may differ. Everything not proved this way is kind "none", with the reason.
 """
 import argparse
+import bisect
 import json
 import os
 import re
@@ -1267,8 +1268,9 @@ def uses_prelude(lines, values, marks, uses, open_as="default", missing=None, de
             decided[nm] = ("entry", "GO to a SUBR entry of another unit")
             continue
         if nm in qset and kind in QPTR_KINDS and words == 1:
-            out[i] = "DISP %o; INTEGER POINTER %s; PSID" % (values[nm], nm)
-            decided[nm] = ("quoted pointer", "stored to through a quote, so a POINTER (quote_stores); own uses: " + kind)
+            out[i] = disp_or_global(values[nm], "INTEGER POINTER", nm, mac_value)
+            decided[nm] = ("quoted pointer", "stored to through a quote, so a POINTER (quote_stores); own uses: " + kind +
+                           ("" if out[i].startswith("DISP") else "; " + DISP_NOT_FIT))
             continue
         has = nm in values
         typ = TYPE_OF_WORDS[words]
@@ -1294,7 +1296,9 @@ def uses_prelude(lines, values, marks, uses, open_as="default", missing=None, de
                 out[i] = "%s %s" % (typ, nm)
             why = (why + "; " if why else "") + "no value in the symbol list"
         elif form == "disp":
-            out[i] = "DISP %o; %s %s; PSID" % (values[nm], typ, nm)
+            out[i] = disp_or_global(values[nm], typ, nm, mac_value)
+            if not out[i].startswith("DISP"):
+                why = (why + "; " if why else "") + DISP_NOT_FIT
         elif form == "global":
             out[i] = "%s %s" % (typ, nm)
             mac_value.add(nm)
@@ -1330,7 +1334,9 @@ def uses_prelude(lines, values, marks, uses, open_as="default", missing=None, de
         elif n == 0:
             why = (why + "; " if why else "") + "the unit has no stand-in line to add it to"
         elif kind == "disp" or cf == "disp":
-            text = "DISP %o; %s %s; PSID" % (values[nm], typ, nm)
+            text = disp_or_global(values[nm], typ, nm, mac_value)
+            if not text.startswith("DISP"):
+                why = (why + "; " if why else "") + DISP_NOT_FIT
         elif cf == "global":
             text = "%s %s" % (typ, nm)
             mac_value.add(nm)
@@ -1367,7 +1373,7 @@ def uses_prelude(lines, values, marks, uses, open_as="default", missing=None, de
         if not (kind in QPTR_KINDS and choose_kind(uses.get(nm, {}))[2] == 1):
             decided[nm] = ("quoted pointer", "not added: its own uses give kind " + kind)
             continue
-        text = "DISP %o; INTEGER POINTER %s; PSID" % (values[nm], nm)
+        text = disp_or_global(values[nm], "INTEGER POINTER", nm, mac_value)
         if n > 0 and _add_line(out, n, text):
             decided[nm] = ("quoted pointer", "stored to through a quote, so a POINTER (quote_stores)")
         else:
@@ -1570,20 +1576,43 @@ def disp_fits(value):
     return v <= 0o177 or v >= 0o177600
 
 
+# why a stand-in of the DISP form is a global in the prelude (disp_or_global); the base-field rule (base_decls) can
+# still give its displacement from the image
+DISP_NOT_FIT = "the list value does not fit a DISP (ILL. DISP): a global with the list value"
+
+
+def disp_decl(value, typ, name):
+    """"DISP v; TYP NAME; PSID", or None when VALUE does not fit a DISP (disp_fits): the real NPL-1896D answers
+    ERROR, ILL. DISP and takes the declarations after it as globals, so the name gets a cell NAME=*;0 (probes EDA200,
+    EDA400B; L07 U36: the prelude's DISP 144061 for BC1SE, a BFIELD field at -117, wrote a cell before MNADP)."""
+    return "DISP %o; %s %s; PSID" % (value, typ, name) if disp_fits(value) else None
+
+
+def disp_or_global(value, typ, name, mac_value):
+    """The prelude text of a stand-in of the DISP form: disp_decl, or when VALUE does not fit a DISP the global
+    "TYP NAME" whose MAC word gets the list value (NAME added to MAC_VALUE, as for every global stand-in): the real
+    compiler would take the declaration after its ILL. DISP as a global too, but with a cell NAME=*;0 of its own,
+    a word ND's code does not have (L07 U36: BC1SE=*;0 and BPIUS=*;0 before MNADP, where 016-S3SRPIT holds the
+    words before the unit). The names a global was right for are kept: L07 U44 9CLO0/9CLO1 (INTEGER, by the image)."""
+    t = disp_decl(value, typ, name)
+    if t is None:
+        mac_value.add(name)
+        return "%s %s" % (typ, name)
+    return t
+
+
 def image_decl(kind, name, value, image):
     """The prelude text for an image_kind / refused_kind KIND; the type of a disp field or a global from the image
     operation (MRI_WIDE). A DISP whose value is outside -128..127 gives None: the real compiler refuses it
     (disp_fits), so no declaration of that form can be right."""
     typ = MRI_WIDE.get(image & 0o174000, "INTEGER")
-    if kind in ("disp", "pointer", "disparray") and not disp_fits(value):
-        return None
     if kind == "disp":
-        return "DISP %o; %s %s; PSID" % (value, typ, name)
+        return disp_decl(value, typ, name)
     if kind == "pointer":
-        return "DISP %o; INTEGER POINTER %s; PSID" % (value, name)
+        return disp_decl(value, "INTEGER POINTER", name)
     if kind == "disparray":
         # only the INTEGER form was run on the real compiler (SH03); a wide array in a DISP was not
-        return "DISP %o; INTEGER ARRAY %s; PSID" % (value, name) if typ == "INTEGER" else None
+        return disp_decl(value, "INTEGER ARRAY", name) if typ == "INTEGER" else None
     if kind == "entry":
         return "SUBR %s; RBUS" % name
     if kind == "symbol":
@@ -1794,15 +1823,39 @@ def statement_shift(ours, getw, end):
     one nearest 0 where our SHIFT_BACK words before END all stand in the image (_same_form); 0 when none does (the
     words at END are then read, as before). Our code before the statement can be longer or shorter than the image's
     (a name of another kind there): L07 U30 line 1103 X.SWHDEV=:HDEV, our words before one word later than the
-    image's, LDA 4,X one word before END."""
+    image's, LDA 4,X one word before END.
+    GETW may be the get of a LocalImage (the image seen from our addresses): the search on the plain image comes
+    first, as without it; only when it finds nothing and the view's shift at END is beyond SHIFT_REACH (a place the
+    plain search cannot reach) is the fit looked for through the view (L07 U36 GTSEG, 21 words on). A view shift
+    within reach adds nothing the plain search did not try: L07 U38 line 134, `IF "BFIELD".PASSTYPE=0`, nothing fits
+    at 132604, where the image has the statement, and the view (moved 2 there) found a false fit at 132606. The
+    image address of END + the shift returned is LocalImage.start_of(END + shift)."""
+    # a LocalImage by what it has, not by its class: errs.py loads its own copy of this module
+    view = getattr(getw, "__self__", None)
+    if not hasattr(view, "found_at"):
+        view = None
+    s = _statement_fit(ours, view.getw if view else getw, end)
+    if view is None:
+        return 0 if s is None else s
+    if s is None:
+        far = abs(((view.at(end) - end + 0x8000) & 0xFFFF) - 0x8000) > SHIFT_REACH
+        x = _statement_fit(ours, getw, end) if far else None
+        if x is not None:
+            return view.found_at(end + x, view.at(end + x)) - end
+        s = 0
+    return view.found_at(end + s, end + s) - end
+
+
+def _statement_fit(ours, getw, end):
+    """statement_shift's search on one image reader: the shift nearest 0, or None when none fits."""
     back = [ours.get(end - k) for k in range(1, SHIFT_BACK + 1)]
     if None in back:
-        return 0
+        return None
     for s in sorted(range(-SHIFT_REACH, SHIFT_REACH + 1), key=lambda x: (abs(x), x)):
         imgs = [getw(end - k + s) for k in range(1, SHIFT_BACK + 1)]
         if None not in imgs and all(_same_form(o, i) for o, i in zip(back, imgs)):
             return s
-    return 0
+    return None
 
 
 # how far each way local_shifts looks for the image's place of our words, from the shift it had before. L07 U24
@@ -1846,8 +1899,42 @@ def local_shifts(ours, getw, reach=LOCAL_REACH, k=SHIFT_BACK):
 
 def local_place(ours, getw):
     """The function our address -> the image address of our word there (local_shifts), for name_rows WHERE."""
-    shifts = local_shifts(ours, getw)
-    return lambda a: (a + shifts.get(a, 0)) & 0xFFFF
+    return LocalImage(getw, local_shifts(ours, getw)).place
+
+
+class LocalImage:
+    """The image seen from our addresses: get(a) is the image word at at(a), our address A moved by the local_shifts
+    shift of our nearest word at or below A (0 below the first). statement_shift looks only SHIFT_REACH words each way,
+    so a refused statement read through this view is found near where our words before it stand in the image, not
+    near our own address: L07 U36 GTSEG (`A:="FREDS"+"BFIELD".BPIUSIX`) is at 124424 in 016-S3SRPIT, ours at 124403,
+    the shift grown to 21 over the group by the `@LIB CXCPU` code L07 holds and ours not."""
+
+    def __init__(self, getw, shifts):
+        self.getw = getw
+        self.keys = sorted(shifts)
+        self.shifts = shifts
+        self.starts = {}
+
+    def place(self, a):
+        """The image address of our word at A (its own shift, 0 when A holds no word of ours): local_place."""
+        return (a + self.shifts.get(a, 0)) & 0xFFFF
+
+    def at(self, a):
+        """The image address of our address A, by the shift of our nearest word at or below it."""
+        i = bisect.bisect_right(self.keys, a) - 1
+        return (a + (self.shifts[self.keys[i]] if i >= 0 else 0)) & 0xFFFF
+
+    def get(self, a):
+        return self.getw(self.at(a))
+
+    def found_at(self, a, image):
+        """Keep IMAGE as the image address statement_shift found for the view address A; returns A."""
+        self.starts[a & 0xFFFF] = image & 0xFFFF
+        return a
+
+    def start_of(self, a):
+        """The image address of the view address A that statement_shift returned (found_at), else at(A)."""
+        return self.starts.get(a & 0xFFFF, self.at(a))
 
 
 def split_decls(seen):

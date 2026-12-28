@@ -327,10 +327,14 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
             grows = [r for r in rows if glo <= r[1] < ghi]
             # each name use is read where the image has that word (kernel-match.local_place): a group placed by one
             # label has our code before it longer or shorter than the image's (L07 U24, 2026-12-28)
-            where = km.local_place({a + k: w for _m, a, ws, _s in grows for k, w in enumerate(ws)}, images[ik].get)
+            gwords = {a + k: w for _m, a, ws, _s in grows for k, w in enumerate(ws)}
+            view = km.LocalImage(images[ik].get, km.local_shifts(gwords, images[ik].get))
+            where = view.place
             kinds, conf, iwords = km.image_kinds(grows, ml, names, values, images[ik].get, lnames, qnames,
                                                  quoted_sums=qsums, where=where)
-            gplaced[len(out)] = (rows, images[ik])
+            # errs.words_at_error looks for a refused statement through the view (kernel-match.LocalImage): near
+            # where our words before it stand in the image, which can be more than SHIFT_REACH words on (L07 U36)
+            gplaced[len(out)] = (rows, view)
             for nm, v in km.clash_values(grows, ml, names, values, clash, images[ik].get, lnames, where).items():
                 found.setdefault(nm, set()).add(v)
             buses.extend(km.listing_base_uses(grows, ml, names, values, images[ik].get, lnames, qnames, where=where))
@@ -371,8 +375,8 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
                 if w:
                     # the image words of the whole statement, from where our words before it stand in the image
                     # (errs.words_at_error: kernel-match.statement_shift and statement_length)
-                    getw = gplaced[eg][1].get
-                    start = int(w[0], 8)
+                    getw = gplaced[eg][1].getw
+                    start = gplaced[eg][1].start_of(int(w[0], 8))
                     ats[id(r)] = ([(start + k, getw(start + k)) for k in range(len(w[2]))], getw)
             rdecls, rconf = km.refused_decls(recs, src, plines, values, lambda r: ats.get(id(r)))
             # a name in no list inside a refused quoted sum R+"U-K" (kernel-match.quoted_sum_decls)
