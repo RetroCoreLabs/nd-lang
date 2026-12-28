@@ -169,3 +169,23 @@ done 2026-12-28 **[V]**. No root was changed, and nothing was run.
 
 Count: 11 + 6 + 2 + 3 + 1 + 1 + 1 = 25. Nothing can simply be added to the test root from a floppy. The floppy
 groups need an entered directory (Q158) or an install, not a copy.
+
+## Round 81's 17 "END OF FILE at load" rows, grouped (added 2026-12-28)
+
+Source: `~/ts62-work/res-r81-1.json` and `res-r81-2.json`. Every row is `LOAD-BINARY <name>` answered CR LF
+"END OF FILE" CR LF CR LF @, with no program run and no MON log (no program started) **[R]**. What reads past the
+end: the LOAD-BINARY command itself (ndmonlib's :BPUN loader, src/support/mon_binary.c), reading the file for a
+block start and reaching the end first. It is not a program call, and not device 0. File shapes are from
+r64-end-of-file-rows-2026-12-26.md (sizes and leading zero bytes) **[R]**.
+
+| Rows | File shape | Real SINTRAN | Lane |
+|---|---|---|---|
+| ENCOS-SER-B2/B3-B01, XDA0002, TCP-SER-B0/B1/B2/B3-D02, DMAC-1915G, RONNY, INSTRUCTION-B, MEMTOF-2326A (11) | 63, 127 or 2 zero bytes before the data | SAME: real boot 465 (row MLA-EOF11) against m33, 11 of 11; the four TCP-SER files SAME again on m37 once the root gave TCP-IP read access (applications-table-2026-12-27.md row 39) | none |
+| ENCOS-SER-B0-B01, ENCOSE0-DUMP (2) | 63 zero bytes | SAME: real boot 132 (r64 page) | none |
+| CONFIGURATIO-C08 (1) | 1536 bytes, 127 zero bytes | SAME: END OF FILE on lane 2 (bpun-short-block-2026-12-14.md, last table row) | none |
+| ENCOS-SER-B1-B01 (1) | the same size and shape as B0, B2 and B3 (131205 bytes, 63 zero bytes) | not measured on its own; its three siblings are SAME | none (a check row would only confirm) |
+| FS (1, RONNY) | 124 bytes, all zero | not measured | open: a one-line lane-2 row (LOAD-BINARY of the file) would settle it |
+| RTC (1, BPUN-FILES) | 2342 bytes, data from byte 2; no '!' or block header found by the scanner (test-system-layout) | not measured | open: the same one-line row |
+
+So 15 of 17 are SAME by existing boots (one by its siblings). FS and RTC are not measured, and both are LOAD-BINARY
+(commands, MON high). A row with `LOAD-BINARY (RONNY)FS` and `LOAD-BINARY (BPUN-FILES)RTC` would close them.
