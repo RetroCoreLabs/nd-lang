@@ -147,6 +147,23 @@ asks for an instructions-a-second figure instead.
 - **Seen so far, in these runs:** the value is only printed in a statistics line. No run was seen to take another path
   because of it. That nothing else uses it is NOT VALIDATED.
 
+## Round 80: the 25 rows that stop on a file (2026-12-28)
+
+Source: round 80's results (WSL `~/ts62-work/res-r80-1.json`, `res-r80-2.json`, kind "stops on a file"). Each name was
+looked up, read only with ndtool -t, on Ronny's real packs: c3-recovered, c3_2024_1, c3_2024_2 and WD0-M (folder
+ND/c3/2024 on his D drive) and 1325, c3-k-bd-files and COPYTEST (folder ND/HDD). No lane-2 record exists for any of these
+programs started bare, so "real stops the same" means the file is missing on the real packs too, NOT VALIDATED by a run.
+None is a test-root gap and none is a MON-call gap.
+
+| Programs | File the program looks for | On the real packs | Verdict |
+|---|---|---|---|
+| PICDISP-01, -02, -03, -05, -06, -07, -08, -09, -11, -12, -22 (user OTS-CRS-SOURC-1) | TAG-NAMES-nn:TAGN, NO SUCH FILE NAME | only (RT)TAG-NAMES-07, -08, -09:TAGN, as in the test root; PICDISP-07 to -09 fail too, so the program does not look in RT | real stops the same; the pack has (OTS-CRS-SOURC-1)LOAD-PICDISP-01:MODE, so the programs may be meant to start through their MODE files (NOT VALIDATED) |
+| DATABASE-GENERAT, MELD-LINKER, NORA-FRANZ-LINK, NORA-LINKER, PICASSO-LINKER, IDB-SIMULATOR | PICASSO-DABAS:DATA | on no pack | real stops the same |
+| ACC-S-48-203899B, ACC-S-32-203900A | MON 50B on a name decoded from the log's read lines as ACCOUNT-SER-PROG (decoding NOT VALIDATED), error 56B | only (SYSTEM)ACCOUN-SERV-PROG:PROG, as in the test root | real stops the same |
+| IN-LINK-XX-B01, IN-CONV-XX-A03, IN-NLL-XX-H02, INSTALL-DS-D | their own floppy: DIRECTORY NOT ENTERED | not a pack file | a bare start has no floppy entered; needs a run with the floppy |
+| UE-MEMAIN-C03 | its NDPF file ("Open NDPF file", NO SUCH FILE NAME) | c3 holds UE B00 (31 files), no MEMAIN-C03 and no NDPF file | made by a UE C install, which stops at 244B (question 67) |
+| STAR-TREK (GAMES) | prints NO SUCH FILE NAME, then asks its terminal type | GAMES is not on the c3 packs | not a stop; which file it asked for is not in the stored log (cut short), NOT VALIDATED |
+
 ## Run folders deleted on 27 December 2026
 
 On 27 December the application lane deleted its run folders in WSL `~/app-keep` that no row of this table named. Row files, boot scripts and other pages in docs/measurements still name the folders below as evidence or input. The record in each is deleted; rerun to reproduce. Two inputs were rebuilt byte for byte (same md5) and are not in the list: `simrow/HELLO.SYMB` (119ad7d9, for MLA-SIM4) and `cobhi/HI.SYMB` (10704917, for MLA-C5H00 and MLA-C5J02).
