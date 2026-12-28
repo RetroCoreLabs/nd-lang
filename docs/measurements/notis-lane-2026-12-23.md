@@ -2037,3 +2037,33 @@ That is 23 :PROG rows, all :PROG. NOTIS-RG1-EN-B is not a row of the 253 set, as
 - BG-PR0-EN-C04, BG-UI0-EN-C04, DRAW0-B04, IR-MAIN-SW-G03, WP-MAIN-N09, TF-MAIN-N09, NOTIS-DS-SW-D04, DS-BACKUP-SW-D04, NOTIS-ID-B06N, WP-PRINT-N09 and NCALC-S1-SW-D03.
 - DRAW0 and IR-MAIN are the dumped main programs (DUMP-PROGRAM-REENTRANT in their load files).
 - For the others I have not read which line uses them: NOT VALIDATED.
+
+## The programs the 23 segments belong to, and their load files on sintranx m38 (2026-12-28)
+
+All of the load files and all of the main programs are in the test root. Before any run, the test root's own SEGMENTS.JSON already lists every one of these programs as reentrant: NOTIS-DRAW-B on 134B too. The file is dated 2026-12-27 20:51, before my runs; my runs use copies.
+
+| Load file (NOTIS user) | Programs it dumps reentrant (from the file) | Its segments in the 253 set |
+|---|---|---|
+| BG-100-DUMP-C:MODE | NOTIS-BG (BG-UI0-EN-C), BG-PROD-EN-C (BG-PR0-EN-C), BG-RAST-C | BG-PR1/PR2/PR3, BG-UI1/UI2 |
+| DS-LOAD-SW-D04:MODE | NOTIS-DS (NOTIS-DS-SW-D04), DS-BACKUP (DS-BACKUP-SW-D04) | DS-SEG1, DS-SEG2, BA-SEG1 |
+| IR-100-DUMP-G:MODE | NOTIS-IR-SW-G (IR-MAIN-SW-G), IR-SERVICE-, IR-UPDATE-, IR-SPADOK-SW-G | IR-START, IR-EDIT, IR-SERO, IR-DB |
+| WP-100-DUMP-N:MODE | WP-PRINT (WP-PRINT-N), NOTIS-WP (WP-MAIN-N0), NOTIS-TF (TF-MAIN-N) | WP-CMD/IO/SPOL/EDITOR/RES, TF-UTIL |
+| DUMP-DRAW-B-100:MODE | NOTIS-DRAW-B (DRAW0-B) | DRAW1/2/3 |
+| NCALC-DMP-SW-D03:MODE | NOTIS-CALC-SW-D03 (NCALC-S1-SW-D03) | NCALC-S2 |
+| ID-LOAD-SW-B06:MODE | NOTIS-ID (NOTIS-ID-B) | ID-UTIL-B04N |
+
+**WP-100-DUMP-N on m38 (run sx/tr56).**
+- The load file runs to its end with no stop.
+- RT-LOADER answers "SEGMENT NAME NOT DEFINED" for TFMAINN (the first time), and "CLEARING "REENTRANT-SUBSYSTEM" SEGMENT? YES" for the others.
+- LIST-REENTRANT then shows WP-PRINT 155B, NOTIS-WP 164B and NOTIS-TF 165B.
+- NOTIS-WP then answers "You must log in via USER-ENVIRONMENT" and gives @ back. That is the known stop of WP (Q146), not a new one.
+
+**IR-100-DUMP-G on m38 (runs sx/tr57 and tr58).**
+- The load file runs to its end with no stop.
+- LIST-REENTRANT shows NOTIS-IR-SW-G 172B, IR-SERVICE-SW-G 173B, IR-UPDATE-SW-G 174B and IR-SPADOK-SW-G 175B.
+- NOTIS-IR-SW-G on the test root asks no terminal type. It prints its banner, "Formul{rsdatabasen finns inte" ("the form database does not exist"), and IR:.
+- In tr57 I typed 93 at IR:. It gave "Ok{nt kommando", and the line kept it ("93SLUT..."), the same as real boot 738.
+- In tr58 SLUT was the first command. It printed "EXIT NOTIS-IR" and gave @ back, then WHO-IS-ON answered. The MON calls at the end were 12B, 323B, 323B, 72B and 0B.
+- So on sintranx SLUT on a clean line ends NOTIS-IR. Real boot 763 (NOTIS-IR3) will show whether real does the same.
+
+No stop by name in any of these runs, so nothing to send to another lane.
