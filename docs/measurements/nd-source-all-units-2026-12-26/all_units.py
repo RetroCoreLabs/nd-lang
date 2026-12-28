@@ -239,6 +239,9 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
         if text is None:
             res["error"] = "our npl wrote no MAC text"
             return res
+        if o.marks_inert:
+            # every "EXPR line left out (kernel-match.inert_marks): the measurement of L07 U35, every region assembled
+            text, res["marks_inert"] = km.inert_marks(text)
         # stand-ins defined after the unit (kernel-match.late_stand_ins: literal-only, value shared with another
         # literal): in the real build they were not defined yet at their use, so each has its own pool cell
         raw = open(os.path.join(work, "unit.mac"), encoding="latin-1").read()
@@ -445,6 +448,8 @@ def main():
                     "it defines after the unit is defined after the unit here too (kernel-match.late_stand_ins)")
     ap.add_argument("--pool-cells", action="store_true", help="write every literal use's pool cell, ours and the "
                     "image's, in each group (kernel-match.literal_cells), for pool_cells.py")
+    ap.add_argument("--marks-inert", action="store_true", help="assemble every unit with no \"EXPR line turning "
+                    "assembly off (kernel-match.inert_marks): a measurement, L07 U35 holds the text of every region")
     o = ap.parse_args()
     o.build_lines = (open(o.build_listing, encoding="latin-1").read().split("\n") if o.build_listing else [])
     o.build_defs = km.build_definition_lines(o.build_lines)

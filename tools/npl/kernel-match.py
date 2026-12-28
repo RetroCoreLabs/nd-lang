@@ -392,6 +392,24 @@ def unit_marks(marks, on, off):
     return out
 
 
+def inert_marks(text):
+    """(TEXT with every line that is only a library mark, '"EXPR' with no ';' on it, made empty, the number of lines
+    made empty): the MAC text assembled as if no "EXPR line turned assembly off. The line count is kept, so the
+    listing's line numbers stay. A line with a ';' ('"P1; SAA 1 ;"', a mark closed on its own line) is left. Used by
+    all_units.py --marks-inert to measure the case of L07 U35 (RP-P2-CONFG): 016-S3SRPIT holds the words after
+    *"8F5UD and after *"-8F5UD, *"8VSX0 and *"-8VSX0, *"8LAMU and *"-8LAMU, while one run of the real MAC with a
+    name a mark leaves out the text after "-NAME (tests/mac/mark MM04; probe XS03 of 2026-12-28). How ND's build did
+    it is not known."""
+    lines = text.split("\n")
+    n = 0
+    for i, ln in enumerate(lines):
+        s = ln.strip()
+        if s.startswith('"') and ";" not in s:
+            lines[i] = ""
+            n += 1
+    return "\n".join(lines), n
+
+
 def listing_lib_names(listing_lines):
     """The @LIB names the build that made a listing took as true, read from the listing's address column: the text
     from an "@LIB N" line (no quote before its address) to the next @LIB/@ELIB line or the end of the file is a
@@ -2726,6 +2744,8 @@ def define_after(mac_text, names, after=None):
 
 LOCATION_SET = re.compile(r"^(\s*)([-+]?[0-9A-Z]+(?:\s*[-+]\s*[0-9A-Z]+)*)(\s*/.*)$", re.S)
 MAC_TERM = re.compile(r"[0-9A-Z]+")
+# a location set "*EXPR/" whose EXPR (after the leading "*") holds a shift "@" (shift_location_sets)
+STAR_SHIFT_SET = re.compile(r"^(\s*)\*([-+0-9A-Z@ ]*@[-+0-9A-Z@ ]*?)(\s*/.*)$", re.S)
 
 
 def text_labels(mac_text):
@@ -2763,6 +2783,13 @@ def shift_location_sets(mac_text, d):
         sts = ln.split(";")
         for k, st in enumerate(sts):
             head = st.split("%", 1)[0]
+            m = STAR_SHIFT_SET.match(st)
+            if m and "/" in head:
+                # "*...@.../": a shift of the location is not a sum, so the set does not move with an ORIGIN/ in
+                # front (L07 U13 "*-1@-12+1@12/" goes to the same 2000 at every distance). Worked out on the
+                # location D back and moved by D; MAC goes left to right, so "*-D" is the first term.
+                sts[k] = "%s*-%o%s+%o%s" % (m.group(1), d & 0xFFFF, m.group(2), d & 0xFFFF, m.group(3))
+                continue
             if "/" not in head or "*" in head.split("/", 1)[0] or "#" in head.split("/", 1)[0]:
                 continue
             m = LOCATION_SET.match(st)

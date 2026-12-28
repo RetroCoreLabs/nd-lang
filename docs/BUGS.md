@@ -9810,3 +9810,10 @@ ends that way writes no word and no diagnostic on the real MAC too (XM19-XM22, X
 
 Fixed 2026-12-28: eval_expr makes the shift at the @ itself (src/mac/src/mac_expr.c). Test: ctest mac_brf_macro,
 23 pairs (XM23 differed before). Not measured: a shift count that is a name, or a count over 17.
+
+B54 reopened 2026-12-28 and closed again: the fix above read no signed count, so `*-1@-12+1@12/` (IP-P2-SEGADM)
+gave "undefined symbol in location set" and U13 fell from 2573/2770 to 3/23. Fixed in src/mac/src/mac_expr.c: a
+minus count is a logical right shift, a plus count a left shift, counts are octal (real FMAC-1408D: tests/mac/macro
+XM25, XM26; tests/mac/origin MO18). The rest of U13's loss was tools/npl/kernel-match.py shift_location_sets, which
+let every `*` location set move with the group; a shift lands on the same boundary at every distance, so a `*EXPR/`
+with `@` is now written `*-D<EXPR>+D/` (MO18 confirms the form). All 45 units: 71,662 of 77,376; U13 2752/2968.

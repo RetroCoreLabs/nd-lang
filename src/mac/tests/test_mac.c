@@ -318,6 +318,24 @@ static void test_register_class_forms(void)
     check_word("SAD ZIN SHR 20              ",
                asm1_at(&st, 01000, "SAD ZIN SHR 20"),
                0154600 + 02000 + 0200 - 020);/* = 0156760 (DKADR divide setup) */
+    /* '@' with a signed count: a minus count shifts the value so far RIGHT, logically, a plus count left; counts
+     * are octal. Real FMAC-1408D, ND-100 oracle lane, 2026-12-28 (probes XS01, XS02 in
+     * docs/measurements/nd-source-all-units-2026-12-26.md, section "U13, U35 and U08"). */
+    check_word("20@-2                       ", asm1_at(&st, 01000, "20@-2"), 04);
+    check_word("77@-3                       ", asm1_at(&st, 01000, "77@-3"), 07);
+    check_word("100-1@-3+1@3                ", asm1_at(&st, 01000, "100-1@-3+1@3"), 0100);
+    check_word("101-1@-3+1@3                ", asm1_at(&st, 01000, "101-1@-3+1@3"), 0110);
+    check_word("177777@-1                   ", asm1_at(&st, 01000, "177777@-1"), 077777);
+    check_word("100000@-17                  ", asm1_at(&st, 01000, "100000@-17"), 01);
+    check_word("123456@0                    ", asm1_at(&st, 01000, "123456@0"), 0123456);
+    check_word("5@+2                        ", asm1_at(&st, 01000, "5@+2"), 024);
+    check_word("1@-12+1@12                  ", asm1_at(&st, 01000, "1@-12+1@12"), 02000);
+    /* the location set of L07 IP-P2-SEGADM (U13): up to the next 2000 boundary */
+    fresh(&st);
+    st.loc = 056043;
+    mac_line(&st, "*-1@-12+1@12/");
+    check_int("*-1@-12+1@12/ at 056043     ", st.loc, 056000 + 02000);
+    check_int("*-1@-12+1@12/ no error      ", st.errors, 0);
     check_word("BSET ZRO 70 DA              ",
                asm1_at(&st, 01000, "BSET ZRO 70 DA"),
                0174000 + 0 + 070 + 05);

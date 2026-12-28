@@ -17,3 +17,7 @@ MO14
 MO15
 MO16
 MO17
+# MO18 (2026-12-28, 000000 DIAGNOSTICS): a location set with a shift, L07 IP-P2-SEGADM's "*-1@-12+1@12/" to the next
+# 2000: from 032151 it goes to 034000; "*-2001-1@-12+1@12+2001/" from 034001 stays at 034001 (the form
+# tools/npl/kernel-match.py shift_location_sets writes for a unit placed 2001 further on).
+MO18

@@ -278,8 +278,19 @@ uint16_t eval_expr(mac_state *st, const char *expr, mac_sym **undef_sym,
                 /* The value after @ is the shift count; grab it inline. The shift
                  * is made here, on the value so far, so a count that ends the
                  * expression is applied too: real FMAC-1408D gives 1@4 = 020 and
-                 * 177777@1 = 177776 (tests/mac/macro XM23).                      */
+                 * 177777@1 = 177776 (tests/mac/macro XM23). The count may carry a
+                 * sign: a minus count shifts RIGHT, logically, a plus count left
+                 * (real FMAC-1408D: 20@-2 = 4, 177777@-1 = 077777, 5@+2 = 024,
+                 * 1@-12+1@12 = 002000; probes XS01/XS02 of 2026-12-28 in
+                 * docs/measurements/nd-source-all-units-2026-12-26.md). L07
+                 * IP-P2-SEGADM writes *-1@-12+1@12/ to go to the next 2000. */
                 const char *q = p + 1;
+                bool right = false;
+                if (*q == '-' || *q == '+')
+                {
+                    right = (*q == '-');
+                    q++;
+                }
                 char nbuf[16];
                 int ni = 0;
                 while (*q != '\0' && ni < 15 &&
@@ -289,8 +300,8 @@ uint16_t eval_expr(mac_state *st, const char *expr, mac_sym **undef_sym,
                 }
                 nbuf[ni] = '\0';
                 bool a2 = false;
-                uint16_t shift_amt = eval_term(st, nbuf, undef_sym, &a2);
-                acc = (uint16_t)(acc << (shift_amt & 0x0F));
+                uint16_t shift_amt = (uint16_t)(eval_term(st, nbuf, undef_sym, &a2) & 0x0F);
+                acc = right ? (uint16_t)(acc >> shift_amt) : (uint16_t)(acc << shift_amt);
                 p = q - 1;
             }
         }

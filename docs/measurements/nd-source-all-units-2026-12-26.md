@@ -1721,3 +1721,102 @@ Changed units, the other 43 the same:
 | U38 | 323/490 | 494/567 | DHTAG / DCTAG write their 3 / 2 words |
 
 None worse. `ctest -R 'npl|mac' </dev/null`: 23 of 23 passed.
+
+## U13, U35 and U08: the B54 shift count, the library-mark regions of U35, CDRG (2026-12-28)
+
+**Start figure at a1e8963c5 (B54).** The same run as the section before (fresh Release build in a new WSL `/tmp`
+folder, deleted after, every npl and mac call under `ulimit -v 2000000` and `timeout 60`, three `--build-macros`,
+`--rounds 20`, `--build-listing s3vs-4.symb`): **68,912 / 74,431**, against 71,470 / 77,178 in
+`result-L07-clash-tags.json`. U09 2832 -> 2836 and U10 1395 -> 1403 (B54), but U13 fell from 2573/2770 to 3/23.
+
+**U13: B54 read no signed shift count.** U13 (IP-P2-SEGADM) has the location set `*-1@-12+1@12/`. Since B54 our mac
+reads the count after `@` only from letters and digits, so `@-12` got an empty count, the error "undefined symbol in
+location set", and the unit's place went wrong. Real FMAC-1408D on the ND-100 oracle lane (`ORACLE_MAC=2
+tools/oracle/run-probes-npl.sh`):
+
+| Probe | Text | Real MAC | Ours at a1e8963c5 |
+|---|---|---|---|
+| XS01 | `20@-2`, `77@-3`, `100-1@-3+1@3`, `101-1@-3+1@3`, `1@4`, `3@1+1@16` | 000004 000007 000100 000110 000020 140000 | 000016 000074 000750 000760 000020 140000 |
+| XS02 | `177777@-1`, `100000@-17`, `123456@0`, `5@+2`, `1@-12+1@12` | 077777 000001 123456 000024 002000, 0 diagnostics | - |
+
+So a count may carry a sign, minus is a logical right shift of the value so far, and counts are octal.
+`src/mac/src/mac_expr.c` now does that. Tests in `src/mac/tests/test_mac.c` (the 9 values and U13's location set at
+056043 -> 060000), seen failing first (10 failed), then 859 of 859. With the fix (`result-L07-shift-sign.json`):
+**69,090 / 77,279**. U13 is **still wrong: 180 / 2871**. Why the correct location set still places U13 badly was not
+read (the time cap ended). U13 stays open.
+
+**U35 (remaining4 table 2 row 9): where its code and tables are in L07.** All of U35 is in **016-S3SRPIT, at ND's
+listing address + 136**: the first DATA row (`050000 000006 000001 000000 004324`, WMVERS) is at 124443 (listing
+124305), MNCFG at 125205 (listing 125047, the L07 list value), WRGEN 125461 (125323), CHIND 126303 (126145). The 40
+zero words of `**<*50;)ZERO` / `**50/` are 125011-125060. So the tables are in the image, not filled at run time.
+
+Why ours was compared elsewhere: the L07 marks file has 8F5UD, and line 244 `*"-8F5UD` has no closing `*"` after it,
+so our mac leaves out everything from there to the end of the unit, MNCFG's code included. Our unit is 136 words
+(all before MNCFG), placed by MNCFG alone. The image holds the text of **both** regions of every pair: `*"8VSX0` and
+`*"-8VSX0` (124443 and 124450), `*"8F5UD` and `*"-8F5UD` (124753 `170000 000005 000204 000026 005123`, and 124760
+`040100 000004 000000 000000 005230`), `*"8LAMU` and `*"-8LAMU`.
+
+Real MAC, probe XS03: `JMP P1`, `JMP P2`, then `"P1`/SAA 1/`"-P1`/SAA 2/`"`/`"P1`/SAA 3/`"`/`"P2`/SAA 4/`"`/SAA 5/
+`"P2`/SAA 6/`"`/`"-P2`/SAA 7/`"`. It writes SAA 1, 3, 4, 5 and 6. So a mark stays a mark after its region is taken,
+and `"-NAME` is false while NAME is a mark (as MM04 already shows). In one MAC run as we model it, the two regions of
+a pair cannot both be assembled. How ND's build got both is **not known**.
+
+Also checked: ND's listing addresses do not show MAC's choice. Every region with code writes words in the listing
+(a first count that said "1 region without words", U33 074770, read the region end wrongly; the listing shows words
+from 074771). So `listing_mark_names` proofs are NPL's word counts, not MAC's choice. **GUESS, NOT VALIDATED.**
+
+**Measurement, not a rule yet.** `kernel-match.inert_marks` (test in `tools/npl/test_kernel_match.py`, seen failing
+first, `AttributeError`; 207 checks pass) makes every line that is only a `"EXPR` mark empty. `all_units.py
+--marks-inert` (off by default) assembles every unit that way. Result `result-L07-marks-inert.json`, **77,409 /
+86,540** (+8,319 equal, +9,261 compared), against `result-L07-shift-sign.json`:
+
+| Unit | Marks used | Marks inert |
+|---|---|---|
+| U03 | 907/1003 | 1146/1426 |
+| U04 | 985/999 | 986/1000 |
+| U14 | 1631/1796 | 1988/1995 |
+| U15 | 917/1097 | 959/1137 |
+| U20 | 4344/5193 | 6006/6823 |
+| U26 | 1309/2124 | 4468/5890 |
+| U28 | 356/366 | **120/120** (236 fewer equal) |
+| U30 | 6681/7697 | 8314/9223 |
+| U31 | 1488/1803 | 1557/1954 |
+| U33 | 1519/1869 | 1676/2026 |
+| U35 | 26/136 | 685/1095 |
+| U38 | 494/567 | 1071/1222 |
+
+The other 33 units are the same. U28 (PH-P2-CONFG-TAB) has fewer equal words, so "every region in" is not true for
+every unit. It is not made the default. Open: why U28 differs, and what ND's build did with the marks.
+
+**U08: CDRG.** `image_decls` lists only a declaration that differs from the present one (`all_units.py`, the
+`current_decl(...) != t` test). Both runs end with `DISP 177754; INTEGER CDRG; PSID`. Before local_place, round 0
+read `DOUBLE` and round 1 set INTEGER back. After it, round 0 reads INTEGER, the same as the prelude, so nothing is
+listed. The image agrees with INTEGER: 065-S3SIPIT has `STA ,B 754` (004754) at 054405 and `LDA ,B 754` (044754) at
+054674, both one-word uses. `LDD ,B 754` (024754) at 054677 is the DOUBLE alias DIDXRG (`DOUBLE DIDXRG=CDRG`). So the
+new answer is right and the old one ended the same. Why round 0 read DOUBLE before: not read.
+
+`ctest -R 'npl|mac' </dev/null` with the mac fix: 23 of 23 passed. `mac_expr.c` builds with `-O3 -Wall -Wextra -Werror`.
+
+## U13 placed again: a location set with a shift did not move with the distance (2026-12-28)
+
+**What changed in U13 with B54.** Our U13 round-0 MAC text assembled with the mac of a1e8963c5~1 and with today's
+mac, same options (listings compared row by row): 33 rows have other words, and every one follows from a single
+statement, line 188 `*-1@-12+1@12/`. Before B54 it gave the error "undefined symbol in location set" and the location
+177767; now it goes to the next 2000 (002000 at origin 0), as ND's listing shows (032157 -> 034000 before `*SRNG3=*`).
+The 33 rows are the JPL displacement to ERRFA and pool cells holding local label addresses. No other expression
+changed value.
+
+**Why the right value still placed U13 badly.** `kernel-match.shift_location_sets` leaves a set with `*` as it is
+("it moves already"). A sum does, a shift does not: at every distance the set goes to the same 2000, so each group
+after SRNG3 was compared 11 to 46 words off (CRSEG's group at distance 032013 had our words at +032000). 180/2871.
+Before B54 the wrong 177767 happened to keep the words linear, so the groups placed.
+
+**Fix.** A set `*EXPR/` whose EXPR holds `@` becomes `*-D EXPR +D/`: worked out on the location D back, then moved by
+D (MAC goes left to right). Test in `tools/npl/test_kernel_match.py`, seen failing first; 209 checks pass. On the real
+MAC (tests/mac/origin MO18): from 032151 `*-1@-12+1@12/` goes to 034000, and from 034001 `*-2001-1@-12+1@12+2001/`
+stays at 034001. The XS01/XS02 probes are now tests/mac/macro XM25/XM26 (real BRF pairs).
+
+**Run** (Release build in a new WSL /tmp folder, deleted after; every npl and mac call under `ulimit -v 2000000` and
+`timeout 60`; three `--build-macros`, `--rounds 20`, `--build-listing s3vs-4.symb`; `result-L07-shift-set.json`):
+**71,662 / 77,376** against 71,470 / 77,178 (`result-L07-clash-tags.json`, before B54). Changed units: U09
+2832 -> 2836, U10 1395 -> 1403, U13 2573/2770 -> **2752/2968**, U29 852 -> 853/853. The other 41 are the same; none worse.

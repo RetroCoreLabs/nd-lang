@@ -32,8 +32,8 @@ add_test(NAME mac_unit COMMAND mac_unit_tests WORKING_DIRECTORY ${CMAKE_CURRENT_
 add_executable(mac_brf_tests tests/test_brf.c)
 target_link_libraries(mac_brf_tests PRIVATE maccore)
 add_test(NAME mac_brf COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/npl/probes WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
-# Location lines (N/, *N/, NAME/): 17 MAC texts and the BRF the real MAC made of each (tests/mac/origin/MANIFEST).
-add_test(NAME mac_brf_origin COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/mac/origin 17 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+# Location lines (N/, *N/, NAME/, *-1@-12+1@12/): 18 MAC texts and the BRF the real MAC made of each (tests/mac/origin/MANIFEST).
+add_test(NAME mac_brf_origin COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/mac/origin 18 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 # Displacement range, the local symbol table and )KILL of a permanent symbol: 63 MAC texts, the BRF and the diagnostic count of the real MAC
 # (tests/mac/range/MANIFEST).
 add_test(NAME mac_brf_range COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/mac/range 63 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
@@ -47,5 +47,5 @@ add_test(NAME mac_brf_mark COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/mac/m
 # of the real MAC (tests/mac/label/MANIFEST).
 add_test(NAME mac_brf_label COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/mac/label 12 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 # Macros ()MCDEF: a parameter with a blank or the line end after it), '*' inside an expression and the rebuilt L07 build-file
-# macros: 17 MAC texts and the BRF of the real MAC (tests/mac/macro/MANIFEST).
-add_test(NAME mac_brf_macro COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/mac/macro 23 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+# macros: 25 MAC texts and the BRF of the real MAC (tests/mac/macro/MANIFEST).
+add_test(NAME mac_brf_macro COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/mac/macro 25 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})

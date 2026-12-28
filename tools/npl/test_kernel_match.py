@@ -1274,6 +1274,16 @@ check("location sets: distance 0 leaves the text as it is", km.shift_location_se
 SLU = "MTNKD=*;0;0;0\nMTNKD/0;0;0;2;0;0;MTNUC\n*0/\n-1/\n"
 check("location sets: a name of the text's own place and a * expression stay; a number moves",
       km.shift_location_sets(SLU, 0o10) == ("MTNKD=*;0;0;0\nMTNKD/0;0;0;2;0;0;MTNUC\n*0/\n-1+10/\n", []))
+# L07 U13 (IP-P2-SEGADM) "*-1@-12+1@12/" goes to the next 2000 (ND's listing: 032157 -> 034000; real FMAC-1408D
+# 1@-12+1@12 = 002000, tests/mac/macro XM25/XM26). A shift is not a sum: placed D further on, the set still goes to
+# the same 2000, so the words after it did not move by D (every U13 group after SRNG3 compared 13 words off, 180 of
+# 2871). Moved: the EXPR is worked out on the location D words back, then D is added: "*-D-1@-12+1@12+D/" (MAC
+# works left to right, so "*-D" is the first term).
+check("location sets: a * expression with a shift is worked out D back, then moved by D",
+      km.shift_location_sets("*-1@-12+1@12/\nSRNG3=*\n", 0o32013)
+      == ("*-32013-1@-12+1@12+32013/\nSRNG3=*\n", []))
+check("location sets: a * expression with no shift stays (it moves with the location)",
+      km.shift_location_sets("*+4/\n", 0o32013) == ("*+4/\n", []))
 check("location sets: a name the text gives another value is left and named",
       km.shift_location_sets("DCAD=CADR\nDCAD/\n", 0o10) == ("DCAD=CADR\nDCAD/\n", [(1, "DCAD/")]))
 # only_zero_words: L07 U24's PILER group, 004-S3RTL holds only 000000 over it; 017-S3SMPIT holds the code
@@ -1281,6 +1291,10 @@ check("only zero words: a range of 000000 holds no program; a word not 0 or no w
       km.only_zero_words({0o77704: 0, 0o77705: 0}.get, 0o77704, 0o77710)
       and not km.only_zero_words({0o77704: 0, 0o77705: 0o146145}.get, 0o77704, 0o77710)
       and not km.only_zero_words({}.get, 0o77704, 0o77710))
+# inert_marks: L07 U35 (RP-P2-CONFG) lines 141-144, our npl's MAC text; 016-S3SRPIT holds the words of both regions
+U35M = '"8F5UD\n170000\n"-8F5UD\n40100\n"P1; SAA 1 ;"\n'
+check("inert marks: a line that is only a library mark becomes empty; a mark with a ';' on its line stays",
+      km.inert_marks(U35M) == ('\n170000\n\n40100\n"P1; SAA 1 ;"\n', 2))
 # local_place: L07 U24 (MP-P2-PIOC-DRIV), one group placed by PILER. Our words 100250-100257 (COPY DX SD; NXXTB@3
 # LDATX; SKP SL DA EQL; JMP *+21; STT ,B MCURB; STX ,B LCURB; NXLB@3 LDATX; STA I (PIXLB) stand in 017-S3SMPIT 30
 # words on, at 100300-100307, where the last is STA ,B 43 (004443): PIXLB is a DISP 43 there, which the group's
