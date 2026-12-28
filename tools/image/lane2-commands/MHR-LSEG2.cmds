@@ -1,0 +1,28 @@
+# MHR-LSEG2 (MON lane high, 2026-12-28, for main and MON low, BUGS M234 / Q156): how LOAD-REENTRANT-SEGMENT picks
+#   FIRST PAGE, LENGTH and MASS. ADR. Same set-up as MLB-LSEG1 (boot 766), with smaller programs in a fixed order.
+# PREDICTIONS from boots 209 and 766 (NOT carved; this row tests them):
+#   P1 MASS. ADR: the first load on a fresh base8 gets 17763B, and each next load gets the previous MASS. ADR plus the
+#      previous LENGTH (766: 17763B + 70B = 20053B; 209: 17763B + 7B = 17772B).
+#   P2 FIRST PAGE = 100B + the page of the program's lowest load address (LRP loads from 021352B, page 10B, and showed
+#      110B in 209 and in 766; DS-SEG1-D04 loads from 0 and showed 100B).
+#   P3 LENGTH = the pages from that first page to the last loaded word (LRP: 12288 bytes from 021352B covers pages
+#      10B..16B, 7 pages = 7B). DS-SEG1-D04 (409600 bytes) gave 70B, so P3 does not cover it as written: OPEN.
+#   P4 after DELETE-REENTRANT of a segment and a new load, whether MASS. ADR is reused or keeps going up: OPEN.
+# SET-UP: a copy of WSL ~/mlow-bA/base8.img (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on, no
+#   debugger. LANE2_FILES: ~/sintranx-test/root/SYSTEM/CLEAR-DEVICE.PROG as (SYSTEM)LRP:PROG,
+#   ~/sintranx-test/root/SYSTEM/AIM.PROG as (SYSTEM)LRA:PROG, ~/sintranx-test/root/SYSTEM/DITAP.PROG as (SYSTEM)LRD:PROG.
+# READ: every LIST-SEGMENT reply in full, the session bytes, and the 3 programs' load addresses (from their files).
+@	120	LOAD-REENTRANT-SEGMENT (SYSTEM)LRA LRSA
+@	30	LIST-SEGMENT LRSA
+@	120	LOAD-REENTRANT-SEGMENT (SYSTEM)LRD LRSD
+@	30	LIST-SEGMENT LRSD
+@	120	LOAD-REENTRANT-SEGMENT (SYSTEM)LRP LRSP
+@	30	LIST-SEGMENT LRSP
+@	120	LOAD-REENTRANT-SEGMENT (SYSTEM)LRP LRSQ
+@	30	LIST-SEGMENT LRSQ
+@	30	LIST-REENTRANT
+@	60	DELETE-REENTRANT LRSD
+@	120	LOAD-REENTRANT-SEGMENT (SYSTEM)LRD LRSE
+@	30	LIST-SEGMENT LRSE
+@	30	LIST-SEGMENT LRSA
+@	30	LIST-REENTRANT
