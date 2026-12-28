@@ -1,0 +1,20 @@
+# MLA-SIBI4 (app lane, 2026-12-28): the SIBAS II version E installer SIB2-INSTALL-E10 on real SINTRAN, one question further
+#   than MLA-SIBI3: answer "I", then "1" to the number of SIBAS processes, and read what it asks next.
+# Why: boot 687 (MLA-SIBI3) after "I" printed "How many SIBAS processes do you want ( 1 to 12 ) ?" (transcript line 99).
+#   1 is the smallest allowed answer and is chosen so the install stays small; that it is a sensible answer for later
+#   steps is NOT VALIDATED. sintranx cannot show these questions (m36 run sys-sib36-m36: the mode job stops first).
+# SET-UP: as MLA-SIBI3: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), no debugger. Floppy unit 0 = ND-10166E-PART1 (catalogue md5
+#   521ae2e26ab5019727f05c5b735f4264, a *-run* copy).
+# READ: every line after the process-count answer, the next question and its exact wording.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+@	60	COPY-FILE "SIB2-INSTALL-E10:PROG",(ND-10166E-PART1:F-U)SIB2-INSTALL-E10:PROG
+KEYS	30	(SYSTEM)SIB2-INSTALL-E10\r
+SLEEP	90	
+KEYS	30	I\r
+SLEEP	30	
+KEYS	30	1\r
+SLEEP	120	
+ESC	15	
+@	30	WHO-IS-ON
