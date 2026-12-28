@@ -1295,5 +1295,19 @@ check("local place: our STA I (PIXLB is read 30 words on, where the image has ST
       == "disp")
 check("local place: words that stand at their own address keep shift 0",
       km.local_shifts(LPO, LPO.get) == {a: 0 for a in LPO})
+# clash_values: L07 U30 (PH-P2-OPPSTART). CSGNO is 170404 in SYMBOL-2-LIST and 000002 in N500-SYMBOLS, so the lists
+# give it no value. Our STA I (CSGNO at 050664 is STA ,B 4 (004404) in the resident image: 170404 (base 170400)
+# fits that word, 2 does not. A name both candidates fit, or neither, gets none.
+CVROW = [(1, 0o050664, [0o005101], "")]
+CVML = ["STA    I     (CSGNO"]
+CVIMG = {0o050664: 0o004404}.get
+CVCL = {"CSGNO": {"000002": ["N500-SYMBOLS"], "170404": ["SYMBOL-2-LIST"]}}
+check("clash values: CSGNO takes 170404, the value its ,B 4 image word confirms",
+      km.clash_values(CVROW, CVML, {"CSGNO"}, {}, CVCL, CVIMG) == {"CSGNO": 0o170404})
+check("clash values: no candidate confirmed (both end in other low bits), or a name with a value: none",
+      km.clash_values(CVROW, CVML, {"CSGNO"}, {}, {"CSGNO": {"000002": [], "170405": []}}, CVIMG) == {}
+      and km.clash_values(CVROW, CVML, {"CSGNO"}, {"CSGNO": 0o2}, CVCL, CVIMG) == {})
+check("clash values: two candidates with the same low 8 bits both confirmed: none",
+      km.clash_values(CVROW, CVML, {"CSGNO"}, {}, {"CSGNO": {"000004": [], "170404": []}}, CVIMG) == {})
 
 sys.exit(1 if FAILS else 0)

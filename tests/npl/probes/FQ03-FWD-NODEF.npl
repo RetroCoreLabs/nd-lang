@@ -1,0 +1,5 @@
+SUBR S
+INTEGER V=?,W=?
+S: X=:V; A=:W; X:=V
+IF A><0 GO UE
+RBUS

@@ -1,0 +1,17 @@
+
+              S=*
+STX           V
+STA           W
+LDX           V
+JAF           UE
+              ,0001=*
+)FILL
+
+)KILL V
+)KILL W
+)KILL UE
+)KILL ,0001
+%
+)LINE
+%
+

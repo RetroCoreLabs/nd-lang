@@ -1,0 +1,20 @@
+
+              S=*
+STX           V
+STA           W
+LDX           V
+JAF           UE
+              ,0001=*
+EXIT
+              UE=*
+AAA           1
+EXIT
+V=*;0
+W=*;0
+)FILL
+)KILL V W UE
+)KILL ,0001
+%
+)LINE
+%
+

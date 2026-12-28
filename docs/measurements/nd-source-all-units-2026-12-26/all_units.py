@@ -233,6 +233,7 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
     if fit:
         res["label_fit"] = {n: "%06o" % v for n, v in sorted(fit.items())}
     names = set(kinds)
+    clash = getattr(o, "clashes", {})
     for rnd in range(o.rounds):
         text = place.compile_unit(km, o.npl, plines, body, work, values)
         if text is None:
@@ -312,6 +313,7 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
         main = max(votes, key=votes.get) if votes else None
         gplaced = {}   # {index in out: (rows, image)}, the form errs.words_at_error takes
         buses = []     # the uses of names whose value does not fit a DISP, for the base-field rule (base_decls)
+        found = {}     # {name: {value}}: names with two list values, the one the image confirms (clash_values)
         for labs, glo, ghi, rows, ml, (ik, keys) in placed:
             if ik is None:
                 out.append({"labels": labs, "from": "%06o" % glo, "words": ghi - glo, "image": None})
@@ -326,6 +328,8 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
             kinds, conf, iwords = km.image_kinds(grows, ml, names, values, images[ik].get, lnames, qnames,
                                                  quoted_sums=qsums, where=where)
             gplaced[len(out)] = (rows, images[ik])
+            for nm, v in km.clash_values(grows, ml, names, values, clash, images[ik].get, lnames, where).items():
+                found.setdefault(nm, set()).add(v)
             buses.extend(km.listing_base_uses(grows, ml, names, values, images[ik].get, lnames, qnames, where=where))
             for nm, k in kinds.items():
                 t = km.image_decl(k, nm, values[nm], iwords[nm])
@@ -398,7 +402,14 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
                               "base_checks": {"%06o" % b: {"loaded": ld, "symbols": sy}
                                               for b, (ld, sy) in bchecks.items()}})
         res["conflicts"].update(conflicts)
-        if not new:
+        # a name with two list values takes the one value every group that confirms one confirms
+        # (kernel-match.clash_values); the unit is compiled again with it (image rules and our mac's -d see it)
+        chosen = {nm: next(iter(vs)) for nm, vs in found.items() if len(vs) == 1 and nm not in values}
+        if chosen:
+            res["rounds"][-1]["clash_values"] = {nm: "%06o" % v for nm, v in sorted(chosen.items())}
+            res.setdefault("clash_values", {}).update(res["rounds"][-1]["clash_values"])
+            values = dict(values, **chosen)
+        if not new and not chosen:
             break
         res["image_decls"].update(new)
         plines, noroom = km.apply_decls(plines, new)
@@ -441,6 +452,8 @@ def main():
         o.mac = [o.mac] + [os.path.abspath(f) for f in o.build_macros]
     files = sorted(f for f in os.listdir(o.src) if f.upper().endswith(".NPL"))
     base, extra = place.symbol_lists(km, o.symdir)
+    # the names the lists give more than one value (kernel-match.clash_values chooses one by the image words)
+    o.clashes = km.parse_symbol_lists(km.read_symbol_lists(o.symdir, place.LISTS), 1)[3]
     values = place.merged_values(base, extra)
     marks = km.parse_marks(open(os.path.join(o.symdir, "LIBRARY-MARKS.SYMB.TXT"), encoding="latin-1").read())
     images = km.load_images(o.carve)

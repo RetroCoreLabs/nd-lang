@@ -1,0 +1,23 @@
+% TAG-MACROS:MAC - DHTAG AND DCTAG, REBUILT. THIS IS NOT ND'S ORIGINAL BUILD FILE.
+%
+% U38 RP-P2-MSYSU (NDInsight SINTRAN/NPL-SOURCE/NPL, lines 708-711 and 751-754) calls *DHTAG and *DCTAG in its
+% MAC blocks. The unit does not define them: the definitions stand there only as NPL comment lines
+% (a comment line starting )MCDEF DHTAG, and the body lines after it), and the real NPL-1896D does not
+% copy a comment into its MAC text (probe tests/npl/probes/SL07-SUBR-CR-CMT). ND's build defined them elsewhere: ND's
+% listing gives every DHTAG 3 words and every DCTAG 2 words, the number of body lines of each comment.
+%
+% The bodies below are ND's comment lines, word for word, with each $NAME followed by a blank (a parameter is
+% replaced only when a blank or the line end follows it, manual ND-60.096.01 4.2.9.2). Checked against the L07
+% image (016-S3SRPIT): DHTAG 1,0,00001,DHNCL,10,10 is 100001 000210 125671 at 134514; DCTAG 0,1,00103,PRFLG,15,01
+% (PRFLG DISP 1) is 040103 000721 at 134607. "@" is a left shift of the value so far by the octal count after it.
+% The "@" operator on the real MAC (FMAC-1408D): not run. GUESS, NOT VALIDATED that ND's MAC reads it so; the words
+% are those of the L07 image at the uses read.
+)MCDEF DHTAG $ROF, $WIM, $TAG, $WA, $BO, $BL
+$ROF @1+$WIM @16+$TAG 
+$WA 
+$BO @4+$BL 
+]
+)MCDEF DCTAG $ROF, $WIM, $TAG, $WA, $BO, $BL
+$ROF @1+$WIM @16+$TAG 
+$WA @4+$BO @4+$BL 
+]

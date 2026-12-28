@@ -1,0 +1,4 @@
+SUBR S
+DOUBLE DB=?
+S: AD=:DB
+RBUS

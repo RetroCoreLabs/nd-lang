@@ -1688,3 +1688,36 @@ seen failing first against HEAD's kernel-match.py (`AttributeError: local_place`
 | U33 | 1519/1869 | 1519/1869 | NONTT, TTMWA INTEGER; 0 more equal |
 
 None worse. `ctest -R 'npl|mac' </dev/null`: 23 of 23 passed. Open: U24's last differing word; why U08 lost CDRG.
+
+## Three runs read: U30 CSGNO, U20's names in no list, U38 DHTAG (2026-12-28)
+
+Question: rows 5 and 8 and the next run of Table 2 in `nd-source-remaining4-2026-12-28/README.md`. Read with
+`nd-source-remaining4-2026-12-28/first_words.py` (the words all_units compared), ND's listings (NDInsight
+`SINTRAN/NPL-SOURCE/NPL`), the L07 lists and the carved images.
+
+| Run | Cause, with the evidence | Done |
+|---|---|---|
+| U30 g12, CSGNO (STA 4,B in L07) | CSGNO has two values in the L07 lists: 170404 in SYMBOL-2-LIST, 000002 in N500-SYMBOLS, and none in SYMBOL-1-LIST, so `parse_symbol_lists` gives it no value and no image rule reads its uses. In PH-P2-START-BASE (ND listing line 186) CSGNO is `170404 INTEGER CSGNO`, after `BASE SBFIELD` (line 20); the base-field rule already finds base 170400 (SBFIE) for 150 U30 names. Every one of CSGNO's 20 uses in U30 is `,B 4` in the resident image (010404 at 042026, 004404 at 050664, 044404, 040404): 170404 - 170400 = 4 | **Rule** `kernel-match.clash_values`: a name with no value because the lists give it several takes the one candidate the image words at its uses confirm (`image_mode_kind`: `,B`/`,X` displacement = the value's low 8 bits, or an `I` cell holding it); none or two confirmed: no value. `all_units.py` reads the clashes (`kernel-match.read_symbol_lists`), collects per group, compiles again with the value. U30: CSGNO 170404, then the base rule gives `DISP 4; INTEGER CSGNO; PSID` |
+| U20 g7, N5ME LREG N5SE DBUA UFU UPIO UNI UERR | MP-P2-N500 lines 1435-1438 declare them forward: `INTEGER POINTER LREG=?`, `INTEGER N5CP=?,N5ME=?,RTPD=?,ALOP=?`, `INTEGER N5SE=?,UFU=?,UPIO=?,UNI=?,CCAP=?`, `DOUBLE DBUA=?,IPAR1=?`; UERR is a jump target. No line of ND's listing (any of the 45 files, s3vs-4.symb) defines any of them. L07 (017-S3SMPIT) addresses them P-relative direct: UERR 140062 (code), then 14 zero cells 140067-140104 in exactly the declaration order (LREG 140067, N5CP, N5ME 140071, RTPD, ALOP, N5SE 140074, UFU 140075, UPIO 140076, UNI 140077, CCAP, DBUA 140101, IPAR1 140103), then the pool at 140110. So L07's source has, after the routine, the UERR code and a second declaration of the 13 names; ND's listing source does not have that part | **No change.** Real NPL-1896D, new probes (tests/npl/probes, in MANIFEST): FQ03-FWD-NODEF (`=?` never defined: `STX V`, `STA W`, the names left to MAC and `)KILL`), FQ04-FWD-DEF (defined later by `INTEGER V,W` after the code: `V=*;0`, `W=*;0` before the pool, the L07 layout), FQ05-FWD-DBL (`DOUBLE DB=?`: `STD ,DB`). Our npl writes all three byte for byte. The missing source cannot be made up, so these words stay different |
+| U38 g22, `*DHTAG` lines 844-856 | RP-P2-MSYSU calls `*DHTAG` (7) and `*DCTAG` in MAC blocks; their definitions are only NPL comment lines (708-711, 751-754), and the real NPL does not copy comments into MAC (probe SL07-SUBR-CR-CMT). ND's listing gives each DHTAG 3 words, each DCTAG 2: the body lines of the comments. L07 016-S3SRPIT 134514: 100001 000210 125671 ... (`1,0,00001,DHNCL,10,10`); 134607: 040103 000721 (`0,1,00103,PRFLG,15,01`, PRFLG DISP 1) | **Rebuilt macros** `nd-source-all-units-2026-12-26/TAG-MACROS.MAC` (labelled rebuilt), bodies = ND's comment lines, run with a third `--build-macros`. The `@` shift on the real MAC: not run, GUESS, NOT VALIDATED; the words are L07's at the uses read |
+
+**Seen on our mac, not changed (outside this task's files):** a macro body line whose last parameter has no blank
+after it (`$ROF @1+$WIM @16+$TAG` at the line end) makes the whole call write no word and no error. With a blank
+after the parameter it is right. The manual (ND-60.096.01 4.2.9.2) says a line end also ends a parameter; whether the
+real MAC agrees: not run. GUESS, NOT VALIDATED that this is a defect of our mac.
+
+**Test.** `tools/npl/test_kernel_match.py`: three `clash_values` checks from the U30 words, seen failing first
+against HEAD's kernel-match.py (`AttributeError: clash_values`); 204 checks pass.
+
+**Run.** Release build of the working tree in a new WSL `/tmp` folder (deleted after), every npl and mac call under
+`ulimit -v 2000000` and `timeout 60`, J units in the corpus, `--build-macros` L07-BUILD-MACROS.MAC, IFILL-MACRO.MAC
+and TAG-MACROS.MAC, `--rounds 20`, `--build-listing s3vs-4.symb`. Before: `nd-source-remaining4-2026-12-28/result-L07.json`
+(70,965 / 77,107). After: `nd-source-all-units-2026-12-26/result-L07-clash-tags.json`, **71,470 / 77,178** (+505).
+Changed units, the other 43 the same:
+
+| Unit | Before | After | Why |
+|---|---|---|---|
+| U30 | 6347/7703 | 6681/7697 | CSGNO 170404 (clash_values), then DISP 4 off SBFIELD: no pool cells for it |
+| U38 | 323/490 | 494/567 | DHTAG / DCTAG write their 3 / 2 words |
+
+None worse. `ctest -R 'npl|mac' </dev/null`: 23 of 23 passed.

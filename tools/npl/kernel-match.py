@@ -2198,6 +2198,45 @@ def image_kinds(rows, mac_lines, names, values, getw, line_names=None, quoted_li
     return kinds, conflicts, iwords
 
 
+def clash_values(rows, mac_lines, names, values, clashes, getw, line_names=None, where=None):
+    """{name: value} for the outside names NAMES holds that have no list value because the lists give them more than
+    one (parse_symbol_lists' CLASHES {name: {"oct value": [files]}}): the one candidate value the image words at our
+    uses confirm. A use (name_rows with the candidate as the name's value, the other arguments as there) confirms a
+    value when image_mode_kind gives a kind for it: an ",B" / ",X" word whose displacement is the value's low 8 bits,
+    or an "I" P-relative word through a cell holding the value. A name is given a value only when exactly one of its
+    candidates is confirmed by at least one use; none or two: left out (it stays a name with no value).
+    Measured on L07 U30 PH-P2-OPPSTART: CSGNO is 170404 in SYMBOL-2-LIST and 000002 in N500-SYMBOLS, so it had no
+    value; every one of its 20 uses is ",B 4" in the image (STT 010404 at 042026, STA 004404 at 050664, LDA 044404,
+    MIN 040404), which 170404 confirms (base 170400, SBFIELD) and 2 does not
+    (docs/measurements/nd-source-all-units-2026-12-26.md, "Three runs read" 2026-12-28)."""
+    out = {}
+    for name in names:
+        if name in values or name not in clashes:
+            continue
+        confirmed = []
+        for oct_value in clashes[name]:
+            v = int(oct_value, 8)
+            for _n, addr, _ours, img, _q in name_rows(rows, mac_lines, (name,), {name: v}, getw, line_names,
+                                                     where=where):
+                if image_mode_kind(img, addr, v, getw) is not None:
+                    confirmed.append(v)
+                    break
+        if len(confirmed) == 1:
+            out[name] = confirmed[0]
+    return out
+
+
+def read_symbol_lists(symdir, lists):
+    """[(list name, text)] of the lists LISTS (names without .SYMB.TXT) that exist in SYMDIR, in that order: the
+    FILES argument of parse_symbol_lists."""
+    files = []
+    for nm in lists:
+        p = os.path.join(symdir, nm + ".SYMB.TXT")
+        if os.path.exists(p):
+            files.append((nm, open(p, encoding="latin-1").read()))
+    return files
+
+
 # ---------------------------------------------------------------------------------------------
 # Outside names of a BASE field. A name whose list value does not fit a DISP (disp_fits) but whose image uses are
 # ",B" or ",X" is a variable of a base field: the register holds the base, the displacement is value - base

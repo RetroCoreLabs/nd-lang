@@ -1,0 +1,7 @@
+
+SUBR S
+DOUBLE DB=?
+S: AD=:DB
+RBUS
+%****UNDEF: ,DB
+@EOF
