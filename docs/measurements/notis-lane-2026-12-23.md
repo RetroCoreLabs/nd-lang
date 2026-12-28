@@ -2476,3 +2476,26 @@ real does in that case, as data for that work; nothing here changes XMSG code.
 New row for the "server running" case on real: `tools/image/lane2-commands/NOTIS-DSSW2.cmds`. It uses the pack
 wp1w-dsid-rg (as NOTIS-UEHL1 / boot 737), starts the profile server with UE-FUNC-C START-PROFILE-MANAGER, then runs
 the DSSW1 steps. Prediction from sp13: "You must be logged in thru User Environment to use NOTIS-DS."
+
+## The 15 NOTIS load-file rows (Q155): real records to compare against (2026-12-28)
+
+**Round 81 has no such rows.** Its files (WSL `~/ts62-work/rows-r81-1.tsv`, `rows-r81-2.tsv`, `r81-note.txt`) hold the
+253 rows of round 69, with about 50 NOTIS *files* started by name as user NOTIS (BG-PR1-EN-C04:PROG and so on), and no
+row that runs a load file first. The 15 rows that run a NOTIS load file and then start its main program are new in
+round 82, block 3 (`rows-r82-3.tsv`, 17 rows with RT DSDS and RT DSBS). Round 82 is still running: `res-r82-1.json` and
+`res-r82-2.json` exist, and block 3 has no result file yet. So there is nothing to compare yet. Below is what each row
+will be compared against when block 3 lands.
+
+| Row (reentrant name) | Load file the row types first | Real record to compare with | Status of that record |
+|---|---|---|---|
+| NOTIS-BG, BG-PROD-EN-C, BG-RAST-C | BG-100-DUMP-C | boot 217 (the BG C04 install) | read on this page (m27 compare) |
+| NOTIS-DS, DS-BACKUP | DS-LOAD-SW-D04 | boots 796 and 802 (NOTIS-DS), 797 (DS-BACKUP) | waiting; these rows type the load lines by hand, not the whole load file |
+| NOTIS-IR-SW-G, IR-SERVICE-SW-G, IR-UPDATE-SW-G, IR-SPADOK-SW-G | IR-100-DUMP-G | boot 763 (NOTIS-IR G03 started, SLUT ends it); boot 738 | NOTIS-IR read; the other three were only loaded, never started as programs, on real |
+| WP-PRINT, NOTIS-WP, NOTIS-TF | WP-100-DUMP-N | NOTIS-WP: lane-2 nwp8 (inside a UE session) and boot 737; NOTIS-TF: boot 469 | WP-PRINT has no real start record (lane 7's MLC74-S06 starts the file; I have not read whether it ran) |
+| NOTIS-DRAW-B | DUMP-DRAW-B-100 | boot 788 | real aborts the load file after the DRAW0 dump; NOTIS-DRAW-B is never made (NOTIS-DRAW6, boot 791, measures why) |
+| NOTIS-CALC-SW-D03 | NCALC-DMP-SW-D03 | boot 425 | read on this page |
+| NOTIS-ID | ID-LOAD-SW-B06 | the SIX rows | not read by me |
+
+**Known before block 3 lands:** NOTIS-DRAW-B cannot match, because real does not make it. The IR segments and
+WP-PRINT have no real program start to compare with. NOTIS-WP needs a UE session on real, which a plain SYSTEM row does
+not have.
