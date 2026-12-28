@@ -1924,3 +1924,16 @@ m37 md5 869766658e882be08565b2c85c2f2f6e, a private copy of the shared test root
 **Two more on m37** (2026-12-28; both have a real lane-2 record and had no sintranx compare on m37):
 - **ID-SERVICE-B03 (run sx/tr41, real l2/n2c):** the version line `NOTIS-ID Service Program. Version B03 JUNE 17, 1987`, `ID-Service:`, the three lines about the error-message system, `ID:`, then "ID-Service: No such command" for 53, `Command :` for HELP and `USER BREAK AT 2176B` at ESCAPE. Same as real, line for line.
 - **CONVERT-A-TO-B (run sx/tr42, real l2/nconv2):** taken off floppy ND-10530 B (archive image md5 66f9a14c..., checked after gunzip; ndtool --xat -x, file md5 69ab6d440b34b9298c52831c423ec16e) into NOTIS on a private test-root copy. `NOTIS-CALC-A (old) File Name :`, NOSUCH-FILE, "Cannot open the old file (:CALC) !", `@`, and ESCAPE at @ gives `@`. Same as real.
+
+## DRAW1-B04 and DRAW3-B04 on m37, ready for rows NOTIS-DRAW1 and NOTIS-DRAW3 (2026-12-28, runs sx/tr50, sx/tr51)
+
+The steps of the rows: `(NOTIS)DRAW1-B04` / `(NOTIS)DRAW3-B04` (as SYSTEM, on a private test-root copy), ESCAPE, WHO-IS-ON. Transcripts and MON logs kept in WSL `~/notis-lane/sx/tr50` and `tr51`.
+- **DRAW1-B04:** prints nothing. The MON log has 11886 calls, all 34B, 33B, 27B and 323B (2972/2972/2971/2971). ESCAPE gives `USER BREAK AT 22B`, then @.
+- **DRAW3-B04:** prints nothing. 91891 calls, all 34B, 33B, 27B and 323B. ESCAPE gave no @ (it kept the terminal; the runner stopped its own sintranx by PID).
+- Both are the silent loop of the other NOTIS parts (DRAW2, boot 391). The ESCAPE outcome is not compared (M129).
+
+**MON calls in their static scan that sintranx m37 does not carry out.** Read in the code: ndmonlib cdbd475 (m37's pin) `src/core/mon_calling.c`, `mon_calling_gen.c`, and nd100x 1c5b2c5 `src/ndmon/nd100x_ndmon.c`. The site lists come from `tools/mon-usage/mon_usage.py`'s `prog_regions` and `nd100_sites` on the two test-root files. Static sites include data words that only look like MON, so a site is not proof of a call (the tool's own note).
+- **141B DeviceControl** (DRAW1, 1 site); **156B** (DRAW3, 1); **203B** (DRAW1, 1); **204B** (DRAW1 3, DRAW3 3); **370B** (DRAW3, 1). None has an entry in ndmonlib's ND-100 call table (`mon_nd100_calls`, octal index), and nd100x registers no handler of its own for them. So an ND-100 program that reaches one goes to `mon_nd100_no_form` and stops by name: "MON nB from an ND-100 program is not built". The registry marks 141B NOT_IMPLEMENTED (its handler is a stub that sets error -1). 156B, 203B, 204B and 370B have no registry entry at all.
+- **33B AltPageTable, 34B NormalPageTable:** marked NOT_IMPLEMENTED in ndmonlib's registry, and the ndmonlib handlers are stubs, but they are not used. nd100x registers its own handler (`ndmon_alt_page_table`, `mon_nd100_set_host_call`), and that is what answered the 33B/34B calls in tr50/tr51 ("P+1, ok"). One stop by name inside it: 33B from an RT program with a page table other than 1 or 2 ("not measured").
+- **Not read:** the calls marked IN_PROGRESS in the scan (most of the others) may stop by name for some of their forms. That is decided inside each handler, and I did not read them one by one.
+- In tr50/tr51 none of these was reached: the logs hold only the four loop calls.
