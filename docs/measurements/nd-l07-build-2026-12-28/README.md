@@ -151,6 +151,50 @@ Next: the object text after `*"` inside an `)9SLPL` region is still not in hand.
 BOUT-6 (ask whoever exported it; not on any image on D:/E:/F:/G: or WSL), and the 2045 refused images
 (`--show-failures` list in the run output) if any of them is an ND pack in another format.
 
+## 5. DMAC-1915G run: it is the lane-2 L system's own segment 7 (measured 2026-12-28, evening)
+
+The file is not needed. The lane-2 pack (`ND5000.IMG`, boots `SINTRAN III - VSX/500 L`, `GENERATED: 09.34.00 16
+DECEMBER 1988`) already has DMAC-1915G as segment 7. Logged in as SYSTEM, `DMAC` prints:
+
+```
+* DMAC-1915G *
+
+JULY 22, 1988
+```
+
+(`probes/sdmacg-LZ2N/transcript.txt`). So DMAC-1915G:BPUN on the L07 floppy is the segment-7 content, not a program;
+installing it was not needed. **NOT VALIDATED:** that the floppy file's bytes are equal to this segment 7.
+
+Run: `run-lzd.sh OUT-DIR NAME`, one boot per probe on a private pack copy (`tools/image/lane2-commands.sh`,
+`ND_WORK_USER=SYSTEM`): `DMAC`, `)9ASSM NAME:MAC,1,"NAME:BRF"` (listing on the terminal), `)9TSS`. Unlike the K
+pack's 1915F (section 7 of `nd-l07-marks-2026-12-27`, 0-byte BRF), 1915G writes a BRF. Every run: `**** 000000
+DIAGNOSTICS ****`. `cmp-lzd.sh` compares the BRF groups (`probes/DMACG-NAME.groups`) with FMAC-1408D and DMAC-1915F:
+
+| Probe | BRF | Same words as FMAC-1408D | Same as DMAC-1915F |
+|---|---|---|---|
+| LZ2N (`JMP 8BACS`, then `"-8BACS` / `"8BACS` / `"-8BACS`) | 140 bytes | yes | yes |
+| LZ2P, LZ4N, LZ4P, LZ5M, LZ6N, LZ7N, LZ8N, LZ9N | 134-340 bytes | yes, all | yes, all |
+| LZ12S, LZ13S (the FMAC `)9SLPL` texts) | 340, 152 bytes | no FMAC BRF kept to compare | 1915F stops on `)9SLPL` |
+
+LZ2N's words: `SAA 1`, `JMP`, `SAA 3`, `SAA 5`. `A:=2` and `A:=4`, the two `"-8BACS` regions, are left out, the same as
+in FMAC and 1915F.
+
+`)9SLPL` (which 1915F refused with `ERROR 24`) runs in 1915G. Its listings of LZ12 and LZ13 are equal to FMAC-1408D's
+`slpl-MAC/LZ12/LZ12.LST` and `LZ13.LST` line for line (one empty line more at the end). LZ12 prints, as FMAC does:
+
+```
+000034   *"-8BACS
+
+"000034           EXIT
+```
+
+**Result: DMAC-1915G handles `"` and `"-NAME` exactly as FMAC-1408D and DMAC-1915F do.** The L07 assembler does not
+explain B50: with these texts it leaves the `"-NAME` regions out. What is left from section 3: the build's NPL
+wrote different text after each `*"`, or the object files were changed after the NPL run (both GUESS, NOT VALIDATED).
+MACF-1985 (J's assembler) was not run; it is not in the archive (section 1).
+
+Next step: the object text after a `*"` inside an `)9SLPL` region (section 4), still not in hand.
+
 ## Files
 
 - `catalog-search.py`: catalogue search (WSL python3, read only).
@@ -159,6 +203,9 @@ BOUT-6 (ask whoever exported it; not on any image on D:/E:/F:/G: or WSL), and th
 - `run-mac-combined.sh` (usage `MAC|DMAC <out> <files>`), `run3-mac.sh`: assembler runs.
 - `run-slpl.sh` (`MAC|DMAC`): listing runs.
 - `npl-output-search.py ROOT...`: the image search in section 4 (read only; needs PYTHONPATH to ndfs-py/src).
+- `run-lzd.sh OUT-DIR NAME`, `cmp-lzd.sh WORK-DIR`: the DMAC-1915G runs in section 5 (lane-2 pack, WSL); outputs in
+  `probes/sdmacg-NAME/` and `probes/DMACG-NAME.groups`. `probes/LZ12S.mac`, `LZ13S.mac` are copies of
+  `slpl-MAC/LZ12/LZ12.MAC` and `LZ13/LZ13.MAC`.
 
 All are run from the repository root through `tools/oracle/npl-oracle.sh`. Each run starts its own nd100x and stops
 it by its PID.

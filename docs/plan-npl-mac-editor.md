@@ -177,19 +177,25 @@ real object shows it: argument-instruction forward references, `,B`/`,X` address
 - [ ] nd-lang public when PLANC, NPL and MAC are done (owner 2026-10-15); then the TSS token goes.
 - [ ] Reverse NPL: see the section "Reverse NPL" below.
 - [ ] ND's own NPL source against the L07 carve (state and method: `docs/measurements/nd-source-all-units-2026-12-26.md`,
-  newest section last; 71,824 of 77,308 compared words equal on 2026-12-28). Open, in this order (owner 2026-12-28):
-  1. [ ] B50: how L07 got both `"NAME` and `"-NAME` regions (and both `@LIB CXCPU` versions). Searched 2026-12-28
-     (`docs/measurements/nd-l07-build-2026-12-28`): no ND build file or NPL output on 1,145 floppies and 1,922 disc
-     images; three causes ruled out on the real compilers. Owner 2026-12-28: only the partial SINTRAN source in
-     NDInsight exists, no build disc. Open until DMAC-1915G can be run, or a new rule fits every unit.
-  2. [ ] Names of equal value: when L07 shares one pool cell and when it gives one per name (22 places, no rule yet).
-  3. [ ] Proved NPL into the NDInsight kernel browser (`SINTRAN/kernel-browser/index.html`, per version K05/L07/M06),
-     handed to nd-lang by the NDInsight session 2026-12-28. Rules: proved only when ND's real NPL-1896D plus the
-     real MAC rebuild the exact L07 disk words (our npl/mac do not count; name the tools); real NPL like ND's
-     source; segments 130-141 get no NPL; a unit needing any macro rebuilt from L07 words is not proved; U38's
-     TAG-MACROS (rebuilt from ND's comment lines) needs Ronny's ruling first; no NDInsight commit until Ronny
-     says so. Candidates using no rebuilt macro: U42 RP-P2-TAD, U11 IP-P2-SCSI-MAGTP, U22 MP-P2-PERF-DATA, U24
-     MP-P2-PIOC-DRIV, U43 XC-P2-1. Nothing proved yet (segment 060 with the real tools: 319 of 2048 words).
+  newest section last; 71,824 of 77,308 compared words equal on 2026-12-28 with our npl/mac). In priority order:
+  1. [ ] **Proved NPL into the NDInsight kernel browser** (`SINTRAN/kernel-browser/index.html` in NDInsight, per
+     version K05/L07/M06; handed to nd-lang by the NDInsight session 2026-12-28). Rules: proved only when ND's real
+     NPL-1896D plus the real MAC rebuild the exact L07 disk words (our npl/mac do not count; name the tools); real
+     NPL like ND's source; segments 130-141 get no NPL; a unit needing any macro rebuilt from L07 words is not
+     proved; no NDInsight commit until Ronny says so. Nothing proved yet (segment 060 with the real tools: 319 of
+     2048 words).
+     a. [ ] Rebuild U24 MP-P2-PIOC-DRIV and U43 XC-P2-1 (739/739 and 572/573 with ours) with the real NPL-1896D and
+        FMAC-1408D; compare with the L07 carve word by word.
+     b. [ ] The same for U42 RP-P2-TAD, U11 IP-P2-SCSI-MAGTP, U22 MP-P2-PERF-DATA.
+     c. [ ] Every unit that matches exactly and reads as real NPL: add it to the browser page, report to Ronny, wait.
+     d. [ ] Ask Ronny whether U38 counts: its TAG-MACROS were rebuilt from ND's own comment lines, not image words.
+  2. [ ] Names of equal value: when L07 shares one pool cell and when it gives one per name (22 places, no rule
+     yet; the "@EOF chain" rule fits 20 and fails on U30's 0NX21).
+  3. [ ] B50: how L07 got both `"NAME` and `"-NAME` regions (and both `@LIB CXCPU` versions). Measured 2026-12-28
+     (`docs/measurements/nd-l07-build-2026-12-28`): FMAC-1408D, DMAC-1915F and DMAC-1915G (run on the L system
+     of the lane-2 pack) all leave `"-NAME` out; no ND build file or NPL output on 1,145 floppies and 1,922 disc
+     images; owner: no build disc exists. Open: ND's NPL wrote other text after each `*"`, or the object files
+     were changed after the NPL run (both unmeasured); MACF-1985 (version J) is not in the archive.
 - [ ] `MODULE`/`IMPORT`/`EXPORT` (Q-NPL6): only if a probe or the binary gives the syntax; the SINTRAN sources never use it.
 - [ ] FMAC: oracle experiments feeding `(SYSTEM)FMAC-1408D:PROG` small inputs; not started, not planned in detail.
 

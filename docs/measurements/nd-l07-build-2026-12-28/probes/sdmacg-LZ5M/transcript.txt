@@ -1,0 +1,147 @@
+
+==== boot ====
+started: timeout PID 3293136, nd100x PID 3293140
+
+BATCH NUMBER =      1
+1988.12.16 09:34:05 ** XROUT: XMSG version M00 (88.03.25) started **
+
+ 09.34.07     16 DECEMBER   1988
+ SINTRAN III - VSX/500 L
+--- RETROCORE EMULATED L ---
+
+ STANDARD CONFIGURATION:    B
+ GENERATION (WORK MODE NO.):      7B
+ REVISION (PATCH FILE NO.):       0B
+ CPU TYPE:      110
+ CPU NUMBER:    100
+ GENERATED:   09.34.00     16 DECEMBER   1988
+SINTRAN III RUNNING -
+
+PAGES FOR SWAPPING:  13205B
+
+ 
+INFO    * 1170B:15B * ERS3WD
+          ERS3WD version B00 has started
+
+WARNING * 1050B:35B * 1988-12-16 09:34:15 * PROMAN.113127B
+          Processor Manager - PROMAN
+          No domino controllers found in system
+
+INFO    * 1012B:0B * 1988-12-16 09:34:19 * MTSERV.30212B
+          MTAD Server
+          MTAD server initiated and started
+[printed after the last look]
+
+ 09.34.24     16 DECEMBER   1988
+ SINTRAN III - VSX/500 L
+--- RETROCORE EMULATED L ---
+
+ENTER 
+SYSTEM
+PASSWORD: 
+OK
+@
+LIST-BATCH-PROCESS
+
+      1 IDLE,    NO USER LOGGED IN
+      2 PASSIVE
+      3 PASSIVE
+      4 PASSIVE
+      5 PASSIVE
+
+@
+[start-up job: seen running, now ended]
+[typed: DMAC]
+DMAC
+
+
+* DMAC-1915G *
+
+JULY 22, 1988
+
+
+
+[typed: )9ASSM LZ5M:MAC,1,"LZ5M:BRF"]
+)9ASSM LZ5M:MAC,1,"LZ5M:BRF")9BEG
+
+JMP 8BACS
+XBCKT=*
+*2/
+LGCOL=*;0
+MXTBP=*;0
+RTREF=*;0
+5RTSI=*;0
+              LOGPH=*
+              ERRFA=*
+EXIT
+)FILL
+              GETDA=*
+LDA    I     (RTREF
+SUB          (BAK01
+SKP   SA      GRE
+JMP           ,0001
+LDA    I     (LGCOL
+JAZ           ,0002
+COPY  DX  SL
+JPL    I     (LOGPH
+COPY  DL  SX
+COPY  SA  DX
+EXIT
+              ,0002=*
+COPY      DA
+              ,0001=*
+COPY  DD  SA
+COPY      DA
+LDT    I     (5RTSI
+RDIV ST
+SKP       DD  UEQ
+JMP           ,0003
+JPL    I     (ERRFA
+              ,0003=*
+"-8BACS
+"
+EXIT
+)FILL
+)KILL ,0001 ,0002 ,0003
+              GBPIU=*
+LDT          (9FBPR
+SKP   ST  DA  MGRE
+JMP           ,0001
+LDT          (9LBPR
+SKP   ST  DA  MLST
+JMP           ,0001
+"8BACS
+LDT          (9LTBP
+SKP   ST  DA  MLST
+JMP           ,0002
+SUB          (9FBPR
+COPY  DD  SA
+COPY      DA
+LDT    I     (5RTSI
+RDIV ST
+EXIT AD1
+              ,0002=*
+SUB          (2THSS
+COPY  DD  SA
+COPY      DA
+LDT    I     (5RTSI
+RDIV ST
+ADD    I     (MXTBP
+EXIT AD1
+"-8BACS
+"
+%
+)LINE
+ **** 000000 DIAGNOSTICS **** 
+
+
+[typed: )9TSS]
+)9TSS
+@
+
+==== stop ====
+LOGOUT
+ 09.34.59     16 DECEMBER   1988
+--EXIT--
+
+stopped PIDs 3293136 3293140: 3293136 gone 3293140 gone

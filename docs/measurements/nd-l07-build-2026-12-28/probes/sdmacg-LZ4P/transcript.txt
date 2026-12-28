@@ -1,0 +1,130 @@
+
+==== boot ====
+started: timeout PID 3293110, nd100x PID 3293114
+
+BATCH NUMBER =      1
+1988.12.16 09:34:05 ** XROUT: XMSG version M00 (88.03.25) started **
+
+ 09.34.07     16 DECEMBER   1988
+ SINTRAN III - VSX/500 L
+--- RETROCORE EMULATED L ---
+
+ STANDARD CONFIGURATION:    B
+ GENERATION (WORK MODE NO.):      7B
+ REVISION (PATCH FILE NO.):       0B
+ CPU TYPE:      110
+ CPU NUMBER:    100
+ GENERATED:   09.34.00     16 DECEMBER   1988
+SINTRAN III RUNNING -
+
+PAGES FOR SWAPPING:  13205B
+
+ 
+INFO    * 1170B:15B * ERS3WD
+          ERS3WD version B00 has started
+
+WARNING * 1050B:35B * 1988-12-16 09:34:15 * PROMAN.113127B
+          Processor Manager - PROMAN
+          No domino controllers found in system
+
+INFO    * 1012B:0B * 1988-12-16 09:34:19 * MTSERV.30212B
+          MTAD Server
+          MTAD server initiated and started
+[printed after the last look]
+
+ 09.34.24     16 DECEMBER   1988
+ SINTRAN III - VSX/500 L
+--- RETROCORE EMULATED L ---
+
+ENTER 
+SYSTEM
+PASSWORD: 
+OK
+@
+LIST-BATCH-PROCESS
+
+      1 IDLE,    NO USER LOGGED IN
+      2 PASSIVE
+      3 PASSIVE
+      4 PASSIVE
+      5 PASSIVE
+
+@
+[start-up job: seen running, now ended]
+[typed: DMAC]
+DMAC
+
+
+* DMAC-1915G *
+
+JULY 22, 1988
+
+
+
+[typed: )9ASSM LZ4P:MAC,1,"LZ4P:BRF"]
+)9ASSM LZ4P:MAC,1,"LZ4P:BRF")9BEG
+)9SLPL000001   *JMP 8BACS
+000002   % copy of CC-P2-COMMON lines 4-47 (NDInsight SINTRAN/NPL-SOURCE/NPL), with declarations for its outside names
+000002   INTEGER ARRAY XBCKTAB(2)
+000004   INTEGER LGCOLDSTART,MXTBPROGS,RTREF,5RTSIZE
+000010   SUBR LOGPH,ERRFATAL
+000010   LOGPH: ERRFATAL: EXIT
+000011   RBUS
+000011   %==============================================================================
+000011   %     ( C )     G E T D A T A F I E L D
+000011   
+000011   % SUBROUTINE TO GET ADDRESS TO TERMINAL DATAFIELD
+000011   % RETURNED IN X-REG.
+000011   SUBR GETDATAFIELD
+000011   
+000011   GETDATAFIELD:
+000011          RTREF-"BAK01"
+000013          IF A<=0 THEN
+000015             IF LGCOLDSTART><0 THEN L=:X; CALL LOGPH; X=:L:=A; EXIT FI
+000024             A:=0
+000025          FI; A=:D:=0; T:=5RTSIZE; *RDIV ST
+000031          IF D><0 THEN CALL ERRFATAL FI
+000034   *"-8BACS
+
+"000034           EXIT
+000035   RBUS
+000042   
+000042   %===========================================================================
+000042   %                G B P I U S I N D X
+000042   %
+000042   % SUBROUTINE TO FIND BACKGROUND-PROGRAM-IN-USE INDEX
+000042   %
+000042   % ENTRY:         A=RT-DESCRIPTION ADDRESS
+000042   %
+000042   % EXIT:          NOT BACKGROUND-PROGRAM-IN-USE
+000042   %
+000042   % EXIT+1:        A=BACKGROUND-PROGRAM-IN-USE INDEX
+000042   %
+000042   SUBR GBPIUSINDX
+000042   GBPIUSINDX:
+000042          IF A>>="9FBPR" AND A<<"9LBPR" THEN
+000050   *"8BACS
+000050              IF A<<"9LTBP" THEN                     % TERMINAL/TAD BACKGROUND PROGRAM
+000053                A-"9FBPR"=:D:=0; T:=5RTSIZE; *RDIV ST
+000060                EXITA
+000061             FI
+000061             A-"2THSS"=:D:=0; T:=5RTSIZE; *RDIV ST
+000066             A+MXTBPROGS; EXITA                     % BATCH BACKGROUND PROGRAM
+000070   *"-8BACS
+
+"000070   @EOF
+000070  
+
+ **** 000000 DIAGNOSTICS **** 
+
+
+[typed: )9TSS]
+)9TSS
+@
+
+==== stop ====
+LOGOUT
+ 09.34.59     16 DECEMBER   1988
+--EXIT--
+
+stopped PIDs 3293110 3293114: 3293110 gone 3293114 gone

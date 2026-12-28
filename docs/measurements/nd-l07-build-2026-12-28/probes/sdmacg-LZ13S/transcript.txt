@@ -1,0 +1,100 @@
+
+==== boot ====
+started: timeout PID 3317493, nd100x PID 3317497
+
+BATCH NUMBER =      1
+1988.12.16 09:34:06 ** XROUT: XMSG version M00 (88.03.25) started **
+
+ 09.34.07     16 DECEMBER   1988
+ SINTRAN III - VSX/500 L
+--- RETROCORE EMULATED L ---
+
+ STANDARD CONFIGURATION:    B
+ GENERATION (WORK MODE NO.):      7B
+ REVISION (PATCH FILE NO.):       0B
+ CPU TYPE:      110
+ CPU NUMBER:    100
+ GENERATED:   09.34.00     16 DECEMBER   1988
+SINTRAN III RUNNING -
+
+PAGES FOR SWAPPING:  13205B
+
+ 
+INFO    * 1170B:15B * ERS3WD
+          ERS3WD version B00 has started
+
+WARNING * 1050B:35B * 1988-12-16 09:34:17 * PROMAN.113127B
+          Processor Manager - PROMAN
+          No domino controllers found in system
+
+INFO    * 1012B:0B * 1988-12-16 09:34:21 * MTSERV.30212B
+          MTAD Server
+          MTAD server initiated and started
+[printed after the last look]
+
+ 09.34.26     16 DECEMBER   1988
+ SINTRAN III - VSX/500 L
+--- RETROCORE EMULATED L ---
+
+ENTER 
+SYSTEM
+PASSWORD: 
+OK
+@
+LIST-BATCH-PROCESS
+
+      1 IDLE,    NO USER LOGGED IN
+      2 PASSIVE
+      3 PASSIVE
+      4 PASSIVE
+      5 PASSIVE
+
+@
+[start-up job: seen running, now ended]
+[typed: DMAC]
+DMAC
+
+
+* DMAC-1915G *
+
+JULY 22, 1988
+
+
+
+[typed: )9ASSM LZ13S:MAC,1,"LZ13S:BRF"]
+)9ASSM LZ13S:MAC,1,"LZ13S:BRF")9BEG
+
+% *)9SLPL
+)9SLPL000001   SUBR S
+000001   S: A:=1
+000002   *JMP 8BACS
+000003   *"8BACS
+000003   A:=2
+000004   *"
+000004   A:=3
+000005   *"-8BACS
+
+"000005   A:=5
+000006   *"8BACS
+000006   A:=6
+000007   *"8BACS
+000007   A:=7
+000010   *"
+000010   A:=8
+000011   RBUS
+000011   @EOF
+000011  
+
+ **** 000000 DIAGNOSTICS **** 
+
+
+[typed: )9TSS]
+)9TSS
+@
+
+==== stop ====
+LOGOUT
+ 09.35.11     16 DECEMBER   1988
+--EXIT--
+
+stopped PIDs 3317493 3317497: 3317493 gone 3317497 gone
