@@ -1820,3 +1820,29 @@ stays at 034001. The XS01/XS02 probes are now tests/mac/macro XM25/XM26 (real BR
 `timeout 60`; three `--build-macros`, `--rounds 20`, `--build-listing s3vs-4.symb`; `result-L07-shift-set.json`):
 **71,662 / 77,376** against 71,470 / 77,178 (`result-L07-clash-tags.json`, before B54). Changed units: U09
 2832 -> 2836, U10 1395 -> 1403, U13 2573/2770 -> **2752/2968**, U29 852 -> 853/853. The other 41 are the same; none worse.
+
+## Three pool runs read: U06 g1, U15 g1, U20 g4 (2026-12-28)
+
+Question: rows 1, 4 and 6 of table 2 in `nd-source-remaining4-2026-12-28/README.md`: which extra pool cells L07
+holds, and why ours does not make them. Read with `nd-source-remaining4-2026-12-28/first_words.py`, our listing of
+each unit aligned word by word against the carved image (017-S3SMPIT, 065-S3SIPIT), the L07 lists and ND's listing.
+
+| Run | Extra cells in L07 (value, name) | Why ours does not make them | Done |
+|---|---|---|---|
+| U06 g1 (IP-P2-1 line 190 `*)FILL`, L07 044524) | 005307 DTMTD, 046153 RTMAG | L07 has 3 words at CTRMAGT (044440-044442): `LDA I (DTMTD; SKP IF DB UEQ SA; JMP I (RTMAG`, which use the two cells. The same 3 words are at two more `*"8MT1+8MT2+8MT3+8MT4 8DTMT` regions (045373 to TRFIN 046202, 045640 to TAPBY 046166; all three are names in the line 73 SUBR list). In ND's listing (and s3vs-4.symb) these regions hold no line: the next line starts at the same address. **Missing source**: the text is in no source we have (NPL-SOURCE, NPL-SOURCE-2) | none |
+| U15 g1 (MP-P2-2, L07 072207) | 000170 (`AND (170`), 072742 (the jump to TDTLEV) | L07 has 16 words after `T=:14MONNO`, before the `*"8DIR` block (the code named in the 2026-12-27 section "Three open points read"); the two cells are theirs. **Missing source.** Seen with it: inside the 8DIR block ours writes `LDX (5234` where L07 has `LDX I` through a cell holding 005234 (MCLGF: our prelude has `SYMBOL MCLGF=5234`, L07 reads it as INTEGER). The image rules do not see it, as the block is compared 16 words off | none |
+| U20 g4 (MP-P2-N500, `)FILL` MAC line 2629, L07 136507) | 031441 (9FSTR, own cell; ours shares 9BBHD's at 136500), 033315 (L07: one cell for `LDT (9ESTR`, one for `LDX (QP100` twice; ours one for all three) | Equal-value names: the open point of the 2026-12-27/28 sections (no rule without an exception; U31/U40 share, 0NX21 shares). Not changed | none |
+| U20 g4, 135314 (`5HISTART; A=:CAAT`, MP-P2-N500 line 776) | (not a cell) ours `LDA I (5HIST` 045037, L07 `LDD I` 025037 through the cell 135353 = 110062, 5HIST's value | The prelude has `INTEGER 5HIST`; ND's build listing has 5HIST as a two-word MAC cell (`5HIST, 0;0`, s3vs-4.symb line 10510). No image rule read a width change through a P-relative cell (`width_kind` only read `,X`/`,B`) | **Rule** |
+
+**Rule.** `kernel-match.width_kind(ours, image, value, addr, cell)`: also "global" when both words are `I`
+P-relative, the image operation is the wide form of ours (LDD/LDF for LDA, STD/STF for STA) and the cell it reads
+holds the list value; `image_decl` gives the width from the image word (`DOUBLE 5HIST`). The real NPL writes
+`LDD I (CD` for a global DOUBLE CD (tests/npl/probes EDA400B). `image_kinds` passes the address and the cell reader.
+Tests in `tools/npl/test_kernel_match.py` (the U20 words), seen failing first (`TypeError: width_kind() takes 3
+positional arguments`); 212 checks pass.
+
+**Run** (fresh Release build in a new WSL /tmp folder, deleted after; every npl and mac call under `ulimit -v
+2000000` and `timeout 60`; three `--build-macros`, `--rounds 20`, `--build-listing s3vs-4.symb`). Before, the same
+run of HEAD db21ab42d: 71,662 / 77,376, every unit the same as `result-L07-shift-set.json`. After:
+`result-L07-global-width.json`, **71,663 / 77,376**. Changed: U20 4344/5193 -> 4345/5193. The other 44 the same;
+none worse. `ctest -R 'npl|mac' </dev/null`: 23 of 23 passed. No mac change.

@@ -1463,15 +1463,23 @@ def array_cell_kind(ours, image, addr, value, cell):
 WIDE_OF = {0o044000: (0o024000, 0o034000), 0o004000: (0o020000, 0o030000)}
 
 
-def width_kind(ours, image, value):
+def width_kind(ours, image, value, addr=None, cell=None):
     """"disp" when OURS (our LDA/STA word) and IMAGE are the same mode, ",X" or ",B" direct, the image operation is
     the wide form of ours (WIDE_OF: LDD/LDF for LDA, STD/STF for STA) and its displacement is the list VALUE's low
-    8 bits; else None. image_decl then takes the width from the image word (MRI_WIDE): "DISP v; DOUBLE NAME; PSID".
+    8 bits; "global" when both are "I" P-relative, the image operation is the wide form and the cell it reads
+    (CELL(a), OURS at ADDR) holds VALUE (image_mode_kind); else None. image_decl then takes the width from the image
+    word (MRI_WIDE): "DISP v; DOUBLE NAME; PSID", "DOUBLE NAME".
     Measured in L07 (docs/measurements/nd-source-shifts-2026-12-26): U12 MEMAD (value 15, prelude DISP INTEGER)
-    is LDD 15,X / STD in the image where our npl writes LDA ,X MEMAD; U11 ABAD3 (23) the same."""
+    is LDD 15,X / STD in the image where our npl writes LDA ,X MEMAD; U11 ABAD3 (23) the same. The global form:
+    L07 U20 135314 LDD I (5HIST (cell 110062) where ours, with the prelude's INTEGER 5HIST, writes LDA I; the real
+    NPL writes LDD I (CD for a global DOUBLE CD (tests/npl/probes EDA400B)."""
     a, b = _mri(ours), _mri(image)
     if a is None or b is None or b[0] not in WIDE_OF.get(a[0], ()) or a[1] != b[1]:
         return None
+    if b[1] == MRI_I:
+        if addr is None or cell is None:
+            return None
+        return "global" if image_mode_kind(image, addr, value, cell) == "global" else None
     if b[1] not in (MRI_X, MRI_B) or b[2] != value & 0o377:
         return None
     return "disp"
@@ -2179,7 +2187,8 @@ def image_kinds(rows, mac_lines, names, values, getw, line_names=None, quoted_li
     for name, addr, ours, img, quoted in name_rows(rows, mac_lines, names, values, getw, line_names,
                                                    quoted_lines=quoted_lines, where=where):
         v = values[name]
-        k = (image_kind(ours, img, addr, v, getw) or width_kind(ours, img, v) or disp_array_kind(ours, img, v)
+        k = (image_kind(ours, img, addr, v, getw) or width_kind(ours, img, v, addr, getw)
+             or disp_array_kind(ours, img, v)
              or symbol_kind(ours, img, v))
         k = quoted_use_kind(k, img, quoted)
         if k:

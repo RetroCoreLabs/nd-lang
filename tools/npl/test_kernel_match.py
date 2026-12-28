@@ -677,6 +677,20 @@ check("image declaration: the text for each kind, LDD/STD give DOUBLE",
       and km.image_decl("entry", "WT10", 0o33542, 0o125005) == "SUBR WT10; RBUS"
       and km.image_decl("global", "CURMA", 0o4241, 0o045112) == "INTEGER CURMA"
       and km.image_decl("disp", "DW", 0o5, 0o024405) == "DISP 5; DOUBLE DW; PSID")
+# width_kind through a cell: our LDA I (NAME (an INTEGER global) where the image has LDD I through a cell holding the
+# value, the same mode. L07 U20 (MP-P2-N500 line 776, "5HISTART; A=:CAAT") at 135314: ours 045037, image 025037, the
+# cell 135353 holds 110062 (5HIST in SYMBOL-2-LIST); ND's build listing has 5HIST as a two-word MAC cell
+# ("5HIST, 0;0", s3vs-4.symb line 10510). The real NPL writes LDD I (CD for a global DOUBLE CD (probe EDA400B).
+WCELL = {0o135353: 0o110062}.get
+check("width kind: LDA I (NAME ours, LDD I in the image through a cell holding the value -> a global, DOUBLE",
+      km.width_kind(0o045037, 0o025037, 0o110062, 0o135314, WCELL) == "global"
+      and km.image_decl("global", "5HIST", 0o110062, 0o025037) == "DOUBLE 5HIST")
+check("width kind: the same words, the cell does not hold the value, or no cell reader given -> nothing",
+      km.width_kind(0o045037, 0o025037, 0o110063, 0o135314, WCELL) is None
+      and km.width_kind(0o045037, 0o025037, 0o110062) is None)
+IKW, _ICW, _IWW = km.image_kinds([(1, 0o135314, [0o045037], "")], ["LDA    I     (5HIST"], {"5HIST"},
+                                 {"5HIST": 0o110062}, {0o135314: 0o025037, 0o135353: 0o110062}.get)
+check("image kinds: 5HIST read through its LDD I cell is a global", IKW.get("5HIST") == "global")
 # image_kinds: every listed instruction whose MAC operand names exactly one outside name
 IROWS = [(1, 0o26127, [0o001105], ""), (2, 0o26140, [0o001074], ""), (3, 0o26330, [0o044112], ""),
          (4, 0o26400, [0o044112], ""), (5, 0o26500, [0o001105], "")]
