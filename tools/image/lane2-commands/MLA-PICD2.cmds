@@ -1,0 +1,54 @@
+# MLA-PICD2 (app lane, 2026-12-28): MLA-PICD1 again, logged in as SYSTEM. Boot 772 (MLA-PICD1, as OTS-CRS-SOURC-1)
+# showed that real refuses @UNFIX and @RT-LOADER from that user (PROTECTED COMMAND) and aborts the mode job at the
+# next line (CL-SEG PICD01: ILLEGAL COMMAND) (MON lane low's report; WSL ~/mlow-keep/b772-transcript.txt).
+# Set-up as in MLA-PICD1 below (same base8 copy, users and files), except ND_WORK_USER=SYSTEM.
+# The mode file (read from c3-recovered, md5 51b5cbee) names READ-PROGFILE PICDISP-01:PROG with no user, so the row
+# first copies it to SYSTEM. It also names LOAD KARK.(OTS-CRS-BRF-1)HELP-PICD01 (a remote file name) and
+# LOAD FORT-1B (base8 has no FORT-1B): both are expected to fail on real; what real prints there is the measurement.
+# That the COPY-FILE form makes the new file is NOT VALIDATED.
+# ---- MLA-PICD1's header follows ----
+# MLA-PICD1 (app lane, 2026-12-28): PICDISP-01 loaded as real SINTRAN meant it, through its own mode file
+#   (OTS-CRS-SOURC-1)LOAD-PICDISP-01:MODE, on a copy of Ronny's real pack c3-recovered.
+# Why: round 80 started PICDISP-01 by name and it stopped at "Open error of TAG-NAMES-01:TAGN". The mode file (read off
+#   the pack with ndtool, read only) says PICDISP-01 is a 2-bank RT program: it runs RT-LOADER with UNFIX PICD01,
+#   CL-SEG PICD01, C-S HELP, NEW-SEG HELP,,,,,,,, "LOAD KARK.(OTS-CRS-BRF-1)HELP-PICD01,,,,,", "LOAD FORT-1B,,,,,,",
+#   END-LOAD, NEW-SEG PICD01,2,DM,,,,,, READ-PROGFILE PICDISP-01:PROG,PICD01,1, END-LOAD,
+#   CH-RT-DESC PICD01,,PICD01,,11,2,1,1, END, EXIT.
+#   sintranx m37 (WSL ~/app-keep/sys-t22e-37, mode file put into the app lane's own root copy): UNFIX PICD01 answers
+#   ILLEGAL SEGMENT NAME, CL-SEG and C-S answer SEGMENT NAME NOT DEFINED, NEW-SEG HELP gives NEW SEGMENT NO: 216, then
+#   the six-parameter LOAD stops ("RT-LOADER: LOAD with no file or more than three parameters (not measured)").
+# SET-UP (changed 2026-12-28 after boot 759, where a copy of c3-recovered.img printed nothing in 180 s; that pack is
+#   36864 pages against base8's 38400, so it may be made for other hardware, NOT VALIDATED): a fresh copy of base8
+#   (md5 76b596e9e24c9029ed741b1387aa7eae). On the copy only, with ndtool: --useradd OTS-CRS-SOURC-1 300 and
+#   --useradd OTS-CRS-BRF-1 20, then put, taken off c3-recovered.img (Ronny's pack folder ND/c3/2024, md5
+#   f60c3f24409972b12e4f8685cfd265df) as raw bytes, no parity change:
+#     (OTS-CRS-SOURC-1)LOAD-PICDISP-01:MODE  946 bytes     md5 51b5cbee9ae6049bae237bf3fd54aa1c
+#     (OTS-CRS-SOURC-1)PICDISP-01:PROG       262144 bytes  md5 a366b0440c783fd8211c1d5b8bd7ca7f
+#     (OTS-CRS-BRF-1)HELP-PICD01:BRF         139 bytes     md5 334fe3b127ca652f4eec81c1ffa029ff
+#   Is PICDISP-01:PROG whole? Checked 2026-12-28: its c3-recovered entry says 262144 bytes in 128 pages, and 128 x 2048
+#   = 262144, so the size fits. ndtool --fsck on a copy of c3-recovered (md5 unchanged after) gives "0 error(s) and
+#   2 warning(s)", IMAGE VERDICT DAMAGED from those warnings (orphaned blocks, SYSTEM's page count), and names no
+#   problem in this file. Its md5 a366b044... equals the core lane's copy in the sintranx test root. The file has
+#   148573 non-zero bytes and 35 all-zero pages (63, 65-96, 111, 112); the 1325 pack's own copy failed fsck with
+#   43 zero pages and 124097 non-zero bytes (p9-evidence/HDD-1325/c1325.json), so this is the more complete of the
+#   two. Whether the 35 zero pages are the program's own empty areas or lost pages is NOT VALIDATED; if real stops
+#   with a fault inside PICDISP-01, that is the first suspect. Log in as OTS-CRS-SOURC-1 (ND_WORK_USER=OTS-CRS-SOURC-1, no
+#   password), so the mode file's names without a user (PICDISP-01:PROG) are found as on its owner's terminal. Whether
+#   RT-LOADER lets that user load and change RT programs is NOT VALIDATED; the answer is part of what this row
+#   measures. "FORT-1B" in the mode file is not put: base8 has no FORT-1B or FORT-WSEG file
+#   (ndtool -t, 2026-12-28), so its LOAD answer shows what real gives for a missing name. MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), no debugger, no floppy.
+# READ: every answer RT-LOADER gives, line by line, above all to the two LOAD lines (what KARK. does, which file
+#   "FORT-1B" is taken to be: the pack has FORT-WSEG-1B:BRF and E-FORT-1BANK:BRF), the segment numbers, the
+#   READ-PROGFILE and CH-RT-DESC answers; then LIST-RT-DESCRIPTION PICD01 and LIST-SEGMENT PICD01 (or their errors).
+# Part 2 (added 2026-12-28): "KARK." in the mode file's LOAD is a remote file name (channel.file, per MON lane high,
+#   Communication Guide p.31), so that line goes over the network. The same LOAD without it, once with the mode file's
+#   six fields and once with three, shows how RT-LOADER takes the extra empty fields. READ: the answer to each LOAD
+#   word for word, and the segment number NEW-SEG gives.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	COPY-FILE "PICDISP-01:PROG",(OTS-CRS-SOURC-1)PICDISP-01:PROG
+@	30	LIST-FILES PICDISP-01:PROG,TERMINAL
+@	300	MODE (OTS-CRS-SOURC-1)LOAD-PICDISP-01:MODE,TERMINAL
+@	30	LIST-RT-DESCRIPTION PICD01
+@	30	LIST-SEGMENT PICD01
+@	30	WHO-IS-ON
