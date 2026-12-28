@@ -1883,3 +1883,13 @@ sintranx m37 (`/home/ronny/m37-sxpin/sintranx`, md5 869766658e882be08565b2c85c2f
 | N,1,0 | @ (acts on its own terminal) | stops by name: "other than two parameters (one terminal) is not built" | no |
 
 All three stops are the forms that turn automatic log-in ON (Q146, still open). Every OFF form and the illegal form match boot 691.
+
+## NOTIS programs one at a time on sintranx m37 (2026-12-28, runs sx/sp1 to sx/sp3)
+
+Same m37 binary and root set-up as sue16 (`notis-prog.sh`, TERM 1 window closed), logged in as SYSTEM on the console.
+
+- **LED (sp1):** `ND LED-FORTRAN-A01`, then `HELLO500`, `HELP`, `EXIT` - the keys of lane-2 boot 692 (there on terminal 39, also as SYSTEM). Every LED screen line is the same as in boot 692: the "Home Command Window May 26, 1987." header, "No such command." for HELLO500, the whole HOME COMMANDS help list, and "<Exit LED Editor>" back to @. No stop.
+- **QED (sp3):** the keys of row MLA-QED2. Every answer matches lane-2 boot 505 (`~/mlow-keep/b505-transcript.txt`): 15 WORDS WRITTEN, 15 WORDS READ, 1 SUBSTITUTION, X prints QEDT2, the changed lines, FILE-STATISTICS "1 PAGE , 30 BYTES IN FILE". No stop.
+- **PED (sp3):** the keys of row MLA-PED2. Every answer matches lane-2 boot 514 (`~/mlow-keep/b514-transcript.txt`): "2 lines read (29 bytes)", the update question, "2 lines written (29 bytes)", "EXIT ND Program Editor", then XIT to @ as "NO SUCH FILE NAME" (the same on real), QED 14 WORDS READ and both lines, "1 PAGE , 29 BYTES IN FILE". PEDIN:SYMB and PEDOUT:SYMB md5 b1ae7498b745219a0deedd3aae622792, the same as the m31 run. No stop.
+- **NOTIS-WP:** not run. On real it starts only inside a User Environment session (lane-2 nwp1: "You must log in via USER-ENVIRONMENT" from a plain log-in; nwp8: it starts from the UE menu's "Go to SINTRAN"). The only measured way into that session is the UE log-in at ESC after UE-AUTOMATIC-LOGIN is turned on (boot 691), and on m37 every "on" form stops by name (sue16). So NOTIS-WP's first stop on m37 is that one: UE-AUTOMATIC-LOGIN on, core lane, waiting on Q146. Starting UE-LOGIN-C by hand at @ was not tried: real SINTRAN was never measured doing that, so there is nothing to compare it with.
+- (Run sp2 is void: the backslash keys were lost on the way into WSL, so QED never left its add mode. sp3 is the same run with the keys passed through a script file.)
