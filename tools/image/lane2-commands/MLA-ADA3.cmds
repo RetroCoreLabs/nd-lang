@@ -1,0 +1,29 @@
+# MLA-ADA3 (app lane, 2026-12-28): ND-Ada A00's library partition commands on real SINTRAN, to compare the answer to
+#   OPEN-LIBRARY-PARTITION right after CREATE-LIBRARY-PARTITION.
+# Why: sintranx m32 (run sys-ada-32-m32) and m37 (run sys-ada37b-m37) answer the steps below the same way: CREATE-FILE HI:ALIB,,
+#   gives @, LIBRARY gives "ADA.LIB :", CREATE-LIBRARY-PARTITION HI asks "PARENT-LIBRARY-PARTITION-NAME: ", RETURN gives
+#   "ADA.LIB :", EXIT gives "ADA :", then OPEN-LIBRARY-PARTITION HI answers "LIBRARY : THERE IS ALREADY A CURRENTLY OPEN
+#   LIBRARY PARTITION". Real has no record of these steps. Whether CREATE-LIBRARY-PARTITION leaves the new partition open
+#   on real is NOT VALIDATED.
+# SET-UP: a copy of ~/lane2-packs/ada-a00/ADA-A00.IMG (md5 81ececcd9036c2c7ca7c36801ba80aac; the real 2026-12-01 install,
+#   ADA defined as standard domain (ADA-COMMON)ADA-COMPILER-A00), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger, keep the file list before and after. No floppy, no LANE2_FILES.
+# READ: every answer after each line, and the file list change (HI:ALIB, anything the compiler makes).
+@	30	SET-TERMINAL-TYPE ,93
+@	30	CREATE-FILE HI:ALIB,,
+KEYS	30	ND (ADA-COMMON)ADA-COMPILER-A00\r
+SLEEP	30	
+KEYS	30	LIBRARY\r
+SLEEP	15	
+KEYS	30	CREATE-LIBRARY-PARTITION HI\r
+SLEEP	15	
+KEYS	30	\r
+SLEEP	15	
+KEYS	30	EXIT\r
+SLEEP	15	
+KEYS	30	OPEN-LIBRARY-PARTITION HI\r
+SLEEP	15	
+KEYS	30	EXIT\r
+SLEEP	15	
+@	30	WHO-IS-ON
+@	30	LIST-FILES HI,TERMINAL
