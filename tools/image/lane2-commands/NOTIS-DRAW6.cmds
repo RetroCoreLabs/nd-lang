@@ -1,0 +1,31 @@
+# NOTIS-DRAW6 (NOTIS lane, 2026-12-28): what the second MON 117B of DUMP-PROGRAM-REENTRANT (NOTIS)DRAW0-B asks for and
+#   answers, and whether SINTRAN prints an error when the same dump is typed by hand.
+# WHY: boot 788 (NOTIS-DRAW5) ran NOTIS-DRAW's load file; after "@DUMP-PROGRAM-REENTRANT NOTIS-DRAW-B (NOTIS)DRAW0-B
+#   NDR0B" the MON trace (b788-emulator.err) shows MON 50B open DRAW0-B (skip, A=103B), 76B, two 43B, then MON 117B
+#   at P=043064 A=001134 T=000102 (line 14740, returned P+1 A=0) and again at P=043064 A=001134 (line 14746) with no
+#   GRET 117B after it. The command processor then closed the mode file by itself and gave @ with no error text, and
+#   the three LOAD-REENTRANT-SEGMENT lines never ran. On the ND-100, 117B takes A = the address of a 5-word list
+#   (file, return flag, buffer, block, word count), so the list at 001134 holds the request. sx does the dump in its
+#   own code, so there is no sx answer to compare.
+# PREDICTION: see docs/measurements/notis-lane-2026-12-23.md, "NOTIS-DRAW6 prediction". NOT VALIDATED.
+# SET-UP: pack base8u.img md5 47111d9d3d6fada3047bb7153b14b54e, ND_WORK_USER=SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), no floppy. LANE2_FILES: the five DRAW files of NOTIS-DRAW4/5 only
+#   ("<root>/NOTIS/DRAW0-B04.PROG=NOTIS/DRAW0-B04:PROG ... <root>/NOTIS/DUMP-DRAW-B-100.MODE=NOTIS/DUMP-DRAW-B-100:MODE",
+#   md5 f908b965, 44407c74, 317c74d6, e9403284, 85257c03).
+#   Debugger: WAITFLAG attached, then step1 before the MODE line. At step1, stops at P=043064 (the 117B call) and at
+#   043065 and 043066 (its error and normal return; MON returns to P+1 or P+2). The program making the call has
+#   B=000255 and L=065635 in the trace; take its level and page table at the stop. At each stop at 043064 read A, D,
+#   T, X and the 5 words at the address in A (expected 001134) in that program's page table. At 043065/043066 read
+#   A (error number or 0). Continue at once after each stop. No stop at all is also a result.
+#   PART 2 (step2, after LIST-REENTRANT): disarm the stops and continue; the row then types the dump line by hand.
+# READ: what each stop shows; what the MODE line prints; what the hand-typed DUMP-PROGRAM-REENTRANT prints (an error
+#   message or not); LIST-REENTRANT after each; the MON trace around both dumps.
+WAITFLAG	1800	attached
+@	30	SET-TERMINAL-TYPE ,93
+WAITFLAG	1800	step1
+@	600	MODE (NOTIS)DUMP-DRAW-B-100:MODE,,,,,
+@	60	LIST-REENTRANT
+WAITFLAG	1800	step2
+@	600	DUMP-PROGRAM-REENTRANT NOTIS-DRAW-B (NOTIS)DRAW0-B NDR0B
+@	60	LIST-REENTRANT
+IN:@	30	WHO-IS-ON

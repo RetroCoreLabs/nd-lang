@@ -1,0 +1,23 @@
+# MHR-ATLN1 (MON lane high, 2026-12-28, for core): what SINTRAN does with a typed command line that begins with '@'.
+#   Boot 788 (real): a typed "@MODE (NOTIS)NOTIS-CTL:MODE" runs nothing (an empty line, then @). sintranx runs it as MODE
+#   (src/shell/shell.c skips every leading '@'). Carve (003-S3CP.dis): 035636B-035641B compares the line's first
+#   character (B-200) with '@'. When it is NOT '@' the code goes to 066755B, which prints "ILLEGAL COMMAND". When it IS
+#   '@' the code goes on at 035642B: STZ ,B -145, then JMP I ,B -36. The target of B-36 is not known from the listing
+#   (OPEN). This row measures where that path leads, for three forms of the line.
+# SET-UP: fresh base8, SYSTEM on the console, MON trace on (ND100X_GUEST_MON_TRACE=1), no floppy, no terminal 2;
+#   LANE2_DEBUGGER on a free port, LANE2_FLAG_DIR with flag 'attached'.
+# DEBUGGER: check the attach with debug_status first. After 'attached', arm an instruction stop at 035636B (the S3CP
+#   compare; any level). At each stop: all registers, level, PCR, B, the word at B-200 and B-36 (through that level's
+#   page table), and 40 words at the line buffer if B shows where it is. Then step one at a time from 035636B through
+#   035643B and on to the target of JMP I ,B -36, and step about 40 instructions more (or use the CPU trace ring) to see
+#   where the line goes: an empty line printed and the prompt again, a comment skip, or a command run. Continue.
+#   The stop also comes for ordinary lines: note each line's first character (B-200), to know which stop belongs to which
+#   line. A stop that never comes is a result.
+# READ: for each of the three lines below, the path after 035642B and what the screen shows. Line 1 is the boot 788 case,
+#   line 2 has a space after '@', line 3 has two '@'.
+WAITFLAG	1800	attached
+@	30	WHO-IS-ON
+@	60	@MODE (NOTIS)NOTIS-CTL:MODE
+@	60	@ WHO-IS-ON
+@	60	@@WHO-IS-ON
+@	30	WHO-IS-ON

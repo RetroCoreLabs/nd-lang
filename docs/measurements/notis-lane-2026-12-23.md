@@ -2329,3 +2329,28 @@ hang is real SINTRAN behaviour or an nd100x defect on lane 2 is not known: the r
   117B call P=043064 (read the 5 words at A=001134 in that program's page table) and at its return P=043065 and 043066
   (read A); also run once without the debugger and type `DUMP-PROGRAM-REENTRANT NOTIS-DRAW-B (NOTIS)DRAW0-B NDR0B`
   by hand, to see whether SINTRAN prints an error when it is not inside a MODE file.
+
+### NOTIS-DRAW6 prediction (from the L07 carve, 2026-12-28)
+
+Carve folder: NDInsight `tools/sintran-segment-carver/versions/L-VSX-500/re/`.
+
+- **117B's own error returns** (`mon-analysis/117B-ReadFromFile/README.md`): the worker checks its arguments and loads
+  an error number with `SAA` (132B, 126B, 125B, 133B) and leaves through the common exit 102476; a bad block gives
+  57B; error 2, 3 and 31B are also loaded as literals. Which of these can come after a first good block is not in the
+  carve (it says the error meanings are inferred). So the carve does not say why the second read fails.
+- **DUMP-PROGRAM-REENTRANT** (`command-processor/REENTRANT-TABLE.md`): S3CP 046110 DPREE, kind 1. It calls through
+  046547 (word 071344) for the segment, start and restart, then writes the record and ends with MON 164 (save segment)
+  at 046511. Its error texts include "ERROR DETECTED BY RT-LOADER IN BUILDING SEGMENT" (kind 0, 046533).
+- **What boot 788 shows, matched to the carve (P values read in the trace, meaning from the carve):** after the
+  unreturned 117B, the two MON 43B closes are at **P=050064 and P=050072**, inside the routine **050040-050116 that
+  aborts a mode job** (`command-processor/ITEM4-MODE.md` section 4: "if B-103 == 2: CRLF; B-103 := 0; CLOSE and zero
+  [B-146][26] and [[B-146]+12][23]; then every outer level"). The CRLF before them is in the trace too (MON 2B between lines 14874 and 14879).
+  The normal end of a mode file is a different routine (042470-042543). So **the MODE job was aborted, not ended**, and
+  the abort prints only CRLF. This is read from P addresses; that this routine is reached through the resident 015772
+  is [inferred] in the carve.
+- **Prediction for DRAW6 (NOT VALIDATED):**
+  1. step 1 (MODE line): two stops at 043064; the second 117B request (5 words at 001134) asks for the next part of
+     DRAW0's file; its return stop (043065/043066) does not come, or comes with an error number in A, and the MODE job
+     then ends through 050040 with only CRLF, as in 788;
+  2. step 2 (the dump typed by hand, not in a mode job): section 4's other branch (050117: MON 13, MON 14 and
+     messages) is taken, so this time an error text is printed. Which text is [not known].
