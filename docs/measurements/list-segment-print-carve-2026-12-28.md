@@ -292,3 +292,13 @@ the line end, prompt again" path) has not been read **[OPEN]**.
 **Where sintranx takes the line [V, code]:** sintranx `src/shell/shell.c`. command_word() (about line 344) and the
 command loop (about line 860) both skip every leading '@' (`while (*line == ' ' || *line == '@')`), so `@MODE ...` runs
 as `MODE ...`. That is sintranx's shell, not ndmonlib, so the fix belongs to core.
+
+**Correction to the carve above (read further, 2026-12-28).** I had the branch the wrong way round. At 035640B, `SKP IF DA
+EQL ST` skips the jump when the character IS '@'. So the jump through 035651B is taken when the character is NOT '@'.
+The pointer holds 066755B. That code loads the word at 066762B (031073B) and calls through B-35. 031073B holds the
+text "$ILLEGAL COMMAND'" **[V]**. When the character IS '@', the code goes on at 035642B (`STZ ,B -145`, then
+`JMP I ,B -36`, a target held in the data field and not known from the listing). So this compare is not the place where
+a typed "@@" line is skipped. **Where real skips the line is still OPEN.** It needs another carve of S3CP's line reader,
+or a lane-2 trace (an instruction stop at 035636B while typing `@MODE ...`). Whether a MODE file line is treated the same
+way is OPEN too. The file lines in boot 788 that begin with "@@" are printed and skipped, but they come in through
+another path.
