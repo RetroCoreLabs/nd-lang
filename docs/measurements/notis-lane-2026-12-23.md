@@ -1955,3 +1955,22 @@ The steps of the rows: `(NOTIS)DRAW1-B04` / `(NOTIS)DRAW3-B04` (as SYSTEM, on a 
 Real (`~/mlow-keep/b738-transcript.txt`): the terminal-type list includes 53 ("Tandberg TDV 2200/9 ND-NOTIS"). 93 at the type question gives the banner, the ruler, `16` and "Formul{rsdata...", as in NIR. Then `93` typed at IR: gives "Ok{nt kommando" on row 2. Every later key (ESCAPE, WHO-IS-ON, SLUT, EXIT, ESCAPE, WHO-IS-ON) is added to the same input line after the 93 ("93WHO-IS-ONSLUTEXIT..."), each time with "Ok{nt kommando" again, and no @ came back before the run ended. So on real, ESCAPE does not end NOTIS-IR at IR:, and neither SLUT nor EXIT did. m37 did the same (run sx/tr31): "Ok{nt kommando" for 93, the next line added after it ("93WHO-IS-ON"), and ESCAPE not ending the program (it waits in MON 310B). Same, as far as both runs go. What ends NOTIS-IR is still not known.
 
 **Set-up ruled out (run sx/sp11, m37, 2026-12-28).** The same steps on a root made from the same pack boot 737 used: `~/notis-lane/sx/rwp1wds-re/root`, built by `pack2root2.sh` from wp1w-dsid-rg (pack md5 438d034f474a62de81c245de9ff4f552). Its files, USERS.JSON and the UE files all come from the pack, USER-ENVIRONMENT friends SYSTEM=RWAD,RT=RWAD, no files added from b248. `notis-prog.sh` got a ROOT= option for this. The result is the same as sp10: "Beg{rt huvudanv{ndaromr}de finns inte..." and then "Ok{nt anv{ndarnamn/l|senord". Call by call, #26-#37 MON 200B differ in the same way (161610B against 161616B, 2 against 12B; #33 returns 1512B bytes against real 240B), and #38 MON 312B at 151206B is again not on real. What this root still does not carry (`pack2root2.sh` header): SINTRAN's own RT programs and the segment page images. **For Q150: the profile server's XMSG answer differs with the pack's own files too, so the difference is on the XMSG side (parked), not in the user files.**
+
+## DRAW1-B04, DRAW3-B04 and NOTIS-RG1-EN-B: real boots 744, 745, 746 against sintranx m38 (2026-12-28)
+
+**Real** (`~/mlow-keep/b744-*`, `b745-*`, `b746-*`, on base8u md5 47111d9d..., logged in as NOTIS): none of the three programs prints anything. After ESCAPE, WHO-IS-ON got no @ within 30 s in all three. The RG1 file is 150005cec6faaf69211c0eba90218f96, from floppy 10193B00-EN-0 (image md5 9b0d87dc...).
+
+**sintranx m38** (`/home/ronny/m38-sxpin/sintranx`, md5 aa265b9fe0278d5579a5003eb1b8475c): runs sx/tr52 (RG1), tr53 (DRAW1) and tr54 (DRAW3). The root is a copy of the test root with NOTIS/NOTIS-RG1-EN-B:PROG added. I took that file off my copy of the same floppy (`~/notis-lane/fl/rg-b00/img`, md5 9b0d87dc... checked; the file is under FLOPPY-USER), and its md5 is 150005ce..., the same as boot 746's. SYSTEM types SET-TERMINAL-TYPE ,93, then `(NOTIS)<program>`, ESCAPE, WHO-IS-ON. All three print nothing, ESCAPE gives no @, and each sintranx was stopped by its PID at the end. The last 300 calls are MON 34B, 33B, 323B and 27B, 75 of each, the same loop as on real.
+
+**Call by call** (`notis-cmp2.py`, SEQ=1, from the program's first MON 34B at 000013B):
+- **RG1:** sintranx calls #3-#2396 match real in order.
+- **DRAW1:** #3-#34404 match.
+- **DRAW3:** #3-#36436 match.
+- In each, the last of those calls is the real trace's last MON call, a 323B at 000304B whose return the real trace does not hold, because the run ended there. So everything real recorded matches.
+- Calls #1-#2 differ only in the registers left over from before the start (real D=124B T=1 X=24B, sintranx 0). That is the start-up register difference already known.
+
+So all three programs are the same up to the end of the real record.
+
+**The ESCAPE outcome is not compared (M129).** For the record, it was the same this time: no @ on either side. On m37, DRAW1 had given USER BREAK AT 22B (run tr50).
+
+Two sintranx processes running at the time (ports 5897 and 5898, roots under ~/ts62-work) are another lane's; I did not touch them.
