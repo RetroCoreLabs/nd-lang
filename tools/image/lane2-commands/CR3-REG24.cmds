@@ -1,0 +1,33 @@
+# CR3-REG24 (core lane, 2026-12-28): does an ERROR 24 end write the faulting program's registers into the
+#   terminal's register block (the block the next program starts with), as an ESCAPE stop does (L07 ESCOP 002170B,
+#   probe REGSW), or does the block keep what the program before left at its MON 0 (probe REGSA)?
+#   Why: DMAC-1915E's first MON call (3B, P=142620B) on real, boot 665, had A=2 D=026125B T=027043B X=000040B
+#   B=144200B L=136175B (b665-emulator.err 525135); the program before it was LOAD-BINARY FLOPPY-MON-H01, which
+#   ended at once with ERROR 24 AT 3; PRIVILEGED INSTRUCTION (MLC74-PRV1). ndmonlib writes the block at MON 0 and at
+#   ESCAPE only (mon_0B_ExitFromProgram.c), not at ERROR 24.
+# SET-UP: base8, user SYSTEM (ND_WORK_USER=SYSTEM); guest MON trace on; no debugger, no floppy.
+#   PREGSA:PROG is on base8 ((SYSTEM)PREGSA:PROG, 2048 bytes, 1 page, b665-files-before.txt line 130). It prints the
+#   registers it was started with, then ends with MON 0.
+#   LANE2_FILES, under SYSTEM, from the test root:
+#     FLOPPY-MON-H01:BPUN   4228f2eecb8b6d205be2389d633f700a (FLOPPY-USER)
+# READ, from the transcript (PREGSA's printed lines) and the MON trace (each PREGSA's first call and its MON 0):
+#   Part A, control (a normal MON 0 end before): PREGSA, then PREGSA. The second PREGSA should print the first one's
+#     registers at its MON 0 (as REGSA showed). This proves the probe on this pack.
+#   Part B, the case: PREGSA, then LOAD-BINARY FLOPPY-MON-H01 (ERROR 24 AT 3), then PREGSA.
+#     - If the last PREGSA prints the earlier PREGSA's MON 0 registers, ERROR 24 does not write the block.
+#     - If it prints other values, ERROR 24 wrote them: compare them with FLOPPY-MON-H01's registers at P=3 (its
+#       words 0..2 run first, from the registers the block held).
+#   SET-TERMINAL-TYPE ,93 is typed before each, as in MLC74-PRV1, so the terminal type matches sintranx.
+# --- Part A: control
+@	30	SET-TERMINAL-TYPE ,93
+@	60	PREGSA
+@	30	SET-TERMINAL-TYPE ,93
+@	60	PREGSA
+# --- Part B: an ERROR 24 end between two PREGSA runs
+@	30	SET-TERMINAL-TYPE ,93
+@	60	PREGSA
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	LOAD-BINARY FLOPPY-MON-H01\r
+@	30	SET-TERMINAL-TYPE ,93
+@	60	PREGSA
+IN:@	30	WHO-IS-ON
