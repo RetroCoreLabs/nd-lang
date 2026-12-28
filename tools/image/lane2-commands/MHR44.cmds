@@ -12,5 +12,5 @@
 # Runner order: each line types its text, then waits for the pattern.
 @	30	LIST-FILES (SYSTEM)DEBUGGER,,
 @	30	DEBUGGER
-@	20	EXIT
+IN:@	20	EXIT
 @	10

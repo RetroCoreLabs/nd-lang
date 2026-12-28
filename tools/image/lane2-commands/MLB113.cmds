@@ -24,6 +24,6 @@ KEYS	30	\377mount 0 /home/ronny/mlow-b107f/NO1.IMG\n
 SLEEP	10	
 # RETURN for the language floppy, then up to 600 s for @. A further question is not answered (not listed): the
 # row times out with the screen as it is, and ESC follows.
-@	600	
+IN:@	600	
 ESC	20	
 @	30	WHO-IS-ON

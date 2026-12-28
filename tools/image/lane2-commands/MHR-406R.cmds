@@ -11,9 +11,9 @@
 #   got back); the RT LOADER lines before and after (they should not change: they list the area, not its contents).
 \*	60	RT-LOADER
 \*	60	WRITE-SEGMENT 0,,
-@	60	EXIT
+IN:@	60	EXIT
 @	600	ND M406R
 \*	60	RT-LOADER
 \*	60	WRITE-SEGMENT 0,,
-@	60	EXIT
+IN:@	60	EXIT
 @ *$	20	WHO-IS-ON
