@@ -1,0 +1,22 @@
+# MLC74-SPL1 (lane 7, 2026-12-28): SPILL-48 with its two data files on, so real's start, HELP and ESCAPE can be compared
+#   with the round. In boot 668 (row MLC74-STA1) only SPILL-48:PROG was put on, and real gave FORTRAN RUN-TIME ERROR
+#   000056 then NO SUCH FILE NAME (round62-sort section 9.20 and 9.41). The round's sintranx root has the two data
+#   files beside the program.
+# SET-UP: a COPY of base8 (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM (ND_WORK_USER=SYSTEM); guest MON trace
+#   on; no debugger, no floppy. LANE2_FILES, all under SYSTEM. The three are byte for byte the same on the games
+#   floppy ND-10624A in the archive (image md5 6b893e31892f8a0876e53a717d298a6f, taken out with ndtool -x) and in
+#   the sintranx test root's GAMES folder:
+#     SPILL-48:PROG          3b1a1e71d2c6ebefcfbab40f8c2a3a8d
+#     SPILL-BRUKSANV:DATA    abbb9bb000d7c9835563522df90b869c
+#     SPILL-HANGMAN:DATA     9c95506c12b69fd7dd35f247f59c2d2a
+#   The round runs SPILL-48 as user GAMES; here it runs as SYSTEM, which finds files under its own user first.
+# The steps are the round's: the name, HELP, ESCAPE (runner_lo.py), after SET-TERMINAL-TYPE ,93 as in MLC74-STA1.
+# READ: (1) the start text and whether real now gets past the FORTRAN RUN-TIME ERROR 000056; (2) HELP's answer;
+#   (3) ESCAPE's answer; (4) the MON trace's 50B/51B opens and their errors, to compare with round 80's MON log
+#   (~/ts62-work/mon-logs/, SPILL-48-*).
+@	30	SET-TERMINAL-TYPE ,93
+@	30	FILE-STATISTICS SPILL-BRUKSANV:DATA,TERMINAL
+KEYS	60	SPILL-48\r
+KEYS	20	HELP\r
+ESC	20
+IN:@	30	WHO-IS-ON
