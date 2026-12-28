@@ -1894,3 +1894,16 @@ global-width rule): U28 120/120 -> **357/367** (one more than with marks: the 17
 global-width rule did to the default run; that they come from those and not from this fix is GUESS, NOT VALIDATED
 (the old `inert_marks` was not rerun at this HEAD). `--marks-inert` stays off by default: the open point of B50
 (why L07 holds both regions of a pair in U35) is not answered.
+
+## Run at HEAD 159ec7b46 (mac B52: second label, redefined label) (2026-12-28)
+
+**Run** (fresh Release build in a new WSL /tmp folder, deleted after; every npl and mac call under `ulimit -v
+2000000` and `timeout 60`; three `--build-macros` (L07-BUILD-MACROS, IFILL-MACRO, TAG-MACROS), `--rounds 20`,
+`--build-listing s3vs-4.symb`): **71,663 / 77,376**, every one of the 45 units equal and compared the same as
+`result-L07-global-width.json` (the result file was not kept). None better, none worse.
+
+Lines that reach the B52 change, from our mac's diagnostics (`mac-g.out`) in this run: no unit has an
+`ILL. EXPRESSION`, so no line of any unit's MAC text holds two labels. `ALREADY DEFINED` (a label defined again,
+which now takes the new location): U03 2, U14 22, U19 1, U20 54, U26 117, U30 7, U38 5. That these redefined labels
+gave the same words before B52 because no compared word uses them after the redefinition is GUESS, NOT VALIDATED
+(the run before B52 was not repeated with its diagnostics kept, and the uses were not traced).
