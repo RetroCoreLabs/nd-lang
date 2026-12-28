@@ -1,0 +1,24 @@
+# MHR-N5BRK1 (MON lane high, 2026-12-28, for main): which ND-100 code prints " *** N500 USER BREAK WHEN EXECUTING
+#   MONITOR CALL AT:  <seg>    <addr>B ***" when ESCAPE breaks an ND-500 program that waits in a monitor call.
+#   Boot 727 printed it for LED-FORTRAN-A01 waiting in 503B (resume 0x0803F10E: segment 1, 770416B). The text is in
+#   none of the carved listings (searched as text and as packed words), and no traced ND-100 program call printed it,
+#   so a SINTRAN level that the MON trace does not show writes it. sintranx prints its own [STOP] text instead.
+# SET-UP: as MHR-LEDT2 (boot 727): a copy of ~/laneH-keep/nll/NLL.IMG (md5 ea6f132b32aeab714eb9de3c3deb1671), user
+#   SYSTEM, MON trace on, LANE2_MON_LOG=20000, LED-FORTRAN-A01:DOM (md5 825ab7d2cd9a3d224ba9ce4a3be7b315) put on
+#   (SYSTEM); LANE2_DEBUGGER on a free port, LANE2_FLAG_DIR with flags 'attached' and 'esc'.
+# DEBUGGER: after 'attached', let LED start and reach its 503B wait (the screen shows nothing after ND LED-FORTRAN-A01).
+#   Then set flag 'esc'. Before the row types ESCAPE: turn the CPU trace ring on (as large as it goes) and arm an
+#   instruction stop on the terminal output path for terminal 1 if one is known (else rely on the ring). After the
+#   ESCAPE, pause as soon as the screen shows " *** N" (or after 2 s), and read the trace ring back to the first
+#   instruction that stored or output the byte 'N' (116B) after ' *** '. Note for that code: P, level, PCR, the
+#   segment the PCR maps there, 40 words around P, and where the text words come from (the address of "N500 USER
+#   BREAK" in memory, read through that PCR, with 40 words around it). Also the registers that hold 1 and 770416B
+#   (or this run's numbers) when they are turned into text.
+# READ: where the text is printed, which level and segment, where the two numbers come from.
+@	30	SET-TERMINAL-TYPE ,2
+WAITFLAG	1800	attached
+KEYS	60	ND LED-FORTRAN-A01\r
+SLEEP	30
+WAITFLAG	1800	esc
+ESC	60
+@	30	WHO-IS-ON
