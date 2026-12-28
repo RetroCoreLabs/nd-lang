@@ -1262,5 +1262,24 @@ LCMAC = ["", "", "", "", "  LDT (9FSTR", "  LDT (9ESTR"]
 LCIMG = {0o136371: 0o050116, 0o136507: 0o031441, 0o136374: 0o050114, 0o136510: 0o000000}
 check("literal cells: our cell and the image cell of one literal use; an image cell with another word is left out",
       km.literal_cells(LCROWS, LCMAC, LCIMG.get, 0o136000, 0o137000, LCV) == [("9FSTR", 0o136371, 0o136500, 0o136507)])
+# shift_location_sets: L07 U03 (CC-P2-COMMON) sets its location by "*P2CCC/" with P2CCC=17307 from the lists, so an
+# ORIGIN/ line in front did not move its words: every group was compared at 017307 + its own offset (XISWT 0 of 91
+# at distance 230, 59 of 91 with the words moved). Moved: a sum of numbers and names the text does not place.
+SLT = "P2CCC=17307\nP2CCC/\n              GETDA=*\nLDA    I     (RTREF\n"
+check("location sets: an EXPR/ of a value name moves by the distance",
+      km.shift_location_sets(SLT, 0o230) == (SLT.replace("P2CCC/", "P2CCC+230/"), []))
+check("location sets: distance 0 leaves the text as it is", km.shift_location_sets(SLT, 0) == (SLT, []))
+# L07 U05 "*MTNKD/0;0;0;2;0;0;MTNUC": MTNKD is the unit's own place, it moves with the text; "*0/" (L07 U03, npl's
+# ARRAY(0)) is relative to the location; a number moves (L07 U01 "-1/").
+SLU = "MTNKD=*;0;0;0\nMTNKD/0;0;0;2;0;0;MTNUC\n*0/\n-1/\n"
+check("location sets: a name of the text's own place and a * expression stay; a number moves",
+      km.shift_location_sets(SLU, 0o10) == ("MTNKD=*;0;0;0\nMTNKD/0;0;0;2;0;0;MTNUC\n*0/\n-1+10/\n", []))
+check("location sets: a name the text gives another value is left and named",
+      km.shift_location_sets("DCAD=CADR\nDCAD/\n", 0o10) == ("DCAD=CADR\nDCAD/\n", [(1, "DCAD/")]))
+# only_zero_words: L07 U24's PILER group, 004-S3RTL holds only 000000 over it; 017-S3SMPIT holds the code
+check("only zero words: a range of 000000 holds no program; a word not 0 or no word at all is not that",
+      km.only_zero_words({0o77704: 0, 0o77705: 0}.get, 0o77704, 0o77710)
+      and not km.only_zero_words({0o77704: 0, 0o77705: 0o146145}.get, 0o77704, 0o77710)
+      and not km.only_zero_words({}.get, 0o77704, 0o77710))
 
 sys.exit(1 if FAILS else 0)

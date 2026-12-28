@@ -2634,6 +2634,79 @@ def define_after(mac_text, names, after=None):
     return text + sep + "\n".join(moved) + "\n"
 
 
+LOCATION_SET = re.compile(r"^(\s*)([-+]?[0-9A-Z]+(?:\s*[-+]\s*[0-9A-Z]+)*)(\s*/.*)$", re.S)
+MAC_TERM = re.compile(r"[0-9A-Z]+")
+
+
+def text_labels(mac_text):
+    """({names the MAC text defines at a place: "NAME=*..." or the label form "NAME,"}, {names it defines by a value
+    that is not a plain octal number: "NAME=EXPR"}), 5-character names (canon5)."""
+    places, other = set(), set()
+    for ln in mac_text.split("\n"):
+        for st in ln.split(";"):
+            m = re.match(r"^\s*([0-9A-Z]+)\s*(=|,)\s*(.*)$", st)
+            if not m:
+                continue
+            name, how, rest = canon5(m.group(1)), m.group(2), m.group(3).strip()
+            if how == "," or rest.startswith("*"):
+                places.add(name)
+            elif not re.fullmatch(r"[0-7]+", rest):
+                other.add(name)
+    return places, other
+
+
+def shift_location_sets(mac_text, d):
+    """MAC_TEXT placed D words further on, for a text that sets its own location: every location set "EXPR/" (our
+    mac, src/mac/src/mac_stmt.c: the statement's EXPR before a '/' sets the location counter) whose EXPR is made only
+    of numbers and of names the text does not define at a place becomes "EXPR+D/", so the words after it move by D as
+    an ORIGIN/ line in front moves everything else (place.assemble). L07 U03 (CC-P2-COMMON): "*P2CCC/" with
+    P2CCC=17307 from the lists put every group at 017307 + its own offset whatever the distance asked for. Left as
+    they are: an EXPR with "*" (relative to the location, it moves already), with a name the text defines at a place
+    (L07 U05's "*MTNKD/0;...": MTNKD is the unit's own array, so it moves already), and an EXPR the text gives some
+    other value or that is not a sum of terms. Returns (text, [(0-based line, statement)] of the ones left as they
+    are for the last two reasons: their place is not known)."""
+    if not d:
+        return mac_text, []
+    places, other = text_labels(mac_text)
+    out, unknown = [], []
+    for i, ln in enumerate(mac_text.split("\n")):
+        sts = ln.split(";")
+        for k, st in enumerate(sts):
+            head = st.split("%", 1)[0]
+            if "/" not in head or "*" in head.split("/", 1)[0] or "#" in head.split("/", 1)[0]:
+                continue
+            m = LOCATION_SET.match(st)
+            if not m:
+                if "," not in head.split("/", 1)[0]:
+                    unknown.append((i, st.strip()))
+                continue
+            terms = {canon5(t) for t in MAC_TERM.findall(m.group(2)) if not re.fullmatch(r"[0-7]+", t)}
+            if terms & places:
+                continue
+            if terms & other:
+                unknown.append((i, st.strip()))
+                continue
+            sts[k] = "%s%s+%o%s" % (m.group(1), m.group(2), d & 0xFFFF, m.group(3))
+        out.append(";".join(sts))
+    return "\n".join(out), unknown
+
+
+def only_zero_words(get, lo, hi):
+    """True when every word GET(address) gives in [lo, hi) is 000000 (addresses it has no word for are left out):
+    an image that holds only zeros over a range holds no program there. L07 U24 (MP-P2-PIOC-DRIV): the group of
+    PILER is 43 of 695 equal in 004-S3RTL and 13 other images, every one of the 43 our 000000 data cells, and 42 in
+    017-S3SMPIT, where the unit's code is (PILER's own words equal there)."""
+    seen = False
+    for a in range(lo, hi):
+        w = get(a)
+        if w is None:
+            continue
+        if w:
+            return False
+        seen = True
+    return seen
+
+
 def mac_defines(undefined, values, mac_text, marks, added=(), after=None, refused=None):
     """mac -d arguments for the names our mac leaves undefined at the end of a unit's assembly (mac -u):
     a name used only in a "*" MAC line, or only in a quote, gets no stand-in, and our mac assembles an

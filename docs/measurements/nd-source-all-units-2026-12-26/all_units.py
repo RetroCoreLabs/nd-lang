@@ -136,12 +136,13 @@ def compare(rows, lo, hi, img):
 
 
 def best_image(images, rows, lo, hi):
-    best = (-1, None)
+    best = ((-1, -1), None)
     keys = []
     for key, img in images.items():
         if img.get(lo) is None and img.get(hi - 1) is None:
             continue
-        e = compare(rows, lo, hi, img)[0]
+        # an image that holds only 000000 over the range ranks below every other (kernel-match.only_zero_words)
+        e = (0 if km.only_zero_words(img.get, lo, hi) else 1, compare(rows, lo, hi, img)[0])
         if e > best[0]:
             best, keys = (e, key), [key]
         elif e == best[0]:
@@ -270,7 +271,11 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
 
         def at(d):
             if d not in asm:
-                lst, ml, _defs = place.assemble(km, o.mac, text, "%o" % d, marks, values, work, "g")
+                # a location set of the text moves by d too (kernel-match.shift_location_sets: L07 U03's *P2CCC/)
+                textd, unknown = km.shift_location_sets(text, d)
+                for ln, st in unknown:
+                    res.setdefault("location_sets_not_moved", {})[str(ln + 1)] = st
+                lst, ml, _defs = place.assemble(km, o.mac, textd, "%o" % d, marks, values, work, "g")
                 mo = open(os.path.join(work, "mac-g.out"), encoding="latin-1").read()
                 undefined.update(re.findall(r"^UNDEFINED: (\S+)", mo, re.M))
                 asm[d] = (km.parse_listing(lst, continued=True), ml)

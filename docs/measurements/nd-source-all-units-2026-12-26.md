@@ -1581,3 +1581,54 @@ Run: fresh Release build in a new WSL `/tmp` folder (deleted after), every npl a
 
 Open: what L07's assembly parts are (U20's 9BBHD/9FSTR/9ESTR, U33's three pairs, U04's 5AREG/5LREG split in L07
 and stay shared in ours); U20 RTACT/XRTAC; the ENDSP cell in U30.
+
+## The three units class 5 called "not placed": U01, U03, U24 (2026-12-28)
+
+Question: class 5 of `nd-source-remaining3-2026-12-27/README.md` (1,298 words: U03 555, U24 743, U01 0) holds the
+units the run "does not place". For each: why. Read from a run of the three (`--only`), the L07 carve, the L07 symbol
+lists and ND's listing (the address column of the unit files in NDInsight `SINTRAN/NPL-SOURCE/NPL`).
+
+| Unit | What the run did | What L07 and the listing say | Cause |
+|---|---|---|---|
+| U01 `0.SIN-GEN` | 0 groups, 0 words compared | The file is MAC text (generation defaults: `175777/8ZSCS`, `NULDN;"NULDN;NULDN=10;"`); real NPL gives the same errors as ours (`nd-source-errors-2026-12-26/README.md`). ND's listing writes its words at 176000-176072 (EOGPA=176073 in the L07 list). The six words at 176060 (NULDN 10, XTIME 6, XID10-13 12, 12, 12, 4, all equal to the L07 list values) are in no carved image, at that address or at any other (every image searched) | **Not in L07's carve.** Nothing to place; its class 5 count was 0 already |
+| U03 `CC-P2-COMMON` | 15 groups, all in the resident image, 21 of 578 equal | Every label's L07 value is the listing's address (GETDA 017307, GBPIU 017343, XISWT 017622 ...), and the resident image holds U03's code there: with our words moved by each group's distance, XISWT is 59 of 91 equal, RCTMO 151 of 155, CHLAM 247 of 269, DMCLP 346 of 382 | **Placement fault in the harness.** The unit sets its own location: `*P2CCC/` (our MAC line 193), with `P2CCC=17307` from the lists in the prelude. So the ORIGIN/ line `place.assemble` puts in front moved nothing after it, and every group was compared at 017307 + its own offset whatever distance was asked for. Our text is 230 words short before XISWT, so every later group was compared 230 words off |
+| U24 `MP-P2-PIOC-DRIV` | 3 groups, all in 004-S3RTL, 43 of 786 equal | L07 has the unit in 017-S3SMPIT (and its copy 026-S3IMPIT): PILER 101066, PDRIV 101166, DIS12 101263 there, each 200 above ND's s3vs-4 listing (100666, 100766, 101063). 004-S3RTL holds only 000000 from 077704 to 101173 | **Placement fault in the harness.** The first group (unit start to PDRIV, placed by PILER alone) was 43 equal in 004-S3RTL and 13 other images, every one of the 43 our 000000 data cells; 42 in 017-S3SMPIT. Then the "main image" rule (the image with the most voted words) sent PDRIV (42 of 63 in 017-S3SMPIT) and DIS12 (17 of 28) into 004-S3RTL too, 0 equal each |
+
+**Two rules added.**
+- `kernel-match.shift_location_sets(text, d)`: when a group is assembled at distance d, every location set `EXPR/`
+  (our mac, `src/mac/src/mac_stmt.c`) whose EXPR is a sum of numbers and of names the text does not define at a place
+  becomes `EXPR+d/`. Left as they are: an EXPR with `*` (relative, it moves already) and a name the text defines at a
+  place (U05's `*MTNKD/0;...`: MTNKD is the unit's own array). A name the text gives another value is left and named
+  in the result (`location_sets_not_moved`): U15 `PTABL 20/` (lines 149, 154), and quoted texts with a `/` in U29
+  and U31 (these are character strings, not location sets; the list over-reports them). `all_units.py` `at(d)` uses
+  it. `kernel-match.text_labels` is its helper.
+- `kernel-match.only_zero_words(get, lo, hi)`: an image that holds only 000000 over a group's range holds no program
+  there. `all_units.best_image` ranks such an image below every other (it is still taken when every candidate is
+  like that, so a group of zero data cells keeps its words).
+- Tests in `tools/npl/test_kernel_match.py` from the real cases (U03 P2CCC, U05 MTNKD, U03 `*0/`, U01 `-1/`, U24
+  004-S3RTL), seen failing first against HEAD's kernel-match.py (`AttributeError: shift_location_sets`): 199 checks
+  pass.
+
+**Run.** Release build of the working tree at 3b81a5b52 in a new WSL `/tmp` folder (deleted after), every npl and mac
+call under `ulimit -v 2000000` and `timeout 60`, J units in the corpus, both `--build-macros` files, `--rounds 20`,
+`--build-listing s3vs-4.symb`. Before: `nd-source-build-macros-2026-12-27/result-L07-five-macros.json` (69,030 /
+76,749, the same as HEAD's run). After: `nd-source-all-units-2026-12-26/result-L07-placement.json`, **70,179 / 77,154**
+(+1,149 equal). The units that changed (the other 39 are the same):
+
+| Unit | Before | After | Why |
+|---|---|---|---|
+| U03 | 21/578 | 907/1003 | location set moved: every group in its own place; 8 image declarations now found (was 1) |
+| U13 | 2435/2768 | 2573/2770 | groups that were compared in an image of zeros (only_zero_words) |
+| U24 | 43/786 | 163/764 | now in 017-S3SMPIT; after 3 rounds all four labels form one group at one distance |
+| U26 | 1308/2128 | 1309/2128 | the same, one group |
+| U43 | 565/573 | 572/573 | the same, one group |
+| U35 | 29/136 | 26/136 | **worse by 3, with reason:** the 29 were equal 000000 words in 003-S3CP, which holds only 000000 over 124775-125204 (0 words not zero); now compared in 044-S3IDPIT (13 words not zero there). U35's placement itself is still open (one label, MNCFG) |
+
+What is left in U24 (163 of 764): ours is 25 words longer than L07 before PILER, in steps (a 16-word window search
+in 017-S3SMPIT: +25 from the unit start to 100200, then +24, +18, +11, +8, +6 near PILER). That is code length inside
+the unit, not placement; which lines: not read. In U03 the first difference is the `*"-8BACS` block after
+GETDATAFIELD: L07 has its 2 words (`X:=XBCKTAB(A)`), ours not. The open 8BACS point (U30 section above): L07 holds
+both the `8BACS` and the `-8BACS` code. That `-8BACS` region in U03 is not closed before RBUS, so ours skips 9GTLOGDV,
+CFLOGDV, FIBCK, GBTIN and FPITS (152 words) until the next `"` line (`"BADAD`). Not changed here.
+
+`ctest -R 'npl|mac' </dev/null` on the same build: 23 of 23 passed. `tools/npl/test_kernel_match.py`: 199 of 199.
