@@ -1,0 +1,32 @@
+# RT50 (MON lane low, 2026-12-28, for main and the NOTIS lane, BUGS M265): RT44's row with probe RT50
+#   (nd100-probes/RT50.MAC): an RT program started by SYSTEM opens (50B) names with no user part. Which user's file
+#   does it get: RT's, SYSTEM's, or another (USER-ENVIRONMENT's, as UEXPS's UE-ERMSG-EN-D)?
+# SET-UP: a private copy of ~/repos/nd100x/ND5000.IMG (md5 7fa5fbba0c905ca2b828267d0d7e5fd8) with, on the copy only,
+#   ndtool --quotaadd RT 20, --useradd USER-ENVIRONMENT 20, --friendadd USER-ENVIRONMENT:RT:RWAD and
+#   --friendadd USER-ENVIRONMENT:SYSTEM:RWAD (as the NOTIS lane's roots have them). LANE2_FILES: RT50:MAC on SYSTEM;
+#   R5DUP:DATA under SYSTEM (text S) and under RT (text R); R5SYS:DATA under SYSTEM (S); R5RT:DATA under RT (R);
+#   R5UE:DATA under USER-ENVIRONMENT (U). ND_WORK_USER=SYSTEM, MON trace on, no debugger.
+# READ: the probe's five lines (A-E): N and the error, or S, the file number and the first byte (S, R or U).
+IMAGE	60	FMAC-1408D
+.	30	"M5MACIMG:DATA"
+DIAGNOSTICS	120	)9ASSM RT50:MAC,,"RT50:BRF"
+@	30	)9TSS
+LOADER	60	RT-LOADER
+\*	30	NEW-SEGMENT 135,2,,,
+ADDRESS	30	DECLARE-PROGRAM RT50
+\*	30
+\*	60	LOAD RT50,135,
+\*	60	END-LOAD
+PROGRAM	30	CHANGE-RT-DESCRIPTION
+PRIORITY	30	RT50
+ONE	30	50
+TWO	30	135
+ADDRESS	30
+RING	30
+INITIAL	30	2
+ALTERNATIVE	30
+\*	30
+@	30	EXIT-LOADER
+@	30	RT RT50
+SLEEP	15
+@	30	LIST-RT-DESCRIPTION RT50
