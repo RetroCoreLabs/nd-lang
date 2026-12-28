@@ -1,0 +1,31 @@
+# MHR-W2HB1 (MON lane high, 2026-12-28): where ENTER-DIRECTORY gets the high byte 044B of MON 244B word 2 (ndmonlib
+#   BUGS M207). Word 2 = (B+2 shifted left 8) OR B+33B, stored at 133033B by COLDE (006-S3FS, ENTER-DIRECTORY 132072B;
+#   new-planc docs/measurements/244b-colde-trace-2026-12-26.md). So 044B is the low byte of B+2.
+# What the carve gives, and why it leaves a choice (read from 006-S3FS.asm and .bin, NOT VALIDATED on a machine):
+#   - 132445B CLPAR (044777B) with the text "DEVICE UNIT:" (043274B); 132456B-132460B B+2 := unit shifted left 12.
+#   - 132461B-132507B: only when bit 15 of B+34B (device-name entry word 13B) is 1, CLPAR with "FIXED(F) OR
+#     REMOVABLE(R)" into B+23B; F adds 1 to B+2 (132477B-132501B).
+#   - 132510B-132536B: X := (B+34B AND 7) (or 10B when that is 0); only when T (2 if bit 15, else 1) is below X,
+#     CLPAR with "DEVICE SUB-UNIT:" (043304B) and B+2 := B+2 OR (sub-unit shifted left 1).
+#   - FLOPPY-DISC-1's word 13B is 020401B: bit 15 0, AND 7 = 1, T 1, so neither question is asked and B+2 low
+#     byte would be 0. But lane 2 measured 044B (APPGB, boots 4, 308, 584), which fits a sub-unit of 22B through
+#     132533B-132536B. So either B+34B is not 020401B here, or another store to B+2 (132154B, 132204B, 132225B,
+#     132310B, 132437B) runs after 132460B on this path. Only a run can tell.
+# SET-UP: base8 copy, user SYSTEM on terminal 1, floppy unit 0 = any floppy image used before with FLOPPY-DISC-1 (e.g.
+#   ND-10624A, archive nd-10624-a-d1-6b893e31, as MHR24), nothing entered, LANE2_DEBUGGER on a free port,
+#   LANE2_FLAG_DIR with flags 'attached' and 'step1'.
+# DEBUGGER: check the attach with debug_status first; a failed continue means re-attach and continue at once.
+#   Arm after 'attached', no condition (ENTER-DIRECTORY is the only thing typed while they are armed): instruction
+#   stops at 132442B, 132460B, 132501B, 132536B and 133033B.
+#   At each stop: all registers, the level and PCR of the stop, and B+2, B+23B, B+33B and B+34B read through that
+#   level (dspace:<B+n>@N, count=2 each; N from the stop, not assumed). At 132442B also X and the 16 words at X
+#   (the device-name entry, count=32). Record the order the stops come in; a stop not reached is a result too.
+#   Also read the word at 133033B's X+2 after the store (the next stop or step). Then continue; set 'step1' after
+#   @ comes back from ENTER-DIRECTORY, and disarm.
+# READ: the screen of the ENTER-DIRECTORY line (any question it asks), and the stop readings above in order.
+@	30	SET-TERMINAL-TYPE ,93
+WAITFLAG	1800	attached
+@	60	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+WAITFLAG	900	step1
+@	30	LIST-DIRECTORIES-ENTERED
+@	30	WHO-IS-ON
