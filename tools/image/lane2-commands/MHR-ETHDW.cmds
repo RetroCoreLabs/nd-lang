@@ -16,6 +16,7 @@
 #   the word read). At 076677B: all registers (A = the word to write) and the word at that physical address. At
 #   076701B: the word at that physical address again. Do this for both ENABLE rows, then continue each time.
 #   Do not stop GET1L or PUT1L themselves without the ENTRM condition: other code calls them all the time.
+WAITFLAG	1800	attached
 SLEEP	120
 @	30	DEFINE-TERMINATION-HANDLING,B,LIST-FILES HELLO
 @	60	ENABLE-TERMINATION-HANDLING BACKGROUND,36D,USER-BREAK

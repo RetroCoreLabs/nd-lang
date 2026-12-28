@@ -7,6 +7,7 @@
 #   name forms finds LIMERICKS; in each SLEEP after ENTER-DIRECTORY the debugger reads word 0 of directory-table
 #   entries 0 and 40 (130143B + index*30B, entry 40 at 131343B; lane 7 round62-sort 9.27: the user walk takes only
 #   bits 15 and 14 set, bit 11 clear).
+WAITFLAG	1800	attached
 SLEEP	120
 @	30	SET-TERMINAL-TYPE ,93
 @	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0

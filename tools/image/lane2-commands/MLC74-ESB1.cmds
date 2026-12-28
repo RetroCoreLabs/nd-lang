@@ -36,6 +36,7 @@
 #   - If no hit comes at all during the row, the watch was not set right. Queue the row again; do not read the run
 #     as "nothing writes ESCBL".
 # READ: PREGSA's printed lines (X T A D L B as it started) against the hits between them.
+WAITFLAG	1800	attached
 @	30	SET-TERMINAL-TYPE ,93
 SLEEP	120	
 @	30	PREGSA

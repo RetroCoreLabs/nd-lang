@@ -31,6 +31,7 @@
 #   - At every hit: P, all registers, PCR, level, STS, and the ring. Continue at once.
 #   - Read 16 words at 054200B (ispace and dspace) before and after F32-MAC-1628C's LOAD-BINARY.
 #   - At the end: one stop that is never hit, continue, then disconnect while the CPU runs.
+WAITFLAG	1800	attached
 @	30	SET-TERMINAL-TYPE ,93
 SLEEP	120	
 KEYS	60	LOAD-BINARY WINCH-TO-FLO-E00\r

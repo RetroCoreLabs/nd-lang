@@ -16,6 +16,9 @@
 #     KEYS<TAB>SECONDS<TAB>FORMAT   type what printf makes of FORMAT (no RETURN added; \033 is
 #                                   ESCAPE), then wait until the console is quiet (2 s, at most SECONDS)
 #     SLEEP<TAB>SECONDS<TAB>        wait SECONDS, typing nothing
+#     WAITFLAG<TAB>SECONDS<TAB>NAME  wait until the file $LANE2_FLAG_DIR/NAME exists (the person running the boot
+#                                   makes it once the debugger is attached and its stops are set), at most
+#                                   SECONDS; a timeout, or no LANE2_FLAG_DIR, is noted and the run goes on
 # A row whose REGEX is "@" is typed at the @ prompt: before it is typed the run looks whether the
 # console ends in "@". If not (a program that asks a question of its own, or one still running, has
 # eaten rows in boots 12, 14, 15 and 17 of 2026-12-25), it types ESCAPE up to twice, then EXIT,
@@ -185,6 +188,12 @@ while IFS="$TAB" read -r rx secs text; do
     case "$rx" in ''|'#'*) continue ;; esac
     row=$((row+1))
     if [ "$rx" = "SLEEP" ]; then note "waited $secs s"; sleep "$secs"; continue; fi
+    if [ "$rx" = "WAITFLAG" ]; then
+        if [ -z "${LANE2_FLAG_DIR:-}" ]; then note "WAITFLAG $text: no LANE2_FLAG_DIR, not waited"; continue; fi
+        w=0; while [ ! -e "$LANE2_FLAG_DIR/$text" ] && [ "$w" -lt "$secs" ]; do sleep 2; w=$((w+2)); done
+        if [ -e "$LANE2_FLAG_DIR/$text" ]; then note "flag $text seen after $w s"; else note "flag $text NOT set after $secs s, going on"; fi
+        continue
+    fi
     if [ "$rx" = "MOUNT" ]; then
         mounts=$(( ${mounts:-0} + 1 ))
         img="$(printf '%s\n' ${LANE2_FLOPPY_NEXT:-} | sed -n "${mounts}p")"

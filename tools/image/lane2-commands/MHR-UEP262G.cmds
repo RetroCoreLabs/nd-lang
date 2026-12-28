@@ -1,0 +1,26 @@
+# MHR-UEP262G (MON lane low, 2026-12-28): MHR-UEP262W with a WAITFLAG row first: the row waits after the log-in until
+#   the debugger is attached and its stops are set (flag file 'attached' in LANE2_FLAG_DIR). Boot 716 missed the attach.
+# MHR-UEP262W (MON lane low, 2026-12-28): MHR-UEP262 with a 90 s SLEEP after SET-TERMINAL-TYPE, so the debugger is attached
+#   and its stops armed before UE-PMAN-NO-B00 starts. Boot 701 ran the whole row in about 2 min, before the attach.
+#   Everything else is MHR-UEP262 unchanged; its header follows.
+# MHR-UEP262 (MON lane high, 2026-12-28): where real is held in UE-PMAN-NO-B00's MON 262B (GetSystemInfo).
+#   Boot 678 (row MLC74-CTL2): the 262B at P=133634B (A=0 D=13B T=X=113556B B=075173B L=100473B) had no return,
+#   and ESCAPE gave USER BREAK AT 2176B (inside ESCOP, the escape routine, shared by many held programs). sintranx m36
+#   answers the same call, same registers, with a skip. The worker CPUST (063022B, S3FS) has no wait; its entry
+#   calls SPUSH (003752B), which loops at 003762B if its stack test fails. Question: is real held before CPUST
+#   (monitor-level switch), in SPUSH's loop, or after?
+# SET-UP: as MLC74-CTL2: base8u, log in as USER-ENVIRONMENT (ND_WORK_USER=USER-ENVIRONMENT), the prep that gives
+#   USER-ENVIRONMENT its friends SYSTEM and RT, each RWA-D (mlow-ue1f-prep.sh); guest MON trace on (ND100X_GUEST_MON_TRACE=1).
+#   LANE2_FILES under USER-ENVIRONMENT: UE-PMAN-NO-B00:PROG 55f70497de3507e304508c4ea98aa1df. LANE2_DEBUGGER on a free port.
+# DEBUGGER: check the attach with debug_status first; a failed continue means re-attach and continue at once.
+#   Stop 1: instruction stop at P=133634B (the MON 262B), armed early. At it: read all registers and the PCR, and
+#   12 words at 113556B (the buffer before the call). Then arm, with a PCR condition equal to that PCR:
+#   063022B (CPUST entry) and 003762B (SPUSH's loop); continue. At any hit read registers, the PCR, and 113556B again.
+#   No hit within the SLEEP: pause and read P, PCR and the level, then continue so the row ends.
+WAITFLAG	1800	attached
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	UE-PMAN-NO-B00\r
+SLEEP	60	
+KEYS	20	HELP\r
+ESC	20
+IN:@	30	WHO-IS-ON
