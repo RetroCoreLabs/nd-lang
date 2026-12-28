@@ -1,0 +1,23 @@
+# MHR-ETHDW2 (MON lane high, 2026-12-28): MHR-ETHDW with step flags (as MLC74-ORD3), so the row types the next command
+#   only after the debugger reads are done. Boot 732 timed out at the first ENABLE row while the CPU stood at a stop.
+# What boot 732 already gave (all under PCR 045606, level 1, B=144200, T=25): GET1L is called with X=136752B and reads
+#   0; PUT1L writes 1 there (D=036610). The S3CP carve (003-S3CP at 030000B) gives the address: at 076647B-076651B
+#   A := A*7 (pool word 076715B = 7) + 136736B (076716B) + 5 (076717B). With X=136752B, A was 1. 136736B is EBPRT/PRVTT
+#   in SYMBOL-2-LIST. That this is the 1D entry of a 7-word-per-entry table, word 5, is worked out, not measured.
+# SET-UP: as MHR-ETHDW (base8, work user SYSTEM on terminal 1, MON trace on, no files, LANE2_DEBUGGER on a free port,
+#   nobody else logged in). LANE2_FLAG_DIR with flags 'attached', 'step1', 'step2'.
+# DEBUGGER: check the attach with debug_status first; a failed continue means re-attach and continue at once.
+#   Arm before 'attached': instruction stops at 076655B, 076657B, 076677B and 076701B with the condition PCR == 045606.
+#   At 076655B: all registers, then STEP INTO GET1L (015013B) one instruction at a time until it reads the word. Write
+#   down each instruction, how X and T become the address, which page table T=25 selects, and the PHYSICAL address
+#   read. At 076657B: A (the word read). At 076677B: A, and the word at that physical address. At 076701B: the word at
+#   that physical address again. Then continue. After the 36D row's four stops set 'step1'; after the 1D row's, 'step2'.
+#   For 36D the X at 076655B is expected to be 136736B + 36D*7 + 5; that is a check of the table reading.
+# READ: the screen of both ENABLE rows, and the stop readings above for each.
+WAITFLAG	1800	attached
+@	30	DEFINE-TERMINATION-HANDLING,B,LIST-FILES HELLO
+KEYS	60	ENABLE-TERMINATION-HANDLING BACKGROUND,36D,USER-BREAK\r
+WAITFLAG	900	step1
+KEYS	60	ENABLE-TERMINATION-HANDLING BACKGROUND,1D,USER-BREAK\r
+WAITFLAG	900	step2
+@ *$	20	WHO-IS-ON
