@@ -2499,3 +2499,31 @@ will be compared against when block 3 lands.
 **Known before block 3 lands:** NOTIS-DRAW-B cannot match, because real does not make it. The IR segments and
 WP-PRINT have no real program start to compare with. NOTIS-WP needs a UE session on real, which a plain SYSTEM row does
 not have.
+
+## Round 82 (m39) NOTIS file rows against their real records (2026-12-28)
+
+Source: WSL `~/ts62-work/res-r82-1.json` and `res-r82-2.json` as they stood at 19:30 (round 82 still running). The
+rows started by name as user NOTIS that are in them so far: 25 of round 81's NOTIS rows. The rest (IR-*, TF-*, WP-*,
+NCALC-*, DRAW*, BA-SEG1, NOTIS-BG, NOTIS-DS, NOTIS-ID, TF-LIB-COMPRESS) have no result yet. Screens are compared with
+ESC codes taken out. The round types the name, then HELP, then ESCAPE; the ESCAPE outcome is not compared (M129).
+
+| Row | m39 (round 82) | Real record | Same? / first difference, owner |
+|---|---|---|---|
+| DS-SUBSTITUTE | ESC: USER BREAK AT 24562B | n1: the same | SAME |
+| ID-SETLNG-1-B03 | `Binary file (:D100):`, HELP gives `:PROG file name (:PROG):` | n3: the same two questions | SAME up to the questions (real n3 typed other keys after them) |
+| ID-TSSERVER-B03, ID-USSERVER-B03 | NO ROUTINEERROR HANDLER, ERRETURN=000123B | n4, n5: the same | SAME |
+| ID-SERVICE-B03 | version line, `ID-Service:`, "Error occurred, but no error message available due to User Environment error...", HELP `Command :`, ESC USER BREAK AT 2176B | `~/notis-lane/l2/n2c`: the same lines | SAME |
+| BG-RAST-C04 | back at @ | n6: the same | SAME |
+| DS-SUPPORT-D04 | "Unknown name (of server or system)", version line, the questions, ESC `>>> ESCAPE <<<`, EXIT NOTIS-DS Support | n8: the same | SAME |
+| DS-DDSEG-D04:BPUN (LOAD-BINARY) | ERROR 24 AT 72235; PRIVILEGED INSTRUCTION | boot 686: ERROR 24 AT 72235; PRIVILEGED INSTRUCTION | SAME |
+| DS-BDSEG-D04:BPUN (LOAD-BINARY) | ERROR 24 AT 17505; PRIVILEGED INSTRUCTION | none found (searched every lane-2 keep transcript) | no real record |
+| DS-BSSEG-D04, DS-DSSEG-D04 :BPUN | print nothing (ESC: USER BREAK AT 101117B / 20537B) | boots 665/709/723/730 type DS-DDSEG only; none found for these two | no real record |
+| BG-PR1, BG-PR2, BG-PR3, BG-UI1, BG-UI2, DS-SEG1, DS-SEG2, ID-UTIL-B04N | print nothing | boots 390-410, n9/n10/n14-n16: print nothing (segments, the 27B/323B/34B/33B loop) | SAME on screen (segments; not programs) |
+| BG-UI0-EN-C04 | the BG menu bar, "No space in default directories" | done by the app lane (page start); not read by me | not compared by me |
+| BG-PR0-EN-C04 | a short ESC sequence, then @ at HELP | set-up question open (Q59) | not compared |
+| DS-SERVICE-D04 | "Unknown name (of server or system)", the version banner | first difference known: the XMSG 200B answer (Q150, XMSG parked) | XMSG work (parked) |
+| DS-BACKUP-SW-D04 | "041102B: Unknown name (of server or system)", "Type one character to continue:" | none yet: NOTIS-DSBA1 (boot 797) | waiting |
+
+**So far:** every row with a real record is SAME on m39 up to what real recorded, except DS-SERVICE-D04 (XMSG, parked).
+No new first difference. Note: DS-BACKUP prints 041102B (16962), the same number as NOTIS-DS's "communicate with UE
+server" line; whether it comes from the same unowned-port case is NOT VALIDATED (boot 797 will show).
