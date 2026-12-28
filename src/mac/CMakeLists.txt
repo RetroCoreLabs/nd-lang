@@ -48,4 +48,4 @@ add_test(NAME mac_brf_mark COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/mac/m
 add_test(NAME mac_brf_label COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/mac/label 12 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 # Macros ()MCDEF: a parameter with a blank or the line end after it), '*' inside an expression and the rebuilt L07 build-file
 # macros: 17 MAC texts and the BRF of the real MAC (tests/mac/macro/MANIFEST).
-add_test(NAME mac_brf_macro COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/mac/macro 17 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+add_test(NAME mac_brf_macro COMMAND mac_brf_tests ${CMAKE_SOURCE_DIR}/tests/mac/macro 23 WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})

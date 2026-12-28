@@ -77,13 +77,9 @@ def unit_lines(km, unit, work, pre_lines):
 
 def symbol_lists(km, symdir):
     """(base values, values from the other lists) of the version's lists in SYMDIR: kernel-match.parse_symbol_lists
-    on the lists of LISTS that exist, SYMBOL-1-LIST the one base list, as kernel-match --symbols reads them."""
-    files = []
-    for nm in LISTS:
-        p = os.path.join(symdir, nm + ".SYMB.TXT")
-        if os.path.exists(p):
-            files.append((nm, open(p, encoding="latin-1").read()))
-    base, extra, _src, _cl = km.parse_symbol_lists(files, 1)
+    on the lists of LISTS that exist (kernel-match.read_symbol_lists), SYMBOL-1-LIST the one base list, as
+    kernel-match --symbols reads them."""
+    base, extra, _src, _cl = km.parse_symbol_lists(km.read_symbol_lists(symdir, LISTS), 1)
     return base, extra
 
 

@@ -9798,3 +9798,15 @@ Not measured: one cell with references both in and out of reach.
 Fixed 2026-12-27: )FILL as a statement after ; in src/mac/src/mac_stmt.c; literal_ref_reaches in
 src/mac/src/mac_cmd.c used by the fix-up and the patch loop, the RANGE EXCEEDED error and the uncounted word
 (brf_uncounted_word in mac_brf.c). Test: ctest mac_brf_literal, 20 pairs (LP10, LP11, LP14 failed before).
+
+## B54 - mac: a @ shift whose count ends the expression was not made (CLOSED 2026-12-28, found 2026-12-28)
+
+What, measured on the real FMAC-1408D (ND-100 oracle; tests/mac/macro XM23): @ shifts the value so far left by
+the octal count after it, also when nothing follows the count: 1@4 = 000020, 1 @4 = 000020, 3@1+1@16 = 140000,
+177777@1 = 177776. Ours made the shift only when another term followed, so it wrote 000001, 000001, 000007, 177777.
+Checked at the same time, not a defect: a macro body line whose last parameter has nothing after it joins the next
+body line, and a line still open at the end of the body is dropped, as B49 says; so a macro whose every body line
+ends that way writes no word and no diagnostic on the real MAC too (XM19-XM22, XM24).
+
+Fixed 2026-12-28: eval_expr makes the shift at the @ itself (src/mac/src/mac_expr.c). Test: ctest mac_brf_macro,
+23 pairs (XM23 differed before). Not measured: a shift count that is a name, or a count over 17.

@@ -1310,4 +1310,25 @@ check("clash values: no candidate confirmed (both end in other low bits), or a n
 check("clash values: two candidates with the same low 8 bits both confirmed: none",
       km.clash_values(CVROW, CVML, {"CSGNO"}, {}, {"CSGNO": {"000004": [], "170404": []}}, CVIMG) == {})
 
+# read_symbol_lists: the one reader of a version's list files, used by kernel-match's callers and by
+# docs/measurements/nd-source-pilot2-2026-12-26/place.py symbol_lists. Made-up lists in a temporary folder: the lists
+# that exist, in the order asked, a missing one left out; place.symbol_lists gives parse_symbol_lists of them.
+import tempfile
+
+_pspec = importlib.util.spec_from_file_location(
+    "place", os.path.join(HERE, "..", "..", "docs", "measurements", "nd-source-pilot2-2026-12-26", "place.py"))
+place = importlib.util.module_from_spec(_pspec)
+_pspec.loader.exec_module(place)
+with tempfile.TemporaryDirectory() as sd:
+    for nm, text in (("SYMBOL-1-LIST", " TODF=142\r\n"), ("N500-SYMBOLS", "CSGNO=2\r\nSLOCK=23706\r\n"),
+                     ("XMSG-SYMBOL-LIST", " TODF=143\r\n")):
+        with open(os.path.join(sd, nm + ".SYMB.TXT"), "w", encoding="latin-1", newline="") as f:
+            f.write(text)
+    rl = km.read_symbol_lists(sd, place.LISTS)
+    check("read symbol lists: the lists that exist, in LISTS order, a missing list left out (text read with universal line ends)",
+          [n for n, _t in rl] == ["SYMBOL-1-LIST", "N500-SYMBOLS", "XMSG-SYMBOL-LIST"]
+          and rl[1][1] == "CSGNO=2\nSLOCK=23706\n")
+    check("place.symbol_lists reads through read_symbol_lists: the same base and extra values",
+          place.symbol_lists(km, sd) == km.parse_symbol_lists(rl, 1)[:2]
+          == ({"TODF": 0o142}, {"CSGNO": 0o2, "SLOCK": 0o23706}))
 sys.exit(1 if FAILS else 0)

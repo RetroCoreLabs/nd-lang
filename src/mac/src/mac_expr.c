@@ -149,8 +149,6 @@ uint16_t eval_expr(mac_state *st, const char *expr, mac_sym **undef_sym,
     /* fresh undefined-use list for this expression (see mac_state.eu)     */
     st->neu = 0;
     int ti = 0;
-    bool have_shift = false;
-    uint16_t shift_amt = 0;
     /* SHR - a right shift: it makes the shift count negative (ND-60.096.01
      * sec 2.3.8). When the SHR shift modifier has just been summed, the shift-
      * count term that FOLLOWS it must be SUBTRACTED (see the detailed note
@@ -191,11 +189,6 @@ uint16_t eval_expr(mac_state *st, const char *expr, mac_sym **undef_sym,
                 if (taddr)
                 {
                     *is_addr = true;
-                }
-                if (have_shift)
-                {
-                    acc = (uint16_t)(acc << (shift_amt & 0x0F));
-                    have_shift = false;
                 }
                 /* SHR - a right shift, it makes the count negative - inverts
                  * the sign of the shift-count term that FOLLOWS it. In a NORD
@@ -280,9 +273,12 @@ uint16_t eval_expr(mac_state *st, const char *expr, mac_sym **undef_sym,
             {
                 sign = -1;
             }
-            else if (c == '@') /* shift accumulator left by the next term */
+            else if (c == '@') /* shift the value so far left by the count after it */
             {
-                /* the value after @ is the shift count; grab it inline */
+                /* The value after @ is the shift count; grab it inline. The shift
+                 * is made here, on the value so far, so a count that ends the
+                 * expression is applied too: real FMAC-1408D gives 1@4 = 020 and
+                 * 177777@1 = 177776 (tests/mac/macro XM23).                      */
                 const char *q = p + 1;
                 char nbuf[16];
                 int ni = 0;
@@ -293,8 +289,8 @@ uint16_t eval_expr(mac_state *st, const char *expr, mac_sym **undef_sym,
                 }
                 nbuf[ni] = '\0';
                 bool a2 = false;
-                shift_amt = eval_term(st, nbuf, undef_sym, &a2);
-                have_shift = true;
+                uint16_t shift_amt = eval_term(st, nbuf, undef_sym, &a2);
+                acc = (uint16_t)(acc << (shift_amt & 0x0F));
                 p = q - 1;
             }
         }

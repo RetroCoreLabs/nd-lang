@@ -38,3 +38,17 @@ XM15
 XM16
 XM17
 XM18
+# XM19 to XM24, measured the same way on 2026-12-28: XM19 a two-parameter body line "$X @4+$Y" with the line end
+# after $Y, then "7": the lines join ("1 @4+27", one word 000047); XM20 the same with a blank after $Y (000022, 000007);
+# XM21 the same line as the LAST body line with no blank: the open line is dropped, the call writes only 7; XM22 with
+# the blank (000007, 000022); XM23 "@" outside a macro: a left shift of the value so far by the octal count after
+# it (1@4 020, 1 @4 020, 1@4+2 022, 1 @1+0 @16+1 100001, 3@1+1@16 140000, 177777@1 177776, 2@0 2); XM24 DHTAG of
+# docs/measurements/nd-source-all-units-2026-12-26/TAG-MACROS.MAC (a blank after every parameter) gives 100001
+# 000007 000210, and DHTAH, the same body with no blank after the last parameter of each line, writes NO word and
+# no diagnostic (every line joins the next and the last is left open). All 0 diagnostics.
+XM19
+XM20
+XM21
+XM22
+XM23
+XM24

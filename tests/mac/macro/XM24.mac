@@ -1,0 +1,18 @@
+
+)MCDEF DHTAG $ROF, $WIM, $TAG, $WA, $BO, $BL
+$ROF @1+$WIM @16+$TAG 
+$WA 
+$BO @4+$BL 
+]
+)MCDEF DHTAH $ROF, $WIM, $TAG, $WA, $BO, $BL
+$ROF @1+$WIM @16+$TAG
+$WA
+$BO @4+$BL
+]
+DHTAG 1,0,1,7,10,10
+DHTAH 1,0,1,7,10,10
+5
+EXIT
+%
+)LINE
+%

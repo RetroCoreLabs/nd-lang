@@ -1,0 +1,11 @@
+
+)MCDEF MA $X, $Y
+$X @4+$Y 
+7
+]
+MA 1,2
+5
+EXIT
+%
+)LINE
+%
