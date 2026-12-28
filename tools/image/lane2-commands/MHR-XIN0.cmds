@@ -1,0 +1,14 @@
+# MHR-XIN0 (MON lane high, 2026-12-28): XIN0001U-A00 with terminal type 0, to compare with sintranx m36 the same way.
+#   round62-sort-2026-12-25.md listed it "not comparable": real ran it with terminal type 0, sintranx with 93. On m36
+#   (test root, SYSTEM, SET-TERMINAL-TYPE ,0, ~/mh-keep-xin1) it printed the "Available terminal types are:" menu and
+#   "What is your terminal type?"; RETURN gave "This terminal type is unknown" / "Terminal type?"; ESCAPE gave USER
+#   BREAK AT 72477B. This row types the same on real.
+# SET-UP: base8 (it has user UTILITY), work user SYSTEM on terminal 1, MON trace on. LANE2_FILES under UTILITY:
+#   XIN0001U-A00:PROG 5dad7047510ff2ed5fe218081519a3c3 (from the sintranx test root). No debugger.
+@	30	SET-TERMINAL-TYPE ,0
+KEYS	60	(UTILITY)XIN0001U-A00\r
+SLEEP	10	
+KEYS	20	\r
+SLEEP	10	
+ESC	20
+IN:@	30	WHO-IS-ON
