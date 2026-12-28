@@ -25,14 +25,14 @@
 #   Communication Guide p.31), so that line goes over the network. The same LOAD without it, once with the mode file's
 #   six fields and once with three, shows how RT-LOADER takes the extra empty fields. READ: the answer to each LOAD
 #   word for word, and the segment number NEW-SEG gives.
-@	30	RT-LOADER
+\*	30	RT-LOADER
 \*	30	NEW-SEG PICDH,,,,,,,
 \*	60	LOAD (OTS-CRS-BRF-1)HELP-PICD01,,,,,
 \*	30	END-LOAD
 \*	30	NEW-SEG PICDJ,,,,,,,
 \*	60	LOAD (OTS-CRS-BRF-1)HELP-PICD01,,
 \*	30	END-LOAD
-@	30	EXIT
+IN:@	30	EXIT
 @	30	LIST-RT-DESCRIPTION PICD01
 @	30	LIST-SEGMENT PICD01
 @	30	WHO-IS-ON

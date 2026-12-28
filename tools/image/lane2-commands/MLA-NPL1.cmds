@@ -12,19 +12,23 @@
 #   CR LF line ends, even parity).
 # Changed 2026-12-28 after boot 754: the step after NPL-1896D waited for "IGNORED", which never comes; NPL prints
 #   "NORD PL NOVEMBER 1979" and then reads its command line with no prompt, so the row now waits for that banner,
-#   for "- MAC -" after MAC-1415C and for the DIAGNOSTICS line after )9ASSM (the texts sintranx m37 shows).
+#   for "- MAC -" after MAC-1415C and for the DIAGNOSTICS line after )9ASSM. These wait texts come from the sintranx
+#   m37 screen, not from real (NOT VALIDATED for real): if real prints something else, the wait times out, the
+#   transcript keeps the screen and the run goes on (lane2-commands.sh). No step typed inside NPL, MAC or the
+#   linker has the bare "@" form, whose look-before types ESCAPE (that is what broke boot 754): )9TSS and the
+#   linker EXIT are "IN:@".
 # READ: every line NPL prints for the compile (the end lines word for word), MAC's diagnostics line, the linker's FREE
 #   lines, what PNHEL prints, and the file list of NHEL (types and sizes of :LIST, :MAC, :BRF).
 @	30	SET-TERMINAL-TYPE ,93
 NOVEMBER 1979	30	NPL-1896D
 ERRORS DETECTED|@ *$	90	@DEV NHEL:NPL,"NHEL:LIST","NHEL:MAC"
-- MAC -	30	MAC-1415C
+MAC -	30	MAC-1415C
 DIAGNOSTICS	60	)9ASSM NHEL:MAC,,"NHEL:BRF"
-@	30	)9TSS
+IN:@	30	)9TSS
 Brl	30	BRF-LINKER-C01
 Brl	30	PROGRAM-FILE "PNHEL"
 Brl	30	LOAD NHEL
-@	30	EXIT
+IN:@	30	EXIT
 @	30	PNHEL
 @	30	LIST-FILES NHEL,TERMINAL
 @	30	WHO-IS-ON
