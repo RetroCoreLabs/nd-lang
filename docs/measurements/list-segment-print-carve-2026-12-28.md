@@ -335,3 +335,21 @@ whose registers are the same as real's.
   Which block word decides between them is not carved. The code does not hold the text address as a plain word (one
   coincidental 045411B in bank 1, at 037204B, is an instruction), so the program reaches it through a table. Boot 800's
   blocks are the quicker way to name it.
+
+### MON 320B runs S3CP's own UELOG routine (boot 798, added 2026-12-28)
+
+- **[V, boot 798 trace ring, ~/mlow-keep/b798-ring-level1.txt]:** From UE-LOGIN-C (A=022000B, which points at
+  "USER-ENVIRONMENT'"), the entry at 050726B runs on level 1 under PCR 045606, with B=144200B. The code there is S3CP's.
+  The S3CP symbol list (003-S3CP.ghidra-symbols.txt) names 050726B **UELOG** and 065034B **UUELO**.
+- **Path [V, ring]:**
+  - UELOG saves registers through 027346B.
+  - 050750B-050772B copies the caller's name byte by byte up to the "'", turning small letters into capitals.
+  - 050773B-050776B puts a CR after it.
+  - 051011B: when B-175 = 3 (D was 1 here; that word comes from the call), it calls UUELO at 065034B.
+  - UUELO copies 7 words into a table through X (STA I ,X 53, 065045B-065053B, T = 7). The first words are blanks,
+    020040B.
+  - Then come S3CP routines at 106275B (X2OLD), 101066B (PILER), 101166B (PDRIV), 053100B (HDFO1), 053200B (MNID0) and
+    more. Not read.
+- **So [I]:** 320B is not "run this text as a command line". It is a log-in routine of its own in the command processor,
+  which writes the user name into a table. Which table that is, and who reads it (UESID? 321B?), is OPEN.
+- Building it means a new record in ndmonlib for that table, so the question goes to Ronny before anything is built.
