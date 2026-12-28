@@ -162,3 +162,32 @@ named in segments-ref/SINTRAN-DATA_commoncode (FIBCK and GBTIN).
   X+3, then divides by 27B or 20B. What it returns was not worked out.
 
 The own-terminal choice is still not found in these routines. The next step is lane 2 (boot 690).
+
+## Where ENABLE-TERMINATION-HANDLING writes (for ndmonlib BUGS M256; read from code, NOT VALIDATED)
+
+From 003-S3CP.dis (L07), ENTRM 076450B / DITRM 076452B:
+
+- 076455B keeps A in B-171: 1 for ENABLE, 0 for DISABLE.
+- After the terminal number is read (076544B, through MBDYN), two paths build an address in X and a
+  value in T (B-175), then call GET1L (015013B, through 076720B), change one bit, and call PUT1L
+  (015016B, through 076722B) to write the word back:
+  - B-170 not zero (076547B): X = (B-200) * 7 + 136736B + 5 (076646B-076652B, three P-relative
+    words: 076715B = 7, 076716B = 136736B, 076717B = 5), T = 25B (076550B).
+  - B-170 zero: X = the word at 076714B (145452B), T = word 12B of a datafield found at 076554B.
+- 076666B-076673B: with B-171 not zero the bit is set (`BSET ONE 0 DA`), else cleared.
+- What GET1L and PUT1L do with T (a page table, a bank, an offset) was not read, so it is not known
+  whether the word is in the background program's RT description, in the terminal's datafield, or in
+  a table of 7-word records indexed by number. The bit for USER-BREAK and the one for FATAL-ERROR were
+  not told apart here.
+
+## Can ndmonlib keep it without a new structure? (read from ndmonlib include/ndmon/mon_session.h)
+
+- The own terminal's setting is `MonSession.bg_term` (bits 0 and 1), which needs a session.
+- MonSystem keeps per background program BAKnn, by nn - 1: `background_terminal[]` (which terminal has
+  it) and `background_restart[]`, and `background_rt[]` (the RT descriptions whose address is known).
+  A terminal gets its BAKnn only when it is first given one (`mon_background_give`, at log-in); a
+  terminal nobody has logged in on has none.
+- So keeping the setting for terminal 36 means either giving terminal 36 its BAKnn at the ENABLE
+  (which changes which BAKnn later log-ins get) or adding a per-terminal field. Both are choices, not
+  a fit into an existing record, and the carve above does not say which matches real. Stopped here:
+  the item goes to the owner as a question (M256 stays open).
