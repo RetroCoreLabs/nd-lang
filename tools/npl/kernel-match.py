@@ -1768,6 +1768,51 @@ def statement_shift(ours, getw, end):
     return 0
 
 
+# how far each way local_shifts looks for the image's place of our words, from the shift it had before. L07 U24
+# (MP-P2-PIOC-DRIV), placed by PILER alone: our words 31 above the image's at the unit start (25 of them literal cells
+# of names the image addresses ",B"), so the reach is more than that.
+LOCAL_REACH = 40
+
+
+def _window_fits(ours, getw, start, s, k):
+    """True when our K words from START all stand in the image S words away (_same_form) and at least one of them is
+    an equal word that is not 000000 (a run of zeros or of displacement-only matches is found anywhere)."""
+    real = False
+    for a in range(start, start + k):
+        o, i = ours.get(a), getw((a + s) & 0xFFFF)
+        if o is None or i is None or not _same_form(o, i):
+            return False
+        real = real or (o == i and o != 0)
+    return real
+
+
+def local_shifts(ours, getw, reach=LOCAL_REACH, k=SHIFT_BACK):
+    """{our address: S}, the image has our word at address + S. OURS: {address: our word} of one group, compared at
+    the group's distance; GETW(a): the image word at a. Going up through our words from shift 0, each word keeps the
+    shift before it when our K words before it stand there (_window_fits); else the shift nearest the one before
+    (within REACH) where the K words before it stand, else the K words after it; else it keeps the shift before.
+    A group placed by one label has our code before that label longer or shorter than the image's (a name the image
+    addresses ",B" is a literal cell in ours, L07 U24: STA I (PIXLB at our 100257 is STA ,B 43 at 100307, 30 words
+    on), so its uses are read in the image at their own place (name_rows WHERE), not at the group's distance."""
+    out, s = {}, 0
+    order = lambda x: (abs(x - s), x)
+    for a in sorted(ours):
+        for start in (a - k, a + 1):
+            hit = next((x for x in sorted(range(s - reach, s + reach + 1), key=order)
+                        if _window_fits(ours, getw, start, x, k)), None)
+            if hit is not None:
+                s = hit
+                break
+        out[a] = s
+    return out
+
+
+def local_place(ours, getw):
+    """The function our address -> the image address of our word there (local_shifts), for name_rows WHERE."""
+    shifts = local_shifts(ours, getw)
+    return lambda a: (a + shifts.get(a, 0)) & 0xFFFF
+
+
 def split_decls(seen):
     """({name: text}, {name: [texts]}) from SEEN {name: set of declaration texts}: a name given one text is decided,
     a name given more is a conflict."""
@@ -1906,7 +1951,7 @@ def mac_equates(mac_lines, names):
     return {k: v for k, v in out.items() if k not in bad}
 
 
-def name_rows(rows, mac_lines, names, values, getw, line_names=None, equated=False, quoted_lines=None):
+def name_rows(rows, mac_lines, names, values, getw, line_names=None, equated=False, quoted_lines=None, where=None):
     """Every listing row that is a use of one outside name: (name, address, our word, image word, quoted). QUOTED is
     True when QUOTED_LINES ({MAC line: outside names that stand only between quotes on its NPL line}, quoted_only)
     has the name for the row's MAC line (quoted_use_kind reads it). ROWS: parse_listing
@@ -1916,7 +1961,9 @@ def name_rows(rows, mac_lines, names, values, getw, line_names=None, equated=Fal
     image has a word there. A literal operand "(v" (a SYMBOL is written as its value) counts when LINE_NAMES ({MAC line:
     outside names on its NPL line}) has exactly one name of value v. A local name a MAC line "LOCAL=NAME" equates to
     an outside name (our npl's "INTEGER ARRAY 9CLOC=9CLO0" is "9CLOC=9CLO0") counts as that outside name only with
-    EQUATED True, and then only such rows are given (the uses array_cell_kind reads)."""
+    EQUATED True, and then only such rows are given (the uses array_cell_kind reads). WHERE(a): the image address of
+    our word at a (local_place); the address given is then the image's (a cell is read from there). None: the same
+    address."""
     alias = mac_equates(mac_lines, names) if equated else {}
     for macline, addr, words, _sym in rows:
         if not words or not 0 < macline <= len(mac_lines):
@@ -1935,9 +1982,10 @@ def name_rows(rows, mac_lines, names, values, getw, line_names=None, equated=Fal
             hit = line_names_of_value(line_names, macline, names, values, int(MAC_LITERAL.match(ops[0]).group(1), 8))
         if len(set(hit)) != 1:
             continue
-        img = getw(addr)
+        at = where(addr) if where else addr
+        img = getw(at)
         if img is not None:
-            yield hit[0], addr, ours, img, hit[0] in (quoted_lines or {}).get(macline, ())
+            yield hit[0], at, ours, img, hit[0] in (quoted_lines or {}).get(macline, ())
 
 
 LISTING_LABEL = re.compile(r"^([0-9A-Z]+)\s*:(?!=)")
@@ -2098,7 +2146,8 @@ def quoted_use_kind(kind, image, quoted):
     return kind
 
 
-def image_kinds(rows, mac_lines, names, values, getw, line_names=None, quoted_lines=None, quoted_sums=None):
+def image_kinds(rows, mac_lines, names, values, getw, line_names=None, quoted_lines=None, quoted_sums=None,
+                where=None):
     """The image_kind of every outside name, from our listing: every use name_rows gives (the arguments are its own);
     a quoted use's kind through quoted_use_kind; a quoted sum of SYMBOLs (QUOTED_SUMS, quoted_sum_rows) that our npl
     writes as AAA v and the image adds through a cell holding v (arg_kind "cell") makes every name of the sum "disp":
@@ -2106,10 +2155,11 @@ def image_kinds(rows, mac_lines, names, values, getw, line_names=None, quoted_li
     probes KR04..KR06) and AAA v only when all are SYMBOLs (KR07). Which of the names ND declared DISP that word does
     not say; all DISP is one declaration the real compiler writes the image's word for.
     Returns ({name: kind}, {name: [kinds]}, {name: image word}): a name whose rows give more than one kind is
-    left out of the first and put in the second."""
+    left out of the first and put in the second. WHERE: the image address of each of our words (name_rows), for the
+    name uses; the argument and quoted-sum rows are read at their own address."""
     seen = {}
     for name, addr, ours, img, quoted in name_rows(rows, mac_lines, names, values, getw, line_names,
-                                                   quoted_lines=quoted_lines):
+                                                   quoted_lines=quoted_lines, where=where):
         v = values[name]
         k = (image_kind(ours, img, addr, v, getw) or width_kind(ours, img, v) or disp_array_kind(ours, img, v)
              or symbol_kind(ours, img, v))
@@ -2127,7 +2177,8 @@ def image_kinds(rows, mac_lines, names, values, getw, line_names=None, quoted_li
                 seen.setdefault(n, []).append(("disp", img))
     # an array placed on an outside name: only through its MAC equate (an array declared on the name itself is the
     # name's own array, "INTEGER ARRAY NAME", and its ",X I" cell holds the value too)
-    for name, addr, ours, img, _q in name_rows(rows, mac_lines, names, values, getw, line_names, equated=True):
+    for name, addr, ours, img, _q in name_rows(rows, mac_lines, names, values, getw, line_names, equated=True,
+                                               where=where):
         k = array_cell_kind(ours, img, addr, values[name], getw)
         if k:
             seen.setdefault(name, []).append((k, img))
@@ -2248,13 +2299,13 @@ def base_loaded(getw, addr, base, word):
             return False
 
 
-def listing_base_uses(rows, mac_lines, names, values, getw, line_names=None, quoted_lines=None):
+def listing_base_uses(rows, mac_lines, names, values, getw, line_names=None, quoted_lines=None, where=None):
     """The uses of outside names whose value does not fit a DISP, from our listing (name_rows, the same arguments):
     [(name, address, image word, GETW)] for every row where the image word is the same memory reference operation as
-    ours (GETW goes with each use: base_loaded reads the image before it)."""
+    ours (GETW goes with each use: base_loaded reads the image before it). WHERE: as name_rows."""
     out = []
     for name, addr, ours, img, quoted in name_rows(rows, mac_lines, names, values, getw, line_names,
-                                                   quoted_lines=quoted_lines):
+                                                   quoted_lines=quoted_lines, where=where):
         if disp_fits(values[name]):
             continue
         a, b = _mri(ours), _mri(img)

@@ -320,10 +320,13 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
                 ik = main
             eq, n, diffs = compare(rows, glo, ghi, images[ik])
             grows = [r for r in rows if glo <= r[1] < ghi]
+            # each name use is read where the image has that word (kernel-match.local_place): a group placed by one
+            # label has our code before it longer or shorter than the image's (L07 U24, 2026-12-28)
+            where = km.local_place({a + k: w for _m, a, ws, _s in grows for k, w in enumerate(ws)}, images[ik].get)
             kinds, conf, iwords = km.image_kinds(grows, ml, names, values, images[ik].get, lnames, qnames,
-                                                 quoted_sums=qsums)
+                                                 quoted_sums=qsums, where=where)
             gplaced[len(out)] = (rows, images[ik])
-            buses.extend(km.listing_base_uses(grows, ml, names, values, images[ik].get, lnames, qnames))
+            buses.extend(km.listing_base_uses(grows, ml, names, values, images[ik].get, lnames, qnames, where=where))
             for nm, k in kinds.items():
                 t = km.image_decl(k, nm, values[nm], iwords[nm])
                 if t is not None:

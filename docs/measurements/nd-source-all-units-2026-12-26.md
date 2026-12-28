@@ -1632,3 +1632,59 @@ both the `8BACS` and the `-8BACS` code. That `-8BACS` region in U03 is not close
 CFLOGDV, FIBCK, GBTIN and FPITS (152 words) until the next `"` line (`"BADAD`). Not changed here.
 
 `ctest -R 'npl|mac' </dev/null` on the same build: 23 of 23 passed. `tools/npl/test_kernel_match.py`: 199 of 199.
+
+## U24: the 25 words before PILER are literal cells of names L07 addresses ",B" (2026-12-28)
+
+Question: where does our U24 `MP-P2-PIOC-DRIV` write more words than L07 before PILER (25 words, in steps)? Walked
+line by line: our listing (origin of the run, 017-S3SMPIT) against the address column of ND's listing (the unit file
+in NDInsight `SINTRAN/NPL-SOURCE/NPL`), and our words against the L07 words at ND's address + 200.
+
+Every step is a `*)FILL` line (the literal pool our MAC writes there). No other statement differs in length.
+
+| ND listing line (address) | Our pool | L07 pool | Extra in ours |
+|---|---|---|---|
+| 247 `*)FILL` (100043) | 000034 033616 | 033616 | 1: RTBOX (34) |
+| 279 (100127) | 50 43 41 42 44 46 101066 | 101066 | 6: PXT, PIXLB, PIPAT, PIPAX, PIXTA, PIXDX |
+| 333 (100265) | 43 41 42 44 46 70 50 101144 101066 | 101144 101066 | 7: the same and PXL (70) |
+| 376 (100340) | 47 101001 45 43 | 101007 | 3: PIXXR, PIXAR, PIXLB |
+| 413 (100454) | 43 100531 47 100763 | 100541 100771 | 2: PIXLB, PIXXR |
+| 479 (100654) | 13 words | 7 words | 6: PXT, PIXLB, PIPAT, PIPAX, PIXXR, PIXAR |
+
+Total 25. Each extra cell holds the list value of a name of the prelude that ours declares global (`INTEGER PIXLB`,
+`DOUBLE RTBOX`, `INTEGER ARRAY PXT` ...), so ours writes `STA I (PIXLB` and a cell; L07 writes `STA ,B 43` (004443
+at 100307), `LDD ,B 34` (024434 at 100175), `LDA ,X ,B 50` (046450 at 100254): in ND's build these are DISP names
+(a declaration kind, not a macro and not B50).
+
+**Real NPL.** Probe `tests/npl/probes/DB01-DISP-DBL` (new, in MANIFEST), real NPL-1896D on the ND-100 oracle lane:
+`DISP 34; DOUBLE RTBOX; PSID`, `DISP 43; INTEGER PIXLB; PSID`, `DISP 50; INTEGER ARRAY PXT; PSID`, then
+`AD:=RTBOX; AD=:RTBOX; A=:PIXLB; A:=PXT(X)` gives `LDD ,B RTBOX`, `STD ,B RTBOX`, `STA ,B PIXLB`, `LDA ,X ,B PXT`
+and no pool word, 0 errors. Our npl writes the same text (no compiler change).
+
+**Why the image rules did not find them.** U24 is one group placed by PILER. Our code before PILER is longer, so
+`image_kinds` read each use at our address, up to 31 words away from the image's own word (STA I (PIXLB at our
+100257 was read against a pool word); no kind was found, the cells stayed, and the code stayed long.
+
+**Rule added.** `kernel-match.local_shifts` / `local_place`: through a group's words from shift 0, each word takes
+the shift (within 40 words of the one before) where our 4 words before it, else the 4 after it, stand in the image
+(`_same_form`, at least one equal word not 000000). `name_rows`, `image_kinds` and `listing_base_uses` take
+`where` and read each name use, and its cell, at the image's address. `all_units.py` passes it per group. No name
+or address is keyed. Test in `tools/npl/test_kernel_match.py` from the U24 words (100250-100257 against 100300-100307),
+seen failing first against HEAD's kernel-match.py (`AttributeError: local_place`): 201 checks pass.
+
+**Run.** Release build of the working tree in a new WSL `/tmp` folder (deleted after), every npl and mac call under
+`ulimit -v 2000000` and `timeout 60`, J units in the corpus, both `--build-macros` files, `--rounds 20`,
+`--build-listing s3vs-4.symb`. Before: `result-L07-placement.json` (70,179 / 77,154). After:
+`nd-source-all-units-2026-12-26/result-L07-local-place.json`, **70,965 / 77,107** (+786). Changed units, the other
+38 the same:
+
+| Unit | Before | After | New declarations |
+|---|---|---|---|
+| U24 | 163/764 | 738/739 | RTBOX, PXT, PXL, PIXLB, PIPAT, PIPAX, PIXTA, PIXDX, PIXXR, PIXAR, PIXAD DISP (11) |
+| U30 | 6174/7718 | 6347/7703 | 16, e.g. PUNDF DISP array, IOBFP, DBFPA, SCPMB DISP |
+| U08 | 1122/1163 | 1141/1161 | ERROR, BUSY DISP pointers; CDRG's declaration no longer given |
+| U37 | 6569/6738 | 6588/6737 | XWAIT DISP 55 |
+| U26 | 1309/2128 | 1309/2124 | FFMAX, DBHOL DISP; 0 more equal |
+| U15 | 917/1097 | 917/1097 | CMCLG INTEGER; 0 more equal |
+| U33 | 1519/1869 | 1519/1869 | NONTT, TTMWA INTEGER; 0 more equal |
+
+None worse. `ctest -R 'npl|mac' </dev/null`: 23 of 23 passed. Open: U24's last differing word; why U08 lost CDRG.

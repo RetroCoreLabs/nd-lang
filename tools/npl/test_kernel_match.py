@@ -1281,5 +1281,19 @@ check("only zero words: a range of 000000 holds no program; a word not 0 or no w
       km.only_zero_words({0o77704: 0, 0o77705: 0}.get, 0o77704, 0o77710)
       and not km.only_zero_words({0o77704: 0, 0o77705: 0o146145}.get, 0o77704, 0o77710)
       and not km.only_zero_words({}.get, 0o77704, 0o77710))
+# local_place: L07 U24 (MP-P2-PIOC-DRIV), one group placed by PILER. Our words 100250-100257 (COPY DX SD; NXXTB@3
+# LDATX; SKP SL DA EQL; JMP *+21; STT ,B MCURB; STX ,B LCURB; NXLB@3 LDATX; STA I (PIXLB) stand in 017-S3SMPIT 30
+# words on, at 100300-100307, where the last is STA ,B 43 (004443): PIXLB is a DISP 43 there, which the group's
+# distance (shift 0, the image's pool words 000050 ... there) cannot see.
+LPWORDS = [0o146117, 0o143350, 0o140045, 0o124021, 0o010437, 0o014440, 0o143360]
+LPO = {**{0o100250 + k: w for k, w in enumerate(LPWORDS)}, 0o100257: 0o005021}
+LPI = {**{0o100300 + k: w for k, w in enumerate(LPWORDS)}, 0o100307: 0o004443,
+       **{0o100250 + k: w for k, w in enumerate([0o50, 0o43, 0o41, 0o42, 0o44, 0o46, 0o101066, 0o044436])}}
+LPW = km.local_place(LPO, LPI.get)
+check("local place: our STA I (PIXLB is read 30 words on, where the image has STA ,B 43: a DISP",
+      LPW(0o100257) == 0o100307 and km.image_kind(0o005021, LPI.get(LPW(0o100257)), LPW(0o100257), 0o43, LPI.get)
+      == "disp")
+check("local place: words that stand at their own address keep shift 0",
+      km.local_shifts(LPO, LPO.get) == {a: 0 for a in LPO})
 
 sys.exit(1 if FAILS else 0)

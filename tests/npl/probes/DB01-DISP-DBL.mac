@@ -1,0 +1,15 @@
+
+RTBOX=34
+PIXLB=43
+PXT=50
+              S=*
+LDD     ,B    RTBOX
+STD     ,B    RTBOX
+STA     ,B    PIXLB
+LDA ,X  ,B    PXT
+EXIT
+)FILL
+%
+)LINE
+%
+
