@@ -2211,3 +2211,22 @@ NOTIS folder, with md5). The row has to be run again before the compare with sx/
 1987-11-01`, `SLUT` gives `IR:EXIT NOTIS-IR` and `@`; WHO-IS-ON before and after shows only SYSTEM (1, 670). sx tr58: the same
 banner and `IR:EXIT NOTIS-IR`, `@`. The one change is the set-up, already known: the sx test root has a terminal type set, so
 sx does not ask the type question.
+
+## Boot 781 (NOTIS-DRAW4 with the five files) against sx/tr55, 2026-12-28
+
+Files on lane 2: WSL `~/mlow-keep/b781-*`. Checked myself: `b781-images.txt` lists all five files with md5 f908b965,
+44407c74, 317c74d6, e9403284, 85257c03, and `b781-files-after.txt` shows them as (NOTIS)DRAW0-B04..DRAW3-B04:PROG and
+(NOTIS)DUMP-DRAW-B-100:MODE.
+
+**First difference: the `@MODE` line itself.** Same input on both, `@MODE (NOTIS)DUMP-DRAW-B-100:MODE,,,,,` as user SYSTEM.
+- Real (`b781-session.log`, `b781-transcript.txt`): one empty line, then `@`. No line of the load file is shown, no error.
+  LIST-REENTRANT then shows only CAT-CAT5-B, NC-A, BACKUP-SYSTEM-I; `NOTIS-DRAW-B` gives `NO SUCH FILE NAME`.
+- sx tr55 (`~/notis-lane/sx/tr55/transcript.txt` line 16 on): the load file's lines are shown one by one (the `@ ====`
+  header, `@SCHEDULE 503B`, `@DELETE-REENTRANT NOTIS-DRAW-B`, `@RT-LOADER`, `REAL TIME LOADER, SINTRAN III VSX - L`, ...),
+  and NOTIS-DRAW-B is made and starts.
+
+So on real SINTRAN this MODE line did not run the file's commands; on sx it did. Why real did nothing is NOT VALIDATED.
+Not yet read: which MON calls the real @MODE made (the MON trace `b781-emulator.err` mixes all programs and has no line
+marking where @MODE starts), and whether real treats the empty fields `,,,,,` or the parity bits of the file
+(the file has bit 7 set on its bytes) differently. Next step: a row that runs `@MODE (NOTIS)DUMP-DRAW-B-100:MODE` with
+no extra fields, and one with `,TERMINAL`, to see which form real accepts.
