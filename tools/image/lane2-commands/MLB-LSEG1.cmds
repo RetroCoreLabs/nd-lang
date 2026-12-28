@@ -1,0 +1,21 @@
+# MLB-LSEG1 (MON lane low, 2026-12-28, for main, Q127): what LIST-SEGMENT prints for a segment, to build it in ndmonlib.
+#   Boot 209 measured only LRP (CLEAR-DEVICE.PROG, its program from 021352B): FIRST PAGE 110B LENGTH 7B, SEGMENT FILE
+#   0B, MASS. ADR 17763B (LRSI) and 17772B (LRSJ), "WPM RPM FPM", "DEMAND REE-SUB OK". ndmonlib records LOGAD 0100 for
+#   every load (measured only on the DS segments, from address 0). This row loads DS-SEG1-D04 (from 0) and LRP again,
+#   lists both by name and by number, and lists a SINTRAN segment and a free one, to settle FIRST PAGE, LENGTH and the
+#   page-bit lines. MASS. ADR waits for Ronny (Q156); this only records it.
+# SET-UP: a copy of WSL ~/mlow-bA/base8.img (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on, no
+#   debugger. LANE2_FILES: ~/sintranx-test/root/NOTIS/DS-SEG1-D04.PROG as (SYSTEM)DS-SEG1-D04:PROG and
+#   ~/sintranx-test/root/SYSTEM/CLEAR-DEVICE.PROG as (SYSTEM)LRP:PROG.
+# READ: every LIST-SEGMENT reply in full; the numbers LIST-FREE-SEGMENTS shows before and after.
+@	30	LIST-FREE-SEGMENTS
+@	120	LOAD-REENTRANT-SEGMENT (SYSTEM)DS-SEG1-D04 DS1D
+@	120	LOAD-REENTRANT-SEGMENT (SYSTEM)LRP LRSK
+@	30	LIST-FREE-SEGMENTS
+@	30	LIST-SEGMENT DS1D
+@	30	LIST-SEGMENT LRSK
+@	30	LIST-SEGMENT 132
+@	30	LIST-SEGMENT 133
+@	30	LIST-SEGMENT 1
+@	30	LIST-SEGMENT 77
+@	30	LIST-SEGMENT NOSUCHSG

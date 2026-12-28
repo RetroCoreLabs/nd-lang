@@ -1,0 +1,36 @@
+# MLB-GUSR3 (MON lane low, 2026-12-28, for lane 7 and main): MLB-GUSR2 with a step flag after EVERY command, so the
+#   stops at 050053B / 054563B (PCR 021606) can be read while the row waits; no fixed waits. Why: in boot 749 a
+#   050053 stop sat unread while rows 7-11 typed, and they timed out. An ESC after each LIMERICKS start returns to @
+#   (in 749 the program held the terminal and the following lines went to it).
+# SET-UP: as MLA-GAMES1 (fresh base8, SYSTEM, MON trace on, debugger 4757 (attach after the first @), floppy unit 0 = GAMES 03e960c66676df90cccfe16508b0a5db).
+#   name forms finds LIMERICKS; in each SLEEP after ENTER-DIRECTORY the debugger reads word 0 of directory-table
+#   entries 0 and 40 (130143B + index*30B, entry 40 at 131343B; lane 7 round62-sort 9.27: the user walk takes only
+#   bits 15 and 14 set, bit 11 clear).
+WAITFLAG	1800	attached
+@	30	SET-TERMINAL-TYPE ,93
+WAITFLAG	1800	step1
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+WAITFLAG	1800	step2
+@	30	LIST-DIRECTORIES-ENTERED
+WAITFLAG	1800	step3
+@	30	LIST-USERS GAMES:
+WAITFLAG	1800	step4
+@	30	LIST-FILES (GAMES:GAMES)
+WAITFLAG	1800	step5
+@	60	(GAMES)LIMERICKS
+ESC	20	
+WAITFLAG	1800	step6
+@	60	(GAMES:GAMES)LIMERICKS:PROG
+ESC	20	
+WAITFLAG	1800	step7
+@	30	RELEASE-DIRECTORY GAMES
+WAITFLAG	1800	step8
+@	30	ENTER-DIRECTORY GAMES,FLOPPY-DISC-1,0
+WAITFLAG	1800	step9
+@	30	LIST-DIRECTORIES-ENTERED
+WAITFLAG	1800	step10
+@	60	(GAMES:GAMES)LIMERICKS
+ESC	20	
+WAITFLAG	1800	step11
+@	30	RELEASE-DIRECTORY GAMES
+WAITFLAG	1800	step12
