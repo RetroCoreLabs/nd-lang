@@ -189,3 +189,24 @@ r64-end-of-file-rows-2026-12-26.md (sizes and leading zero bytes) **[R]**.
 
 So 15 of 17 are SAME by existing boots (one by its siblings). FS and RTC are not measured, and both are LOAD-BINARY
 (commands, MON high). A row with `LOAD-BINARY (RONNY)FS` and `LOAD-BINARY (BPUN-FILES)RTC` would close them.
+
+## Round 81's five rows that still differ from real (round62-sort 9.44), where they part (added 2026-12-28)
+
+Read from round62-sort-2026-12-25.md sections 9.20 and 9.26 (lane 7's decodes of the real boots) and the stored
+round-81 MON logs in `~/ts62-work/res-r81-*.json`. The stored logs hold only the end of each log (UE-RUN-NO-B02's
+starts at call #65), so a first parting before that cannot be read from round 81 **[R]**. Lane 7 says none of the
+five are its rows. It also warns that in a round each row runs after other programs on terminal 37 in one sintranx
+process, and state can carry over (ACCRT-F00: word 223B left by TELNET-SERV-B05).
+
+| Row | Real (boot) | Round 81 | First parting | Owner | Measured? |
+|---|---|---|---|---|---|
+| CC-COM-100 | 670: held in 50B OpenFile from 160106B, ESCAPE USER BREAK AT 2176B. 708 (run alone, later ESCAPE): 50B returns skip A=101, then the same calls as sintranx, USER BREAK AT 154020B | the 50B returns, then 1B loop from 154021B | none in 708: the same as sintranx. 670's hold matches a too-early ESCAPE (9.26: about 4 s after the name, two boots at once), NOT VALIDATED; row MLC74-HLD3 tests that | lane 7 (HLD3) | yes (708); the 670 cause is open |
+| TELEFIX-A-RECE-C | 670: ESCAPE prints `*** TELEFIX-RECEIVER ABORTED ***` and logs the terminal out (`--EXIT--`) | the same byte protocol (1B, then 2B NAK, DEL, DEL, ETX on T=1, over and over); ESCAPE gives nothing and the program keeps running | at the ESCAPE: real runs the program's own escape path, sintranx does not. Which call sets that path (an escape handler or a 1B break) is not read | MON lane low (ESCAPE) | the screen yes (670); the mechanism no |
+| UE-RUN-NO-B02 | 678 (on the CONSOLE, terminal 1, early ESCAPE): a 13-call loop (34B, 312B, 33B, 312B/321B, 260B, 312B, 262B, 143B from 117016B, 13B), no 2B; USER BREAK AT 116457B | terminal 37: 2B NUL bytes to T=45B (the stored log ends them at #68; 48 in all by lane 7), 3B, 4B, 1B "H", 312B, 321B (function 4), two 317B ExecuteCommand, 0B | not comparable yet: real ran on the console, the round on terminal 37. UE-PMAN-NO-B00 was "different" in the same way until boot 717 ran it on terminal 39, where it matched call for call | MON lane high (row needed) | no: needs a real run on an ordinary terminal (as boot 717) |
+| UE-RENAME-A01 | 666: does not end; 215B scans, 145 × 267B, ESCAPE USER BREAK AT 2176B; nothing deleted | 215B scan, 54B deletes DDBTABLES-E:VTM, 0B | 215B call 136 (entry 207B): real answers 247B, sintranx finds NFS-PLACE-PM-A00:PROG and five more. Those are test-root SYSTEM files that base8 does not hold, so this is set-up, not the 215B handler | lane 7 / core (test root) | yes (666); why real never deletes is open |
+| UEER-RENAME-D00 | 666: does not end; USER BREAK AT 42212B | finds the file already gone and ends | follows UE-RENAME-A01 (it runs after it and finds the file deleted) | as UE-RENAME-A01 | yes (666) |
+
+What would settle the open ones:
+- UE-RUN-NO-B02: a real run on terminal 39, as boot 717 did for UE-PMAN-NO-B00, with HELP typed and a late ESCAPE.
+- UE-RENAME: a real run with the same SYSTEM files as the test root (lane 7's note).
+- TELEFIX: the ESCAPE carve.
