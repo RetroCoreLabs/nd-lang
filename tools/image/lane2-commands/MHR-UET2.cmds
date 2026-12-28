@@ -1,0 +1,30 @@
+# MHR-UET2 (MON lane high, 2026-12-28): UE-RUN-NO-B02 and UE-PMAN-NO-B00 run from terminal 2, not the console.
+#   Boot 678 ran both on terminal 1 (the console). UE-RUN looped: its 143B (ExecutionInfo) answered D=T=1 X=12B, then 13B
+#   with A=1, back to 34B. sintranx m36 on terminal 36 answered D=T=44B and went on. UE-PMAN was held in its 262B at
+#   P=133634B. Questions: does UE-RUN still loop when its terminal is not 1, and is UE-PMAN's 262B hold a console-only
+#   effect? (docs/measurements/ue-pman-262b-hold-2026-12-28.md)
+# SET-UP: as MLC74-CTL2 (boot 678): base8u, the prep that gives USER-ENVIRONMENT its friends SYSTEM and RT, each RWA-D
+#   (mlow-ue1f-prep.sh); guest MON trace on (ND100X_GUEST_MON_TRACE=1); LANE2_TELNET_PORT on a free port. LANE2_FILES
+#   under USER-ENVIRONMENT: UE-RUN-NO-B02:PROG 2f7ce78197f496454e6553f798385775, UE-PMAN-NO-B00:PROG
+#   55f70497de3507e304508c4ea98aa1df. The console stays logged in as the work user and types nothing until the end.
+#   Terminal 2 logs in as USER-ENVIRONMENT (empty password, as in 678). Read in the MON trace: the 143B answer and whether
+#   the 262B returns, for each program.
+2:KEYS	10	\r
+SLEEP	5	
+2:ESC	20	ENTER
+2:KEYS	20	USER-ENVIRONMENT\r\r
+2:@ *$	30	SET-TERMINAL-TYPE ,93
+2:KEYS	60	UE-RUN-NO-B02\r
+SLEEP	30	
+2:KEYS	20	HELP\r
+SLEEP	10	
+2:KEYS	10	\033
+2:@ *$	30	SET-TERMINAL-TYPE ,93
+2:KEYS	60	UE-PMAN-NO-B00\r
+SLEEP	30	
+2:KEYS	20	HELP\r
+SLEEP	10	
+2:KEYS	10	\033
+2:@ *$	30	WHO-IS-ON
+2:END|@ *$	60	LOGOUT
+@|[:?] *$	30	WHO-IS-ON
