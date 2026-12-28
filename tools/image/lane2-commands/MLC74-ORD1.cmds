@@ -1,0 +1,38 @@
+# MLC74-ORD1 (lane 7, 2026-12-28): where F32-MAC-1628C's 54214 and DS-DDSEG-D04's silence in boot 665 come from.
+#   Boot 665 (row MLC74-PRV1) loaded, in one session: ... WINCH-TO-FLO-E00 (ERROR 24 AT 54214), F32-MAC-1628C (ERROR 24
+#   AT 54214, its own error block 7 s after WINCH's), DS-DDSEG-D04 (nothing printed, no error block, ESCAPE gives @).
+#   Loaded first after a log-in (boot 686, row MLC74-PRV2): F32-MAC-1628C gives ERROR 24 AT 145622, DS-DDSEG-D04 ERROR
+#   24 AT 72235 (round62-sort-2026-12-25 section 9.20). Lane 2 has shown that a :BPUN can run code left in memory by
+#   the program before it (sintranx-stops-2026-12-02 section 5, MAC-1415C). The blocks after the '!' [V, read from the
+#   files]: WINCH-TO-FLO-E00 0..54346B, F32-MAC-1628C 145000B..177777B, DS-DDSEG-D04 0..177535B; so 54214B lies in
+#   WINCH's block and not in F32's. Each file's text preamble before the '!' (two octal numbers): WINCH 000000 164316,
+#   F32 000000 164316, DS-DDSEG 012514 177536; what each number means is NOT VALIDATED here.
+#   This row runs the same three in 665's order, with the debugger, so P and every register are read at each start.
+# SET-UP: base8, user SYSTEM (ND_WORK_USER=SYSTEM); guest MON trace on; LANE2_DEBUGGER on a free port; no floppy.
+#   LANE2_FILES under SYSTEM, from the test root (as in row MLC74-PRV1):
+#     WINCH-TO-FLO-E00:BPUN 5b59bc0708d6c318e834385f77dbed3d (FLOPPY-USER)
+#     F32-MAC-1628C:BPUN    9f9a5ba9c4bfd673b93a3409f0175ebc (BPUN-FILES)
+#     DS-DDSEG-D04:BPUN     41eee4f3884c83af60207acfc97ce7b5 (NOTIS)
+# DEBUGGER: check the attach with debug_status first; a failed continue means re-attach and continue at once.
+#   Turn the CPU trace ring on (debug_set_cpu_tracing) before the first LOAD-BINARY.
+#   Stops, armed before the first LOAD-BINARY: 164316B (the preamble number shared by WINCH and F32), 177536B (DS-DDSEG's),
+#   and the three error addresses 54214B, 145622B and 72235B. 54214B is hit by WINCH first: read, continue.
+#   At every hit: P, all registers, the PCR and the level, and the CPU trace ring (the last instructions before the hit).
+#   The first hit after each LOAD-BINARY is that program's start: once its PCR is known, put the PCR condition on the
+#   remaining stops (other programs at the same addresses must not stop the machine).
+#   For DS-DDSEG-D04: if no stop hits within its wait, pause, read P, PCR, level and the trace ring, then continue.
+#   Read 16 words at 54200B before and after F32-MAC-1628C's LOAD-BINARY (is WINCH's code still there?).
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	LOAD-BINARY WINCH-TO-FLO-E00\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	LOAD-BINARY F32-MAC-1628C\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	LOAD-BINARY DS-DDSEG-D04\r
+SLEEP	30	
+KEYS	20	HELP\r
+ESC	20
+IN:@	30	WHO-IS-ON
