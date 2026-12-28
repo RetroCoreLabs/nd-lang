@@ -1,0 +1,57 @@
+{
+ "note": [
+  "L07-REBUILT-LINES: LINES REBUILT FROM THE L07 IMAGE WORDS. THE REBUILT TEXT IS NOT ND'S TEXT.",
+  "Each rule names the files it is applied to (all_units.py --rebuilt-lines, rebuilt_lines): the damaged lines, as",
+  "they stand in ND's file (line end CR dropped), are found exactly once and replaced by the rebuilt lines, in a copy",
+  "the run compiles (WORK/Unn/unit.rebuilt.NPL) and in the run's copy of the build listing. ND's files are not changed.",
+  "A rule that does not match exactly once stops the run."
+ ],
+ "rules": [
+  {
+   "id": "U33-075111",
+   "in": [
+    "RP-P2-1.NPL",
+    "s3vs-4.symb"
+   ],
+   "lines_in_nd_file": "RP-P2-1.NPL 761-780 (s3vs-4.symb 32156-32175)",
+   "damage": [
+    "Line 761 is cut after 'ZPREG-1=:ZPREG; G' and goes on with the tail of line 207's comment ('CHECK IF",
+    "PROGRAM USING ND-500'); lines 762-779 are lines 208-225 again (addresses 072514-072617, back from 075111);",
+    "line 780 is line 226 cut after 'CALL FAR USSLO' and goes on with 'O RETSTUPR'. The next line is at 075115."
+   ],
+   "evidence": [
+    "L07 carve 016-S3SRPIT (load address 032000), words at the listing addresses (distance 0 for this group):",
+    "075111 044407 LDA 7,B (ZPREG=000007, SYMBOL lists); 075112 172777 AAA -1; 075113 004407 STA 7,B;",
+    "075114 125041 JMP I *+41, cell 075155 = 010331 = RETST (L07 lists: RETST=010331). 075115 014412 is the",
+    "first word of the line at 075115. Four words, 075111-075114, and nothing for lines 762-779: their text has no",
+    "words at 075111-075114, and their addresses (072514-072617) are those of lines 208-225, which have their own",
+    "words there. Same statement in the same unit at line 556 (074361: ZPREG-1=:ZPREG; GO RETSTUPR)."
+   ],
+   "damaged": [
+    "075111                ZPREG-1=:ZPREG; GCHECK IF PROGRAM USING ND-500",
+    "072514          X:=X.MESSBUFF",
+    "072515          T:=5MBBANK; *AAX 500TU; LDDTX",
+    "072520          AD=:BD5TUSED                                        % ND-500 TIME USED",
+    "072521          X:=BCINDX; T:=MBSPRTAB; *AAX 5DTU1; LDDTX",
+    "072525          IF D><B5TU2 OR A><B5TU1 GO FAR SAMPLE               % ANY ND-500 CPU TIME USED?",
+    "072533   *\"8BACS",
+    "\"072533   NO500: *ION",
+    "072534          T:=MBSPRTAB; X:=BCINDX; *AAX 1TUSE; LDDTX",
+    "072540          IF D><BCD2TI OR A><BCD1TI GO FAR SAMPLE             % ANY ND-100 CPU TIME USED?",
+    "072546          T:=MBSPRTAB; *AAX 9IVAL-1TUSE; LDATX",
+    "072551          IF A><B1COUNT GO FAR SAMPLE                         % ANY TERMINAL I/O?",
+    "072554          GO MBTMOUT; *)FILL",
+    "072607",
+    "072607   INTEGER CTLREP",
+    "072610   MBTMOUT: T:=MBSPRTAB; X:=BCINDX; *TTMCO@3 LDATX            % NO ACTIVITY, INCREMENT PASSIVE TIME",
+    "072613          A+1=:CTTMCOUNT; *TTMCO@3 STATX",
+    "072616          *BPLOG@3 LDATX",
+    "072617          A=:CBPLOGDV",
+    "072620          X:=CCBPTERM; CALL FAR USSLOO RETSTUPR"
+   ],
+   "rebuilt": [
+    "075111                ZPREG-1=:ZPREG; GO RETSTUPR      % REBUILT FROM L07 WORDS 075111-075114, NOT ND'S TEXT"
+   ]
+  }
+ ]
+}

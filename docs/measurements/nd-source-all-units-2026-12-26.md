@@ -1959,3 +1959,18 @@ checks pass.
 | U44 | 608/608 | 608/608 | 9CLO0 / 9CLO1 are now globals from the prelude, so the image rule lists nothing new |
 
 `ctest -R 'npl|mac' </dev/null` on the same build: 23 of 23 passed. No npl or mac change.
+
+## U33's lost line rebuilt from L07 (2026-12-28, owner's decision)
+
+ND's RP-P2-1.NPL is damaged at lines 761-780: line 761 is cut after `ZPREG-1=:ZPREG; G`, lines 762-779 are lines
+208-225 again, and line 780 is line 226 cut and joined to `O RETSTUPR`. L07 (016-S3SRPIT) holds four words at
+075111-075114: `LDA 7,B; AAA -1; STA 7,B; JMP I` through a cell holding RETST, which is `ZPREG-1=:ZPREG; GO
+RETSTUPR` (the same statement is at line 556, 074361), and no words for the repeated lines.
+
+`L07-REBUILT-LINES.json` holds the rule: the damaged lines as they stand in ND's file, the rebuilt lines, and the
+evidence. `all_units.py --rebuilt-lines L07-REBUILT-LINES.json` applies it to a copy of the unit
+(`WORK/Unn/unit.rebuilt.NPL`) and of the build listing; ND's files are not changed. A rule whose damaged lines are
+not found exactly once stops the run. The rebuilt text is not ND's text.
+
+Run (three macro files, `--rounds 20`, `--build-listing`, `--rebuilt-lines`): **71,712 / 77,308**
+(`result-L07-rebuilt-lines.json`), against 71,663 / 77,373. Only U33 changed: 1520/1868 -> 1569/1803.

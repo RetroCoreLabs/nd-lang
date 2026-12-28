@@ -33,6 +33,7 @@ import importlib.util
 import json
 import os
 import re
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 P2 = os.path.join(HERE, "..", "nd-source-pilot2-2026-12-26")
@@ -160,6 +161,44 @@ def closed_unit(unit, work):
         unit = os.path.join(work, "unit.closed.NPL")
         open(unit, "wb").write("\n".join(closed).encode("latin-1"))
     return unit, added, still_open
+
+
+def load_rebuilt_rules(path):
+    """The rules of a rebuilt-lines file (L07-REBUILT-LINES.json): lines of ND's files that are damaged, with the
+    lines rebuilt from the L07 image words that replace them. None: no rules."""
+    return json.load(open(path, encoding="latin-1"))["rules"] if path else []
+
+
+def rebuilt_lines(lines, rules, name):
+    """(LINES with every rule for file NAME applied, the ids applied). A rule's "damaged" lines (CR dropped) must be
+    found exactly once in LINES, else the run stops: a rule that no longer fits is never skipped. The rebuilt lines
+    take the line end of the first damaged line. LINES itself is not changed."""
+    out, applied = list(lines), []
+    for rule in rules:
+        if name not in rule["in"]:
+            continue
+        dam = rule["damaged"]
+        bare = [ln.rstrip("\r") for ln in out]
+        at = [i for i in range(len(bare) - len(dam) + 1) if bare[i:i + len(dam)] == dam]
+        if len(at) != 1:
+            sys.exit("rebuilt-lines rule %s: its damaged lines are found %d times in %s, not once"
+                     % (rule["id"], len(at), name))
+        end = "\r" if out[at[0]].endswith("\r") else ""
+        out[at[0]:at[0] + len(dam)] = [ln + end for ln in rule["rebuilt"]]
+        applied.append(rule["id"])
+    return out, applied
+
+
+def rebuilt_unit(unit, work, rules):
+    """(the unit file to read, the rule ids applied): with a rule for it, the unit's lines with the rebuilt lines
+    (rebuilt_lines) in a copy, WORK/unit.rebuilt.NPL; else UNIT itself. ND's file is not changed."""
+    lst = open(unit, "rb").read().decode("latin-1").split("\n")
+    lst, applied = rebuilt_lines(lst, rules, os.path.basename(unit))
+    if not applied:
+        return unit, applied
+    path = os.path.join(work, "unit.rebuilt.NPL")
+    open(path, "wb").write("\n".join(lst).encode("latin-1"))
+    return path, applied
 
 
 def corpus_unit_files(o):
@@ -454,8 +493,14 @@ def main():
                     "image's, in each group (kernel-match.literal_cells), for pool_cells.py")
     ap.add_argument("--marks-inert", action="store_true", help="assemble every unit with no \"EXPR line turning "
                     "assembly off (kernel-match.inert_marks): a measurement, L07 U35 holds the text of every region")
+    ap.add_argument("--rebuilt-lines", help="a rebuilt-lines file (L07-REBUILT-LINES.json): damaged lines of ND's "
+                    "unit files and build listing replaced by lines rebuilt from the L07 words, in copies "
+                    "(rebuilt_unit, rebuilt_lines)")
     o = ap.parse_args()
+    rules = load_rebuilt_rules(o.rebuilt_lines)
     o.build_lines = (open(o.build_listing, encoding="latin-1").read().split("\n") if o.build_listing else [])
+    if o.build_listing:
+        o.build_lines = rebuilt_lines(o.build_lines, rules, os.path.basename(o.build_listing))[0]
     o.build_defs = km.build_definition_lines(o.build_lines)
     if o.build_macros:
         o.mac = [o.mac] + [os.path.abspath(f) for f in o.build_macros]
@@ -474,16 +519,17 @@ def main():
         key = "U%02d" % i
         work = os.path.join(o.work, key)
         os.makedirs(work, exist_ok=True)
-        src, added, still_open = (os.path.join(o.src, f), [], []) if o.open else closed_unit(os.path.join(o.src, f),
-                                                                                            work)
+        nd_src, rebuilt = rebuilt_unit(os.path.join(o.src, f), work, rules)
+        src, added, still_open = (nd_src, [], []) if o.open else closed_unit(nd_src, work)
         text = place.standin_text(src, work)
         upath = os.path.join(o.work, "_units", key + ".npl")
         open(upath, "w", encoding="latin-1", newline="").write(text)
-        lst_lines = open(os.path.join(o.src, f), "rb").read().decode("latin-1").split("\n")
+        lst_lines = open(nd_src, "rb").read().decode("latin-1").split("\n")
         lib_true, lib_why = km.listing_lib_names(lst_lines)
         umarks, mchanged, _mwhy = unit_marks_of(marks, lst_lines)
         lst_src = open(src, "rb").read().decode("latin-1").split("\n")
-        units[key] = (f, upath, text.split("\n"), added, still_open, lib_true, lib_why, umarks, mchanged, lst_src)
+        units[key] = (f, upath, text.split("\n"), added, still_open, lib_true, lib_why, umarks, mchanged, lst_src,
+                      rebuilt)
     if o.prelude:
         pre = json.load(open(o.prelude))["units"]
     else:
@@ -494,7 +540,7 @@ def main():
     for key in sorted(units):
         if o.only and key not in o.only:
             continue
-        f, _upath, lines, added, still_open, lib_true, lib_why, umarks, mchanged, lst_src = units[key]
+        f, _upath, lines, added, still_open, lib_true, lib_why, umarks, mchanged, lst_src, rebuilt = units[key]
         work = os.path.join(o.work, key)
         if pre.get(key) is None:
             r = {"unit": key, "file": f, "rounds": [], "image_decls": {}, "error": "no prelude made"}
@@ -503,6 +549,8 @@ def main():
                          images, work, lib_true, lst_src)
         if lib_why:
             r["lib_names"] = lib_why
+        if rebuilt:
+            r["rebuilt_lines"] = rebuilt
         if mchanged["on"] or mchanged["off"]:
             r["marks_changed"] = mchanged
         if added:
