@@ -1,0 +1,30 @@
+# MLB-GUSR2 (MON lane low, 2026-12-28, for lane 7 and main): MLB-GUSR with a step flag (WAITFLAG step1) just before
+#   each ENTER-DIRECTORY and one after each lookup set (step2..), so the debugger arms its stops (PCR == 021606) only from
+#   there (boot 731: the stops fired at login all the time and were disarmed). DBG: at 050053B read A and X for every
+#   entry walked; at 054563B A (the named entry's word 0). Lane 7 round62-sort 9.33.
+# MLB-GUSR (MON lane low, 2026-12-28): how real SINTRAN finds user GAMES on the entered GAMES floppy.
+# Why: boot 628 (MLA-GAMES1) ENTER-DIRECTORY ,FLOPPY-DISC-1,0 then (GAMES:GAMES)LIMERICKS gave NO SUCH USER NAME IN MAIN
+#   DIRECTORY (error 47B; L07 carve GMUSI: no walked directory holds the name), while sintranx m36 runs it. The floppy
+#   (md5 03e960c6) holds directory GAMES with one user GAMES (ndtool -u, read 2026-12-28).
+# SET-UP: as MLA-GAMES1 (fresh base8, SYSTEM, MON trace on, debugger 4757 (attach after the first @), floppy unit 0 = GAMES 03e960c66676df90cccfe16508b0a5db).
+# READ: each answer: the entered-directory list (index, name), the users the floppy shows, and which of the
+#   name forms finds LIMERICKS; in each SLEEP after ENTER-DIRECTORY the debugger reads word 0 of directory-table
+#   entries 0 and 40 (130143B + index*30B, entry 40 at 131343B; lane 7 round62-sort 9.27: the user walk takes only
+#   bits 15 and 14 set, bit 11 clear).
+WAITFLAG	1800	attached
+@	30	SET-TERMINAL-TYPE ,93
+WAITFLAG	1800	step1
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+WAITFLAG	1800	step2
+@	30	LIST-DIRECTORIES-ENTERED
+@	30	LIST-USERS GAMES:
+@	30	LIST-FILES (GAMES:GAMES)
+@	60	(GAMES)LIMERICKS
+@	60	(GAMES:GAMES)LIMERICKS:PROG
+@	30	RELEASE-DIRECTORY GAMES
+WAITFLAG	1800	step3
+@	30	ENTER-DIRECTORY GAMES,FLOPPY-DISC-1,0
+WAITFLAG	1800	step4
+@	30	LIST-DIRECTORIES-ENTERED
+@	60	(GAMES:GAMES)LIMERICKS
+@	30	RELEASE-DIRECTORY GAMES
