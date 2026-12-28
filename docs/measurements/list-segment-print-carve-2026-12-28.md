@@ -241,3 +241,20 @@ nd100-dis after swapping the bytes) and the full sintranx MON log of round 75
   In the round only one was counted. So the 71B path is built. To settle it, compare the ESC bytes typed in boot 670
   with the round's, or run a row that types ESC three times. This is for MON lane low (ESCAPE). No ndmonlib change
   is indicated yet.
+
+### TELEFIX-A-RECE-C, checked against boot 670 (added 2026-12-28): one ESCAPE typed, three 033 bytes read
+
+Boot 670 (`~/mlow-keep/b670-*`) **[V]**:
+- The row typed HELP CR, then ONE ESCAPE: the transcript has one `[typed: ESCAPE]`. The runner's ESC line writes
+  one byte, `\033` (lane2-commands.sh, `ses keys "$OUT" '\033'`; nd-session.sh `keys` writes it with one printf).
+- The program's 1B calls from 004707B in the MON trace (b670-emulator.err lines 10411-10557) returned, in order:
+  110B, 305B, 314B, 120B, 215B (H E L P CR), then **033B (L=001225B), 033B (L=001247B), 033B (L=001225B)**. There
+  were 267B calls between them. Then the program printed `*** TELEFIX-RECEIVER ABORTED ***` and logged the terminal
+  out (`--EXIT--`).
+- So real gave the program three 033 bytes for one ESCAPE key, with escape off by 71B. The round (round-75 full log)
+  gave one.
+
+So my prediction above was wrong in its cause: this is **not** a runner difference. Real SINTRAN (or nd100x's
+terminal under it) turns one ESCAPE into three 033 bytes while escape is off, and sintranx gives one. Where the
+other two come from is not read, and it needs the 71B/ESCAPE carve of the terminal driver. That carve is for MON
+lane low. The row stays a real difference.
