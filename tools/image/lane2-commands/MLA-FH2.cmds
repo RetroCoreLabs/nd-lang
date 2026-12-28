@@ -1,0 +1,29 @@
+# MLA-FH2 (app lane, 2026-12-28): MLA-FH1's steps (the File Handler installer INSTALL-FH-C01 from floppy 10516C01-D),
+#   typed on TERMINAL 2 (telnet) instead of terminal 1, to measure what real SINTRAN prints after
+#   "  ERROR 24 AT  24373; PRIVILEGED INSTRUCTION" for a program that is not on terminal 1.
+# Why: on terminal 1 real boots 11 and 98 print, after the ERROR 24 line and @, the runtime error block
+#   "ERROR   * 15B:44B * <date and time> * BAK01.24373B / SINTRAN III Runtime System / Privileged instruction".
+#   sintranx (7700d8f, m39) prints that block only for a session on terminal 1 (src/run/run.c on_terminal1() and
+#   sx_session_error_report, whose comment says other terminals are "not measured"). This row gives the other case:
+#   does the block come on terminal 2, on terminal 1 (the error device), or not at all, and with which code and
+#   which "BAK01"-style name.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), ND_WORK_USER=SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), no debugger, LANE2_TELNET_PORT set (a private free port). Floppy unit 0 (LANE2_FLOPPY) =
+#   a copy of 10516C01-D (catalogue md5 1cf2eacdd0c16b1b2fc18e0e7867a26d, 1261568 bytes). The run changes the system;
+#   that is fine on the fresh copy.
+# READ: terminal 2's lines after the warning (ERROR 24, its address, any runtime error block), terminal 1's lines in the
+#   same seconds (whether the block is printed there instead), and the last [GMON] lines before the stop.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+SLEEP	5
+2:KEYS	10	\r
+SLEEP	5
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+2:^@	30	SET-TERMINAL-TYPE ,93
+2:^@	30	(10516C01-D:FLOPPY-USER)INSTALL-FH-C01
+SLEEP	60
+2:ESC	15	@
+2:^@	30	WHO-IS-ON
+2:^@	30	LOGOUT
+@	30	WHO-IS-ON
