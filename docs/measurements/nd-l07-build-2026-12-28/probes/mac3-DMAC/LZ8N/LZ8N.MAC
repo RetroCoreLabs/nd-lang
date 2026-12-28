@@ -1,0 +1,31 @@
+)9BEG
+
+% SUBR S
+% S: A:=1
+              S=*
+SAA           1
+% *JMP 8ZZZZ
+JMP 8ZZZZ
+% *"-8ZZZZ
+"-8ZZZZ
+% IF A<<"9LTBP" THEN A:=2 FI
+LDT          (9LTBP
+SKP   ST  DA  MLST
+JMP           ,0001
+SAA           2
+              ,0001=*
+% A:=3
+SAA           3
+% *"
+"
+% A:=4
+SAA           4
+% RBUS
+)FILL
+)KILL ,0001
+% @EOF
+%
+)LINE
+%
+)9END
+)9EOF

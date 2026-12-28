@@ -1,0 +1,29 @@
+
+% INTEGER QQ
+QQ=*;0
+% SUBR S
+% S: A:=1
+              S=*
+SAA           1
+% *"8ZZZZ
+"8ZZZZ
+% IF A<<"QQ" THEN A:=2 FI
+LDT          (QQ
+SKP   ST  DA  MLST
+JMP           ,0001
+SAA           2
+              ,0001=*
+% A:=3
+SAA           3
+% *"
+"
+% A:=4
+SAA           4
+% RBUS
+)FILL
+)KILL ,0001
+% @EOF
+%
+)LINE
+%
+

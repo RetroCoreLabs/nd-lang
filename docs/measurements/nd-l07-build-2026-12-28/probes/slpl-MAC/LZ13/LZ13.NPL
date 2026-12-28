@@ -1,0 +1,22 @@
+@DEV ,,"LZT13:MAC"
+@DEV ,LZ13:MAC,LZ13:MAC
+*)9SLPL
+SUBR S
+S: A:=1
+*JMP 8BACS
+*"8BACS
+A:=2
+*"
+A:=3
+*"-8BACS
+A:=4
+*"
+A:=5
+*"8BACS
+A:=6
+*"8BACS
+A:=7
+*"
+A:=8
+RBUS
+@EOF

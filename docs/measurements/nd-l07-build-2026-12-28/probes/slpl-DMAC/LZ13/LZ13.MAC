@@ -1,0 +1,44 @@
+
+% *)9SLPL
+)9SLPL
+% SUBR S
+% S: A:=1
+              S=*
+SAA           1
+% *JMP 8BACS
+JMP 8BACS
+% *"8BACS
+"8BACS
+% A:=2
+SAA           2
+% *"
+"
+% A:=3
+SAA           3
+% *"-8BACS
+"-8BACS
+% A:=4
+SAA           4
+% *"
+"
+% A:=5
+SAA           5
+% *"8BACS
+"8BACS
+% A:=6
+SAA           6
+% *"8BACS
+"8BACS
+% A:=7
+SAA           7
+% *"
+"
+% A:=8
+SAA           10
+% RBUS
+)FILL
+% @EOF
+%
+)LINE
+%
+

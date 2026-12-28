@@ -1,0 +1,130 @@
+)9BEG
+
+% % copy of CC-P2-COMMON lines 4-47 (NDInsight SINTRAN/NPL-SOURCE/NPL), with declarations for its outside names
+% INTEGER ARRAY XBCKTAB(2)
+XBCKT=*
+*2/
+% INTEGER LGCOLDSTART,MXTBPROGS,RTREF,5RTSIZE
+LGCOL=*;0
+MXTBP=*;0
+RTREF=*;0
+5RTSI=*;0
+% SUBR LOGPH,ERRFATAL
+% LOGPH: ERRFATAL: EXIT
+              LOGPH=*
+              ERRFA=*
+EXIT
+% RBUS
+)FILL
+% %==============================================================================
+% %     ( C )     G E T D A T A F I E L D
+% 
+% % SUBROUTINE TO GET ADDRESS TO TERMINAL DATAFIELD
+% % RETURNED IN X-REG.
+% SUBR GETDATAFIELD
+% 
+% GETDATAFIELD:
+              GETDA=*
+%        RTREF-"BAK01"
+LDA    I     (RTREF
+SUB          (BAK01
+%        IF A<=0 THEN
+SKP   SA      GRE
+JMP           ,0001
+%           IF LGCOLDSTART><0 THEN L=:X; CALL LOGPH; X=:L:=A; EXIT FI
+LDA    I     (LGCOL
+JAZ           ,0002
+COPY  DX  SL
+JPL    I     (LOGPH
+COPY  DL  SX
+COPY  SA  DX
+EXIT
+              ,0002=*
+%           A:=0
+COPY      DA
+%        FI; A=:D:=0; T:=5RTSIZE; *RDIV ST
+              ,0001=*
+COPY  DD  SA
+COPY      DA
+LDT    I     (5RTSI
+RDIV ST
+%        IF D><0 THEN CALL ERRFATAL FI
+SKP       DD  UEQ
+JMP           ,0003
+JPL    I     (ERRFA
+              ,0003=*
+% *"-8BACS
+"-8BACS
+%         X:=XBCKTAB(A)
+COPY  SA  DX
+LDX ,X I     (XBCKT
+% *"
+"
+%         EXIT
+EXIT
+% RBUS
+)FILL
+)KILL ,0001 ,0002 ,0003
+% 
+% %===========================================================================
+% %                G B P I U S I N D X
+% %
+% % SUBROUTINE TO FIND BACKGROUND-PROGRAM-IN-USE INDEX
+% %
+% % ENTRY:         A=RT-DESCRIPTION ADDRESS
+% %
+% % EXIT:          NOT BACKGROUND-PROGRAM-IN-USE
+% %
+% % EXIT+1:        A=BACKGROUND-PROGRAM-IN-USE INDEX
+% %
+% SUBR GBPIUSINDX
+% GBPIUSINDX:
+              GBPIU=*
+%        IF A>>="9FBPR" AND A<<"9LBPR" THEN
+LDT          (9FBPR
+SKP   ST  DA  MGRE
+JMP           ,0001
+LDT          (9LBPR
+SKP   ST  DA  MLST
+JMP           ,0001
+% *"8BACS
+"8BACS
+%            IF A<<"9LTBP" THEN                     % TERMINAL/TAD BACKGROUND PROGRAM
+LDT          (9LTBP
+SKP   ST  DA  MLST
+JMP           ,0002
+%              A-"9FBPR"=:D:=0; T:=5RTSIZE; *RDIV ST
+SUB          (9FBPR
+COPY  DD  SA
+COPY      DA
+LDT    I     (5RTSI
+RDIV ST
+%              EXITA
+EXIT AD1
+%           FI
+              ,0002=*
+%           A-"2THSS"=:D:=0; T:=5RTSIZE; *RDIV ST
+SUB          (2THSS
+COPY  DD  SA
+COPY      DA
+LDT    I     (5RTSI
+RDIV ST
+%           A+MXTBPROGS; EXITA                     % BATCH BACKGROUND PROGRAM
+ADD    I     (MXTBP
+EXIT AD1
+% *"-8BACS
+"-8BACS
+%         FI; EXIT                                  % NOT BACKGROUND PROGRAM
+              ,0001=*
+EXIT
+% RBUS
+)FILL
+)KILL ,0001 ,0002
+% *"
+"
+% @EOF
+%
+)LINE
+%
+)9END
+)9EOF

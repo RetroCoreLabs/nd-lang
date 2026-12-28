@@ -1,0 +1,19 @@
+)9BEG
+
+              S=*
+SAA           1
+"8ZZZZ
+LDT          (9LTBP
+SKP   ST  DA  MLST
+JMP           ,0001
+SAA           2
+              ,0001=*
+SAA           3
+"
+SAA           4
+)FILL
+)KILL ,0001
+)LINE
+
+)9END
+)9EOF
