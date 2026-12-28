@@ -1,0 +1,33 @@
+# NOTIS-DRAW5 (NOTIS lane, 2026-12-28): does a MODE command typed WITH a leading "@" run on real SINTRAN, and does the
+#   DRAW load file run when MODE is typed WITHOUT it.
+# WHY: in boots 762 and 781 the row typed "@MODE (NOTIS)DUMP-DRAW-B-100:MODE,,,,," at the @ prompt, so the line SINTRAN read
+#   was "@@MODE ...". The MON trace of 781 (b781-emulator.err lines 9944-9976), decoded in order: the typed characters come
+#   in by MON 1B up to the CR, the echo "\r\n\r\n@" goes out by MON 2B, then MON 4B and 3B (the next prompt). There is NO
+#   MON 50B (file open) and no file read between the CR and the next @: the line was not acted on at all. Boot 737 typed
+#   "@MODE (USER-ENVIRONMENT)UE-LOAD:MODE,,," the same way and its session log also shows nothing after it. ND's install
+#   descriptions (NDInsight Installation-Description ND-210938-3-EN and ND-211033-3-EN) say a line with "@@" in columns 1 and
+#   2 is commented out. Other lane-2 rows (HLD1, MB8A, ...) type MODE without the @, and those mode files ran.
+# PREDICTION (NOT VALIDATED, this row measures it): steps 1 and 3 print nothing and make no MON 50B; step 2 shows the control
+#   file's two lines and runs WHO-IS-ON; step 4 shows the DRAW load file line by line (@SCHEDULE 503B, @DELETE-REENTRANT,
+#   @RT-LOADER ...) and LIST-REENTRANT then lists NOTIS-DRAW-B. The five empty fields need no change: sx tr55 ran the same
+#   load file with them, and the file's own header gives "@MODE (PACK-ONE:NOTIS)DUMP-DRAW-B-100:MODE,,,,," as the form.
+#   Bit 7: the DRAW file has bit 7 set on 703 of 1113 bytes; it is even parity ("@" 300, CR 215, LF 012). The control file
+#   NOTIS-CTL:MODE is written the same way (even parity, CR LF), so step 2 against step 4 also tells parity apart.
+# SET-UP: pack base8u.img md5 47111d9d3d6fada3047bb7153b14b54e, ND_WORK_USER=SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), no debugger, no floppy. LANE2_FILES (test root ~/sintranx-test/root, plus the NOTIS lane's
+#   control file):
+#   "<root>/NOTIS/DRAW0-B04.PROG=NOTIS/DRAW0-B04:PROG <root>/NOTIS/DRAW1-B04.PROG=NOTIS/DRAW1-B04:PROG
+#   <root>/NOTIS/DRAW2-B04.PROG=NOTIS/DRAW2-B04:PROG <root>/NOTIS/DRAW3-B04.PROG=NOTIS/DRAW3-B04:PROG
+#   <root>/NOTIS/DUMP-DRAW-B-100.MODE=NOTIS/DUMP-DRAW-B-100:MODE ~/notis-lane/files/NOTIS-CTL.MODE=NOTIS/NOTIS-CTL:MODE"
+#   md5 f908b965, 44407c74, 317c74d6, e9403284, 85257c03, and NOTIS-CTL b2bc2ebf5e6530fa758b4fcfd42a04fb (two lines:
+#   "@CC NOTIS-CTL LINE ONE", "@WHO-IS-ON").
+# READ: what each of the four MODE lines prints; in the MON trace, whether a MON 50B comes after each CR; the load file's
+#   answers (segment numbers, errors); LIST-REENTRANT; what NOTIS-DRAW-B prints.
+@	60	@MODE (NOTIS)NOTIS-CTL:MODE
+@	60	MODE (NOTIS)NOTIS-CTL:MODE
+@	60	@MODE (NOTIS)DUMP-DRAW-B-100:MODE,,,,,
+@	300	MODE (NOTIS)DUMP-DRAW-B-100:MODE,,,,,
+@	30	LIST-REENTRANT
+KEYS	120	NOTIS-DRAW-B\r
+ESC	20
+IN:@	30	WHO-IS-ON

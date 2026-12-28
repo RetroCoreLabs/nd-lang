@@ -2230,3 +2230,28 @@ Not yet read: which MON calls the real @MODE made (the MON trace `b781-emulator.
 marking where @MODE starts), and whether real treats the empty fields `,,,,,` or the parity bits of the file
 (the file has bit 7 set on its bytes) differently. Next step: a row that runs `@MODE (NOTIS)DUMP-DRAW-B-100:MODE` with
 no extra fields, and one with `,TERMINAL`, to see which form real accepts.
+
+### Why real did nothing at @MODE (read in boot 781's trace; replaces the guesses above)
+
+- **The MON trace, decoded in order** (`b781-emulator.err` lines 9855-9976): after the LIST-BATCH-PROCESS prompt, the
+  characters `@MODE (NOTIS)DUMP-DRAW-B-100:MODE,,,,,` and CR come in one by one by MON 1B; MON 2B sends `\r\n\r\n@`; then
+  MON 4B, 3B and 1B wait for the next line. There is no MON 50B (file open), no read and no error message between the CR
+  and the next `@`. The real command processor did not act on the line at all.
+- **Why:** the row typed `@MODE` at the `@` prompt, so the line is `@@MODE ...` (that is what the session log shows). ND's
+  install descriptions (NDInsight `Installation\Installation-Description\ND-210938-3-EN.md` and `ND-211033-3-EN.md`) say a
+  line with `"@@"` in columns 1 and 2 is commented out. Boot 737 typed `@MODE (USER-ENVIRONMENT)UE-LOAD:MODE,,,` the
+  same way, and its session log also shows nothing after it. Other lane-2 rows type `MODE ...` with no `@`, and those
+  ran.
+- **So the first difference is in sintranx, not in NOTIS:** sx tr55 took the typed `@@MODE ...` line and ran the mode
+  file. Real SINTRAN treats it as a comment line. NOT VALIDATED until NOTIS-DRAW5 has run: that this rule applies to a
+  line typed at the terminal and not only to lines inside a mode file.
+- **The file's bytes:** `DUMP-DRAW-B-100:MODE` has bit 7 set on 703 of 1113 bytes. It is even parity (`@` = 300, CR = 215,
+  LF = 012). It starts `300 240 275 275 ...` (`@ ===`).
+- **The five empty fields:** I have not read the MODE command's code in S3CP; I found no S3CP source on this machine.
+  The file's own header gives `@MODE (PACK-ONE:NOTIS)DUMP-DRAW-B-100:MODE,,,,,` as the form to use, and sx ran it with
+  the fields. The row below therefore tests the `@` and not the commas.
+- **Prediction for NOTIS-DRAW5:** `@MODE` lines print nothing and make no MON 50B. `MODE` lines run: the control file
+  `NOTIS-CTL:MODE` (two even-parity lines, `@CC NOTIS-CTL LINE ONE` and `@WHO-IS-ON`) shows both and runs WHO-IS-ON, and
+  the DRAW load file runs and makes NOTIS-DRAW-B.
+- **Row:** `tools/image/lane2-commands/NOTIS-DRAW5.cmds`. The control file is WSL `~/notis-lane/files/NOTIS-CTL.MODE`,
+  md5 b2bc2ebf5e6530fa758b4fcfd42a04fb.
