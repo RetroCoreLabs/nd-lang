@@ -1861,3 +1861,9 @@ Why the number is 36, read in the code:
 - ndmonlib `mon_session_add_why` makes the same choice.
 
 **Would real show it for the same set-up?** The real lane-2 runs have no such window. Boot 691's console WHO-IS-ON showed only `1 SYSTEM`, `670 SYSTEM` and, when it was logged in, `39 USER-ENVIRONMENT`. So the extra line is a difference in the set-up on the sintranx side (one more terminal is logged in), not in WHO-IS-ON. On real, a user logged in on terminal 36 would show the same line. NOT VALIDATED: that 36 is the first free terminal in real L07's terminal list.
+
+**sue15 (m36, TERM 1 closed, the script for the m37 rerun):** ~/notis-lane/tools/notis-ue-forms.sh BIN MD5 RUN. The driver closes window 1 first (`CLOSE_WINDOWS=1`).
+- WHO-IS-ON now shows `1 SYSTEM` and `670 SYSTEM` only, as on real.
+- The first stop on m36 is `UE-AUTOMATIC-LOGIN N,1,39`: "not done: ... with other than two parameters (one terminal) is not built". Real (boot 691) answers `@` and turns UE log-in on for terminal 39.
+- The questions form also stops by name on m36 (real asks ALL TERMINALS / ENABLE / TERMINAL NUMBER).
+- The "press any key" prompt takes the first letter of the next line, so the script types a spare WHO-IS-ON there. Run folder ~/notis-lane/sx/sue15 (60 MB, logs gzipped).
