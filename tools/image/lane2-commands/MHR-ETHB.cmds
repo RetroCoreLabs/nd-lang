@@ -1,0 +1,19 @@
+# MHR-ETHB (MON lane high, 2026-12-28): the number base of the terminal number in ENABLE-TERMINATION-HANDLING.
+#   Boot 690 (MHR-ETHN): with a termination defined, 36 and 36D both printed USER-BREAK TERMINATION ENABLED and 3777D
+#   printed NO BACKGROUND PROGRAM DEFINED!. The S3CP number reader (036012B, carve not checked on the machine) keeps a
+#   D or B suffix and takes D as decimal; an 8 or 9 with no D may go to error 337B NOT OCTAL NUMBER. The lane-2 pack's
+#   terminals (ndmonlib mon_session.c k_terminals, from TERMINAL-STATUS) are 1, 7, 17B, 44B-47B, 52B-77B, ...: as
+#   decimal 15, 36-39, 42-63. So 17 is a terminal only as octal (17B = 15), 15 only as decimal, 39 and 8 have a digit
+#   no octal number has, 47 is a terminal either way (47 decimal = 57B, 47B = 39). Each answer is read off the screen.
+# Work user SYSTEM on terminal 1, base8, MON trace on. No probe program, no debugger. Nobody else logged in.
+@	30	DEFINE-TERMINATION-HANDLING,B,LIST-FILES HELLO
+@	30	ENABLE-TERMINATION-HANDLING BACKGROUND,39,USER-BREAK
+@	30	ENABLE-TERMINATION-HANDLING BACKGROUND,39D,USER-BREAK
+@	30	ENABLE-TERMINATION-HANDLING BACKGROUND,47,USER-BREAK
+@	30	ENABLE-TERMINATION-HANDLING BACKGROUND,8,USER-BREAK
+@	30	ENABLE-TERMINATION-HANDLING BACKGROUND,17,USER-BREAK
+@	30	ENABLE-TERMINATION-HANDLING BACKGROUND,15,USER-BREAK
+@	30	ENABLE-TERMINATION-HANDLING BACKGROUND,17B,USER-BREAK
+@	30	ENABLE-TERMINATION-HANDLING BACKGROUND,15B,USER-BREAK
+@	30	ENABLE-TERMINATION-HANDLING BACKGROUND,1B,USER-BREAK
+@ *$	20	WHO-IS-ON

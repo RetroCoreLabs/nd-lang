@@ -150,8 +150,8 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 | [OPCOM](#opcom) | not built | 4 |
 | [DEFINE-TERMINATION-HANDLING](#define-termination-handling) | not built | 4 |
 | [LIST-TERMINATION-HANDLING](#list-termination-handling) | not built | 4 |
-| [ENABLE-TERMINATION-HANDLING](#enable-termination-handling) | not built | 4 |
-| [DISABLE-TERMINATION-HANDLING](#disable-termination-handling) | not built | 4 |
+| [ENABLE-TERMINATION-HANDLING](#enable-termination-handling) | partly done | 4 |
+| [DISABLE-TERMINATION-HANDLING](#disable-termination-handling) | partly done | 4 |
 | [SET-USER-PARAMETERS](#set-user-parameters) | not built | 4 |
 | [NEXT-TERMINATION-COMMAND](#next-termination-command) | not built | 4 |
 | [DEFINE-DEFAULT-SUBSYSTEM](#define-default-subsystem) | not built | 4 |
@@ -2267,37 +2267,38 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 ## ENABLE-TERMINATION-HANDLING
 
-**State:** not built. Mark in HELP,,,: `-`.
+**State:** partly done. Mark in HELP,,,: `-`.
 
 **To do:**
 
-- Not carried out: the @ prompt answers `ENABLE-TERMINATION-HANDLING: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@ENABLE-TERMINATION-HANDLING" rt-or-background "," terminal-number ","` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- A terminal nobody is logged in on, with a termination defined: real printed `USER-BREAK TERMINATION ENABLED` for 36 and 36D (boot 690); ndmonlib keeps no setting for a terminal with no session, so it stops by name (ndmonlib BUGS M256).
+- The number base of a terminal number with no ending: 36 and 36D gave the same answer (boot 690), so it reads as decimal, against the S3CP carve's reading (octal, not checked). The row MHR-ETHB (39, 39D, 47, 8, a B ending) settles it. A B ending stops by name until then.
+- Stops by name, not measured: other abbreviations of RT, BACKGROUND, USER-BREAK and FATAL-ERROR; a terminal in use by another user; RT with a termination defined; RT of another terminal.
+- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`).
 
 **Evidence:**
 
 - Manual ND-60.128.5 page 139, format `"@ENABLE-TERMINATION-HANDLING" rt-or-background "," terminal-number ","`.
+- Built in ndmonlib `src/support/mon_command_line.c` (`termination_handling`), last changed in ndmonlib 892cfd3; tests in ndmonlib `test/unit/test_command_line.c` (`termination`).
+- Lane 2: nd-lang command files TSL2, TSL3, TRM2, METF ([round19-lane2-2026-12-13.md](measurements/round19-lane2-2026-12-13.md) section 5, [termination-handling-lane2-2026-12-20.md](measurements/termination-handling-lane2-2026-12-20.md)); boots 627 (row MHR-RTWS0) and 690 (row MHR-ETHN); the S3CP carve in [enable-termination-number-carve-2026-12-28.md](measurements/enable-termination-number-carve-2026-12-28.md).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
 ## DISABLE-TERMINATION-HANDLING
 
-**State:** not built. Mark in HELP,,,: `-`.
+**State:** partly done. Mark in HELP,,,: `-`.
 
 **To do:**
 
-- Not carried out: the @ prompt answers `DISABLE-TERMINATION-HANDLING: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@DISABLE-TERMINATION-HANDLING" rt-or-background "," terminal-number ","` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- With a termination defined, only the own terminal with three parameters is measured (boot 690: `BACKGROUND,1D,USER-BREAK` printed one DISABLED line, `BACKGROUND,,` printed both); fewer parameters, another terminal and RT stop by name.
+- The number base and the B ending: as ENABLE-TERMINATION-HANDLING (row MHR-ETHB).
+- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`).
 
 **Evidence:**
 
 - Manual ND-60.128.5 page 127, format `"@DISABLE-TERMINATION-HANDLING" rt-or-background "," terminal-number ","`.
+- Built in ndmonlib `src/support/mon_command_line.c` (`termination_handling`), last changed in ndmonlib 892cfd3; tests in ndmonlib `test/unit/test_command_line.c` (`termination`).
+- Lane 2: nd-lang command files TSL2, TSL3, TRM2, METF ([round19-lane2-2026-12-13.md](measurements/round19-lane2-2026-12-13.md) section 5, [termination-handling-lane2-2026-12-20.md](measurements/termination-handling-lane2-2026-12-20.md)); boots 627 (row MHR-RTWS0) and 690 (row MHR-ETHN); the S3CP carve in [enable-termination-number-carve-2026-12-28.md](measurements/enable-termination-number-carve-2026-12-28.md).
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
