@@ -1,0 +1,37 @@
+# MLB-GTPW2 (MON lane low, 2026-12-28, MLB-GTPW with the Monitor Call Package loaded, for main and the app lane): 114B from an ND-500 program, probe
+#   Why GTPW2: boot 780 linked GTPW without MON-CALL-LIB-A00 and CLOSE left 3 undefined #MON_P entries (the Monitor
+#   Call Package routine MONITOR_CALL compiles to); MLB78 loads it after the program, before CLOSE. Set-up adds
+#   SYSTEM/MON-CALL-LIB-A00:NRF from the sintranx test root, md5 4ce5407fe3c0486f3e5e42582c961361.
+#   tools/image/nd500-probes/GTPW.PLNC: which events add to the ND-500 time (busy loop, 104B hold of 5 s), and whether
+#   the count moves in steps of the ND-100 clock (113B at each of the first 20 changes). Then TIME-USED at @.
+# Why: COBOL-85 K01, FORTRAN-500 K02 and ADA stop at their first 114B on sintranx (no ND-500 rate). Carve (030-S3SM5):
+#   an ND-500 program's 114B is TUSED 112650B, LDX ,B -67 / LDD ,X -10: a double word per ND-500 process, at
+#   140000B + (word 7 of the process entry AND 1777B) - 10B (142257B-142264B); zeroed at process set-up (147130B);
+#   nothing found in S3SM5 that adds to it.
+# SET-UP: as MLA-LED1 (a copy of ~/laneH-keep/nll/NLL.IMG md5 ea6f132b..., SYSTEM, PLANC-500-G00:DOM and the three
+#   LINKER-B01 files from the sintranx test root, md5s as in MLA-LED1), plus GTPW:PLNC (text, CR LF). MON trace on.
+#   Debugger: WAITFLAG attached, then step1 before the program starts. At step1 a stop at 112650B (S3SM5 TUSED);
+#   at its first hit ,B -67 gives the address, the level's page-table entry gives the frame, and a physical write
+#   watch is set on both words of the double word; then the stop is disarmed. A watch hit gives the writer's P and
+#   level; the count moving with no hit means the ND-100 does not write it.
+# READ: lines 1-5 and END; the watch hits; the TIME-USED lines.
+WAITFLAG	1800	attached
+@	30	SET-TERMINAL-TYPE ,93
+\*	60	ND PLANC-500-G00
+\*	120	COMPILE GTPW,"GTPW:LIST","GTPW"
+IN:@	30	EXIT
+KEYS	60	ND LINKER-B01\r
+SLEEP	15
+KEYS	30	OPEN-DOMAIN "GTPW"\r
+SLEEP	10
+KEYS	30	LOAD GTPW\r
+SLEEP	10
+KEYS	30	LOAD MON-CALL-LIB-A00\r
+SLEEP	20
+KEYS	30	CLOSE\r
+SLEEP	30
+IN:@	30	EXIT
+WAITFLAG	1800	step1
+END	600	ND GTPW
+@	30	TIME-USED
+@	30	WHO-IS-ON
