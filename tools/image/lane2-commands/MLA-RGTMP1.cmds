@@ -1,0 +1,33 @@
+# MLA-RGTMP1 (app lane, 2026-12-28): what real SINTRAN writes into (SYSTEM)INSTALL-RG-C:TEMP when INST-RG-100-C02 gives
+# "LIST-OPEN-FILES,(SYSTEM)INSTALL-RG-C:TEMP" through MON 317B ExecuteCommand, and LIST-OPEN-FILES typed by hand at that
+# moment on a second terminal.
+# Why: sintranx m39 (md5 a3ab0ad0, WSL ~/app-keep/sys-rg-39) stops at that 317B call right after "Initializing  WAIT
+# approx. 60 seconds......." with "the command LIST-OPEN-FILES ... is not built here"; the MON log return P is 076076B.
+# No real record reaches it (MLB99 sleeps 120 s, then ESCAPE; its transcript was not read for this row).
+# Set-up as MLB99: a copy of ~/notis-lane/base/wp1w.img, SYSTEM (ND_WORK_USER=SYSTEM), floppy unit 0 (LANE2_FLOPPY) = a
+# copy of 210193C02-EN-01D (archive fb0926f28ca49c21912ee56838d2a552, the image sintranx m39 ran), LANE2_TELNET_PORT set
+# (a private free port). Guest MON trace on (ND100X_GUEST_MON_TRACE=1), so the trace shows the 317B call and when it came.
+# Optional, for MON low: a debugger instruction stop on the 317B itself (the word before return P 076076B on sintranx, so
+# 076075B; that real loads the program at the same addresses is NOT VALIDATED: read the word there first, it must be a
+# MON 317B, 153317B), only to note the time and the registers, then continue. The rows below do not wait for it.
+# How the file is kept: ESCAPE on terminal 1 about 60 s after the call, then the run's end takes SYSTEM's files off the
+# pack into OUT-DIR/back (lane2-commands.sh), which holds INSTALL-RG-C:TEMP if the installer has not deleted it by then.
+# Whether the installer deletes or rewrites the file before the ESCAPE is NOT VALIDATED; LIST-FILES below shows it.
+(\*|:|[?]|@|>|/) *$	30	SET-TERMINAL-TYPE ,93
+(\*|:|[?]|@|>|/) *$	60	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+Initializing	120	(210193C02-EN-01D:FLOPPY-USER)INST-RG-100-C02
+SLEEP	20
+2:KEYS	10	\r
+SLEEP	5
+2:ESC	20	ENTER
+2:KEYS	15	SYSTEM\r\r
+2:^@	30	LIST-OPEN-FILES,,
+2:^@	30	LIST-FILES (SYSTEM)INSTALL-RG-C:TEMP,TERMINAL
+SLEEP	40
+2:^@	30	LIST-OPEN-FILES,,
+ESC	20
+@	30	LIST-OPEN-FILES,,
+@	30	LIST-FILES (SYSTEM)INSTALL-RG-C:TEMP,TERMINAL
+@	30	FILE-STATISTICS (SYSTEM)INSTALL-RG-C:TEMP
+2:--EXIT--	30	LOGOUT
+@	30	WHO-IS-ON
