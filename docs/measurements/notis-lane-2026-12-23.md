@@ -2067,3 +2067,42 @@ All of the load files and all of the main programs are in the test root. Before 
 - So on sintranx SLUT on a clean line ends NOTIS-IR. Real boot 763 (NOTIS-IR3) will show whether real does the same.
 
 No stop by name in any of these runs, so nothing to send to another lane.
+
+## Q150, step 1: the User Environment log-in exchange decoded call by call (boot 737 against sintranx m37 run sx/sp10, 2026-12-28)
+
+**My earlier reading was wrong, and so was the line given for Q150.** Earlier I said the profile server's XMSG answer differs at call #33 (1512B against 240B bytes). That came from my compare tool, which pairs each sintranx call with the next real call at the same P. The real trace mixes the calls of UE-LOGIN-C, UEXPS and the XMSG task, and its GRET lines carry no program, so the tool paired calls of different programs. Decoding the message bytes shows that XMSG is not where the two differ. The bytes are the `[GXFWRI]` and `[GXFREA]` lines in b737-emulator.err, against the read and write lines of the sintranx MON logs UE-LOGIN-C-...-T1-3 and UEXPS-...-RT-1.
+
+**First exchange: UE-LOGIN-C's start, before any key is typed.**
+- The request is 208 bytes "...*UEXPM...". It is the same, except byte 18 (real 08, sintranx 02) and bytes 22-23 (real 1A BE, sintranx 0D 4B; the time from MON 11B).
+- The profile server's reply is 842 bytes, and all 842 bytes are the same.
+- The message numbers and port numbers differ only in their values: message 161616B against 161610B, port 12B against 2.
+- Calls #38-#213 of UE-LOGIN-C then match real. The only differences are the clock text in the screen header ("15:30:9..." against "15:26:20...").
+
+**Second exchange: after SYSTEM is typed.**
+- The request is 208 bytes with "SYSTEM". It is the same, except the time bytes.
+- **The reply differs.** Real gives 160 bytes: 00 00 00 9C 01 02 00 00 F6 90... Sintranx gives 16 bytes: 00 00 00 0C 01 02 00 15 F6 00 F5 00 F4 00 F3 00. The status word is 0 on real and 25B on sintranx.
+- UE-LOGIN-C then prints "Beg{rt huvudanv{ndaromr}de finns inte" (sintranx call #574).
+
+**Where the reply is made: inside UEXPS, from a MON call answer, not in XMSG.**
+- UEXPS's calls from reading the request to writing the reply are the same on both sides in order and registers: 11B, 113B, 76B/117B reads, 76B/120B writes, 312B/327B.
+- Then comes **MON 44B GetUserEntry** at 146226B, with A=037244B D=1 and the name "SYSTEM'" at 037357B.
+- **Real:** skip return (the entry is given).
+- **sintranx:** P+1, A=25B (error 25B).
+- UEXPS then writes its 16-byte reply with status 25B. Real reads and writes more files after the 44B, then writes the 160-byte reply.
+- **So the first difference is MON 44B, answered in ndmonlib** (`src/handlers/mon_44B_GetUserEntry.c`, ndmonlib 8af9156e). It sits in no XMSG repository.
+
+**Why the handler gives 25B (code read):**
+- It gives 025B when `mon_session()->user` is neither "SYSTEM" nor the user asked for (line `MON_ERR_NOT_AUTHORIZED`).
+- For user "RT" it stops by name instead ("GetUserEntry (44B) by user RT was not measured"). It did not stop, so for this RT program the session user was neither RT nor SYSTEM.
+- Which user it was is NOT VALIDATED. The MON log header says "user RT". The handler reads `mon_session()`, which may be another session than the one the log names.
+- The call's YAML (`metadata/calls/44B_GetUserEntry.yaml`, from the manual) says: "Only user RT and user SYSTEM may read the user entries of other users." UEXPS is an RT program (`RT UEXPS`), so on real SINTRAN it may read SYSTEM's entry, and it did (boot 737).
+
+**Byte 18 of the first request (real 08, sintranx 02):** a second, smaller difference. What it is is NOT VALIDATED. In the second request both sides have 0D there. In the third sintranx has 0C and real has none, because real has no third request.
+
+**Plan for the fix (no build yet; ndmonlib only):**
+1. Measure on lane 2, from an RT program (an RT-loaded probe, started as UEXPS is): MON 44B for SYSTEM's entry, for another user's, and for an unknown name. Read the A it returns and the 64 bytes. Also read which user the program counts as (MON 241B NewUser shows the user type).
+2. In ndmonlib, find which session an RT program's MON calls see in sintranx (`mon_session()` while `rt_program` is set). Then decide which session UEXPS is: the RT program itself, or the terminal that started it. Read this in the code first, then check it with the probe.
+3. Give 44B the measured answer for RT programs, with a test that fails first (an RT program reads SYSTEM's entry: skip, 64 bytes). Then move the pins up the chain (ndmonlib -> nd500x -> nd100x -> sintranx).
+4. Then run UEHL1 again on the new sintranx and decode the second exchange again. If the reply is still not the 160 bytes, the next difference is read from there.
+
+No XMSG code changes, so Ronny's opening for XMSG is not needed for this step.
