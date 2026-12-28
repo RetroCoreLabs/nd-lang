@@ -1,0 +1,20 @@
+# MHR-N5BRK2 (MON lane high, 2026-12-28, for main and MON low): the second case of ND-500-MON-J's break text, beside
+#   MHR-N5BRK1 (boot 800). ND-500-MON-J holds two texts at bank 2 045400B: "N500 USER BREAK" and "N500 USER BREAK WHEN
+#   EXECUTING MONITOR CALL". Boot 727 (LED waiting in 503B) gave the second. This row breaks an ND-500 program that is
+#   RUNNING (an endless loop with no monitor call), to see which text, which 60B answers and which blocks it gets.
+# SET-UP: base8, user SYSTEM, MON trace on, LANE2_MON_LOG=20000; the probe nd500-probes/N5LP.PLNC built to (SYSTEM)N5LP:DOM
+#   by lane2-probes.sh (LANE2_LINK_ALL=1) as GTPD was for MLB-TU500; LANE2_DEBUGGER on a free port, LANE2_FLAG_DIR with
+#   flags 'attached' and 'esc'. NOT VALIDATED: that N5LP compiles as written (the build log will show it).
+# DEBUGGER: after 'attached', let N5LP print GO (it then loops with no monitor call). Arm the same stops as MHR-N5BRK1:
+#   146256B and 146257B (ND-500-MON-J's MON 60B and its return), condition A == 000463 or A == 000503 or A == 000304 or
+#   A == 000301; ALSO note any other A at those two addresses after the ESCAPE (the running case may use other blocks).
+#   Take level and PCR from the first hit. Set flag 'esc'. At each 146256B hit: registers, 20 words at A and 20 at X
+#   through that PCR; at each 146257B hit the same again. For every 60B call from the ESCAPE to MON 0. Then disarm.
+# READ: the screen text after the ESCAPE (which of the two texts, and the numbers), and every 60B block before/after.
+@	30	SET-TERMINAL-TYPE ,93
+WAITFLAG	1800	attached
+KEYS	60	ND N5LP\r
+SLEEP	30
+WAITFLAG	1800	esc
+ESC	60
+@	30	WHO-IS-ON
