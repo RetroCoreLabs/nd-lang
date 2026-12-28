@@ -2397,3 +2397,24 @@ DS-BACKUP-SW-D04, IR-SPADOK-SW-G03, IR-UPDATE-SW-G03, NOTIS-DS-SW-D04, NOTIS-ID-
 
 New row: `tools/image/lane2-commands/NOTIS-DSSW1.cmds`. It starts the file as SYSTEM, then makes it reentrant the PRODS
 way and starts it again. File md5 24ea446afddac828e795408960011c43.
+
+## NOTIS-DS-SW-D04 on m39 (runs sx/tr61, sx/tr62), before its real record (NOTIS-DSSW1, boot 796) (2026-12-28)
+
+m39 md5 a3ab0ad0 (checked), a private copy of the shared test root, port 5941. **Guide only:** the real record so far
+is of the Norwegian sibling NOTIS-DS-NO-D04, a different file
+(`reentrant-segments-over-another-2026-12-09.md` section 5: "Error occured when trying to communicate with UE server:
+16962"). The Swedish file's own real record comes with boot 796.
+
+- **Started as a plain file** `(NOTIS)NOTIS-DS-SW-D04` (tr61 and tr62): "Error occured when trying to communicate with
+  UE server: 16962", then `@`. That is the same text as the Norwegian sibling's line on real.
+- **The load file's three lines** (tr62): both LOAD-REENTRANT-SEGMENT give "SEGMENT NAME ALREADY DEFINED" and "ERROR
+  DETECTED BY RT-LOADER IN BUILDING SEGMENT"; DUMP-PROGRAM-REENTRANT NOTIS-DS gives "NAME ALREADY USED ON REENTRANT
+  SUBSYSTEM". The shared test root already holds DS1D, DS2D and NOTIS-DS (LIST-REENTRANT: NOTIS-DS on 152B). On
+  base8u in boot 796 the names are new, so these answers are not expected to match. This is a set-up difference, not
+  a finding.
+- **NOTIS-DS (the reentrant name already in the test root), and tr61's own NOTIS-DSSW on 216B:** the same UE server line.
+- The two ESCAPEs after each start give `@` and `@`.
+
+DS-BACKUP-SW-D04: row `tools/image/lane2-commands/NOTIS-DSBA1.cmds` (boot 797). Its load-file lines come from
+DS-LOAD-SW-D04:MODE's "LOAD BA SECTION". NOTIS-DSSW1 was changed before it ran: it now loads DS1D and DS2D first, as
+the load file does.
