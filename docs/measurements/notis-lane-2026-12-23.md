@@ -2170,3 +2170,29 @@ Read in sintranx 2487429 (m38) and ndmonlib 8af9156e.
 - No round row changes, because no round row runs an RT program. Only the UE rows (UEXPS) and the RT probes do.
 
 **The 327B point, checked (2026-12-28).** In ndmonlib, `full_name_of` is called only for 327B function 3 (file name), at lines 175 and 300 of `mon_327B_FileSystemFunction.c`. On the ND-100 the function is in T (the handler's own comment, and `a->FuncCode`). In all 6 UEXPS logs every 327B has T=1 (function 1, WRBIX, write back the index blocks), on files 100B and 101B with D 0 or 177777B: 96 calls, no other function. So UEXPS never reaches `full_name_of` or its user fallback. Change (a) does not touch what UEXPS gets from 327B.
+
+## RT44 on real SINTRAN (boot 767, 2026-12-28): what an RT program gets from 44B and 214B
+
+Read myself in `~/mlow-keep/b767-transcript.txt` lines 137-140, and in the GMON/GRET lines of b767-emulator.err (14213-14628). The probe was an RT program started with RT RT44 by SYSTEM; the assembly gave 0 diagnostics.
+
+| Case | Call | Real answer | Buffer (first 8 words) |
+|---|---|---|---|
+| A | 44B "SYSTEM'" | skip, A 163B (as loaded), D T X as loaded | 100402 051531 051524 042515 023400 0 0 0 (SYSTEM's entry) |
+| B | 44B "RT'" | skip, A as loaded | 100401 051124 023400 0 0 0 0 0 (RT's entry) |
+| C | 44B "NOSUCH'" | P+1, A 047B | untouched (052525) |
+| U | 214B GetUserName, T 0 A 0 | P+1, A 250B | untouched (052525) |
+
+**What this says:**
+- An RT program may read the entry of SYSTEM and of another user (RT), as the manual says.
+- An unknown name gives 047B, as for any user.
+- 214B with A 0 ("the user logged in") gives an error, 250B, to an RT program: an RT program has no logged-in user. So the answer is not "the RT program is user RT" in every respect. For 44B it has the rights of RT/SYSTEM, and the file layer measured RT (MONDA/MONDB). For 214B it has no user at all.
+- What 250B means by name, and what sintranx's 214B gives an RT program today, are NOT VALIDATED (not read).
+
+**The cases for the build** (each a test that fails first, from an RT program's session):
+1. 44B "SYSTEM'": skip, A D T X as loaded, SYSTEM's 64-byte entry.
+2. 44B "RT'": skip, RT's entry.
+3. 44B "NOSUCH'": P+1 A 047B, the buffer untouched.
+4. 214B T 0 A 0: P+1 A 250B, the buffer untouched.
+5. UEHL1 again afterwards: UEXPS's 44B for "SYSTEM'" takes the skip, and its second reply is the 160-byte one with status 0.
+
+Case 4 shows that a plain "the session user is RT" would be wrong for 214B. Change (a) has to give an RT program's session what real gives it: the rights of user RT where the file layer and 44B use them, and no logged-in user name for 214B.
