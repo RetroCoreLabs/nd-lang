@@ -129,3 +129,23 @@ the log) **[R]**:
   the 65B 10066B as sintranx does. Still open (from that page): which call sets CMDFF, and why round 81's terminal
   differs. The row MHR-UEF1 (debugger stops after 16B and at the 65B, on the row's own terminal) reads the 16B
   answer and whether the 65B is reached.
+
+## Round 81's 22 "SINTRAN error" rows, grouped (added 2026-12-28)
+
+Source: `~/ts62-work/res-r81-1.json` and `res-r81-2.json` (kind "SINTRAN error"), each row's text after the
+program name **[R]**. "Real" is the earlier lane-2 measurement named in the last column; I did not run anything
+again.
+
+| Error | Rows (address) | What gives it | Real SINTRAN | Lane |
+|---|---|---|---|---|
+| ERROR 24 PRIVILEGED INSTRUCTION | ACCOUN-SERV-PROG 67402, COP-VERIFY-H00 11512, FILE-MAN-EN-C00 1404, FLOPPY-FU-1986F 5073, MCOPY-HP-1650G 5725, WINCH-TO-FLO-E00 54214, DS-BDSEG-D04 17505, DS-DDSEG-D04 72235, COS-TADADM 110211, FLOPP-TO-WIN-E00 60037, FLOPPY-MON-H01 3, INSTALL-FH-C01 24373 | an I/O or other privileged instruction run by a user program (these are stand-alone or system programs) | SAME text and address (bpun-standalone-b3-2026-12-10.md table; lane-c-round13 for COP-VERIFY-H00; nd100-instruction-diffs-2026-12-23.md sections 6 and the app table) | none |
+| ERROR 24 PRIVILEGED INSTRUCTION, start-register case | F32-MAC-1628C 145316 | the program runs its own text as code; an MPY ,X / STD makes an IOT at 145315B | 145316B as the first program after a start; lane 2 gave 145622B after a program that left registers set. Explained by start registers (nd100-instruction-diffs-2026-12-23.md section 1; Ronny's decision on start registers) | none |
+| ERROR 24 ILLEGAL INSTRUCTION | DMAC-1915E 126311 (after HELP) | an instruction in its own table at 126311B | SAME (nd100-instruction-diffs-2026-12-23.md section 2) | none |
+| ERROR 00 ILLEGAL MONITOR CALL 142 | COS-FSART-E02 20474, COS-COSP-VSX-E02 10261, XMSG-XROUT-L03 21661 | MON 142B ToErrorDevice from a background program; SINTRAN's BMCAL refuses it (illegal-monitor-call-bmcal-carve-2026-12-26.md) | SAME with the same addresses (142b-lane2-2026-12-17.md) | none (XMSG-XROUT-L03 is parked with XMSG work anyway) |
+| ERROR 00 ILLEGAL MONITOR CALL 125 | TCPP-D02 102321 | MON 125B from a background program (the same BMCAL check) | SAME with the six AIP-*:SYMB files on the pack (app table) | none |
+| ERROR 00 ILLEGAL MONITOR CALL 105 | UE-PSERVER-C03 146252 | MON 105B, after the ISAM error text | SAME with UE-ERMSG-EN-D00:ERR on the pack (app table) | none |
+| ERROR 14 OUTSIDE SEGMENT BOUNDS, PAGE NO. 100 | DEBUGGER-F01 7, DEBUGGER 7 | a reference to page 100B, past the program's segment | SAME (app table; core-round37) | none |
+| FREE SEGMENT NOT FOUND | TEST-REAL:DOM | the ND-500 domain needs (SYSTEM)FORTRAN-LIB-K02:SEG | SAME through ND-500-MON (app table). Note: real does not start a :DOM by its bare name, sintranx does (Ronny's decision) | none |
+
+So all 22 are the same as real SINTRAN, by earlier lane-2 runs. None of them needs work in any lane. That is
+reading, not a new run: the round-81 text was compared with the earlier pages, not with a new boot.
