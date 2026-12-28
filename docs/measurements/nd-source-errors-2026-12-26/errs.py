@@ -125,16 +125,9 @@ def group_of_line(o, r, work, text, marks, values):
     groups = au.label_groups(rows0, ml0, values)
     last = r["rounds"][-1]["groups"]
     idx = {tuple(g["labels"]): i for i, g in enumerate(last)}
-    out = {}
-    for _d, lo, hi, labs in groups:
-        gi = idx.get(tuple(labs))
-        if gi is None:
-            continue
-        for ml, addr, _w, _s in rows0:
-            k = ml - 2
-            if lo <= addr < hi and 0 <= k < len(nplof):
-                out.setdefault(nplof[k], gi)
-    return out
+    found = [(idx[tuple(labs)], lo, hi) for _d, lo, hi, labs in groups if tuple(labs) in idx]
+    by = km.lines_in_groups(rows0, [(lo, hi) for _gi, lo, hi in found], nplof)
+    return {ln: found[k][0] for ln, k in by.items()}
 
 
 def main():

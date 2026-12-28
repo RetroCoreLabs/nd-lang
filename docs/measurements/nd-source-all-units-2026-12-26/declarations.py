@@ -13,12 +13,8 @@ are U01..U45, see all_units.py) the lines that declare a matching identifier are
   mac-assign  IDENT=EXPR at the start of a statement (MAC text inside the NPL, or the build listing's own lines)
   disp     inside DISP ... PSID (a field offset)
 Only the declaring lines are read; uses are not.
-
-eof_lines / chain_at (also used by pool_cells.py): the build listing's units come in chains that each end at an
-"@EOF" line; chain_at says which chain a listing line is in.
 """
 import argparse
-import bisect
 import os
 import re
 
@@ -91,18 +87,6 @@ def unit_at(starts, no):
             break
         stem = st
     return stem
-
-
-def eof_lines(lines):
-    """Sorted line numbers (from 1) of every "@EOF" command line of a build listing (ND's s3vs-4.symb): the end of
-    one chain of units read one after another ("@DEV (S-S-L)X:NPL ... @DEV 1" repeated, then "@EOF"). A "% @EOF"
-    comment line is not one."""
-    return [no for no, raw in enumerate(lines, 1) if re.match(r'^"?\d{6}\s+@EOF\s*$', raw.rstrip("\r"))]
-
-
-def chain_at(eofs, no):
-    """The chain number of listing line NO: how many @EOF lines (EOFS, from eof_lines) come before it."""
-    return bisect.bisect_left(eofs, no)
 
 
 def main():

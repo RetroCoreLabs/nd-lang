@@ -242,7 +242,8 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
         raw = open(os.path.join(work, "unit.mac"), encoding="latin-1").read()
         late = km.late_stand_ins(text, [n for n in km.standin_mac_names(raw) if n in values], values)
         # only the names ND's build listing defines after this unit's @DEV line (--build-listing); a name it defines
-        # before, or nowhere, keeps its value in front (L07 U40 PISEG/PIPPA share one cell in the image)
+        # before, or nowhere, keeps its value in front (L07 U40 PISEG/PIPPA share one cell in the image). "Before but in
+        # another @EOF chain" is not used: L07 U30's 0NX21 (chain 4) shares a cell with TBLX2 at 054166 (2026-12-28)
         at = km.build_unit_line(o.build_lines, os.path.splitext(os.path.basename(unit))[0]) if o.build_lines else None
         late = [n for n in late if at is not None and o.build_defs.get(n, -1) > at]
         moved = km.define_after(text, late)
@@ -344,7 +345,9 @@ def run_unit(o, key, unit, lines, pre_lines, kinds, values, marks, images, work,
         if recs:
             nplof = [int(x) for x in open(os.path.join(work, "unit.map")).read().split()]
             src = open(os.path.join(work, "unit.npl"), encoding="latin-1").read().split("\n")
-            g_of = er.group_of_line(o, {"rounds": [{"groups": out}]}, work, text, marks, values)
+            # the lines of each group the words were compared in (kernel-match.lines_in_groups); a grouping made
+            # again (errs.group_of_line) has no label fits and lost groups when a stand-in moved a distance (U30)
+            g_of = km.lines_in_groups(rows0, [(g[1], g[2]) for g in groups], nplof)
             ats = {}
             for r in recs:
                 eg = next((g_of[ln] for ln in range(r["line"], r["line"] + 50) if ln in g_of), None)

@@ -13,10 +13,11 @@ are read: "shared" when all names' uses read one image cell, "split" when no two
 "mixed" otherwise. Each name gets the lists that hold it (SYMBOL-1-LIST, SYMBOL-2-LIST, ...) and whether ND's build
 listing defines it before the unit's @DEV line, after it, or nowhere (kernel-match.build_definition_lines,
 build_unit_line), and whether that definition is in the unit's own @EOF chain of the listing ("same-chain") or in
-another ("chainN"; declarations.eof_lines, chain_at). After each name: its image cells and "xN", its number of uses
+another ("chainN"; kernel-match.build_eof_lines). After each name: its image cells and "xN", its number of uses
 in the pool. Prints one line per candidate and a table: shared / split / mixed per combination of lists.
 """
 import argparse
+import bisect
 import importlib.util
 import json
 import os
@@ -28,7 +29,6 @@ _spec.loader.exec_module(all_units)
 
 km = all_units.km
 place = all_units.place
-decl = all_units.load(os.path.join(all_units.HERE, "declarations.py"), "declarations")
 
 
 def name_lists(symdir):
@@ -78,14 +78,14 @@ def main():
     values = place.merged_values(base, extra)
     lists = name_lists(o.symdir)
     blines = open(o.build_listing, encoding="latin-1").read().split("\n")
-    bdefs = km.build_definition_lines(blines)
-    eofs = decl.eof_lines(blines)
+    bdefs = km.build_definition_lines(blines, npl_declarations=True)
+    eofs = km.build_eof_lines(blines)
     table = {}
     for r in json.load(open(o.result)):
         if not r.get("rounds"):
             continue
         at = km.build_unit_line(blines, os.path.splitext(r["file"])[0])
-        chain = None if at is None else decl.chain_at(eofs, at)
+        chain = None if at is None else bisect.bisect_left(eofs, at)
         late = set(r.get("defined_after", ()))
         for pml, v, cells, img, nuses in candidates(r["rounds"][-1]["groups"], values):
             vd = verdict(cells)
@@ -94,7 +94,7 @@ def main():
                 d = bdefs.get(nm)
                 when = "nowhere" if d is None or at is None else ("before" if d < at else "after")
                 if d is not None and chain is not None:
-                    when += ",same-chain" if decl.chain_at(eofs, d) == chain else ",chain%d" % decl.chain_at(eofs, d)
+                    when += ",same-chain" if bisect.bisect_left(eofs, d) == chain else ",chain%d" % bisect.bisect_left(eofs, d)
                 parts.append("%s[%s;%s%s]{%s}x%d" % (nm, "+".join(x.replace("-LIST", "").replace("-SYMBOLS", "")
                                                                   for x in lists.get(nm, ["none"])), when,
                                                      ";moved" if nm in late else "",

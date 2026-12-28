@@ -2505,16 +2505,79 @@ def literal_value_groups(mac_text, values):
     return lits, groups
 
 
-def build_definition_lines(listing_lines):
+def build_definition_lines(listing_lines, npl_declarations=False):
     """{name: the 0-based line of LISTING_LINES (ND's build listing, NDInsight SINTRAN/NPL-SOURCE/s3vs-4.symb) where
     it is first defined}: a MAC "NAME=" at the start of the text or after a ";", or a label "NAME:" ("A=:X" is a
-    store, "X:=" an assignment; the text after "%" is a comment and not read)."""
+    store, "X:=" an assignment; the text after "%" is a comment and not read). NPL_DECLARATIONS: also the names of
+    NPL type declarations (npl_declared_names), and a listing line's address read after a leading '"'; used by the
+    measurements only (pool_cells.py), not by the harness's late stand-ins."""
     out = {}
     rx = re.compile(r"(?:^|;)\s*([A-Z0-9]{1,5})\s*(?:=(?![:=])|:(?!=))")
+    addr = re.compile(r"^\"?[0-7]{6}" if npl_declarations else r"^[0-7]{6}")
     for i, ln in enumerate(listing_lines):
-        t = re.sub(r"^[0-7]{6}", "", ln.split("%", 1)[0])
+        t = addr.sub("", ln.split("%", 1)[0])
         for m in rx.finditer(t):
             out.setdefault(m.group(1), i)
+        if npl_declarations:
+            for nm in npl_declared_names(t):
+                out.setdefault(nm, i)
+    return out
+
+
+_NPL_DECL_TYPES = ("INTEGER", "DOUBLE", "TRIPLE", "BYTE", "BYTES", "REAL")
+_NPL_DECL_WORDS = ("ARRAY", "POINTER")
+
+
+def npl_declared_names(text):
+    """The SINTRAN symbols (first five characters) an NPL type declaration statement TEXT declares: "INTEGER A,B(5),
+    C:=v" / "DOUBLE D=A" (ARRAY and POINTER words skipped). The items are split at the commas outside brackets, and
+    each item's leading name is taken: an initial value or an alias's right side is not declared here. [] for any
+    other statement (a DISP field line starts with DISP)."""
+    words = text.split()
+    if not words or words[0] not in _NPL_DECL_TYPES:
+        return []
+    rest = text.strip()[len(words[0]):]
+    for w in _NPL_DECL_WORDS:
+        rest = re.sub(r"^\s*" + w + r"\b", "", rest)
+    items, depth, cur = [], 0, ""
+    for ch in rest.split(";", 1)[0]:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        if ch == "," and depth == 0:
+            items.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    items.append(cur)
+    out = []
+    for it in items:
+        m = re.match(r"\s*([A-Z0-9]+)", it)
+        if m and not m.group(1).isdigit():
+            out.append(m.group(1)[:5])
+    return out
+
+
+def build_eof_lines(listing_lines):
+    """The 0-based lines of LISTING_LINES (ND's build listing) that are an "@EOF" command: each ends one chain of
+    units read one after another ("@DEV (S-S-L)X:NPL ... @DEV 1", then the next). A "% @EOF" comment is not one."""
+    return [i for i, ln in enumerate(listing_lines) if re.match(r'^"?[0-7]{6}\s+@EOF\s*$', ln.rstrip("\r"))]
+
+
+def lines_in_groups(rows, ranges, nplof):
+    """{NPL line: group index} for the NPL lines whose words lie in a group. ROWS: our listing at origin 0
+    (parse_listing, continued); RANGES: [(first, end address) at origin 0] per group, in group order; NPLOF: the NPL
+    line of each MAC line (our npl's unit.map; MAC line ml is NPLOF[ml - 2], the listing's line 1 being the origin
+    line). A line whose words lie in two groups is in the first. The groups must be the ones the words were compared
+    in, not a second grouping of the labels: L07 U30 line 3075 (X.DMVDFLOGNO) lost its group when a grouping made
+    again without the round's label fits no longer had the same labels as the round's group."""
+    out = {}
+    for gi, (lo, hi) in enumerate(ranges):
+        for ml, addr, _w, _s in rows:
+            k = ml - 2
+            if lo <= addr < hi and 0 <= k < len(nplof):
+                out.setdefault(nplof[k], gi)
     return out
 
 

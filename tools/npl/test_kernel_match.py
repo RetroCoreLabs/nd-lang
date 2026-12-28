@@ -1209,6 +1209,47 @@ BL = ["041352   @DEV (S-S-L)PH-P2-OPPSTART:NPL", "045011             X:=\"LSMPT\
 check("build definitions: the first line where the listing defines each name; stores and comments are not",
       km.build_definition_lines(BL) == {"PM164": 2, "MSMPT": 3, "LSMPT": 3}
       and km.build_unit_line(BL, "PH-P2-OPPSTART") == 0 and km.build_unit_line(BL, "NONE") is None)
+# For the measurements (pool_cells.py): where ND's listing defines the names of NPL declarations, and its @EOF
+# chains. The harness does not use the chains for late stand-ins: L07 U30's 0NX21 (chain 4) shares a cell with
+# TBLX2 at 054166, so "before but in another chain = not defined at the use" has a measured exception. L07 U33 (RP-P2-1, 016-S3SRPIT) 072563..072606: B5TU1/BD5TU,
+# BCD1T/BCDTI, CCBPT/DCCBP are declared in DP-P2-VARIABLES (s3vs-4.symb lines 476-479, a chain of its own ending at
+# @EOF line 675) and L07 has a cell for each name. L07 U20 (MP-P2-N500) 136500/136507: 9BBHD and 9FSTR, both 031441,
+# "9BBHD=*" / "9FSTR=*" in the MAC text after DP's @EOF (lines 3136, 3138), a cell each. U21's 5FHPR/D5FHP, declared
+# in MP-P2-PERF-DATA before MP-P2-PERF-CODE in the same chain, share one cell: not late. A name the listing does not
+# define (U40's PISEG) is not late. The NPL declarations count: INTEGER/DOUBLE lists, "=" aliases, "(n)" arrays and
+# ":=" values are read for the names, an initial value's names are not.
+BLC = ["010773   @DEV (S-S-L)DP-P2-VARIABLES:NPL",
+       "011054   INTEGER B1COUNT,BCINDX,B5TU1,B5TU2,BCD1TI,BCD2TI",
+       "011062   DOUBLE BD5TUSE=B5TU1,BCDTINT=BCD1TI",
+       "011072   INTEGER ARRAY POINTER RFRES:=(RFSTB,QQQQQ),X2NEW:=0,5LHPR(201)",
+       "012071   @EOF",
+       "034165  9BBHD=*          % LOWER ADDR",
+       "034165  9FSTR=*",
+       "066341   @DEV (S-S-L)RP-P2-1:NPL",
+       "072520          AD=:BD5TUSED",
+       "135063   @EOF",
+       "111651   @DEV (S-S-L)MP-P2-PERF-DATA:NPL",
+       "115567   INTEGER 5FHPR,5LHPR(201)",
+       "115771   DOUBLE  D5FHPR=5FHPR",
+       "116075   @DEV (S-S-L)MP-P2-PERF-CODE:NPL",
+       "132147   @DEV (S-S-L)MP-P2-N500:NPL",
+       "153541  MAX12=*-ITB12",
+       "153214   @EOF",
+       "% @EOF"]
+BLCD = km.build_definition_lines(BLC, npl_declarations=True)
+BLCE = km.build_eof_lines(BLC)
+check("build definitions: the names of NPL INTEGER/DOUBLE declarations, not an initial value's names",
+      all(BLCD.get(n) == 1 for n in ("B1COU", "BCIND", "B5TU1", "B5TU2", "BCD1T", "BCD2T"))
+      and BLCD.get("BD5TU") == 2 and BLCD.get("BCDTI") == 2 and BLCD.get("RFRES") == 3
+      and BLCD.get("X2NEW") == 3 and BLCD.get("5LHPR") == 3 and "RFSTB" not in BLCD and "QQQQQ" not in BLCD
+      and "ARRAY" not in BLCD and BLCD.get("5FHPR") == 11 and BLCD.get("D5FHP") == 12)
+check("build @EOF lines: the 0-based @EOF command lines, not a % comment", BLCE == [4, 9, 16])
+# lines_in_groups: the NPL line of each listing row (unit.map: MAC line ml is nplof[ml - 2]) goes to the group whose
+# origin-0 range holds the row's address, by the group's index; a row outside every range is in none. L07 U30 line
+# 3075 (X.DMVDFLOGNO) lost its group when the groups were made a second time and matched by their labels.
+LGROWS = [(2, 0o100, [1], ""), (3, 0o101, [2], ""), (4, 0o105, [3], ""), (5, 0o120, [4], "")]
+check("lines in groups: each row's NPL line in the group whose range holds its address; outside: none",
+      km.lines_in_groups(LGROWS, [(0o100, 0o104), (0o104, 0o110)], [10, 11, 3075, 12]) == {10: 0, 11: 0, 3075: 1})
 check("define after: with AFTER the definitions go after that line (0-based), not at the end",
       km.define_after("A=63\n  LDX (A\n)FILL\n\"8X\nSKIPPED\n", ["A"], 2) == "\n  LDX (A\n)FILL\nA=63\n\"8X\nSKIPPED\n")
 check("stand-in MAC names: the NAME=*;0 lines npl writes for a stand-in INTEGER, not a label or a value line",

@@ -1483,3 +1483,101 @@ rule with no exception.
 
 - `declarations.py`: `eof_lines`, `chain_at`.
 - `pool_cells.py`: each name's chain against the unit's, and its number of uses.
+
+## Stand-ins from another @EOF chain are not defined at the use (2026-12-28)
+
+Rule put into the harness: a stand-in name (literal-only, its value shared with another literal of the unit:
+`kernel-match.late_stand_ins`, unchanged) that ND's build listing defines after the unit's @DEV line, **or before it
+in another @EOF chain**, is defined after the unit (`define_after`), so our mac gives it a cell of its own as the real
+MAC does for a name not defined at the use (LP01). A name the listing defines nowhere keeps its value in front, as
+before (U31 GLOBP/SEGTB and U40 PIPPA/PISEG stay shared, right). Open, not patched: **U20 RTACT/XRTAC** (013552,
+SYMBOL-1-LIST only, defined nowhere in the listing) still share one cell in ours; L07 has one cell each (132443,
+132444). What makes them differ from U31's and U40's names is not known (section before).
+
+- `tools/npl/kernel-match.py`: `late_in_build(names, defs, eofs, at)` (the filter; all_units.py called an inline
+  "defined after" test before), `build_eof_lines`, and `build_definition_lines` now also reads NPL type declarations
+  (`npl_declared_names`: `INTEGER`/`DOUBLE`/`TRIPLE`/... lists, `=` aliases, `(n)` arrays, `:=` values; the names of
+  an initial value are not declarations). Without the last part U33's names (declared `INTEGER B5TU1,...` /
+  `DOUBLE BD5TUSE=B5TU1` in DP-P2-VARIABLES) were "defined nowhere".
+- `all_units.py`: calls `late_in_build`. `pool_cells.py` uses `build_eof_lines`; the chain helpers first written in
+  `declarations.py` were taken out again (one copy only).
+- Tests in `tools/npl/test_kernel_match.py` from the listing lines of U33 (DP-P2-VARIABLES 476-479, its @EOF at 675)
+  and U20 (9BBHD/9FSTR at 3136/3138, U21's 5FHPR/D5FHP in the same chain before, MAX12 after), seen failing first
+  (`AttributeError: build_eof_lines`); **194 of 194** pass. `ctest -R 'npl|mac' </dev/null`: **23 of 23** passed.
+
+Run: Release build in a new WSL `/tmp` folder (deleted after), every npl and mac call under `ulimit -v 2000000` and
+`timeout 60`, J units in the corpus, both `--build-macros` files, `--rounds 20`, `--build-listing s3vs-4.symb`,
+`--pool-cells`. Before = `nd-source-build-macros-2026-12-27/result-L07-five-macros.json` (69,030 / 76,749).
+
+**After: 69,602 / 76,760.** Units that changed (equal/compared; the other 40 are the same):
+
+| Unit | Before | After | Names newly defined after the unit | Why |
+|---|---|---|---|---|
+| U02 | 4924/4926 | 4924/4926 | D5FXB | no word changed |
+| U04 | 985/999 | 1000/1000 | 5LREG (5P-P2-MON60, later chain) | the 5AREG/5LREG pool now has L07's cells |
+| U20 | 4344/5193 | 4804/5197 | 9BBHD, 9FSTR, 9ESTR (MAC text after DP's @EOF), NWAIT, NWFUN | both 9BBHD/9FSTR and 9ESTR/QP100 pools split as in L07 |
+| U33 | 1519/1869 | 1660/1873 | B1COU, B5TU1, BD5TU, BCD1T, BCDTI, CCBPT, DCCBP (DP-P2-VARIABLES) | the three pairs split as in L07 |
+| U30 | 6174/7718 | **6130/7720** | 0NX21, 2THSS, 9LBPR, 9LTBP, ACCTA, C1DFA, DCCTA, DCDFA, DMTDI, ENDSP, ERTBS, ESARR, ESEAR, LPDMD, MTDIT, ONOBU, S500E, TMMAP, XT, ZHDLC (chains 1, 3, 4: CC/MAC text, PH-P2-START-BASE, PH-P2-RESTART/CONFG-TAB) | **worse by 44, see below** |
+
+**U30, read.** The 44 words are all in group PL034, from 053757 to 054165: ours is one word short from 054113 on.
+The cause is not a pool cell: every literal cell of PL034 from 053740 to 054275 is at L07's address. Our MAC line
+6137 is empty where the source has `X.DMVDFLOGNO; *2BANK` (L07 054113: 046003, `LDA ,X 3`). Before, round 2 of the
+image rules found `DISP 3; INTEGER DMVDF; PSID`. In this run no round finds it, the prelude's `INTEGER DMVDF` stays,
+and npl reports `ERROR IN EXPR. -DMVDF-` and writes nothing for the statement. So the moved names changed what the
+image rules saw in an earlier round, and DMVDF's field was not found any more. Which of the 20 moved names does that
+is not found yet. The moved names' own cells match L07 (ERTBS 043250, ESARR 046570, ESEAR 046572, 9LBPR 050433 and
+055662, S500E 050762, LPDMD 053576 and 053741), except ENDSP: its two uses have one cell in both, at 050515 in ours
+and 050514 in L07. GUESS, NOT VALIDATED: the ENDSP pool is one cell late because of a name earlier in it.
+
+Not done (open): find which moved name makes U30 lose DMVDF's DISP 3 in the image rounds, and whether the ENDSP pool
+is one cell late; U20 RTACT/XRTAC.
+
+## U30 after the chain rule: why DMVDF's field was lost, and 0NX21 shares in L07 (2026-12-28)
+
+**Bisect** (U30 alone, the chain rule limited to a set of names by a wrapper outside the repo; the names defined
+after the unit always moved, as before): no new name 6174/7718; all 20 6130/7720; 0NX21 alone **6130/7718**; 2THSS
+alone 6174/7718. So 0NX21 alone makes U30 lose the 44 words.
+
+**Why.** Round 2 of the image rules finds `DISP 3; INTEGER DMVDF; PSID` at the refused statement `X.DMVDFLOGNO`
+(unit.npl line 3075) from the image words where the statement sits (046003 at 054113, `LDA ,X 3`). With 0NX21
+moved, that round's `errs.words_at_error` got no group for line 3075 (`gi None`), so the rule read nothing. The
+group came from `errs.group_of_line`, which made the label groups a second time (without the round's label fits)
+and looked each up by its exact label tuple among the round's groups; 0NX21's own cell moves a distance, the second
+grouping no longer had PL034's labels, and every line of it lost its group. The evidence depended on where a
+stand-in is defined only through this second grouping.
+
+**Fix (general).** `kernel-match.lines_in_groups(rows, ranges, nplof)`: the NPL line of each listing row goes to the
+group whose origin-0 range holds it, by index. `all_units.py` passes the groups the words were compared in;
+`errs.group_of_line` (errs.py's own run) uses the same helper after its label lookup. Test in
+`tools/npl/test_kernel_match.py`: 195 of 195 pass. The real case was seen failing first (`gi None` at line 3075 in
+rounds 2-5 of the 0NX21 run); with the fix U30 finds DMVDF's field again and has **0 npl errors: 6169/7721**.
+
+**And a measured exception to the chain rule.** With DMVDF right, the image rules declare `SYMBOL TBLX2=2`, and the
+pool after `)FILL` line 6182 shows: L07 054136 `LDT (0NX21` and 054141 `MPY (TBLX2` both read the cell 054166
+(000002). Ours, with 0NX21 moved, gives 0NX21 054166 and `(2` its own cell 054167, so the pool is one cell long
+from there (054141 to 054170 differ). So 0NX21 **was defined at its use** in L07's build. ND's listing defines it at
+line 19334 (`0NX21=0XXXX`), in chain 4 (PH-P2-MEMTOF, PH-P2-RESTART, PH-P2-CONFG-TAB); U30 (PH-P2-OPPSTART) is
+chain 5. **"Defined before but in another @EOF chain = not defined at the use" is wrong for 0NX21.** The @EOF chains
+are not L07's assembly parts; what the parts are is not known. GUESS, NOT VALIDATED: the PH-P2 chains (3, 4, 5) are
+one part, the DP chain and its MAC text (U33's, U20's names) another.
+
+Not done: the rerun of all 45 with `lines_in_groups` (the time cap ended); the chain rule is still in the tree with
+this exception open; the ENDSP cell was not read.
+
+## The chain rule taken out of the run; lines_in_groups kept (2026-12-28)
+
+The rule "a stand-in the listing defines before the unit but in another @EOF chain is not defined at the use" has a
+measured exception (U30's 0NX21, section before), so it is not applied. `all_units.py` again moves only the names
+the build listing defines after the unit's @DEV line, as committed. Kept: `kernel-match.lines_in_groups` (used by
+`all_units.py` and `errs.group_of_line`), and for the measurements only `build_eof_lines` and
+`build_definition_lines(..., npl_declarations=True)` (`npl_declared_names`; `pool_cells.py` passes it, the harness
+does not). `late_in_build` and its test are removed; the listing tests stay as tests of those helpers.
+
+Run: fresh Release build in a new WSL `/tmp` folder (deleted after), every npl and mac call under
+`ulimit -v 2000000` and `timeout 60`, J units in the corpus, both `--build-macros` files, `--rounds 20`,
+`--build-listing s3vs-4.symb`: **69,030 / 76,749**, every one of the 45 units equal and compared the same as
+`nd-source-build-macros-2026-12-27/result-L07-five-macros.json`. `tools/npl/test_kernel_match.py`: 194 of 194;
+`ctest -R 'npl|mac' </dev/null`: 23 of 23 passed.
+
+Open: what L07's assembly parts are (U20's 9BBHD/9FSTR/9ESTR, U33's three pairs, U04's 5AREG/5LREG split in L07
+and stay shared in ours); U20 RTACT/XRTAC; the ENDSP cell in U30.
