@@ -2168,3 +2168,5 @@ Read in sintranx 2487429 (m38) and ndmonlib 8af9156e.
 - 143B, 200B and 220B already decide by `rt_program`, so they would not change.
 - `current_user_upper`, `check_name` and 327B's `full_name_of` would use "RT" instead of "GUEST". No RT-program log shows them reached today, except 327B in UEXPS.
 - No round row changes, because no round row runs an RT program. Only the UE rows (UEXPS) and the RT probes do.
+
+**The 327B point, checked (2026-12-28).** In ndmonlib, `full_name_of` is called only for 327B function 3 (file name), at lines 175 and 300 of `mon_327B_FileSystemFunction.c`. On the ND-100 the function is in T (the handler's own comment, and `a->FuncCode`). In all 6 UEXPS logs every 327B has T=1 (function 1, WRBIX, write back the index blocks), on files 100B and 101B with D 0 or 177777B: 96 calls, no other function. So UEXPS never reaches `full_name_of` or its user fallback. Change (a) does not touch what UEXPS gets from 327B.
