@@ -1,0 +1,34 @@
+# MHR-UEL320C (MON lane high, 2026-12-28): who reads what MON 320B writes. Same set-up and lines as MHR-UEL320B
+#   (boot 798). The carve (list-segment-print-carve-2026-12-28.md) shows the 320B worker UELOG (S3CP 050726B, PCR
+#   045606) writing the caller's name, in capitals, to 144744B.., and UUELO writing 7 blank words to 145116B..145124B,
+#   a work buffer the whole command processor shares.
+# DEBUGGER: at the first 050726B hit after 107240B (PCR 045606), read the page-table entries for pages 144000B and
+#   145000B through PCR 045606 and work out the physical addresses. Arm PHYSICAL data watchpoints, write and read, on:
+#   144744B..144757B (name buffer) and 145116B..145124B. For every hit, through to the end of the row (the rest of the UE
+#   log-in, menu choice 7, ESCAPE, WHO-IS-ON): P, level, PCR, the instruction, A/X/B, read or write and the word.
+#   Ring the last 200 instructions at each hit whose level is not 1 or whose P is outside S3CP. Hits will be many
+#   (shared buffer): log them all to a file, do not stop for each one if the debugger allows logging.
+# READ: which routines read the name after 320B returns (UESID? 321B? WHO-IS-ON?), and whether anything outside S3CP
+#   reads either range.
+WAITFLAG	1800	attached
+@	30	SET-TERMINAL-TYPE ,93
+@	60	@MODE (USER-ENVIRONMENT)UE-LOAD:MODE,,,
+SLEEP	20
+KEYS	30	UE-FUNC-C START-PROFILE-MANAGER\r
+SLEEP	40
+KEYS	10	\r
+SLEEP	15
+@	30	LIST-REENTRANT
+KEYS	30	UE-LOGIN-C\r
+SLEEP	60
+KEYS	10	SYSTEM\r
+SLEEP	10
+KEYS	10	UEPASS\r
+SLEEP	10
+KEYS	10	\r
+SLEEP	60
+KEYS	10	7\r
+SLEEP	40
+KEYS	10	\033
+SLEEP	20	
+@	30	WHO-IS-ON

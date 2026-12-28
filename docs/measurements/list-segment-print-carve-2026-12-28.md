@@ -353,3 +353,18 @@ whose registers are the same as real's.
 - **So [I]:** 320B is not "run this text as a command line". It is a log-in routine of its own in the command processor,
   which writes the user name into a table. Which table that is, and who reads it (UESID? 321B?), is OPEN.
 - Building it means a new record in ndmonlib for that table, so the question goes to Ronny before anything is built.
+
+### 320B: what UUELO writes (static carve of 003-S3CP.dis, 2026-12-28)
+
+- **[V, carve]:** UELOG's copy loop (050747B-050772B) writes the caller's name, in capitals, through the byte pointer
+  held at 051010B (= 144744B). It stops at "'" and then puts a CR after the name (050773B-050776B).
+- **[V, carve]:** UUELO's 7-word loop (065045B-065053B):
+  - It reads from the address held at B-173. That is the word at 065123B (144744B) + 12B = **144756B**, so it starts
+    12B words after the start of the name buffer.
+  - It writes through the pointer at 065124B, to **145116B..145124B**.
+  - In boot 798 every word it moved was 020040B (two blanks) [V, ring].
+- **[V, carve]:** 145116B is not a table for this call only. 31 instructions in S3CP use it through ,X: BD20W, BD22R,
+  BD35W, LDEND, FCOPY, E2000, ID30I, STCEE, STCER, BT05O, HITMR, XSSDA and OPD32 (17 places). So it is a work buffer
+  the whole command processor shares, and UUELO fills its first 7 words with blanks.
+- **OPEN:** who reads 145116B..145124B after 320B, and what X2OLD, PILER, PDRIV, HDFO1 and MNID0 do with the name at
+  144744B. These cannot be settled from the carve alone, so they need one lane-2 row (data watchpoints).
