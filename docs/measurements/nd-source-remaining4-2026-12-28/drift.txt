@@ -1,0 +1,359 @@
+
+##### U06 1 044506
+U06 IP-P2-1.NPL group 1 (044443-045367, 065-S3SIPIT): run at 044506; parting word 044506 (0 words before the run)
+shift scan from 044506 (our word at A against the image at A + s, 32 words): -16:0 -15:0 -14:0 -13:1 -12:0 -11:0 -10:0 -9:0 -8:0 -7:0 -6:0 -5:0 -4:1 -3:0 -2:0 -1:2 +0:9 +1:0 +2:17 +3:0 +4:0 +5:2 +6:0 +7:0 +8:1 +9:0 +10:0 +11:0 +12:1 +13:0 +14:0 +15:1 +16:0
+044500 054754 LDX    -20,B                  054754 LDX    -20,B               | LDX     ,B    CDRG     | 319: A:=XUNIT (CDRG) =: XNOWUNIT         | X:=B; B:=D
+044501 046466 LDA    54,B,X                 046466 LDA    54,B,X              | LDA ,X  ,B    XUNIT    | 319: A:=XUNIT (CDRG) =: XNOWUNIT         | 
+044502 004472 STA    58,B                   004472 STA    58,B                | STA     ,B    XNOWU    | 319: A:=XUNIT (CDRG) =: XNOWUNIT         | IF X.DIAMO><0 AND X.DIAOWNER><X.RTRES THEN
+044503 146137 RADD   CLD SB DX              146137 RADD   CLD SB DX           | COPY  SB  DX           | 320: X:=B; B:=D                          | 
+044504 146113 RADD   CLD SD DB              146113 RADD   CLD SD DB           | COPY  SD  DB           | 320: X:=B; B:=D                          | 
+044505 046103 LDA    67,X                   046103 LDA    67,X                | LDA ,X        DIAMO    | 321: IF X.DIAMO><0 AND X.DIAOWNER><X.RTR | 
+044506 131025 JAZ    *21 ; target=044533 != 131027 JAZ    *23 ; target=044535 | JAZ           ,0041    | 321: IF X.DIAMO><0 AND X.DIAOWNER><X.RTR | 
+044507 046113 LDA    75,X                   046113 LDA    75,X                | LDA ,X        DIAOW    | 321: IF X.DIAMO><0 AND X.DIAOWNER><X.RTR | 
+044510 052001 LDT    1,X                    052001 LDT    1,X                 | LDT ,X        RTRES    | 321: IF X.DIAMO><0 AND X.DIAOWNER><X.RTR | X=:D
+044511 142065 SKP    DA UEQ ST              142065 SKP    DA UEQ ST           | SKP   ST  DA  UEQ      | 321: IF X.DIAMO><0 AND X.DIAOWNER><X.RTR | IF A.WLINK><0 OR X.TLINK><0 THEN
+044512 124021 JMP    *17 ; target=044533 != 124023 JMP    *19 ; target=044535 | JMP           ,0041    | 321: IF X.DIAMO><0 AND X.DIAOWNER><X.RTR | 
+044513 146171 RADD   CLD SX DD              146171 RADD   CLD SX DD           | COPY  DD  SX           | 322: X=:D                                | 
+044514 146157 RADD   CLD SA DX              146157 RADD   CLD SA DX           | COPY  SA  DX           | 323: IF A.WLINK><0 OR X.TLINK><0 THEN    | 
+044515 046013 LDA    11,X                   046013 LDA    11,X                | LDA ,X        WLINK    | 323: IF A.WLINK><0 OR X.TLINK><0 THEN    | 
+044516 131403 JAF    *3 ; target=044521     131403 JAF    *3 ; target=044521  | JAF           ,0042    | 323: IF A.WLINK><0 OR X.TLINK><0 THEN    | B:=D; A:=204; GO FAR FINER; *)FILL  % CONTROLLER USED FOR "D
+044517 046000 LDA    0,X                    046000 LDA    0,X                 | LDA ,X        TLINK    | 323: IF A.WLINK><0 OR X.TLINK><0 THEN    | 
+044520 131010 JAZ    *8 ; target=044530  != 131012 JAZ    *10 ; target=044532 | JAZ           ,0043    | 323: IF A.WLINK><0 OR X.TLINK><0 THEN    | 
+044521 146113 RADD   CLD SD DB              146113 RADD   CLD SD DB           | COPY  SD  DB           | 324: B:=D; A:=204; GO FAR FINER; *)FILL  | 
+044522 044004 LDA    *4 ; target=044526  != 044006 LDA    *6 ; target=044530  | LDA          (204      | 324: B:=D; A:=204; GO FAR FINER; *)FILL  | 
+044523 125004 JMP    I *4 ; target=04452 != 125006 JMP    I *6 ; target=04453 | JMP    I     (FINER    | 324: B:=D; A:=204; GO FAR FINER; *)FILL  | 
+044524 000700 STZ    -64,B               != 005307 STA    I *-57 ; target=044 | )FILL                  | 324: B:=D; A:=204; GO FAR FINER; *)FILL  | 
+044525 072367 AND    -9,X                != 046153 LDA    107,X               |                        |                                          | FI; 0=:D.DIAMO=:X.DIAOWNER
+044526 000204 STZ    *-124 ; target=0443 != 000700 STZ    -64,B               |                        |                                          | 
+044527 045412 LDA    I 10,B              != 072367 AND    -9,X                |                        |                                          | 
+044530 146117 RADD   CLD SD DX           != 000204 STZ    *-124 ; target=0443 | COPY  SD  DX           | 325: FI; 0=:D.DIAMO=:X.DIAOWNER          | FI / FI / IF X.CTRG/\77=6 OR A=50 OR A=51 OR A>=60 AND A<=66
+044531 002103 STZ    67,X                != 045420 LDA    I 16,B              | STZ ,X        DIAMO    | 325: FI; 0=:D.DIAMO=:X.DIAOWNER          | 
+044532 002113 STZ    75,X                != 146117 RADD   CLD SD DX           | STZ ,X        DIAOW    | 325: FI; 0=:D.DIAMO=:X.DIAOWNER          | 
+044533 046352 LDA    -22,X               != 002103 STZ    67,X                | LDA ,X        CTRG     | 328: IF X.CTRG/\77=6 OR A=50 OR A=51 OR  | 
+044534 070061 AND    *49 ; target=044615 != 002113 STZ    75,X                | AND          (77       | 328: IF X.CTRG/\77=6 OR A=50 OR A=51 OR  | 
+044535 171006 SAT    6                   != 046352 LDA    -22,X               | SAT           6        | 328: IF X.CTRG/\77=6 OR A=50 OR A=51 OR  | 
+##### U36 0 123664
+U36 RP-P2-MON-ADP.NPL group 0 (123532-124420, 016-S3SRPIT): run at 123664; parting word 123664 (0 words before the run)
+shift scan from 123664 (our word at A against the image at A + s, 32 words): -16:0 -15:0 -14:0 -13:0 -12:0 -11:0 -10:0 -9:0 -8:0 -7:0 -6:0 -5:0 -4:0 -3:0 -2:0 -1:0 +0:7 +1:0 +2:0 +3:8 +4:0 +5:0 +6:0 +7:0 +8:0 +9:0 +10:0 +11:0 +12:0 +13:0 +14:0 +15:0 +16:0
+123656 004431 STA    25,B                   004431 STA    25,B                | STA     ,B    ERSTA    | 126: A=:ERSTAT                           | 
+123657 170404 SAA    4                      170404 SAA    4                   | SAA           4        | 127: 6LADISC=:LAFUNC                     | 
+123660 004420 STA    16,B                   004420 STA    16,B                | STA     ,B    LAFUN    | 127: 6LADISC=:LAFUNC                     | 
+123661 170777 SAA    -1 ; =177777           170777 SAA    -1 ; =177777        | SAA           177777   | 128: -1=:LAID                            | 
+123662 004421 STA    17,B                   004421 STA    17,B                | STA     ,B    LAID     | 128: -1=:LAID                            | 
+123663 000422 STZ    18,B                   000422 STZ    18,B                | STZ     ,B    LAPRG    | 129: 0=:LAPRGR                           | 
+123664 044053 LDA    *43 ; target=123737 != 044057 LDA    *47 ; target=123743 | LDA          (ALFUN    | 130: A:="ALFUNC"+B                       | 
+123665 146035 RADD   SB DA                  146035 RADD   SB DA               | RADD  SB  DA           | 130: A:="ALFUNC"+B                       | 
+123666 153315 MON    -51 ; =177715          153315 MON    -51 ; =177715       | MON 2LAMU; RAND        | 131: *MON 2LAMU; RAND                    | 
+123667 144400 RAND                          144400 RAND                       |                        |                                          | 
+123670 001050 STZ    I *40 ; target=1237 != 001054 STZ    I *44 ; target=1237 | STZ    I     (MAILC    | 132: 0=:MAILCON=:RUNLAMU                 | 
+123671 001050 STZ    I *40 ; target=1237 != 001054 STZ    I *44 ; target=1237 | STZ    I     (RUNLA    | 132: 0=:MAILCON=:RUNLAMU                 | 
+123672 044431 LDA    25,B                   044431 LDA    25,B                | LDA     ,B    ERSTA    | 133: ERSTAT=:D; A:=ZPREG                 | 
+123673 146151 RADD   CLD SA DD              146151 RADD   CLD SA DD           | COPY  DD  SA           | 133: ERSTAT=:D; A:=ZPREG                 | 
+123674 044407 LDA    7,B                    044407 LDA    7,B                 | LDA     ,B    ZPREG    | 133: ERSTAT=:D; A:=ZPREG                 | 
+123675 050411 LDT    9,B                    050411 LDT    9,B                 | LDT     ,B    FUNKS    | 134: T:=FUNKSJON; X:=#79;                | 
+123676 054044 LDX    *36 ; target=123742 != 054050 LDX    *40 ; target=123746 | LDX          (33471    | 134: T:=FUNKSJON; X:=#79;                | 
+123677 125031 JMP    I *25 ; target=1237 != 150401 IOF                        | JMP    I     (RETXI    | 141: GO RETXIT                           | 
+123700 000374 STZ    *-4 ; target=123674 != 135047 JPL    I *39 ; target=1237 | )FILL                  | 142: *)FILL                              | 
+123701 001500 STZ    I 64,B              != 150402 ION                        |                        |                                          | 
+123702 005125 STA    I *85 ; target=1240 != 125031 JMP    I *25 ; target=1237 |                        |                                          | 
+123703 000020 STZ    *16 ; target=123723 != 000374 STZ    *-4 ; target=123677 |                        |                                          | 
+123704 000001 STZ    *1 ; target=123705  != 001500 STZ    I 64,B              |                        |                                          | 
+123705 144200 ?                          != 005125 STA    I *85 ; target=1240 |                        |                                          | 
+123706 123616 MPY    ,X I -114,B         != 000020 STZ    *16 ; target=123726 | )FILL                  | 142: *)FILL                              | 
+123707 124053 JMP    *43 ; target=123762 != 000001 STZ    *1 ; target=123710  |                        |                                          | 
+123710 124135 JMP    *93 ; target=124045 != 144200 ?                          |                        |                                          | 
+123711 123760 MPY    ,X I -16,B          != 123616 MPY    ,X I -114,B         |                        |                                          | 
+123712 124006 JMP    *6 ; target=123720  != 124060 JMP    *48 ; target=123772 |                        |                                          | 
+123713 124024 JMP    *20 ; target=123737 != 124153 JMP    *107 ; target=12406 |                        |                                          | 
+##### U20 28 143563
+U20 MP-P2-N500.NPL group 28 (143445-144241, 017-S3SMPIT): run at 143563; parting word 143563 (0 words before the run)
+shift scan from 143563 (our word at A against the image at A + s, 32 words): -16:0 -15:0 -14:0 -13:0 -12:0 -11:0 -10:0 -9:0 -8:0 -7:0 -6:0 -5:1 -4:0 -3:0 -2:0 -1:0 +0:21 +1:0 +2:0 +3:0 +4:1 +5:1 +6:0 +7:0 +8:0 +9:0 +10:0 +11:0 +12:0 +13:0 +14:0 +15:0 +16:0
+143555 011033 STT    I *27 ; target=1436    011033 STT    I *27 ; target=1436 | STT    I     (CUREL    | 2907: CALL GETOUT; 5MQCU-1=:5MQCU; T=:CU | 
+143556 146163 RADD   CLD ST DB              146163 RADD   CLD ST DB           | COPY  DB  ST           | 2907: CALL GETOUT; 5MQCU-1=:5MQCU; T=:CU | 
+143557 055030 LDX    I *24 ; target=1436    055030 LDX    I *24 ; target=1436 | LDX    I     (CMSGA    | 2909: X:=CMSGA; T:=5MBBANK; *AAX 5MDIS;  | % Set up parameters in disk access queue element / X:=CMSGA;
+143560 051032 LDT    I *26 ; target=1436    051032 LDT    I *26 ; target=1436 | LDT    I     (5MBBA    | 2909: X:=CMSGA; T:=5MBBANK; *AAX 5MDIS;  | 
+143561 173511 AAX    73                     173511 AAX    73                  | AAX 5MDIS; LDATX       | 2909: X:=CMSGA; T:=5MBBANK; *AAX 5MDIS;  | 
+143562 143300 LDATX                         143300 LDATX                      |                        |                                          | 
+143563 005054 STA    I *44 ; target=1436 != 005056 STA    I *46 ; target=1436 | STA    I     (DISID    | 2910: A=:DISID                           | A=:DISID
+143564 070054 AND    *44 ; target=143640 != 070056 AND    *46 ; target=143642 | AND          (77       | 2911: IF A/\77=0 THEN                    | IF A/\77=0 THEN
+143565 131076 JAZ    *62 ; target=143663 != 131403 JAF    *3 ; target=143570  | JAF           ,0007    | 2911: IF A/\77=0 THEN                    | 
+143566 171060 SAT    48                     171060 SAT    48                  | SAT           60       | 2912: T:=60                              | T:=60                             % Read from disk, clear ca
+143567 123505 MPY    ,X I 69,B           != 124054 JMP    *44 ; target=143643 | JMP           ,0010    | 2913: ELSE                               | ELSE
+143570 171001 SAT    1                      171001 SAT    1                   | SAT           1        | 2914: IF A=1 OR A=7 THEN                 | IF A=1 OR A=7 THEN                % Func 7: write without 'd
+143571 142065 SKP    DA UEQ ST              142065 SKP    DA UEQ ST           | SKP   ST  DA  UEQ      | 2914: IF A=1 OR A=7 THEN                 | 
+143572 123516 MPY    ,X I 78,B           != 124004 JMP    *4 ; target=143576  | JMP           ,0011    | 2914: IF A=1 OR A=7 THEN                 | 
+143573 171007 SAT    7                      171007 SAT    7                   | SAT           7        | 2914: IF A=1 OR A=7 THEN                 | 
+143574 140065 SKP    DA EQL ST              140065 SKP    DA EQL ST           | SKP   ST  DA  EQL      | 2914: IF A=1 OR A=7 THEN                 | 
+143575 123516 MPY    ,X I 78,B           != 124003 JMP    *3 ; target=143600  | JMP           ,0012    | 2914: IF A=1 OR A=7 THEN                 | 
+143576 171061 SAT    49                     171061 SAT    49                  | SAT           61       | 2915: T:=61                              | T:=61                          % Write to disk, microprog ch
+143577 123550 MPY    ,X I 104,B          != 124044 JMP    *36 ; target=143643 | JMP           ,0013    | 2916: ELSE                               | ELSE
+143600 171006 SAT    6                      171006 SAT    6                   | SAT           6        | 2917: IF A=6 THEN                        | IF A=6 THEN
+143601 140065 SKP    DA EQL ST              140065 SKP    DA EQL ST           | SKP   ST  DA  EQL      | 2917: IF A=6 THEN                        | 
+143602 124206 JMP    *-122 ; target=1434 != 124003 JMP    *3 ; target=143605  | JMP           ,0014    | 2917: IF A=6 THEN                        | 
+143603 171066 SAT    54                     171066 SAT    54                  | SAT           66       | 2918: T:=66                              | T:=66                       % Read, do not clear cache
+143604 123551 MPY    ,X I 105,B          != 124037 JMP    *31 ; target=143643 | JMP           ,0015    | 2919: ELSE                               | ELSE
+143605 170407 SAA    7                      170407 SAA    7                   | SAA           7        | 2920: A:=7; GO FAR XRXX; *)FILL          | A:=7; GO FAR XRXX; *)FILL   % Illegal parameter (illegal rea
+143606 125016 JMP    I *14 ; target=1436 != 125017 JMP    I *15 ; target=1436 | JMP    I     (XRXX     | 2920: A:=7; GO FAR XRXX; *)FILL          | 
+143607 011160 STT    I *112 ; target=143    011160 STT    I *112 ; target=143 | )FILL                  | 2920: A:=7; GO FAR XRXX; *)FILL          | 
+143610 011165 STT    I *117 ; target=143    011165 STT    I *117 ; target=143 |                        |                                          | 
+143611 011157 STT    I *111 ; target=143    011157 STT    I *111 ; target=143 |                        |                                          | 
+143612 004654 STA    -84,B                  004654 STA    -84,B               |                        |                                          | 
+##### U15 1 072164
+U15 MP-P2-2.NPL group 1 (071153-072450, 017-S3SMPIT): run at 072164; parting word 072164 (0 words before the run)
+shift scan from 072164 (our word at A against the image at A + s, 32 words): -16:0 -15:0 -14:0 -13:0 -12:0 -11:0 -10:0 -9:0 -8:0 -7:0 -6:0 -5:0 -4:0 -3:0 -2:0 -1:0 +0:12 +1:0 +2:0 +3:0 +4:0 +5:0 +6:0 +7:0 +8:0 +9:0 +10:0 +11:0 +12:0 +13:0 +14:0 +15:0 +16:9
+072156 113452 FMU    ,X I 42,B              113452 FMU    ,X I 42,B           |                        |                                          | 
+072157 113455 FMU    ,X I 45,B              113455 FMU    ,X I 45,B           |                        |                                          | 
+072160 113454 FMU    ,X I 44,B              113454 FMU    ,X I 44,B           | )FILL                  | 478: *)FILL                              | 
+072161 032201 STF    -127,X                 032201 STF    -127,X              |                        |                                          | 
+072162 032655 STF    -83,B,X                032655 STF    -83,B,X             |                        |                                          | 
+072163 146165 RADD   CLD ST DA              146165 RADD   CLD ST DA           | COPY  DA  ST           | 480: MONERR: T=:A; CALL 9ERR(#00); GO FA |  / MONERR: T=:A; CALL 9ERR(#00); GO FAR ABOR        % ILLEGA
+072164 135055 JPL    I *45 ; target=0722 != 135075 JPL    I *61 ; target=0722 | JPL    I     (9ERR     | 480: MONERR: T=:A; CALL 9ERR(#00); GO FA | 
+072165 030060 STF    *48 ; target=072245    030060 STF    *48 ; target=072245 | 30060                  | 480: MONERR: T=:A; CALL 9ERR(#00); GO FA | 
+072166 125054 JMP    I *44 ; target=0722 != 125074 JMP    I *60 ; target=0722 | JMP    I     (ABOR     | 480: MONERR: T=:A; CALL 9ERR(#00); GO FA | 
+072167 044054 LDA    *44 ; target=072243 != 044074 LDA    *60 ; target=072263 | LDA          (5055     | 485: ENT14: "B14"=:B; GO BEG14           |  / %========================================================
+072170 146153 RADD   CLD SA DB              146153 RADD   CLD SA DB           | COPY  DB  SA           | 485: ENT14: "B14"=:B; GO BEG14           | 
+072171 124005 JMP    *5 ; target=072176     124005 JMP    *5 ; target=072176  | JMP           BEG14    | 485: ENT14: "B14"=:B; GO BEG14           | 
+072172 050052 LDT    *42 ; target=072244 != 050072 LDT    *58 ; target=072264 | LDT          (1000     | 487: YWAIT: T:=1000=:D; *WAIT; COPY SA D | RET14: / YWAIT: T:=1000=:D; *WAIT; COPY SA DA   % IF T-REG I
+072173 146161 RADD   CLD ST DD              146161 RADD   CLD ST DD           | COPY  DD  ST           | 487: YWAIT: T:=1000=:D; *WAIT; COPY SA D | 
+072174 151000 WAIT   0                      151000 WAIT   0                   | WAIT; COPY SA DA       | 487: YWAIT: T:=1000=:D; *WAIT; COPY SA D | 
+072175 146155 RADD   CLD SA DA              146155 RADD   CLD SA DA           |                        |                                          | 
+072176 150005 TRA    IIC                    150005 TRA    IIC                 | TRA IIC                | 488: BEG14: *TRA IIC                     | BEG14: *TRA IIC                        % READ INTERNAL INNTE
+072177 142016 SKP    DT UEQ SD              142016 SKP    DT UEQ SD           | SKP   SD  DT  UEQ      | 489: IF T=D GO NOMONCALL                 | IF T=D GO NOMONCALL             % MONITOR CALL?
+072200 124055 JMP    *45 ; target=072255 != 124077 JMP    *63 ; target=072277 | JMP           NOMON    | 489: IF T=D GO NOMONCALL                 | 
+072201 150003 TRA    PSR                    150003 TRA    PSR                 | TRA PGS; TRA STS       | 490: *TRA PGS; TRA STS                   | *TRA PGS; TRA STS               % YES, CLEAR PGS IN CASE OF 
+072202 150001 TRA    STS                    150001 TRA    STS                 |                        |                                          | 
+072203 135042 JPL    I *34 ; target=0722 != 135062 JPL    I *50 ; target=0722 | JPL    I     (PML10    | 493: CALL PML10                          | MONCALL: / *"8MPRF
+072204 054042 LDX    *34 ; target=072246 != 054062 LDX    *50 ; target=072266 | LDX          (377      | 495: X:=377; T/\X; T=:14MONNO            | *"
+072205 144476 RAND   SX DT                  144476 RAND   SX DT               | RAND  SX  DT           | 495: X:=377; T/\X; T=:14MONNO            | 
+072206 010607 STT    -121,B                 010607 STT    -121,B              | STT     ,B    14MON    | 495: X:=377; T/\X; T=:14MONNO            | 
+072207 054040 LDX    *32 ; target=072247 != 146151 RADD   CLD SA DD           | LDX          (5234     | 497: IF X:=MCLGFLG><0 THEN               | *"8DIR
+072210 133024 JXZ    *20 ; target=072234 != 150004 TRA    PVL                 | JXZ           ,0023    | 497: IF X:=MCLGFLG><0 THEN               | 
+072211 055037 LDX    I *31 ; target=0722 != 070056 AND    *46 ; target=072267 | LDX    I     (CMCLG    | 498: IF X:=CMCLG=-1 OR X=RTREF THEN      | IF X:=CMCLG=-1 OR X=RTREF THEN       % COUNT THIS MONITOR CA
+072212 171377 SAT    -1 ; =177777        != 156575 SHA    ZIN -3              | SAT           177777   | 498: IF X:=CMCLG=-1 OR X=RTREF THEN      | 
+072213 142067 SKP    DX UEQ ST           != 171006 SAT    6                   | SKP   ST  DX  UEQ      | 498: IF X:=CMCLG=-1 OR X=RTREF THEN      | 
+##### U30 12 050745
+U30 PH-P2-OPPSTART.NPL group 12 (050625-051221, resident SINTRAN-DATA_commoncode): run at 050745; parting word 050745 (0 words before the run)
+shift scan from 050745 (our word at A against the image at A + s, 32 words): -16:0 -15:0 -14:0 -13:0 -12:0 -11:0 -10:0 -9:0 -8:0 -7:0 -6:0 -5:1 -4:2 -3:3 -2:4 -1:15 +0:15 +1:3 +2:2 +3:1 +4:0 +5:0 +6:0 +7:0 +8:0 +9:0 +10:0 +11:0 +12:0 +13:1 +14:1 +15:1 +16:1
+050737 143354 STATX                         143354 STATX                      | FLAG@3 STATX           | 2311: A BONE 5INHB; *FLAG@3 STATX        | 
+050740 173410 AAX    8                      173410 AAX    8                   | AAX           10       | 2312: X+5SEGSIZE; *FLAG@3 LDATX          | X+5SEGSIZE; *FLAG@3 LDATX
+050741 143350 LDATX                         143350 LDATX                      | FLAG@3 LDATX           | 2312: X+5SEGSIZE; *FLAG@3 LDATX          | 
+050742 174215 BSET   ONE 1 DA               174215 BSET   ONE 1 DA            | BSET  ONE DA  10       | 2313: A BONE 5INHB; *FLAG@3 STATX        | A BONE 5INHB; *FLAG@3 STATX         % INHBT OF ND-500 FILE T
+050743 143354 STATX                         143354 STATX                      | FLAG@3 STATX           | 2313: A BONE 5INHB; *FLAG@3 STATX        | 
+050744 173410 AAX    8                      173410 AAX    8                   | AAX           10       | 2314: X+5SEGSIZE                         | X+5SEGSIZE
+050745 041020 MIN    I *16 ; target=0507 != 040404 MIN    4,B                 | MIN    I     (CSGNO    | 2316: FI; MIN CSGNO; MIN CSGNO           | FI / FI; MIN CSGNO; MIN CSGNO
+050746 041017 MIN    I *15 ; target=0507 != 040404 MIN    4,B                 | MIN    I     (CSGNO    | 2316: FI; MIN CSGNO; MIN CSGNO           | 
+050747 124340 JMP    *-32 ; target=05070    124340 JMP    *-32 ; target=05070 | JMP           ,0427    | 2317: OD                                 | OD
+050750 124200 JMP    *-128 ; target=0505 != 124177 JMP    *127 ; target=05114 | JMP           SCAPM    | 2319: GO SCAPM; *)FILL                   | *"
+050751 057655 LDX    ,X I -83,B             057655 LDX    ,X I -83,B          | )FILL                  | 2319: GO SCAPM; *)FILL                   | 
+050752 000215 STZ    *-115 ; target=0505    000215 STZ    *-115 ; target=0505 |                        |                                          | 
+050753 005303 STA    I *-61 ; target=050    005303 STA    I *-61 ; target=050 |                        |                                          | 
+050754 005304 STA    I *-60 ; target=050    005304 STA    I *-60 ; target=050 |                        |                                          | 
+050755 000000 STZ    *0 ; target=050755  != 061165 ADD    I *117 ; target=051 |                        |                                          | 
+050756 063461 ADD    ,X I 49,B              063461 ADD    ,X I 49,B           |                        |                                          | 
+050757 063657 ADD    ,X I -81,B             063657 ADD    ,X I -81,B          | )FILL                  | 2319: GO SCAPM; *)FILL                   | 
+050760 061135 ADD    I *93 ; target=0511 != 063172 ADD    ,X I *122 ; target= |                        |                                          | 
+050761 005115 STA    I *77 ; target=0510    005115 STA    I *77 ; target=0510 |                        |                                          | 
+050762 117552 FDV    ,X I 106,B             117552 FDV    ,X I 106,B          |                        |                                          | 
+050763 115542 FDV    I 98,B                 115542 FDV    I 98,B              |                        |                                          | 
+050764 000422 STZ    18,B                   000422 STZ    18,B                |                        |                                          | 
+050765 041701 MIN    I -63,B             != 000010 STZ    *8 ; target=050775  | )FILL                  | 2319: GO SCAPM; *)FILL                   | 
+050766 000010 STZ    *8 ; target=050776  != 004321 STA    *-47 ; target=05070 |                        |                                          | 
+050767 004321 STA    *-47 ; target=05071 != 004320 STA    *-48 ; target=05070 |                        |                                          | 
+050770 004320 STA    *-48 ; target=05071 != 000071 STZ    *57 ; target=051061 |                        |                                          | 
+050771 000071 STZ    *57 ; target=051062 != 001022 STZ    I *18 ; target=0510 |                        |                                          | 
+050772 001022 STZ    I *18 ; target=0510 != 000000 STZ    *0 ; target=050772  |                        |                                          |  / *"8SCSI / %        S C A P M / % / % / % SCAPM : ALLOCATE
+050773 000000 STZ    *0 ; target=050773     000000 STZ    *0 ; target=050773  | CURDF=*;0              | 2333: INTEGER CURDF, SAVX, SAVB          | 
+050774 000000 STZ    *0 ; target=050774     000000 STZ    *0 ; target=050774  | SAVX=*;0               | 2333: INTEGER CURDF, SAVX, SAVB          | 
+##### U20 4 136507
+U20 MP-P2-N500.NPL group 4 (134035-136754, 017-S3SMPIT): run at 136507; parting word 136507 (0 words before the run)
+shift scan from 136507 (our word at A against the image at A + s, 32 words): -16:0 -15:0 -14:0 -13:0 -12:0 -11:0 -10:0 -9:0 -8:0 -7:0 -6:0 -5:1 -4:2 -3:3 -2:4 -1:5 +0:6 +1:8 +2:29 +3:7 +4:6 +5:5 +6:4 +7:3 +8:2 +9:1 +10:0 +11:0 +12:0 +13:0 +14:0 +15:0 +16:0
+136501 042312 MIN    -54,X                  042312 MIN    -54,X               |                        |                                          | 
+136502 110041 FMU    *33 ; target=136543    110041 FMU    *33 ; target=136543 |                        |                                          | 
+136503 000077 STZ    *63 ; target=136602    000077 STZ    *63 ; target=136602 |                        |                                          | 
+136504 000007 STZ    *7 ; target=136513     000007 STZ    *7 ; target=136513  |                        |                                          | 
+136505 000030 STZ    *24 ; target=136535    000030 STZ    *24 ; target=136535 |                        |                                          | 
+136506 110044 FMU    *36 ; target=136552    110044 FMU    *36 ; target=136552 | )FILL                  | 1544: *)FILL                             | 
+136507 033315 STF    ,X I *-51 ; target= != 031441 STF    I 33,B              |                        |                                          | 
+136510 000215 STZ    *-115 ; target=1363 != 033315 STF    ,X I *-51 ; target= |                        |                                          | 
+136511 012453 STT    43,B,X              != 033315 STF    ,X I *-51 ; target= |                        |                                          | 
+136512 110047 FMU    *39 ; target=136561 != 000215 STZ    *-115 ; target=1363 |                        |                                          | 
+136513 136445 JPL    37,B,X              != 012453 STT    43,B,X              |                        |                                          | 
+136514 135067 JPL    I *55 ; target=1366 != 110047 FMU    *39 ; target=136563 | )FILL                  | 1544: *)FILL                             | 
+136515 132432 JNC    *26 ; target=136547 != 136445 JPL    37,B,X              |                        |                                          | 
+136516 051767 LDT    I -9,B              != 135067 JPL    I *55 ; target=1366 |                        |                                          | 
+136517 033616 STF    ,X I -114,B         != 132431 JNC    *25 ; target=136550 |                        |                                          | 
+136520 023624 STD    ,X I -108,B         != 051767 LDT    I -9,B              |                        |                                          | 
+136521 023025 STD    ,X I *21 ; target=1 != 033616 STF    ,X I -114,B         |                        |                                          | 
+136522 001055 STZ    I *45 ; target=1365 != 023624 STD    ,X I -108,B         | )FILL                  | 1544: *)FILL                             | 
+136523 023021 STD    ,X I *17 ; target=1 != 023025 STD    ,X I *21 ; target=1 |                        |                                          | 
+136524 142454 SKP    DL LSS SA           != 001055 STZ    I *45 ; target=1366 |                        |                                          | 
+136525 135075 JPL    I *61 ; target=1366 != 023021 STD    ,X I *17 ; target=1 |                        |                                          | 
+136526 136767 JPL    -9,B,X              != 145751 ?                          |                        |                                          | 
+136527 000000 STZ    *0 ; target=136527  != 135075 JPL    I *61 ; target=1366 | SWDD1=*;0;0            | 1548: DOUBLE SWDD1,SWDD2,SWDD3           | 
+136530 000000 STZ    *0 ; target=136530  != 136771 JPL    -7,B,X              |                        |                                          | 
+136531 000000 STZ    *0 ; target=136531     000000 STZ    *0 ; target=136531  | SWDD2=*;0;0            | 1548: DOUBLE SWDD1,SWDD2,SWDD3           |  / % Copy swapper-message to requesting proc's message and /
+136532 000000 STZ    *0 ; target=136532     000000 STZ    *0 ; target=136532  |                        |                                          | 
+136533 000000 STZ    *0 ; target=136533     000000 STZ    *0 ; target=136533  | SWDD3=*;0;0            | 1548: DOUBLE SWDD1,SWDD2,SWDD3           | 
+136534 000000 STZ    *0 ; target=136534     000000 STZ    *0 ; target=136534  |                        |                                          | 
+136535 000000 STZ    *0 ; target=136535     000000 STZ    *0 ; target=136535  | CCN10=*;0;0            | 1549: DOUBLE CCN100ADDR                  | 
+136536 000000 STZ    *0 ; target=136536     000000 STZ    *0 ; target=136536  |                        |                                          | 
+##### U33 0 072476
+U33 RP-P2-1.NPL group 0 (071771-072740, 016-S3SRPIT): run at 072476; parting word 072476 (0 words before the run)
+shift scan from 072476 (our word at A against the image at A + s, 32 words): -16:1 -15:0 -14:0 -13:0 -12:0 -11:0 -10:0 -9:0 -8:0 -7:0 -6:0 -5:1 -4:0 -3:0 -2:0 -1:0 +0:18 +1:0 +2:0 +3:0 +4:0 +5:1 +6:0 +7:0 +8:0 +9:0 +10:0 +11:4 +12:0 +13:0 +14:0 +15:0 +16:2
+072470 120076 MPY    *62 ; target=072566    120076 MPY    *62 ; target=072566 | MPY          (5        | 418: A*TSLSIZE+GTSLTAB=:X; T:=GLTMBANK;  | A*TSLSIZE+GTSLTAB=:X; T:=GLTMBANK; *CPUTI@3 LDDTX
+072471 061076 ADD    I *62 ; target=0725    061076 ADD    I *62 ; target=0725 | ADD    I     (GTSLT    | 418: A*TSLSIZE+GTSLTAB=:X; T:=GLTMBANK;  | 
+072472 146157 RADD   CLD SA DX              146157 RADD   CLD SA DX           | COPY  DX  SA           | 418: A*TSLSIZE+GTSLTAB=:X; T:=GLTMBANK;  | 
+072473 051075 LDT    I *61 ; target=0725    051075 LDT    I *61 ; target=0725 | LDT    I     (GLTMB    | 418: A*TSLSIZE+GTSLTAB=:X; T:=GLTMBANK;  | 
+072474 143322 LDDTX                         143322 LDDTX                      | CPUTI@3 LDDTX          | 418: A*TSLSIZE+GTSLTAB=:X; T:=GLTMBANK;  | 
+072475 021074 STD    I *60 ; target=0725    021074 STD    I *60 ; target=0725 | STD    I     (BCDTI    | 419: AD=:BCDTINT                         | AD=:BCDTINT                                         % ND-100
+072476 055065 LDX    I *53 ; target=0725 != 055074 LDX    I *60 ; target=0725 | LDX    I     (CCBPT    | 420: X:=CCBPTERM; T:="FYLLE"; CALL XGTDF | X:=CCBPTERM; T:="FYLLE"; CALL XGTDFADDR; A=:B1COUNT
+072477 050073 LDT    *59 ; target=072572 != 050074 LDT    *60 ; target=072573 | LDT          (FYLLE    | 420: X:=CCBPTERM; T:="FYLLE"; CALL XGTDF | 
+072500 135073 JPL    I *59 ; target=0725 != 135074 JPL    I *60 ; target=0725 | JPL    I     (XGTDF    | 420: X:=CCBPTERM; T:="FYLLE"; CALL XGTDF | 
+072501 005073 STA    I *59 ; target=0725 != 005074 STA    I *60 ; target=0725 | STA    I     (B1COU    | 420: X:=CCBPTERM; T:="FYLLE"; CALL XGTDF | 
+072502 050073 LDT    *59 ; target=072575 != 050074 LDT    *60 ; target=072576 | LDT          (HENTE    | 421: T:="HENTE"; CALL XGTDFADDR; A+B1COU | T:="HENTE"; CALL XGTDFADDR; A+B1COUNT=:B1COUNT      % INPUT 
+072503 135070 JPL    I *56 ; target=0725 != 135071 JPL    I *57 ; target=0725 | JPL    I     (XGTDF    | 421: T:="HENTE"; CALL XGTDFADDR; A+B1COU | 
+072504 061070 ADD    I *56 ; target=0725 != 061071 ADD    I *57 ; target=0725 | ADD    I     (B1COU    | 421: T:="HENTE"; CALL XGTDFADDR; A+B1COU | 
+072505 005067 STA    I *55 ; target=0725 != 005070 STA    I *56 ; target=0725 | STA    I     (B1COU    | 421: T:="HENTE"; CALL XGTDFADDR; A+B1COU | 
+072506 150401 IOF                           150401 IOF                        | IOF                    | 423: *IOF                                | *"8BACS 8N500
+072507 045055 LDA    I *45 ; target=0725    045055 LDA    I *45 ; target=0725 | LDA    I     (CBBPR    | 424: CBBPROC=:D; CALL FSEMA; GO NO500; * | CBBPROC=:D; CALL FSEMA; GO NO500; *ION              % CHECK 
+072510 146151 RADD   CLD SA DD              146151 RADD   CLD SA DD           | COPY  DD  SA           | 424: CBBPROC=:D; CALL FSEMA; GO NO500; * | 
+072511 135065 JPL    I *53 ; target=0725 != 135066 JPL    I *54 ; target=0725 | JPL    I     (FSEMA    | 424: CBBPROC=:D; CALL FSEMA; GO NO500; * | 
+072512 124021 JMP    *17 ; target=072533    124021 JMP    *17 ; target=072533 | JMP           NO500    | 424: CBBPROC=:D; CALL FSEMA; GO NO500; * | 
+072513 150402 ION                           150402 ION                        | ION                    | 424: CBBPROC=:D; CALL FSEMA; GO NO500; * | 
+072514 056007 LDX    7,X                    056007 LDX    7,X                 | LDX ,X        MESSB    | 425: X:=X.MESSBUFF                       | X:=X.MESSBUFF / X:=X.MESSBUFF
+072515 051062 LDT    I *50 ; target=0725 != 051063 LDT    I *51 ; target=0726 | LDT    I     (5MBBA    | 426: T:=5MBBANK; *AAX 500TU; LDDTX       | T:=5MBBANK; *AAX 500TU; LDDTX / T:=5MBBANK; *AAX 500TU; LDDT
+072516 173770 AAX    -8 ; =177770           173770 AAX    -8 ; =177770        | AAX 500TU; LDDTX       | 426: T:=5MBBANK; *AAX 500TU; LDDTX       | 
+072517 143302 LDDTX                         143302 LDDTX                      |                        |                                          | 
+072520 021060 STD    I *48 ; target=0726 != 021061 STD    I *49 ; target=0726 | STD    I     (BD5TU    | 427: AD=:BD5TUSED                        | AD=:BD5TUSED                                        % ND-500
+072521 055037 LDX    I *31 ; target=0725    055037 LDX    I *31 ; target=0725 | LDX    I     (BCIND    | 428: X:=BCINDX; T:=MBSPRTAB; *AAX 5DTU1; | X:=BCINDX; T:=MBSPRTAB; *AAX 5DTU1; LDDTX / X:=BCINDX; T:=MB
+072522 051037 LDT    I *31 ; target=0725    051037 LDT    I *31 ; target=0725 | LDT    I     (MBSPR    | 428: X:=BCINDX; T:=MBSPRTAB; *AAX 5DTU1; | 
+072523 173411 AAX    9                      173411 AAX    9                   | AAX 5DTU1; LDDTX       | 428: X:=BCINDX; T:=MBSPRTAB; *AAX 5DTU1; | 
+072524 143302 LDDTX                         143302 LDDTX                      |                        |                                          | 
+072525 051054 LDT    I *44 ; target=0726 != 051055 LDT    I *45 ; target=0726 | LDT    I     (B5TU2    | 429: IF D><B5TU2 OR A><B5TU1 GO FAR SAMP | IF D><B5TU2 OR A><B5TU1 GO FAR SAMPLE               % ANY ND
+##### U20 7 137726
+U20 MP-P2-N500.NPL group 7 (137651-140146, 017-S3SMPIT): run at 137726; parting word 137726 (0 words before the run)
+shift scan from 137726 (our word at A against the image at A + s, 32 words): -16:0 -15:0 -14:1 -13:0 -12:1 -11:0 -10:0 -9:4 -8:1 -7:0 -6:0 -5:4 -4:3 -3:1 -2:0 -1:0 +0:17 +1:0 +2:0 +3:1 +4:3 +5:4 +6:0 +7:0 +8:1 +9:4 +10:0 +11:0 +12:1 +13:0 +14:1 +15:0 +16:0
+137660 144400 RAND                          144400 RAND                       | RAND                   | 1827: M521:    GO NORMMC; 0/\0           | 
+137661 125045 JMP    I *37 ; target=1377    125045 JMP    I *37 ; target=1377 | JMP    I     (NORMM    | 1828: M522:    GO NORMMC; 0/\0           | M522:    GO NORMMC; 0/\0
+137662 144400 RAND                          144400 RAND                       | RAND                   | 1828: M522:    GO NORMMC; 0/\0           | 
+137663 125043 JMP    I *35 ; target=1377    125043 JMP    I *35 ; target=1377 | JMP    I     (NORMM    | 1829: M523:    GO NORMMC; 0/\0           | M523:    GO NORMMC; 0/\0
+137664 144400 RAND                          144400 RAND                       | RAND                   | 1829: M523:    GO NORMMC; 0/\0           | 
+137665 000000 STZ    *0 ; target=137665     000000 STZ    *0 ; target=137665  | 5CMNO=*;0              | 1831: INTEGER 5CMNO                      |  / INTEGER 5CMNO
+137726 137171 JPL    ,X I *121 ; target= != 137167 JPL    ,X I *119 ; target= | )FILL                  | 1833: RBUS                               | RBUS
+137727 014000 STX    *0 ; target=137727  != 014142 STX    *98 ; target=140071 | STX           N5ME     | 1879: X=:N5ME;                           |  /  /  /  / % / %      SPECIAL TREATMENT OF MONITOR CALLS ON
+137730 146145 RADD   CLD SL DA              146145 RADD   CLD SL DA           | COPY  SL  DA           | 1880: A:=L=:"LREG"                       | A:=L=:"LREG"
+137731 004003 STA    *3 ; target=137734  != 004136 STA    *94 ; target=140067 | STA           LREG     | 1880: A:=L=:"LREG"                       | 
+137732 051173 LDT    I *123 ; target=140 != 051156 LDT    I *110 ; target=140 | LDT    I     (5MBBA    | 1882: T:=5MBBANK; *LDATX X5SND           | %-------------------------- GET PARAMETERS / T:=5MBBANK; *LD
+137733 143330 LDATX                         143330 LDATX                      | LDATX X5SND            | 1882: T:=5MBBANK; *LDATX X5SND           | 
+137734 004000 STA    *0 ; target=137734  != 004140 STA    *96 ; target=140074 | STA           N5SE     | 1883: A=:N5SE                            | A=:N5SE
+137735 173442 AAX    34                     173442 AAX    34                  | AAX 5PPA2; LDDTX       | 1884: *AAX 5PPA2; LDDTX                  | *AAX 5PPA2; LDDTX                     % GET BUFFER ADDRESS
+137736 143302 LDDTX                         143302 LDDTX                      |                        |                                          | 
+137737 020000 STD    *0 ; target=137737  != 020142 STD    *98 ; target=140101 | STD           DBUA     | 1885: AD=:DBUA;  *AAX 5AP1-5PPA2; LDDTX  | AD=:DBUA;  *AAX 5AP1-5PPA2; LDDTX     % GET FUNCTION
+137740 173436 AAX    30                     173436 AAX    30                  | AAX 5AP1-5PPA2; LDDTX  | 1885: AD=:DBUA;  *AAX 5AP1-5PPA2; LDDTX  | 
+137741 143302 LDDTX                         143302 LDDTX                      |                        |                                          | 
+137742 131400 JAF    *0 ; target=137742  != 131520 JAF    *80 ; target=140062 | JAF           UERR     | 1886: IF A >< 0 GO UERR; A:=D=:UFU       | IF A >< 0 GO UERR; A:=D=:UFU
+137743 146115 RADD   CLD SD DA              146115 RADD   CLD SD DA           | COPY  SD  DA           | 1886: IF A >< 0 GO UERR; A:=D=:UFU       | 
+137744 004000 STA    *0 ; target=137744  != 004131 STA    *89 ; target=140075 | STA           UFU      | 1886: IF A >< 0 GO UERR; A:=D=:UFU       | 
+137745 173402 AAX    2                      173402 AAX    2                   | AAX 5AP2-5AP1; LDDTX   | 1887: *AAX 5AP2-5AP1; LDDTX              | *AAX 5AP2-5AP1; LDDTX                   % GET PIO DATA
+137746 143302 LDDTX                         143302 LDDTX                      |                        |                                          | 
+137747 146115 RADD   CLD SD DA              146115 RADD   CLD SD DA           | COPY  SD  DA           | 1888: A:=D=:UPIO                         | A:=D=:UPIO
+137750 004000 STA    *0 ; target=137750  != 004126 STA    *86 ; target=140076 | STA           UPIO     | 1888: A:=D=:UPIO                         | 
+137751 173402 AAX    2                      173402 AAX    2                   | AAX 5AP3-5AP2; LDDTX   | 1889: *AAX 5AP3-5AP2; LDDTX              | *AAX 5AP3-5AP2; LDDTX                   % GET LOG DEV
+137752 143302 LDDTX                         143302 LDDTX                      |                        |                                          | 
+137753 131400 JAF    *0 ; target=137753  != 131507 JAF    *71 ; target=140062 | JAF           UERR     | 1890: IF A >< 0 GO UERR; A:=D=:UNI       | IF A >< 0 GO UERR; A:=D=:UNI
+137754 146115 RADD   CLD SD DA              146115 RADD   CLD SD DA           | COPY  SD  DA           | 1890: IF A >< 0 GO UERR; A:=D=:UNI       | 
+137755 004000 STA    *0 ; target=137755  != 004122 STA    *82 ; target=140077 | STA           UNI      | 1890: IF A >< 0 GO UERR; A:=D=:UNI       | 
+##### U35 0 124776
+U35 RP-P2-CONFG.NPL group 0 (124775-125204, 044-S3IDPIT): run at 124776; parting word 124776 (0 words before the run) - no 8 equal words found within 600 words back
+shift scan from 124776 (our word at A against the image at A + s, 32 words): -16:5 -15:5 -14:5 -13:5 -12:5 -11:5 -10:5 -9:5 -8:5 -7:5 -6:5 -5:5 -4:5 -3:5 -2:5 -1:5 +0:5 +1:5 +2:5 +3:5 +4:5 +5:5 +6:5 +7:5 +8:5 +9:5 +10:5 +11:5 +12:5 +13:5 +14:5 +15:5 +16:5
+124775 000000 STZ    *0 ; target=124775     000000 STZ    *0 ; target=124775  | PASST=*;0              | 47: DISP 144037; INTEGER PASST; PSID     | 
+124776 050000 LDT    *0 ; target=124776  != 000000 STZ    *0 ; target=124776  | 50000                  | 185: DATA(1FUGENER+1FUREAD, 1PRVALUE+1PR | 
+124777 000006 STZ    *6 ; target=125005  != 000000 STZ    *0 ; target=124777  | 6                      | 185: DATA(1FUGENER+1FUREAD, 1PRVALUE+1PR | 
+125000 000001 STZ    *1 ; target=125001  != 000000 STZ    *0 ; target=125000  | 1                      | 185: DATA(1FUGENER+1FUREAD, 1PRVALUE+1PR | 
+125001 000000 STZ    *0 ; target=125001     000000 STZ    *0 ; target=125001  | 0                      | 185: DATA(1FUGENER+1FUREAD, 1PRVALUE+1PR | 
+125002 004324 STA    *-44 ; target=12472 != 000000 STZ    *0 ; target=125002  | 4324                   | 185: DATA(1FUGENER+1FUREAD, 1PRVALUE+1PR | 
+125003 170000 SAB    0                   != 000000 STZ    *0 ; target=125003  | 170000                 | 192: DATA(1FUSAVE+1FUREAD+1FUWRITE+1FUGE | 
+125004 000005 STZ    *5 ; target=125011  != 000000 STZ    *0 ; target=125004  | 5                      | 192: DATA(1FUSAVE+1FUREAD+1FUWRITE+1FUGE | 
+125005 000241 STZ    *-95 ; target=12464 != 000000 STZ    *0 ; target=125005  | ENDSP-SPTAB-11         | 192: DATA(1FUSAVE+1FUREAD+1FUWRITE+1FUGE | 
+125006 000012 STZ    *10 ; target=125020 != 000000 STZ    *0 ; target=125006  | 12                     | 192: DATA(1FUSAVE+1FUREAD+1FUWRITE+1FUGE | 
+125007 005111 STA    I *73 ; target=1251 != 000000 STZ    *0 ; target=125007  | MXSPO                  | 192: DATA(1FUSAVE+1FUREAD+1FUWRITE+1FUGE | 
+125010 170000 SAB    0                   != 000000 STZ    *0 ; target=125010  | 170000                 | 194: DATA(1FUSAVE+1FUREAD+1FUWRITE+1FUGE | 
+125011 000005 STZ    *5 ; target=125016  != 000000 STZ    *0 ; target=125011  | 5                      | 194: DATA(1FUSAVE+1FUREAD+1FUWRITE+1FUGE | 
+125012 005146 STA    I *102 ; target=125 != 000000 STZ    *0 ; target=125012  | 9LTBP-9FBPR            | 194: DATA(1FUSAVE+1FUREAD+1FUWRITE+1FUGE | 
+125013 000026 STZ    *22 ; target=125041 != 000000 STZ    *0 ; target=125013  | 26                     | 194: DATA(1FUSAVE+1FUREAD+1FUWRITE+1FUGE | 
+125014 005112 STA    I *74 ; target=1251 != 000000 STZ    *0 ; target=125014  | 5112                   | 194: DATA(1FUSAVE+1FUREAD+1FUWRITE+1FUGE | 
+125015 040000 MIN    *0 ; target=125015  != 000000 STZ    *0 ; target=125015  | 40000                  | 196: DATA(1FUREAD,                       | 
+125016 000004 STZ    *4 ; target=125022  != 000000 STZ    *0 ; target=125016  | 4                      | 196: DATA(1FUREAD,                       | 
+125017 000000 STZ    *0 ; target=125017     000000 STZ    *0 ; target=125017  | 0                      | 196: DATA(1FUREAD,                       | 
+125020 000000 STZ    *0 ; target=125020     000000 STZ    *0 ; target=125020  | 0                      | 196: DATA(1FUREAD,                       | 
+125021 005113 STA    I *75 ; target=1251 != 000000 STZ    *0 ; target=125021  | MXTBP                  | 196: DATA(1FUREAD,                       | 
+125022 170000 SAB    0                   != 000000 STZ    *0 ; target=125022  | 170000                 | 197: DATA(1FUSAVE+1FUREAD+1FUWRITE+1FUGE | 
+125023 000006 STZ    *6 ; target=125031  != 000000 STZ    *0 ; target=125023  | 6                      | 197: DATA(1FUSAVE+1FUREAD+1FUWRITE+1FUGE | 
+125024 000010 STZ    *8 ; target=125034  != 000000 STZ    *0 ; target=125024  | 0DBNU                  | 197: DATA(1FUSAVE+1FUREAD+1FUWRITE+1FUGE | 
+125025 000000 STZ    *0 ; target=125025     000000 STZ    *0 ; target=125025  | 0                      | 197: DATA(1FUSAVE+1FUREAD+1FUWRITE+1FUGE | 
+##### U33 7 075102
+U33 RP-P2-1.NPL group 7 (075045-075262, 016-S3SRPIT): run at 075102; parting word 075102 (0 words before the run)
+shift scan from 075102 (our word at A against the image at A + s, 32 words): -16:0 -15:0 -14:0 -13:0 -12:0 -11:0 -10:0 -9:0 -8:0 -7:1 -6:0 -5:0 -4:0 -3:0 -2:0 -1:0 +0:5 +1:0 +2:0 +3:0 +4:0 +5:0 +6:0 +7:1 +8:0 +9:0 +10:0 +11:0 +12:0 +13:0 +14:0 +15:0 +16:0
+075074 146142 EXIT                          146142 EXIT                       | EXIT                   | 973: FI; EXIT                            | FI; EXIT
+075075 014346 STX    *-26 ; target=07504    014346 STX    *-26 ; target=07504 | STX           XREG     | 975: X=:XREG:=B=:BREG; MDATAF=:B; X:=RTR | FI / X=:XREG:=B=:BREG; MDATAF=:B; X:=RTREF; CALL BRESERVE
+075076 146137 RADD   CLD SB DX              146137 RADD   CLD SB DX           | COPY  SB  DX           | 975: X=:XREG:=B=:BREG; MDATAF=:B; X:=RTR | 
+075077 014345 STX    *-27 ; target=07504    014345 STX    *-27 ; target=07504 | STX           BREG     | 975: X=:XREG:=B=:BREG; MDATAF=:B; X:=RTR | 
+075100 044441 LDA    33,B                   044441 LDA    33,B                | LDA     ,B    MDATA    | 975: X=:XREG:=B=:BREG; MDATAF=:B; X:=RTR | 
+075101 146153 RADD   CLD SA DB              146153 RADD   CLD SA DB           | COPY  DB  SA           | 975: X=:XREG:=B=:BREG; MDATAF=:B; X:=RTR | 
+075102 055057 LDX    I *47 ; target=0751 != 055047 LDX    I *39 ; target=0751 | LDX    I     (RTREF    | 975: X=:XREG:=B=:BREG; MDATAF=:B; X:=RTR | 
+075103 135057 JPL    I *47 ; target=0751 != 135047 JPL    I *39 ; target=0751 | JPL    I     (BRESE    | 975: X=:XREG:=B=:BREG; MDATAF=:B; X:=RTR | 
+075104 130000 JAP    *0 ; target=075104  != 130011 JAP    *9 ; target=075115  | JAP           ,0004    | 976: IF A<0 THEN                         | IF A<0 THEN
+075105 135056 JPL    I *46 ; target=0751 != 135046 JPL    I *38 ; target=0751 | JPL    I     (FREXQ    | 977: CALL FREXQU; CALL TOWQU; XREG=:B    | CALL FREXQU; CALL TOWQU; XREG=:B
+075106 135056 JPL    I *46 ; target=0751 != 135046 JPL    I *38 ; target=0751 | JPL    I     (TOWQU    | 977: CALL FREXQU; CALL TOWQU; XREG=:B    | 
+075107 044334 LDA    *-36 ; target=07504    044334 LDA    *-36 ; target=07504 | LDA           XREG     | 977: CALL FREXQU; CALL TOWQU; XREG=:B    | 
+075110 146153 RADD   CLD SA DB              146153 RADD   CLD SA DB           | COPY  DB  SA           | 977: CALL FREXQU; CALL TOWQU; XREG=:B    | 
+075111 044407 LDA    7,B                    044407 LDA    7,B                 | LDA     ,B    ZPREG    | 978: ZPREG-1=:ZPREG; GCHECK IF PROGRAM U | ZPREG-1=:ZPREG; GCHECK IF PROGRAM USING ND-500
+075112 172777 AAA    -1 ; =177777           172777 AAA    -1 ; =177777        | AAA           177777   | 978: ZPREG-1=:ZPREG; GCHECK IF PROGRAM U | 
+075113 004407 STA    7,B                    004407 STA    7,B                 | STA     ,B    ZPREG    | 978: ZPREG-1=:ZPREG; GCHECK IF PROGRAM U | 
+075114 045051 LDA    I *41 ; target=0751 != 125041 JMP    I *33 ; target=0751 | LDA    I     (GCHEC    | 978: ZPREG-1=:ZPREG; GCHECK IF PROGRAM U | 
+075115 045051 LDA    I *41 ; target=0751 != 014412 STX    10,B                | LDA    I     (PROGR    | 978: ZPREG-1=:ZPREG; GCHECK IF PROGRAM U | FI; X=:MRTREF; BREG=:B
+075116 056007 LDX    7,X                 != 044326 LDA    *-42 ; target=07504 | LDX ,X        MESSB    | 979: X:=X.MESSBUFF                       | 
+075117 051050 LDT    I *40 ; target=0751 != 146153 RADD   CLD SA DB           | LDT    I     (5MBBA    | 980: T:=5MBBANK; *AAX 500TU; LDDTX       | 
+075120 173770 AAX    -8 ; =177770        != 044036 LDA    *30 ; target=075156 | AAX 500TU; LDDTX       | 980: T:=5MBBANK; *AAX 500TU; LDDTX       | "CLTRA"=:MFUNC; A:=MLEV; *MST PIE    % ENABLE MONITOR LEVEL,
+075121 143302 LDDTX                      != 004406 STA    6,B                 |                        |                                          | 
+075122 021046 STD    I *38 ; target=0751 != 170404 SAA    4                   | STD    I     (BD5TU    | 981: AD=:BD5TUSED                        | 
+075123 055046 LDX    I *38 ; target=0751 != 150307 MST    PIE                 | LDX    I     (BCIND    | 982: X:=BCINDX; T:=MBSPRTAB; *AAX 5DTU1; | 
+075124 051046 LDT    I *38 ; target=0751 != 054317 LDX    *-49 ; target=07504 | LDT    I     (MBSPR    | 982: X:=BCINDX; T:=MBSPRTAB; *AAX 5DTU1; | X:=XREG; CALL RTACT                  % RTACT DOES ION
+075125 173411 AAX    9                   != 135032 JPL    I *26 ; target=0751 | AAX 5DTU1; LDDTX       | 982: X:=BCINDX; T:=MBSPRTAB; *AAX 5DTU1; | 
+075126 143302 LDDTX                      != 006012 STA    10,X                |                        |                                          | A=:X.ZAREG                           % RESTARTED HERE AFTER 
+075127 051044 LDT    I *36 ; target=0751 != 045031 LDA    I *25 ; target=0751 | LDT    I     (B5TU2    | 983: IF D><B5TU2 OR A><B5TU1 GO FAR SAMP | A:=OFLDN; CALL XLOCK                 % LOCK FILE SYSTEM STAC
+075130 140061 SKP    DD EQL ST           != 135031 JPL    I *25 ; target=0751 | SKP   ST  DD  EQL      | 983: IF D><B5TU2 OR A><B5TU1 GO FAR SAMP | 
+075131 124003 JMP    *3 ; target=075134  != 050440 LDT    32,B                | JMP           ,0005    | 983: IF D><B5TU2 OR A><B5TU1 GO FAR SAMP | T:=CIOLOG; CALL RRBUFF; CALL ERRFATAL
+##### U38 22 134514
+U38 RP-P2-MSYSU.NPL group 22 (134430-134665, 016-S3SRPIT): run at 134514; parting word 134514 (0 words before the run)
+shift scan from 134514 (our word at A against the image at A + s, 32 words): -16:0 -15:0 -14:0 -13:0 -12:0 -11:0 -10:0 -9:0 -8:0 -7:0 -6:0 -5:0 -4:0 -3:0 -2:0 -1:0 +0:0 +1:0 +2:0 +3:0 +4:0 +5:0 +6:0 +7:1 +8:1 +9:1 +10:2 +11:2 +12:2 +13:3 +14:27 +15:2 +16:2
+134506 146142 EXIT                          146142 EXIT                       | EXIT                   | 839: UKTAG; EXIT                         | 
+134507 000024 STZ    *20 ; target=134533    000024 STZ    *20 ; target=134533 | )FILL                  | 840: *)FILL                              | *)FILL
+134510 134514 JPL    76,B                   134514 JPL    76,B                |                        |                                          | 
+134511 007777 STA    ,X I -1,B              007777 STA    ,X I -1,B           |                        |                                          | 
+134512 106162 FSB    114,X                  106162 FSB    114,X               |                        |                                          | 
+134513 106161 FSB    113,X                  106161 FSB    113,X               |                        |                                          | 
+134514 000000 STZ    *0 ; target=134514  != 100001 FAD    *1 ; target=134515  | DHTAG 1,0,00001,DHNCL, | 844: *DHTAG 1,0,00001,DHNCL,10,10        |  / % HEADER TAGS: / INTEGER ARRAY HDTBL(0) / *DHTAG 1,0,0000
+134515 000000 STZ    *0 ; target=134515  != 000210 STZ    *-120 ; target=1343 | DHTAG 1,0,00002,DHNCL, | 846: *DHTAG 1,0,00002,DHNCL,00,10        | 
+134516 000000 STZ    *0 ; target=134516  != 125671 JMP    I -71,B             | DHTAG 1,0,00003,DHVER, | 848: *DHTAG 1,0,00003,DHVER,10,10        | 
+134517 000000 STZ    *0 ; target=134517  != 100002 FAD    *2 ; target=134521  | DHTAG 1,0,00004,DHVER, | 850: *DHTAG 1,0,00004,DHVER,00,10        | *DHTAG 1,0,00002,DHNCL,00,10           % DM HEADER: NUMBER O
+134520 000000 STZ    *0 ; target=134520  != 000010 STZ    *8 ; target=134530  | DHTAG 0,1,00010,RVSEM, | 852: *DHTAG 0,1,00010,RVSEM,00,00        | 
+134521 000000 STZ    *0 ; target=134521  != 125671 JMP    I -71,B             | DHTAG 0,1,00020,DVBFP, | 854: *DHTAG 0,1,00020,DVBFP,00,00        | 
+134522 000000 STZ    *0 ; target=134522  != 100003 FAD    *3 ; target=134525  | DHTAG 0,1,00077,DWDOK, | 856: *DHTAG 0,1,00077,DWDOK,00,00        | *DHTAG 1,0,00003,DHVER,10,10           % DM HEADER: VERSION 
+134523 146107 RCLR   DX                  != 000210 STZ    *-120 ; target=1343 | COPY      DX           | 873: LCTAG: FOR X:=0 STEP 2 TO "CDLEN" D | 
+134524 050032 LDT    *26 ; target=134556 != 125672 JMP    I -70,B             | LDT          (CDLEN    | 873: LCTAG: FOR X:=0 STEP 2 TO "CDLEN" D | 
+134525 141076 SKP    DT GRE SX           != 100004 FAD    *4 ; target=134531  | SKP   SX  DT  GRE      | 873: LCTAG: FOR X:=0 STEP 2 TO "CDLEN" D | *DHTAG 1,0,00004,DHVER,00,10           % DM HEADER: REVISION
+134526 124026 JMP    *22 ; target=134554 != 000010 STZ    *8 ; target=134536  | JMP           ,0006    | 873: LCTAG: FOR X:=0 STEP 2 TO "CDLEN" D | 
+134527 047030 LDA    ,X I *24 ; target=1 != 125672 JMP    I -70,B             | LDA ,X I     (CTTBL    | 874: IF CTTBL(X)=:T/\7777=D THEN         | 
+134530 146156 RADD   CLD SA DT           != 040010 MIN    *8 ; target=134540  | COPY  DT  SA           | 874: IF CTTBL(X)=:T/\7777=D THEN         | *DHTAG 0,1,00010,RVSEM,00,00           % DM HEADER: REVIVE S
+134531 070027 AND    *23 ; target=134560 != 000000 STZ    *0 ; target=134531  | AND          (7777     | 874: IF CTTBL(X)=:T/\7777=D THEN         | 
+134532 140015 SKP    DA EQL SD           != 125660 JMP    I -80,B             | SKP   SD  DA  EQL      | 874: IF CTTBL(X)=:T/\7777=D THEN         | 
+134533 124017 JMP    *15 ; target=134552 != 040020 MIN    *16 ; target=134553 | JMP           ,0007    | 874: IF CTTBL(X)=:T/\7777=D THEN         | *DHTAG 0,1,00020,DVBFP,00,00           % DM HEADER: DEVICE B
+134534 143006 SKP    DT LST              != 000000 STZ    *0 ; target=134534  | SKP       DT  LST      | 875: IF T<0 AND K THEN NWTAG; EXIT FI    | 
+134535 124005 JMP    *5 ; target=134542  != 005106 STA    I *70 ; target=1346 | JMP           ,0010    | 875: IF T<0 AND K THEN NWTAG; EXIT FI    | 
+134536 175220 BSKP   ONE 2 STS           != 040077 MIN    *63 ; target=134635 | BSKP  ONE SSK          | 875: IF T<0 AND K THEN NWTAG; EXIT FI    | *DHTAG 0,1,00077,DWDOK,00,00           % DM HEADER: RT-ADDRE
+134537 124003 JMP    *3 ; target=134542  != 000000 STZ    *0 ; target=134537  | JMP           ,0010    | 875: IF T<0 AND K THEN NWTAG; EXIT FI    | 
+134540 044021 LDA    *17 ; target=134561 != 125657 JMP    I -81,B             | LDA          (106162   | 875: IF T<0 AND K THEN NWTAG; EXIT FI    | 
+134541 146142 EXIT                       != 146107 RCLR   DX                  | EXIT                   | 875: IF T<0 AND K THEN NWTAG; EXIT FI    | *HDLEN=*-HDTBL-1 /  /  / % --------------- CLUSTER TAGS ----
+134542 176766 BLDA   bit14 DT            != 050032 LDT    *26 ; target=134574 | BLDA 160 DT            | 876: *BLDA 160 DT                        | 
+134543 173401 AAX    1                   != 141076 SKP    DT GRE SX           | AAX           1        | 877: X+1; CTTBL(X)=:D SHZ -10=:X         | 
