@@ -1,0 +1,25 @@
+# NOTIS-DSBA1 (NOTIS lane, 2026-12-28): DS-BACKUP-SW-D04 (the NOTIS-DS backup program, Swedish D04) on real SINTRAN,
+#   made reentrant the way its own load file does it, then started; also started once as a plain file first.
+# WHY: next on the NOTIS lane's list of NOTIS :PROG files with no lane-2 record (see NOTIS-DSSW1's header for the list
+#   and how it was searched). Its load file NOTIS/DS-LOAD-SW-D04:MODE (md5 f3946d21, read with the parity bit taken
+#   off), "LOAD BA SECTION": LOAD-REENTRANT-SEGMENT (notis)BA-SEG1-d04 BA1D, then
+#   DUMP-PROGRAM-REENTRANT DS-BACKUP (notis)DS-BACKUP-sw-d04 BAMAIN. This row types those two lines by hand (the
+#   DSBS RT program part of the load file is left out).
+# PREDICTION: none from a sibling (no other DS-BACKUP has a lane-2 record). Like NOTIS-DS, it may print an error about
+#   the UE server; as a plain file it may sit in a segment loop. NOT VALIDATED.
+# SET-UP: pack base8u.img md5 47111d9d3d6fada3047bb7153b14b54e, ND_WORK_USER=SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), no debugger, no floppy. LANE2_FILES from the sintranx test root ~/sintranx-test/root:
+#   "<root>/NOTIS/DS-BACKUP-SW-D04.PROG=NOTIS/DS-BACKUP-SW-D04:PROG <root>/NOTIS/BA-SEG1-D04.PROG=NOTIS/BA-SEG1-D04:PROG",
+#   md5 b6130495f6a6d1f3063ceac8ce23f286, 039ccc9b005ef427b75fec976a692750.
+# READ: what each start prints, line by line; the load answers; LIST-REENTRANT; the MON calls of each start.
+@	30	SET-TERMINAL-TYPE ,93
+@	120	(NOTIS)DS-BACKUP-SW-D04
+ESC	20
+ESC	20
+@	120	LOAD-REENTRANT-SEGMENT (NOTIS)BA-SEG1-D04 BA1D
+@	120	DUMP-PROGRAM-REENTRANT DS-BACKUP (NOTIS)DS-BACKUP-SW-D04 BAMAIN
+@	30	LIST-REENTRANT
+@	120	DS-BACKUP
+ESC	20
+ESC	20
+IN:@	30	WHO-IS-ON
