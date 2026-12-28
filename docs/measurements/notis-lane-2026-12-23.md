@@ -2376,3 +2376,24 @@ The profile server started ("UE P.server is started"). Every form gave the same 
 from ndmonlib `src/support/mon_command_line.c` (found by its text). So the owner is ndmonlib's command-line code (the
 MON lanes / core for the pin), and the open question is Q146 (the ON forms), which is still open. The m39 changes
 (44B rights, LOAD-REENTRANT-SEGMENT questions) did not change any form.
+
+## NOTIS-RG1-EN-B on m39 (run sx/tr60) against boot 746, and the first NOTIS program with no real record (2026-12-28)
+
+**RG1 on m39** (md5 a3ab0ad0 checked; root: a copy of the test root with NOTIS/NOTIS-RG1-EN-B:PROG added from my floppy
+copy `~/notis-lane/fl/rg-b00/img`, md5 9b0d87dc, file md5 150005ce as boot 746's). `notis-cmp2.py` SEQ=1 against
+`~/mlow-keep/b746-emulator.err`: sintranx calls #3-#2395 match real in order. #1-#2 differ only in the registers left
+over from before the start (the known start-up difference). #2396 is the real trace's last MON call (323B at 000304B),
+whose return the real trace does not hold because the run ended there. sx goes on with #2397 (34B), which real did not
+record. So **RG1 still matches boot 746 up to the end of the real record**, the same as on m38. The screen is the same
+as before: nothing printed. Files: WSL `~/notis-lane/sx/tr60/`.
+
+**NOTIS programs with no real record.** I searched every NOTIS :PROG file name in the test root against every lane-2
+keep folder (transcripts, session logs, input lists) and every .cmds row. The names with no lane-2 record are
+DS-BACKUP-SW-D04, IR-SPADOK-SW-G03, IR-UPDATE-SW-G03, NOTIS-DS-SW-D04, NOTIS-ID-B06N and WP-PRINT-N09.
+- IR-SPADOK and IR-UPDATE are segments of NOTIS-IR, loaded in the real NOTIS-IR runs.
+- NOTIS-ID-B06N has the SIX rows, and WP-PRINT-N09 has lane 7's MLC74-S06.
+- Of the rest, the first on this page is **NOTIS-DS-SW-D04** (line 52). Only its Norwegian sibling NOTIS-DS-NO-D04 has
+  run on lane 2 (row PRODS).
+
+New row: `tools/image/lane2-commands/NOTIS-DSSW1.cmds`. It starts the file as SYSTEM, then makes it reentrant the PRODS
+way and starts it again. File md5 24ea446afddac828e795408960011c43.

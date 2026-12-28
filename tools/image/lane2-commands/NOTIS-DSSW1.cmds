@@ -1,0 +1,26 @@
+# NOTIS-DSSW1 (NOTIS lane, 2026-12-28): NOTIS-DS-SW-D04 (the Swedish NOTIS-DS D04 main program) on real SINTRAN, first
+#   as a file, then made reentrant the way PRODS made NOTIS-DS-NO-D04.
+# WHY: the NOTIS lane's list of NOTIS :PROG files in the sintranx test root with no lane-2 record (searched by name in
+#   every lane-2 keep folder's transcripts, session logs and input lists, and in every .cmds row, 2026-12-28) is
+#   DS-BACKUP-SW-D04, IR-SPADOK-SW-G03, IR-UPDATE-SW-G03, NOTIS-DS-SW-D04, NOTIS-ID-B06N and WP-PRINT-N09. IR-SPADOK and
+#   IR-UPDATE are segments of NOTIS-IR (loaded in the real NOTIS-IR runs), NOTIS-ID-B06N has the SIX rows, WP-PRINT-N09
+#   has MLC74-S06. NOTIS-DS-SW-D04 is the first of the rest on the NOTIS page. Only its Norwegian sibling
+#   NOTIS-DS-NO-D04 has run on lane 2 (row PRODS).
+#   The file is 403456 bytes (more than one 64K-word bank), so it may need the reentrant form, as in PRODS.
+# PREDICTION: none written; this is the first real record. NOTIS page line 52 says NOTIS-DS needs a User Environment
+#   log-in, so a "log in via USER-ENVIRONMENT" style message or a stop is possible. NOT VALIDATED.
+# SET-UP: pack base8u.img md5 47111d9d3d6fada3047bb7153b14b54e, ND_WORK_USER=SYSTEM, MON trace on
+#   (ND100X_GUEST_MON_TRACE=1), no debugger, no floppy. LANE2_FILES:
+#   "<root>/NOTIS/NOTIS-DS-SW-D04.PROG=NOTIS/NOTIS-DS-SW-D04:PROG" from the sintranx test root ~/sintranx-test/root,
+#   md5 24ea446afddac828e795408960011c43.
+# READ: what each start prints, line by line; LIST-REENTRANT after the dump; the MON calls of each start.
+@	30	SET-TERMINAL-TYPE ,93
+@	120	(NOTIS)NOTIS-DS-SW-D04
+ESC	20
+ESC	20
+@	120	DUMP-PROGRAM-REENTRANT NOTIS-DSSW (NOTIS)NOTIS-DS-SW-D04 DSSW
+@	30	LIST-REENTRANT
+@	120	NOTIS-DSSW
+ESC	20
+ESC	20
+IN:@	30	WHO-IS-ON
