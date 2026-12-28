@@ -1845,3 +1845,19 @@ Row NOTIS-UEAL1, base8u with USER-ENVIRONMENT's friends SYSTEM and RT, console l
 - The questions form was not typed on sintranx.
 - The UE log-in at ESC is not reached on sintranx.
 - sintranx WHO-IS-ON also lists `36 SYSTEM`, which real does not. What terminal 36 is in sintranx is NOT VALIDATED.
+
+## What terminal 36 in sintranx's WHO-IS-ON is (2026-12-28, run sx/sw36, m36)
+
+**It is sintranx's own "TERM 1" window,** the desktop terminal the app opens at start for `--user SYSTEM`.
+
+Measured on m36 (md5 246739c9...), rb8b root copy, run folder ~/notis-lane/sx/sw36:
+- Before any log-in, the MCP server lists one window, `1 TERM 1`, and one session, `[1, "SYSTEM", "desktop", "active"]`.
+- After the console log-in, WHO-IS-ON typed on the console shows `===> 1 SYSTEM`, `36 SYSTEM`, `670 SYSTEM`.
+- The same command typed into the TERM 1 window shows `1 SYSTEM`, `===> 36 SYSTEM`, `670 SYSTEM`.
+
+Why the number is 36, read in the code:
+- sintranx `src/app/main.c`: every terminal window that is not the console makes a session with `sx_session_create`.
+- `src/run/run.c` `session_init_call` gives that session the first terminal in SINTRAN's terminal list that is neither the console (1) nor a TAD.
+- ndmonlib `mon_session_add_why` makes the same choice.
+
+**Would real show it for the same set-up?** The real lane-2 runs have no such window. Boot 691's console WHO-IS-ON showed only `1 SYSTEM`, `670 SYSTEM` and, when it was logged in, `39 USER-ENVIRONMENT`. So the extra line is a difference in the set-up on the sintranx side (one more terminal is logged in), not in WHO-IS-ON. On real, a user logged in on terminal 36 would show the same line. NOT VALIDATED: that 36 is the first free terminal in real L07's terminal list.
