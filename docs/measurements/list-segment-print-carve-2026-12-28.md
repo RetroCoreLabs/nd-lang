@@ -149,3 +149,23 @@ again.
 
 So all 22 are the same as real SINTRAN, by earlier lane-2 runs. None of them needs work in any lane. That is
 reading, not a new run: the round-81 text was compared with the earlier pages, not with a new boot.
+
+## Round 81's 25 "stops on a file" rows, grouped (added 2026-12-28)
+
+Source: `~/ts62-work/res-r81-1.json` and `res-r81-2.json` (kind "stops on a file"). The missing name and "real" are
+from applications-table-2026-12-27.md (rows 160-165, real SINTRAN boots on base8 and c3) **[R]**. The floppy check is
+a search of the software archive's `catalog/floppies.json` (1145 records, file names in each record's ndfs list),
+done 2026-12-28 **[V]**. No root was changed, and nothing was run.
+
+| Group | Rows | Missing | On a floppy? | Real SINTRAN |
+|---|---|---|---|---|
+| Not on any floppy (stays) | PICDISP-01, -02, -03, -05, -06, -07, -08, -09, -11, -12, -22 (11, OTS-CRS-SOURC-1) | TAG-NAMES-nn:TAGN | no file named TAG-NAMES on any floppy | stops the same (app table) |
+| Not on any floppy (stays) | DATABASE-GENERAT, MELD-LINKER, NORA-FRANZ-LINK, NORA-LINKER, PICASSO-LINKER, IDB-SIMULATOR (6) | PICASSO-DABAS:DATA | no file named PICASSO-DABAS on any floppy | stops the same (app table; PICASSO-LINKER also ends at the same USER BREAK AT 26151B) |
+| Not on any floppy (stays) | ACC-S-48-203899B, ACC-S-32-203900A (2) | a 50B open of a name the app table decodes as ACCOUNT-SER-PROG (decoding NOT VALIDATED) | no file of that name. ACCOUN-SERV-PROG:PROG is on floppy CRUNCH (img-df106ec0f633, md5 df106ec0) and is in the test root already | stops the same |
+| Needs an entered directory (Q158) | IN-LINK-XX-B01, IN-CONV-XX-A03, IN-NLL-XX-H02 (3) | their own floppy's files: DIRECTORY NOT ENTERED | yes: 211224B01-XX-01D (md5 1097cc3b), 211229A03-XX-01D (58ef6f66), 210319H02-XX-01D (016307c9) | a bare start has no floppy entered. Run from their floppies on m38 they get further (app table). Real is still being measured (row MLA-INLINK, boot 773) |
+| Needs an entered directory (Q158) | INSTALL-DS-D (1) | (210691D:F-U)DS-XCOM:PROG | yes: DS-XCOM-A06:PROG on 210691D03-XX-01S (f6f6511f) and 210691D04-XX-01D (73abcb7e) | the same: DIRECTORY NOT ENTERED with no floppy entered |
+| Made by an install, not a file to copy | UE-MEMAIN-C03 (1, USER-ENVIRONMENT) | its NDPF file ("Open NDPF file") | UE C floppies hold NDPF files (UE-ME-SW-C03:NDPF on 210518C03-SW-01D, a1fe302f / a218277b; UE-ME-EN-C02:NDPF on 210518C02-EN-01D, c339bde8). Which name the program opens is NOT VALIDATED | the app table: made by a UE C install, which stops at 244B (question 67) |
+| Not a file stop | STAR-TREK (1, GAMES) | the runner's HELP was taken as the terminal-type answer, then "ELP" was typed at @ (NO SUCH FILE NAME) | - | not a stop. Which file it asked for first is not in the stored log (app table) |
+
+Count: 11 + 6 + 2 + 3 + 1 + 1 + 1 = 25. Nothing can simply be added to the test root from a floppy. The floppy
+groups need an entered directory (Q158) or an install, not a copy.
