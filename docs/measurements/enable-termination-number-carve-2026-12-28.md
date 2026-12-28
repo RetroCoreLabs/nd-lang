@@ -87,3 +87,39 @@ this error path leads to (GUESS, NOT VALIDATED; 036240B onwards was not read to 
   D suffix matters to this reader, and the number with D is not taken as a terminal number in the way a plain
   number is. That reading is a GUESS until 690 and the number reader are both read.
 - If 36 (octal) and 36D answer differently, the default base and the suffix are both in play.
+
+## CHTER, MBDYN and the error path (read from 003-S3CP.dis, L07)
+
+All of this is read from the carved code only. Nothing here has been run, so it is NOT VALIDATED
+until a lane-2 boot shows it.
+
+- **CHTER, 037572B.** It starts with the usual entry (save L, call through B-37). It calls 037603B's
+  routine and 037604B's routine through pointers, then at 037611B tests A (JAF), compares with 62B
+  (037612B-037613B), and on one path loads 56B and calls through B-35, then compares with 1
+  (037622B-037623B) and on equal calls 037677B with A = 123B. Which of these paths picks the own
+  terminal could not be told from the code alone; the words 037603B and 037604B hold the targets and
+  those routines have not been read.
+- **MBDYN, 040117B.** After the entry it calls CREAD (027222B) in a loop at 040131B-040137B that
+  skips spaces (40B), counting them in X. A carriage return (15B, test at 040140B-040142B) ends the
+  field. With X zero it calls BACK (027314B); otherwise BACK too (both 040144B and 040145B go to
+  040152B), then it reloads B-200 and calls 035720B (040153B), which is not yet named. So an empty
+  field (only CR) is seen here, and this is the best place found so far for "no number = own
+  terminal". NOT VALIDATED: the routine at 035720B has not been read.
+- **Error path, 036240B.** A is set to 27B (entry 036240B) or 11B (entry 036260B, jumps back to
+  036243B); a third entry at 036242B uses A as it comes and keeps it in B-174. Then B-166 is loaded
+  into X and compared with 2 (036243B-036245B). When the test does not skip, MON 64 (ERMSG, 036247B)
+  prints SINTRAN error message number A, and when X is not zero after that, word 14B is stored at
+  1 past (B-116) - 13B. The texts of error numbers 27B and 11B have not been looked up.
+
+## Number reader in ndmonlib today
+
+Checked in ndmonlib (src/support):
+
+- mon_command_line.c `decimal()` (line ~2566): decimal digits only, optional minus, at most 9
+  digits, no D or B suffix. Used by `terminal_of_end()`.
+- mon_rt_loader.c `number()` (line ~265): octal only, no sign, no suffix, max 177777B; it reports an
+  8 or 9 apart (return 2).
+
+Neither reads the S3CP form (minus allowed, D suffix = decimal, B suffix or none = octal, 8 or 9
+without D = error). The build should make ONE shared reader for that form and have both places use
+it, not a third copy.
