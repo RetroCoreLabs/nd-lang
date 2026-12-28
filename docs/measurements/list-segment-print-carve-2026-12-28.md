@@ -258,3 +258,21 @@ So my prediction above was wrong in its cause: this is **not** a runner differen
 terminal under it) turns one ESCAPE into three 033 bytes while escape is off, and sintranx gives one. Where the
 other two come from is not read, and it needs the 71B/ESCAPE carve of the terminal driver. That carve is for MON
 lane low. The row stays a real difference.
+
+### TELEFIX-A-RECE-C, corrected (added 2026-12-28): the three ESCs were typed by the runner; the row is explained
+
+The section above is wrong about where the bytes came from. Checked:
+- **nd100x passes one byte for one byte.** src/ndlib/keyboard.c reads a bare ESC as one KEY_ESCAPE event, and
+  src/frontend/nd100x/nd100x.c (about line 1488) forwards every raw byte of the event once to the terminal **[V]**.
+- **SINTRAN's ESCAPE routine keeps the byte once** when 5IESC (escape off) is set: one skip return, with no queue
+  and no repeat (NDInsight re/kernel-carving/TERMINAL-ESCAPE/README.md section 3, 007064B-007067B) **[V, carve]**.
+- **The runner typed the other two.** In boot 670 the ESC line found no @ within its wait, so the next row's `@`
+  called `recover` (lane2-commands.sh lines 173-183). That function types ESCAPE twice more (`ses keys '\033'`,
+  10 s each) and then EXIT, and it writes only the closing line "prompt not back, not recovered" to the transcript,
+  not one line per ESCAPE **[V, code]**. In the MON trace the second 1B (L=001247B) waits, and its 033 comes back
+  later, after other programs' calls **[V]**. That fits the recovery ESCAPEs, about 10 s apart.
+
+So on real three typed ESCAPEs gave three 033 bytes, and the program aborted at its count of 3. The round typed one
+ESCAPE. **The difference is the runner, not sintranx. The row is explained.** No row, carve or BUGS entry is needed.
+A check, if one is wanted: the round runner types ESC three times for this program and sintranx should print the
+ABORTED text and log out.
