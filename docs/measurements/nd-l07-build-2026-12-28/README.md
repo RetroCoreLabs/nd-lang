@@ -107,6 +107,50 @@ outside the floppy catalogue (`BIGDISK0-K`, the M packs, the backup volume that 
 SINTRAN files of type :SYMB / :MAC that contain `% *"`. If one is found, assemble it with FMAC-1408D and compare the
 listing with S3VS-6.
 
+## 4. Search for ND's NPL object files on disc images outside the catalogue (2026-12-28)
+
+`npl-output-search.py` opens every `.img/.ndfs/.ima/.dsk` under the given folders read only and lists (a) files
+named like build files (OB*, PIT3*, MRES*, BOUT*, S3VS*, GEN-LIB, SIN?-GEN, MACROES, SEMCHK, BPUN3, *-OBJ) and
+every file of users S-S-* / SINTRAN*, and (b) text files (:SYMB :MAC :NPL :TEXT :LIST :OUT :DATA, up to 8 MB) whose
+text holds `% *"` or three or more lines that start with `*"`. RetroCore folders and the floppy archive are skipped.
+
+Run on D:, E:, F:, G: (Windows python): **1800 images opened, 2045 refused** (1985 "not NDFS", 56 IndexError,
+4 out of memory - all four are Raspberry Pi / Amiga card images). Run on WSL `~/repos` (WSL python3, the
+`\\wsl.localhost` path gave no images from Windows): **122 opened, 186 refused**. This covers the K packs
+(`BIGDISK0-K*.IMG` on D: and in nd100x), the oracle pack `nd100x/BIGDISK0-K-100.IMG`, the M packs and the
+D:\ND\Frode backup images.
+
+Result: **no ND NPL object file was found.**
+- Name hits: `(SYSTEM)BOUT:TXT` (2048 bytes) on the K-100 / K-5000 / B05 / D02 packs is all spaces.
+  `(LAW)OB1-*` (F:\Prog\Gandalf), `(N500-USER-TEST)OBJ:NRF`, `(DUNGEON)OBJCTS:FTN` are other programs.
+  No S-S-J, BOUT-6 or S3VS file on any image.
+- Content hits: only `F:\RC\RonnyTest\TCP-M\WD0-TCP.IMG`, user NPL, 17 files. They are NDInsight's own split
+  files (`SINTRAN/NPL-SOURCE-2/NPL-CLEAN/*.NPL`, byte-equal after line ends, checked on 07-SINB-X and
+  22-WINCHESTER-RES), put on that pack by a tool (creation date 0). Not a new source. They worked as the
+  positive control for the content test.
+- Where BOUT-6.SYMB came from: NDInsight `SINTRAN/NPL-SOURCE-2/README.md` says only "a backup volume"; its git
+  history starts at a squash merge (0bd8c8fb). No image holding BOUT-6 was found in this search. NOT FOUND.
+
+**One real sample of ND's NPL object text is already in S3VS-6.** Where a file's text is listed before its
+`)9SLPL` line, the listing prints the object text raw. In the WINCHESTER:NPL head (S3VS-6 lines 18386 and 19090):
+
+```
+147000  % *"8WDIS+8WDIM+8ZWDI
+147000  "8WDIS+8WDIM+8ZWDI
+147000  %
+147000  % *)9SLPL
+147000  )9SLPL
+```
+
+So in ND's build, NPL wrote a conditional as the `% *"...` source line followed by a MAC line `"NAME...`. That is
+the same form the real NPL-1896D writes (`tests/npl/probes/E05-QQQ-END.npl` `*"8X` gives `"8X` in
+`E05-QQQ-END.mac`). It is the only `% *"` pair in S3VS-6 (2 of 233 `% ` lines; the rest are MAC comments), and it
+comes before `)9SLPL`, so it does not show what came after a conditional inside a listed region.
+
+Next: the object text after `*"` inside an `)9SLPL` region is still not in hand. Left: the backup volume that held
+BOUT-6 (ask whoever exported it; not on any image on D:/E:/F:/G: or WSL), and the 2045 refused images
+(`--show-failures` list in the run output) if any of them is an ND pack in another format.
+
 ## Files
 
 - `catalog-search.py`: catalogue search (WSL python3, read only).
@@ -114,6 +158,7 @@ listing with S3VS-6.
 - `run-npl-combined.sh`, `run-npl-combined2.sh`, `run-npl-combined3.sh`: real NPL runs.
 - `run-mac-combined.sh` (usage `MAC|DMAC <out> <files>`), `run3-mac.sh`: assembler runs.
 - `run-slpl.sh` (`MAC|DMAC`): listing runs.
+- `npl-output-search.py ROOT...`: the image search in section 4 (read only; needs PYTHONPATH to ndfs-py/src).
 
 All are run from the repository root through `tools/oracle/npl-oracle.sh`. Each run starts its own nd100x and stops
 it by its PID.
