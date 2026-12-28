@@ -1,0 +1,17 @@
+# MHR-RTWS1 (MON lane high, 2026-12-28): rerun of the RT-LOADER tail of MHR-RTWS0 (boot 698), which got lost.
+# Boot 698 (WSL ~/mlow-keep/b698-transcript.txt): `WRITE-SEGMENT 0,,` printed the three RTCOMMON lines and *.
+#   `WRITE-SEGMENT 0` with no commas asked `OUTPUT FILE: `, and the row's next line, EXIT, was taken as the file name.
+#   That gave `NO SUCH FILE NAME / PARAMETER NO.  2 IS ILLEGAL` and *, so the row stayed in RT-LOADER and its WHO-IS-ON
+#   and LOGOUT got NO SUCH COMMAND. The termination lines of RTWS0 were measured in 698 and are not repeated here.
+# Here the OUTPUT FILE: question gets an empty answer (RETURN). NOT VALIDATED: that an empty answer means the terminal
+#   (it did for LIST-TERMINATION-HANDLING in boot 698). Then `WRITE-SEGMENT 0,,` once more, to show the
+#   loader is still at *, then EXIT and WHO-IS-ON at @.
+# READ: what follows the empty answer (the RTCOMMON lines, another question, or an error), and that EXIT reaches @.
+# Run as SYSTEM with the MON trace on. Fresh pack (base8, as boot 698), no floppy.
+@|[:?] *$	30	SET-TERMINAL-TYPE ,93
+\*	60	RT-LOADER
+\*	60	WRITE-SEGMENT 0
+OUTPUT	30
+\*	60	WRITE-SEGMENT 0,,
+IN:@	60	EXIT
+@|[:?] *$	30	WHO-IS-ON
