@@ -259,8 +259,23 @@ t2size() { wc -c < "$OUT/term2.log" | tr -d ' '; }
 t2mark() { t2size > "$OUT/term2.mark"; }
 t2show() { tail -c +$(( $(cat "$OUT/term2.mark") + 1 )) "$OUT/term2.log" | t2clean; }
 # t2keys FORMAT: type on terminal 2 what printf makes of FORMAT; t2send TEXT: TEXT and RETURN
-t2keys() { t2mark; printf "$1" > "$OUT/term2.fifo"; }
-t2send() { t2mark; printf '%s\r' "$1" > "$OUT/term2.fifo"; }
+t2keys() { t2mark; t2write "$1"; }
+t2send() { t2mark; t2write '%s\r' "$1"; }
+# t2write FORMAT [ARG]: printf into term2.fifo; 1 with the reason in T2WHY when nobody reads it.
+# Opening a fifo with no reader waits for ever, so: the client lane2_term2_start recorded must be
+# alive (it ends when nd100x closes the line, e.g. its 60 s menu time-out), and the write itself is
+# given 10 s. Boot 662 hung 20 min on such a write.
+t2write() {
+    T2WHY=""
+    if ! kill -0 "$(cat "$OUT/term2.pid" 2>/dev/null)" 2>/dev/null; then
+        T2WHY="the telnet client has ended (nd100x closed the line: $(tail -c 200 "$OUT/term2.log" | t2clean | tail -1))"
+        return 1
+    fi
+    if ! timeout 10 bash -c 'printf "$1" "${3-}" > "$2"' _ "$1" "$OUT/term2.fifo" "${2-}"; then
+        T2WHY="nobody read term2.fifo within 10 s"
+        return 1
+    fi
+}
 # t2expect REGEX SECONDS: 0 when REGEX is seen on terminal 2 since the last typing
 t2expect() {
     local deadline=$(( SECONDS + $2 ))

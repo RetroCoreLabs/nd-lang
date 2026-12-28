@@ -31,6 +31,10 @@
 # the first byte typed answers it. An ESCAPE typed first is used up by that menu, SINTRAN never
 # sees it and terminal 2 stays silent (lane B, 2026-12-20, docs/measurements/
 # p2-3-to-p2-7-lane2-2026-12-20.md). So: 2:KEYS \r, SLEEP, then 2:ESC or 2:KEYS \033.
+# Terminal 2 connects at the first "2:" row, and nd100x drops it if no terminal is picked within
+# 60 s, so that first RETURN must come within 60 s of the first "2:" row (it is that row).
+# A typing on terminal 2 whose client has ended, or that nobody reads within 10 s, stops the
+# machine and the run with "terminal 2: ..." (boot 662 waited for ever).
 # Its text goes to the transcript under "[terminal 2]" and whole to OUT-DIR/term2.log.
 # "2:DROP" drops terminal 2's line: the telnet client lane2_term2_start recorded (OUT-DIR/term2.pid)
 # is killed by that PID, its log so far is kept as OUT-DIR/term2-dropN.log, and a new client connects
@@ -140,9 +144,19 @@ for spec in $LANE2_FILES; do
 done
 
 lane2_boot_login
-if [ -n "${LANE2_TELNET_PORT:-}" ]; then
-    lane2_term2_start "$OUT" "$LANE2_TELNET_PORT" || { ses stop "$OUT" >> "$T"; die "no second terminal"; }
-fi
+# Terminal 2 connects at the first "2:" row, not here. nd100x's telnet server drops a connection
+# that has not picked a terminal within 60 s (src/ndlib/telnetserver.c, TELNET_PENDING_TIMEOUT), and
+# the row's first "2:KEYS \r" is what picks it. Connected here, a row whose first "2:" line came
+# minutes later (boot 662, MHR-LED39: after an ND-500 compile) found the connection gone.
+
+# t2fail WHAT: terminal 2 cannot be typed on; stop the machine and the run with a named error,
+# never wait for ever (boot 662 hung 20 min on a write to term2.fifo that nobody read)
+t2fail() {
+    note "terminal 2: $1; the run is stopped"
+    ses stop "$OUT" >> "$T"
+    lane2_term2_stop "$OUT"
+    die "terminal 2: $1"
+}
 
 # at_prompt: the console text so far ends in a line "@" (trailing blanks left out)
 at_prompt() {
@@ -195,8 +209,11 @@ while IFS="$TAB" read -r rx secs text; do
     fi
     case "$rx" in
     2:*)
-        [ -f "$OUT/term2.pid" ] || { note "no second terminal (LANE2_TELNET_PORT): $rx $text"; continue; }
+        [ -n "${LANE2_TELNET_PORT:-}" ] || { note "no second terminal (LANE2_TELNET_PORT): $rx $text"; continue; }
         rx="${rx#2:}"
+        if [ ! -f "$OUT/term2.pid" ] && [ "$rx" != "DROP" ]; then
+            lane2_term2_start "$OUT" "$LANE2_TELNET_PORT" || t2fail "no second terminal on port $LANE2_TELNET_PORT"
+        fi
         if [ "$rx" = "DROP" ]; then
             drops=$(( ${drops:-0} + 1 ))
             note "terminal 2: line dropped (client PID $(cat "$OUT/term2.pid")), new connection in $secs s"
@@ -207,12 +224,12 @@ while IFS="$TAB" read -r rx secs text; do
             lane2_term2_start "$OUT" "$LANE2_TELNET_PORT" || { note "terminal 2: no new connection after the drop"; continue; }
             continue
         elif [ "$rx" = "ESC" ]; then
-            note "terminal 2 typed: ESCAPE"; t2keys '\033'
+            note "terminal 2 typed: ESCAPE"; t2keys '\033' || t2fail "$T2WHY"
             t2expect "${text:-@}" "$secs" || note "terminal 2: no '${text:-@}' within $secs s after ESCAPE"
         elif [ "$rx" = "KEYS" ]; then
-            note "terminal 2 typed keys: $text"; t2keys "$text"; t2quiet 2 "$secs"
+            note "terminal 2 typed keys: $text"; t2keys "$text" || t2fail "$T2WHY"; t2quiet 2 "$secs"
         else
-            note "terminal 2 typed: $text"; t2send "$text"
+            note "terminal 2 typed: $text"; t2send "$text" || t2fail "$T2WHY"
             t2expect "$rx" "$secs" || note "terminal 2: no '$rx' within $secs s after: $text"
             t2quiet 2 30
         fi
