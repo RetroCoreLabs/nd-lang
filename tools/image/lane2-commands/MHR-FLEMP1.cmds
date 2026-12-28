@@ -3,7 +3,8 @@
 #   0, unit 1 empty): CR LF, "DEVICE ERROR (DEVICE-FUNCTION READ-LAST-STATUS TO GET STATUS)", then @. This row checks
 #   it on base8 for both units with no floppy anywhere, and with a name given and with the name left empty.
 # SET-UP: a copy of WSL ~/mlow-bA/base8.img (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on, no
-#   debugger, no files, NO floppy image in either unit.
+#   debugger, no files, NO floppy image in either unit. The runner sets LANE2_NO_FLOPPY_OK=1 (this row only), because
+#   the lane-2 boot script otherwise refuses a row that names FLOPPY-DISC with no floppy loaded.
 # READ: every reply in full, byte for byte from the session log; LIST-DIRECTORIES-ENTERED before and after.
 @	30	LIST-DIRECTORIES-ENTERED ,TERMINAL
 @	60	ENTER-DIRECTORY X,FLOPPY-DISC-1,0
