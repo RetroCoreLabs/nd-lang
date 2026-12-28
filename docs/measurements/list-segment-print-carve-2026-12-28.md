@@ -276,3 +276,19 @@ So on real three typed ESCAPEs gave three 033 bytes, and the program aborted at 
 ESCAPE. **The difference is the runner, not sintranx. The row is explained.** No row, carve or BUGS entry is needed.
 A check, if one is wanted: the round runner types ESC three times for this program and sintranx should print the
 ABORTED text and log out.
+
+### A typed line that starts with "@" (boot 788, added 2026-12-28)
+
+**Real [V, boot 788 session.log lines 110-117]:** at the @ prompt the row typed `@MODE (NOTIS)NOTIS-CTL:MODE`. The screen
+shows the echo `@@MODE ...`, then an empty line and `@` again: nothing ran. The same text without the leading @ then ran
+(`OUTPUT FILE:`). The same happened for `@MODE (NOTIS)DUMP-DRAW-B-100:MODE,,,,,`. Inside the mode file, lines that begin
+with `@@` are printed and skipped as well.
+
+**Where real skips it (carve, part read):** S3CP (003-S3CP.dis) 035614B-035643B reads the line's first character that is
+not a space or CR into B-200, then 035636B-035641B loads it and compares it with 100B ('@'). If it matches, the code jumps
+through the pointer at 035651B; otherwise it goes on. **[V]** for the compare. Where the pointer leads (the "comment, print
+the line end, prompt again" path) has not been read **[OPEN]**.
+
+**Where sintranx takes the line [V, code]:** sintranx `src/shell/shell.c`. command_word() (about line 344) and the
+command loop (about line 860) both skip every leading '@' (`while (*line == ' ' || *line == '@')`), so `@MODE ...` runs
+as `MODE ...`. That is sintranx's shell, not ndmonlib, so the fix belongs to core.
