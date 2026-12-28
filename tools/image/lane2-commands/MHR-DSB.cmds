@@ -1,0 +1,15 @@
+# MHR-DSB (MON lane high, 2026-12-28): LOAD-BINARY DS-BSSEG-D04 as NOTIS, MON trace on, NO debugger, run for 5 minutes.
+# Why: sintranx m36 (round 79) makes about 424,000 MON 220B calls (each P+1, error 21B), with 262B, 34B and 33B between
+#   them, and prints nothing until ESC. Boot 73 (row MLB73) stopped at the first 220B with the debugger, and its MON trace
+#   ends there (b73-emulator.err: last GMON is that 220B). So real's run after the first 220B is not measured.
+# Question: does real SINTRAN also loop on 220B (same name words, error 21B every time), and if not, what call comes after
+#   the first 220B and with which registers? The answer is read in the GMON/GRET lines of emulator.err.
+# Set-up: a fresh copy of base8 with user NOTIS (as MLB73), ND_WORK_USER=NOTIS, ND100X_GUEST_MON_TRACE=1, no debugger.
+#   LANE2_FILES: (NOTIS)DS-BSSEG-D04:BPUN, 119285 bytes, md5 c4522d7a749048799f1dfbea3cbd1d15, from WSL
+#   ~/ts62-work/root-src/NOTIS/DS-BSSEG-D04.BPUN.
+# Results to MON lane high: transcript and emulator.err.
+@	30	WHO-IS-ON
+KEYS	20	LOAD-BINARY DS-BSSEG-D04\r
+SLEEP	300
+ESC	20
+@	30	WHO-IS-ON
