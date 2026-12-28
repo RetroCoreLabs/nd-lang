@@ -1,0 +1,55 @@
+# MLC74-ORD3 (MON lane low, 2026-12-28, for lane 7): MLC74-ORD2 with each SLEEP 90 after a LOAD-BINARY replaced by
+#   WAITFLAG 900 step1..step3, so the row types on only after the debugger reads are done (boot 730 missed them).
+#   DBG: the ORD2 stops with NO condition, ring at its largest; at the first 054214 hit read the OLDEST ring entry
+#   (P, level, PCR) and dspace 144330..144337 at level 1 (ESCBL).
+# MLC74-ORD2 (lane 7, 2026-12-28): MLC74-ORD1 again, with waits, so that a stop does not let the row type on.
+#   Boot 709 (row MLC74-ORD1, MON lane low's notes in ~/mlow-keep/b709-dbg.txt):
+#     - F32-MAC-1628C stopped at 054214B (PCR 004204B) with X=40 T=1 D=026125 L=027043 B=144200, the ESCAPE-at-@
+#       block (round62-sort section 9.24).
+#     - Its trace ring shows the last 160 instructions as STZ 0 (word 000000) from 053754B to 054213B: it ran
+#       through zeroed memory.
+#   DS-DDSEG-D04 gave ERROR 24 AT 72235 with no stop data. The CPU stood at F32's stop while the row typed on.
+#   This row:
+#     - adds SLEEP 90 after each LOAD-BINARY, so each stop is read and continued before the next line;
+#     - keeps every stop for every program's PCR (in 709 WINCH's PCR was taken off 054214B too early).
+#   Read for F32-MAC-1628C:
+#     - where the run of zero words starts: the oldest entry the ring holds (ring size 65536) and the P of its first
+#       instruction;
+#     - the start address: the first instruction after LOAD-BINARY under PCR 004204B;
+#     - the word at 054214B read as an instruction (ispace and dspace), since the virtual read in 709 gave 0 there.
+#   Read for DS-DDSEG-D04:
+#     - the first instruction under its PCR, and the ring before 072235B;
+#     - and in boot 665 (no error), what ran instead [OPEN].
+# SET-UP: as MLC74-ORD1: base8, user SYSTEM; guest MON trace on; LANE2_DEBUGGER on a free port; no floppy.
+#   LANE2_FILES under SYSTEM:
+#     WINCH-TO-FLO-E00:BPUN 5b59bc0708d6c318e834385f77dbed3d (FLOPPY-USER)
+#     F32-MAC-1628C:BPUN    9f9a5ba9c4bfd673b93a3409f0175ebc (BPUN-FILES)
+#     DS-DDSEG-D04:BPUN     41eee4f3884c83af60207acfc97ce7b5 (NOTIS)
+# DEBUGGER (the lessons of boots 700, 701, 705 and 709):
+#   - Attach only after the first @, checked with debug_status, during the SLEEP 120.
+#   - CPU trace ring on.
+#   - Stops: 164316B, 177536B, 054214B, 145622B, 072235B.
+#     - Exclude only PCR 021606B (the non-row program that hit 054214B in 709) until each program's PCR is known.
+#     - Never exclude a row program's PCR from its own error address.
+#     - If a stop repeats in a loop, read it once, then move that one stop to the next program's PCR.
+#   - At every hit: P, all registers, PCR, level, STS, and the ring. Continue at once.
+#   - Read 16 words at 054200B (ispace and dspace) before and after F32-MAC-1628C's LOAD-BINARY.
+#   - At the end: one stop that is never hit, continue, then disconnect while the CPU runs.
+WAITFLAG	1800	attached
+@	30	SET-TERMINAL-TYPE ,93
+SLEEP	120	
+KEYS	60	LOAD-BINARY WINCH-TO-FLO-E00\r
+WAITFLAG	900	step1
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	LOAD-BINARY F32-MAC-1628C\r
+WAITFLAG	900	step2
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	LOAD-BINARY DS-DDSEG-D04\r
+WAITFLAG	900	step3
+KEYS	20	HELP\r
+ESC	20
+IN:@	30	WHO-IS-ON

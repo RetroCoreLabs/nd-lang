@@ -1,0 +1,28 @@
+# MLB-NUAB (MON lane low, 2026-12-28, for main): which user a terminal is left as when a program that did MON 241B
+#   NewUser ends WITHOUT a 242B OldUser. Why: sintranx left terminal 36 as SCRATCH after UE-INSTALL-C stopped
+#   following its 241B to SCRATCH (app lane run ~/app-keep/sys-t15c-37, T36-9.LOG call #45); real is not measured.
+# SET-UP: a copy of WSL ~/mlow-bA/base8.img (md5 76b596e9e24c9029ed741b1387aa7eae; it holds (SYSTEM)PMONUS:PROG,
+#   and user RT has password word 000000B, ndtool -u). User SYSTEM on terminal 1. ND100X_GUEST_MON_TRACE=1. No debugger.
+# PMONUS: key H is 241B NewUser to RT with password word 0 (prints N/S and A), U is 214B GetUserName, N is MON 0.
+# Case 1: H, U, then N (a normal end, no 242B), then WHO-IS-ON. Case 2: H, U, then ESCAPE, then WHO-IS-ON.
+# READ: the user WHO-IS-ON shows for terminal 1 after each case; the H and U output. If case 1 leaves RT, case 2 is
+#   typed as RT (RT may not ENTER-like 241B back; the run then shows that too).
+@	30	WHO-IS-ON
+KEYS	20	PMONUS\r
+SLEEP	5	
+KEYS	20	H
+SLEEP	5	
+KEYS	20	U
+SLEEP	5	
+KEYS	20	N
+SLEEP	5	
+@	30	WHO-IS-ON
+KEYS	20	PMONUS\r
+SLEEP	5	
+KEYS	20	H
+SLEEP	5	
+KEYS	20	U
+SLEEP	5	
+ESC	20	
+SLEEP	5	
+@	30	WHO-IS-ON
