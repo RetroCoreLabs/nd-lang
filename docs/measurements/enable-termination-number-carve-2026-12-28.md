@@ -38,8 +38,48 @@ Source: NDInsight `tools/sintran-segment-carver/versions/L-VSX-500/re/003-S3CP.d
   saves L with `JPL I ,B -37`. Then B-142 := A (the question text), B-144 := 0, B-170 := 0, and `JPL I` 036000B and
   036001B (words not read).
 - 035751B-035761B: if B-167 is not 0, it compares the character in A with 15B (CR) and 54B (comma).
-- **The number reader itself (D suffix, octal by default) has not been found yet.** It is not in the part of AGPAR
-  read here. The routines AGPAR calls through 036000B-036003B have to be read next.
+- The number reader itself follows in AGPAR's code at 036012B (next section).
+
+## The number reader (036012B-036103B, inside AGPAR's code; added 2026-12-28)
+
+AGPAR's address words at 036000B-036011B and the reader's at 036203B-036211B name the helpers it uses: CREAD 027222B
+(reads one character; 036000B and 036204B), O1REA 027235B (036005B, 036203B), BACK 027314B (puts the character back;
+036205B), SCAB 027321B (036003B). Names from `command-processor/command-calls-L07.generated.md` and the symbol list.
+
+The reader, instruction by instruction:
+- 036012B-036016B: `JPL I` O1REA; B-174 := A; B-200 := 0, B-177 := 0, B-170 := 0.
+- 036017B-036027B: CREAD. A minus sign (55B) sets B-176 := 1; any other first character is given back (BACK) and
+  B-176 := 0.
+- 036030B-036054B, the digit loop: CREAD, the character kept in B-175, A := character - 60B.
+  - A negative, or above 9 (`SAT 11`, `SKP IF DT GRE SA`), ends the loop (036055B).
+  - A digit above 7 (8 or 9) steps B-170 (`MIN ,B -170` at 036042B): "a digit that is not octal was seen".
+  - Two values are built side by side: **B-200 := B-200 * 10B + digit (octal)** and **B-177 := B-177 * 12B + digit
+    (decimal)**.
+- 036055B-036066B: the character that ended the loop. If it is `D` (104B) or `B` (102B) it is kept in B-174 as the
+  suffix; any other character is given back (BACK).
+- 036067B-036103B, the value:
+  - **suffix D: the decimal value (B-177).**
+  - otherwise (suffix B or none): if B-170 is not 0 (an 8 or a 9 was seen), it goes to 036240B. That is an error path
+    (`LDA 27`, then codes from 036242B), and its text was not read. Otherwise **the octal value (B-200)**.
+  - B-176 set (the minus sign): the value is negated (`RADD AD1 CM1`, two's complement).
+  - Then to 036157B (B-200 := the value).
+
+So by the code: `36D` is 36 decimal, `36` and `36B` are 36 octal (30 decimal), and `9999` (no D) takes the error path at
+036240B. The old measurement gave `NO BACKGROUND PROGRAM DEFINED!` for `BACKGROUND,9999`, so that text may be what
+this error path leads to (GUESS, NOT VALIDATED; 036240B onwards was not read to the text).
+
+## The B-147 self-compare in ENTRM (076523B-076527B)
+
+- 076523B `LDA ,B -147`, 076524B `STA ,B -172`, 076525B `LDT ,B -147`, 076526B `SKP IF DA UEQ ST`. There is no
+  instruction between the two loads that changes B or B-147, so in this code A and T are always equal and the skip is
+  always taken (to 076530B, the B-141 test).
+- The disassembly has no other reference to 076523B-076525B (searched the whole of `003-S3CP.dis`), so nothing in
+  S3CP stores into these words. Whether another segment patches them at run time was not checked; reading the three
+  words in memory on lane 2 (any boot, a debugger read of 076523B-076526B through the page table that runs S3CP) would
+  settle it.
+- So, as the code stands, the own-terminal test is not here: B-147 is compared with itself, and the number AGPAR read
+  goes on to CHTER and MBDYN (076535B on). Where the "own terminal" answer comes from is still to be found, in CHTER
+  (037572B) or MBDYN (040117B).
 
 ## What 690 should be read against
 
