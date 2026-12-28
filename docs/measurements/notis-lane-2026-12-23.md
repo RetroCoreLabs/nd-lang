@@ -1974,3 +1974,23 @@ So all three programs are the same up to the end of the real record.
 **The ESCAPE outcome is not compared (M129).** For the record, it was the same this time: no @ on either side. On m37, DRAW1 had given USER BREAK AT 22B (run tr50).
 
 Two sintranx processes running at the time (ports 5897 and 5898, roots under ~/ts62-work) are another lane's; I did not touch them.
+
+## What the silent loop waits for (DRAW1, DRAW3, RG1), and what ends NOTIS-IR (2026-12-28)
+
+**The loop, read in the code.** I disassembled DRAW1-B04:PROG from the sintranx test root with nd100-dis, on a byte-swapped copy (the tool reads the words the other way round; file word = address + 400B). DRAW3-B04 starts with the same words.
+- At 12B-14B the code calls MON 34B, then MON 33B with A=240B, and copies its data.
+- At 45B it calls MON 27B (its own RT description into a buffer at 26B), then takes the segment number from that buffer.
+- At 303B it calls MON 323B with list (SegmentNo 0, 0, 77B, 100B, 0), which is the same in the sintranx log, words 20B-24B.
+- 323B returns, and the code EXITs to L=57B. At 57B it jumps through word 2, and word 2 is 0, so it goes back to the start.
+
+So with segment number 0 the start code goes round for ever. That is the same on real and on sintranx.
+
+**What it waits for.** NOTIS/DUMP-DRAW-B-100:MODE (read with the parity bit taken off) installs DRAW like this:
+- DUMP-PROGRAM-REENTRANT NOTIS-DRAW-B (NOTIS)DRAW0-B NDR0B;
+- LOAD-REENTRANT-SEGMENT (NOTIS)DRAW1-B NDR1B, DRAW2-B NDR2B and DRAW3-B NDR3B.
+
+DRAW1, DRAW2 and DRAW3 are segments of the program NOTIS-DRAW-B, not programs of their own. Running them at @ can only give this loop. New row `tools/image/lane2-commands/NOTIS-DRAW4.cmds` runs that load file on base8u as SYSTEM and then starts NOTIS-DRAW-B.
+
+**RG1:** NOTIS-RG1-EN-B makes the same 34B/33B/27B/323B calls from the same addresses. Its install file INST-RG-EN-100:COM (floppy 10193B00-EN-0) puts it in through a DUMP-RG-<language>-<version>-100:MODE file that it writes itself, as a segment of the program NOTIS-RG-<language>-<version>. Neither that load file nor NOTIS-RG0 is on base8u, so no RG row yet. Whether RG1's word 2 and segment use are exactly as in DRAW1 is NOT VALIDATED (not disassembled).
+
+**NOTIS-IR.** In boot 738 the first thing typed at IR: was "93". It gave "Ok{nt kommando", and the line was not cleared: every later entry was added to it ("93WHO-IS-ONSLUTEXIT..."), so SLUT and EXIT were never tried on a clean line. IR-MAIN-SW-G03's command table (word 274131B on) ends with "SLUT", and the program holds the text "EXIT NOTIS-IR". New row `tools/image/lane2-commands/NOTIS-IR3.cmds`: the NIR set-up, 93 at the type question, then SLUT as the first command. NOT VALIDATED that it ends the program; the row measures it.

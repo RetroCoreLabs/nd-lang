@@ -1,0 +1,27 @@
+# NOTIS-IR3 (NOTIS lane, 2026-12-28): what ends NOTIS-IR-SW-G. In NOTIS-IR2 (boot 738) the first thing typed at IR: was "93".
+#   It gave "Ok{nt kommando", and the line was NOT cleared: every later entry was added to it ("93WHO-IS-ONSLUTEXIT...") and
+#   was refused as a whole. So SLUT and EXIT were never tried on a clean line.
+# Why SLUT: the command table in IR-MAIN-SW-G03:PROG (sintranx test root, word 274131B on, read with the parity bit taken off)
+#   lists REGISTRERA-DOKUMENT ... \PPNA-DATABAS SLUT (\ is O-umlaut), and the program holds the text "EXIT NOTIS-IR" (word
+#   360675B). NOT VALIDATED: that SLUT on a clean line ends the program and gives @ back. This row measures it.
+# SET-UP: exactly as NOTIS-IR2 (= NIR): a copy of ND5000.IMG with user NOTIS added and the IR-*-SW-G03:PROG files of the
+#   sintranx test root put there; ND_WORK_USER=SYSTEM. MON trace on (ND100X_GUEST_MON_TRACE=1), no debugger, no floppy.
+# READ: what SLUT prints and whether @ comes back (WHO-IS-ON then answers on the console); in emulator.err the MON calls after
+#   SLUT (a 0B, the files closed). EXIT comes after it; its result only counts if SLUT gave nothing and the line was not
+#   left holding SLUT.
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (NOTIS)IR-START-SW-G IRSTSWG
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (NOTIS)IR-EDIT-SW-G IREDSWG
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (NOTIS)IR-SERO-SW-G IRSESWG
+(\*|:|[?]|@) *$	60	LOAD-REENTRANT-SEGMENT (NOTIS)IR-DB-SW-G IRDBSWG
+(\*|:|[?]|@) *$	60	DUMP-PROGRAM-REENTRANT NOTIS-IR-SW-G,(NOTIS)IR-MAIN-SW-G,IRMASWG
+(\*|:|[?]|@|>) *$	60	NOTIS-IR-SW-G
+(\*|:|[?]|@|>) *$	60	93
+SLEEP	15
+KEYS	10	SLUT\r
+SLEEP	30
+KEYS	10	WHO-IS-ON\r
+SLEEP	20
+KEYS	10	EXIT\r
+SLEEP	20
+KEYS	10	WHO-IS-ON\r
+SLEEP	20
