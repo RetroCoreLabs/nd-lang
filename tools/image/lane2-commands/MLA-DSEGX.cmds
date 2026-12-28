@@ -1,0 +1,31 @@
+# MLA-DSEGX (app lane, 2026-12-28): what real SINTRAN gives when a file is read PAST the pages it holds, below its
+#   BYTES IN FILE. Boot 697 (MLA-C5H00B) copied COBOL-500-H00:DSEG from floppy 10177H00-1S with COPY-DOMAIN: the floppy
+#   file is CONTIGUOUS, 43 pages from page 22, BYTES IN FILE 343997 (88064 bytes in 43 pages); the copy on the pack is
+#   INDEXED with exactly 43 page pointers (the other 469 are holes), the floppy's 43 pages byte for byte, BYTES IN FILE
+#   still 343997 (read with ndtool on ~/mlow-keep/b697-pack). Not measured: what a program gets for bytes 88064..343996.
+#   norskdata-ndfs now refuses that read by name (NDFS_ERR_PAST_STORED_PAGES) until this row answers it.
+# Why COPY-FILE: it reads the whole source through the file system up to BYTES IN FILE, so its answer and the file it
+#   makes show what SINTRAN gives past the stored pages: an error message, a shorter file, or a file of 343997 bytes
+#   (then the bytes past 88064 are what SINTRAN handed out). Two sources: the pack copy (indexed, holes past page 43)
+#   and the floppy file itself (contiguous, the run ends at page 43).
+# SET-UP: as MLA-C5H00B (boot 697): a copy of ~/laneH-keep/nll/NLL.IMG (md5 ea6f132b32aeab714eb9de3c3deb1671), user
+#   SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1), NO LANE2_MON_LOG, no debugger, keep the file list before and after.
+#   No LANE2_FILES. Floppy unit 0 = 10177H00-1S (catalogue md5 687fb0375b19b9badbe05ef29e49be86).
+#   AFTER THE RUN keep, off the pack with ndtool: (SYSTEM)COBOL-500-H00:DSEG, (SYSTEM)DSEGX-PACK:DATA and
+#   (SYSTEM)DSEGX-FLOP:DATA, each with its ndtool --stat (file type, pages, bytes) and its md5.
+# READ: the answer of each COPY-FILE (any error text, and the GMON/GRET of the MON 117B reads in the trace: the read
+#   that reaches page 43 and what it returns), FILE-STATISTICS of the two new files (pages and BYTES IN FILE), and,
+#   from the kept files, what bytes 88064..343996 hold.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY,,FLOPPY-DISC-1,0
+@	30	LIST-DIRECTORIES-ENTERED,,TERMINAL
+Nll:	60	ND LINKAGE-LOADER
+Nll:	300	COPY-DOMAIN (10177H00-1S:FLOPPY-USER)COBOL-500-H00,"COBOL-500-H00"
+IN:@	30	EXIT
+@	30	FILE-STATISTICS (SYSTEM)COBOL-500-H00:DSEG,TERMINAL
+@	300	COPY-FILE "DSEGX-PACK:DATA",(SYSTEM)COBOL-500-H00:DSEG
+@	30	FILE-STATISTICS DSEGX-PACK:DATA,TERMINAL
+@	300	COPY-FILE "DSEGX-FLOP:DATA",(10177H00-1S:FLOPPY-USER)COBOL-500-H00:DSEG
+@	30	FILE-STATISTICS DSEGX-FLOP:DATA,TERMINAL
+@	30	FILE-STATISTICS (10177H00-1S:FLOPPY-USER)COBOL-500-H00:DSEG,TERMINAL
+@	30	WHO-IS-ON
