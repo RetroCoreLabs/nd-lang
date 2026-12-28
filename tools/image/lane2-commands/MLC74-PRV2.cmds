@@ -1,0 +1,25 @@
+# MLC74-PRV2 (lane 7, 2026-12-28): F32-MAC-1628C and DS-DDSEG-D04 loaded first, on real with the guest MON trace on
+#   (round62-sort-2026-12-25 section 9.20). In boot 665 (row MLC74-PRV1) F32-MAC-1628C gave ERROR 24 AT 54214, the
+#   same address as WINCH-TO-FLO-E00, which was loaded just before it; sintranx m34 gives ERROR 24 AT 145316. So
+#   real may not have loaded F32-MAC-1628C at all. In the same boot DS-DDSEG-D04 printed no error; m34 gives ERROR 24 AT
+#   72235. Here each is the first program loaded after the log-in, so no earlier program is in memory.
+#   Read: the LOAD-BINARY answer and the error address for each, and in the trace whether F32-MAC-1628C's code runs.
+# SET-UP: base8, user SYSTEM (ND_WORK_USER=SYSTEM); guest MON trace on; no debugger, no floppy.
+#   Neither file is on base8 (boot 354's file list). LANE2_FILES under SYSTEM, from the test root:
+#     F32-MAC-1628C:BPUN  9f9a5ba9c4bfd673b93a3409f0175ebc (round user BPUN-FILES)
+#     DS-DDSEG-D04:BPUN   41eee4f3884c83af60207acfc97ce7b5 (round user NOTIS)
+#   The round's steps for each: "LOAD-BINARY NAME", HELP, ESCAPE; SET-TERMINAL-TYPE ,93 first, as in PRV1. A LOGOUT
+#   and a new log-in between the two, so DS-DDSEG-D04 is also the first load of its session.
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	LOAD-BINARY F32-MAC-1628C\r
+KEYS	20	HELP\r
+ESC	20
+@	30	WHO-IS-ON
+--EXIT--	30	LOGOUT
+KEYS	5	\033
+KEYS	15	SYSTEM\r\r
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	LOAD-BINARY DS-DDSEG-D04\r
+KEYS	20	HELP\r
+ESC	20
+IN:@	30	WHO-IS-ON
