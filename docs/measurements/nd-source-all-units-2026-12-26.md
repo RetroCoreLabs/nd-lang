@@ -1846,3 +1846,51 @@ positional arguments`); 212 checks pass.
 run of HEAD db21ab42d: 71,662 / 77,376, every unit the same as `result-L07-shift-set.json`. After:
 `result-L07-global-width.json`, **71,663 / 77,376**. Changed: U20 4344/5193 -> 4345/5193. The other 44 the same;
 none worse. `ctest -R 'npl|mac' </dev/null`: 23 of 23 passed. No mac change.
+
+## U28 under --marks-inert: every mark region read against L07 (2026-12-28)
+
+Question: `--marks-inert` drops U28 (PH-P2-CONFG-TAB) from 356/366 to 120/120. Which of U28's mark regions does
+L07 hold, and is there a rule for the ones it lacks? Read: our MAC text (`unit.mac`), our listings with and without
+`--marks-inert`, the resident image (`resident ... DATA_commoncode`, 036160-036640) and the L07 list values.
+
+| Region (our MAC lines) | In the L07 marks file | L07 image / values | Held in L07 |
+|---|---|---|---|
+| `"8C1HD+8HM01` .. `"8C6HD+8HM06` (164-200), 12 words each | 8C1HD..8C6HD yes | 036177-036272: the 6 entries (`000001 001360 075450 ...`), 0NHDL=14 | yes |
+| `"8C1X2; 0XXCC`, `"8C2X2; 0XXCC` (214-222), no words | yes | 0NX21=2: both counted | yes |
+| `"8LP1+...`, `"8LP2+...` (246-279), 16 words each | 8LP1, 8LP2 yes | 036370-036427, equal | yes |
+| `"8LP3+8DLP3+8NLP3+8DVE3` (280): `0NLPS=*-0LPTA@-4`, `177777` | none of the four | 036430 = 177777, 0NLPS=2, 0SPTA=036431 | **yes** |
+| `"SLP1;` .. `"SLP16;` (286-301), 1 word each | yes | 036431-036450, 0SPLE=20 | yes |
+| `"SLP17;` .. `"SLP22;` (302-307) | no | 036451 = 177777 (the -1 after the closing `"`), XMINA=036452 | **no** |
+| `"8DMVC`, `"8DMV2` (415-431) | yes | 036603-036620 equal, 036621 = 177777 | yes |
+| `"8SMO1`, `"8SMO2` (442-455) | yes | 036622-036635 equal | yes |
+| `"8SMO3` (456): `177777` | no (the listing proves it, `marks_changed`) | 036636 = 177777, TBUDM=036637 | yes |
+
+ND's listing (s3vs-4.symb) shows 22 SLP words (036335-036362); L07 has 16. So the listing's build took SLP17-SLP22
+as marks and L07's did not: one more case of the listing being another build.
+
+**Why U28 fell to 120/120.** Not a fact about L07: a fault in `kernel-match.inert_marks`. It keeps a line with a
+`;` (`"SLP22;  SLD22`) but emptied the bare `"` on line 309 that closes that test. SLP22 is not a mark, so our mac
+left out everything after line 308: our listing with `--marks-inert` has no word from 036637 on (0SPLE, the -1,
+XMINA ... TBUDM all at one address).
+
+**Rule found? No rule for which regions L07 lacks.** In U28 the only regions L07 lacks are SLP17-SLP22: one-name
+tests on names not in the marks file. But the 8LP3 region, whose four names are not in the marks file either, is
+held (its 177777 at 036430). Whether that 177777 is inside the region in ND's text (the region has no closing `"`
+before `"SLP1;` in our MAC text) is GUESS, NOT VALIDATED. U28 has no `"-NAME` region, so it says nothing about U35's
+held `-NAME` regions.
+
+**Fix (general, behind `--marks-inert`).** `inert_marks`: after a kept test with an open region, the next quote line
+stays a quote: a bare `"` is kept, and a mark line becomes a bare `"` (a `"EXPR` line inside an open region ends it,
+probe NK02). A kept line with a second quote before its comment closes itself. No name or address is looked at.
+Test in `tools/npl/test_kernel_match.py` (U28's lines), seen failing first; 213 checks pass.
+
+**Run** (fresh Release build in a new WSL /tmp folder, deleted after; every npl and mac call under
+`ulimit -v 2000000` and `timeout 60`; three `--build-macros` (L07-BUILD-MACROS, IFILL-MACRO, TAG-MACROS),
+`--rounds 20`, `--build-listing s3vs-4.symb`). Without `--marks-inert`: 71,663 / 77,376, the same as HEAD's
+`result-L07-global-width.json` (the default is not changed). With `--marks-inert`: **80,219 / 86,884** (the result
+file was not kept). Against the stored `result-L07-marks-inert.json` (77,409 / 86,540, made before B54 and the
+global-width rule): U28 120/120 -> **357/367** (one more than with marks: the 177777 at 036430), U13 180/2871 ->
+2752/2968, U20 6006 -> 6007/6823; the other 42 the same, none worse. The U13 and U20 changes match what B54 and the
+global-width rule did to the default run; that they come from those and not from this fix is GUESS, NOT VALIDATED
+(the old `inert_marks` was not rerun at this HEAD). `--marks-inert` stays off by default: the open point of B50
+(why L07 holds both regions of a pair in U35) is not answered.

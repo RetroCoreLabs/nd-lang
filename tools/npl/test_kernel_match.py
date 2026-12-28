@@ -1309,6 +1309,13 @@ check("only zero words: a range of 000000 holds no program; a word not 0 or no w
 U35M = '"8F5UD\n170000\n"-8F5UD\n40100\n"P1; SAA 1 ;"\n'
 check("inert marks: a line that is only a library mark becomes empty; a mark with a ';' on its line stays",
       km.inert_marks(U35M) == ('\n170000\n\n40100\n"P1; SAA 1 ;"\n', 2))
+# inert_marks: L07 U28 (PH-P2-CONFG-TAB) MAC lines 280-311, shortened. '"SLP22; SLD22' is a test with a ';' (kept) whose
+# region the bare '"' closes: that '"' stays, or everything after it is left out (120/120 with every '"' emptied).
+# A '"EXPR' line that follows a kept open test closes it in MAC (probe NK02), so it becomes a bare '"'.
+U28M = '"8LP3+8DLP3\n177777\n"SLP1;   SLD1\n"SLP22;  SLD22 % X\n"\n177777\n"SLP2; SLD2\n"8DMVC\n1\n"\n-1\n'
+check("inert marks: a '\"' that closes a kept test stays; a mark line after a kept test becomes '\"'",
+      km.inert_marks(U28M) == ('\n177777\n"SLP1;   SLD1\n"SLP22;  SLD22 % X\n"\n177777\n"SLP2; SLD2\n"\n1\n\n-1\n',
+                               3))
 # local_place: L07 U24 (MP-P2-PIOC-DRIV), one group placed by PILER. Our words 100250-100257 (COPY DX SD; NXXTB@3
 # LDATX; SKP SL DA EQL; JMP *+21; STT ,B MCURB; STX ,B LCURB; NXLB@3 LDATX; STA I (PIXLB) stand in 017-S3SMPIT 30
 # words on, at 100300-100307, where the last is STA ,B 43 (004443): PIXLB is a DISP 43 there, which the group's

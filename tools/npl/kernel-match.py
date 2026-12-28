@@ -399,14 +399,25 @@ def inert_marks(text):
     all_units.py --marks-inert to measure the case of L07 U35 (RP-P2-CONFG): 016-S3SRPIT holds the words after
     *"8F5UD and after *"-8F5UD, *"8VSX0 and *"-8VSX0, *"8LAMU and *"-8LAMU, while one run of the real MAC with a
     name a mark leaves out the text after "-NAME (tests/mac/mark MM04; probe XS03 of 2026-12-28). How ND's build did
-    it is not known."""
+    it is not known.
+    A kept line ('"SLP22;  SLD22', L07 U28 PH-P2-CONFG-TAB) is a test whose region runs to the next quote line, so
+    after one the next quote line stays a quote: a bare '"' is kept (it closes the kept test), a mark line becomes a
+    bare '"' (in MAC a '"EXPR' line inside an open region ends it and starts a new test, probe NK02 of
+    docs/measurements/nd-l07-marks-2026-12-27). Emptied as well, U28 lost everything after line 309 (120/120)."""
     lines = text.split("\n")
     n = 0
+    kept_open = False   # the last quote line was a kept test whose region no quote has closed yet
     for i, ln in enumerate(lines):
         s = ln.strip()
-        if s.startswith('"') and ";" not in s:
-            lines[i] = ""
-            n += 1
+        if not s.startswith('"'):
+            continue
+        if ";" in s:
+            # a kept test; '"P1; SAA 1 ;"' closes its own region (a second quote before any comment)
+            kept_open = s.split("%", 1)[0].count('"') < 2
+            continue
+        lines[i] = '"' if kept_open else ""
+        n += lines[i] != ln
+        kept_open = False
     return "\n".join(lines), n
 
 
