@@ -1,0 +1,23 @@
+# MLA-SIBI3 (app lane, 2026-12-28): the SIBAS II version E installer SIB2-INSTALL-E10 (floppy ND-10166E-PART1) on real
+#   SINTRAN, one question further than MLA-SIBI2: answer "I" (install from floppies) and read what it asks next.
+# Why: boot 632 (MLA-SIBI2) on a fresh base8 copy printed, after "Sintran version L.", "RTCOMMON size is OK." and
+#   "What do you want to do, Install or Change ( type I or C ) ?"; the row pressed ESCAPE there. sintranx cannot show the
+#   later questions: on m36 (2026-12-28, WSL ~/app-keep/sys-sib36-m36, root ~/app-keep/root-sib36) the installer writes
+#   (SYSTEM)X-COM-36:MODE and calls "MODE (SYSTEM)X-COM-36:MODE,(SYSTEM)TEMP-FILE-36D:TEMP" (MON 70B, read in its MON log),
+#   and the mode job stops at the same two points as m34 (ENABLE-TERMINATION-HANDLING BACKGROUND,36D,USER-BREAK and
+#   RT-LOADER WRITE-SEGMENT 0,,: both "not measured"), so the question is never reached there.
+#   Answers after "I" are not known; this row types "I" and RETURN, waits, and stops with ESCAPE. The next row answers
+#   what this one reads.
+# SET-UP: a fresh base8 copy (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on (ND100X_GUEST_MON_TRACE=1),
+#   no debugger. Floppy unit 0 = ND-10166E-PART1 (catalogue md5 521ae2e26ab5019727f05c5b735f4264, a *-run* copy).
+#   The COPY-FILE uses the short user name F-U (accepted by real SINTRAN in boot 659).
+# READ: every line after the I/C question, the next question and its exact wording, the MON 70B command strings.
+@	30	SET-TERMINAL-TYPE ,93
+@	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+@	60	COPY-FILE "SIB2-INSTALL-E10:PROG",(ND-10166E-PART1:F-U)SIB2-INSTALL-E10:PROG
+KEYS	30	(SYSTEM)SIB2-INSTALL-E10\r
+SLEEP	90	
+KEYS	30	I\r
+SLEEP	120	
+ESC	15	
+@	30	WHO-IS-ON
