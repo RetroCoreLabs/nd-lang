@@ -2185,14 +2185,13 @@ Read myself in `~/mlow-keep/b767-transcript.txt` lines 137-140, and in the GMON/
 **What this says:**
 - An RT program may read the entry of SYSTEM and of another user (RT), as the manual says.
 - An unknown name gives 047B, as for any user.
-- 214B with A 0 ("the user logged in") gives an error, 250B, to an RT program: an RT program has no logged-in user. So the answer is not "the RT program is user RT" in every respect. For 44B it has the rights of RT/SYSTEM, and the file layer measured RT (MONDA/MONDB). For 214B it has no user at all.
-- What 250B means by name, and what sintranx's 214B gives an RT program today, are NOT VALIDATED (not read).
+- 214B with T 0 A 0 gives P+1 A 250B to the RT program. **That says nothing about RT programs (corrected 2026-12-28):** the same call gave the same P+1 A=250B in boot 748, b748-emulator.err lines 10403-10404 and 11189-11190, which I read myself, from a program at a terminal. MON low says it was SYSTEM's terminal; I have not checked whose. 214B with A 0 reads a user at a directory/user index, not "the user logged in" (MON low's reading; NOT VALIDATED by me in the manual). So RT44 does not show that an RT program has no logged-in user. My first version of this line said it did; that was wrong.
+- What 250B means by name is NOT VALIDATED (not read).
 
 **The cases for the build** (each a test that fails first, from an RT program's session):
 1. 44B "SYSTEM'": skip, A D T X as loaded, SYSTEM's 64-byte entry.
 2. 44B "RT'": skip, RT's entry.
 3. 44B "NOSUCH'": P+1 A 047B, the buffer untouched.
-4. 214B T 0 A 0: P+1 A 250B, the buffer untouched.
-5. UEHL1 again afterwards: UEXPS's 44B for "SYSTEM'" takes the skip, and its second reply is the 160-byte one with status 0.
+4. UEHL1 again afterwards: UEXPS's 44B for "SYSTEM'" takes the skip, and its second reply is the 160-byte one with status 0.
 
-Case 4 shows that a plain "the session user is RT" would be wrong for 214B. Change (a) has to give an RT program's session what real gives it: the rights of user RT where the file layer and 44B use them, and no logged-in user name for 214B.
+(214B is not a case: its answer is the same for a terminal program, see above.) The build, as the coordinator decided: one rights helper that gives an RT session the rights of user RT, used by 44B and the file layer.
