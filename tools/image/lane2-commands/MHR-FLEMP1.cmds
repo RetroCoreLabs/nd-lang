@@ -1,0 +1,14 @@
+# MHR-FLEMP1 (MON lane high, 2026-12-28, for core): what ENTER-DIRECTORY prints for a floppy unit with no floppy in
+#   it (ndmonlib BUGS M267). Measured once on another set-up (WSL ~/n500-lane/r1/session.log line 110, floppy in unit
+#   0, unit 1 empty): CR LF, "DEVICE ERROR (DEVICE-FUNCTION READ-LAST-STATUS TO GET STATUS)", then @. This row checks
+#   it on base8 for both units with no floppy anywhere, and with a name given and with the name left empty.
+# SET-UP: a copy of WSL ~/mlow-bA/base8.img (md5 76b596e9e24c9029ed741b1387aa7eae), user SYSTEM, MON trace on, no
+#   debugger, no files, NO floppy image in either unit.
+# READ: every reply in full, byte for byte from the session log; LIST-DIRECTORIES-ENTERED before and after.
+@	30	LIST-DIRECTORIES-ENTERED ,TERMINAL
+@	60	ENTER-DIRECTORY X,FLOPPY-DISC-1,0
+@	60	ENTER-DIRECTORY X,FLOPPY-DISC-1,1
+@	60	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+@	60	ENTER-DIRECTORY ,FLOPPY-DISC-1,1
+@	30	LIST-DIRECTORIES-ENTERED ,TERMINAL
+@	30	WHO-IS-ON
