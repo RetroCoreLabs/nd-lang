@@ -278,7 +278,7 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 | [RTRELEASE-OPEN-FILE-ENTRIES](#rtrelease-open-file-entries) | not built | 4 |
 | [CLEAR-DEFAULT-DIRECTORY](#clear-default-directory) | not built | 4 |
 | [CLEAR-MAIN-DIRECTORY](#clear-main-directory) | not built | 4 |
-| [UE-AUTOMATIC-LOGIN](#ue-automatic-login) | not built | 4 |
+| [UE-AUTOMATIC-LOGIN](#ue-automatic-login) | partly done | 4 |
 | [CLEAR-BATCH-QUEUE](#clear-batch-queue) | not built | 4 |
 | [GIVE-OBJECT-BLOCKS](#give-object-blocks) | not built | 4 |
 | [TAKE-OBJECT-BLOCKS](#take-object-blocks) | not built | 4 |
@@ -4630,19 +4630,19 @@ Generated once, 2026-12-09, from ndmonlib 91c9ccc and sintranx 9b8020f, then kep
 
 ## UE-AUTOMATIC-LOGIN
 
-**State:** not built. Mark in HELP,,,: `SYSTEM`.
+**State:** partly done. Mark in HELP,,,: `SYSTEM`.
 
 **To do:**
 
-- Not carried out: the @ prompt answers `UE-AUTOMATIC-LOGIN: not in sintranx yet` (no row in ndmonlib `src/support/mon_command_line.c`; sintranx `src/shell/shell.c`, [stops row C1](https://github.com/RetroCoreLabs/sintranx/blob/master/src/docs/not-implemented-stops.md#commands)).
-- Measure on lane 2 first: a command file under `tools/image/lane2-commands/` run by `tools/image/lane2-commands.sh`, typing the manual's format `"@UE-AUTOMATIC-LOGIN" all-terminals "," enable-disable [ "," terminal-number ]` with each parameter left out, wrong and right, as user SYSTEM and as a user of class 0; write the result in `docs/measurements/`.
-- Build it in ndmonlib (a row in `mon_command_line.c` with the prompt door), from the measurement only.
-- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`) that fail before it is built.
-- Differences from the manual go in the differences list `docs/sintran-commands-manual-differences.md`.
+- Turning it on (`Y,1`, `N,1,<terminal>`, `N,1,0` the own terminal) made the next log-in at that terminal go into user USER-ENVIRONMENT on real (boot 691). It needs a place per terminal (as ndmonlib BUGS M256) and the UE log-in (question Q146), so it stops by name.
+- Not measured, stop by name: `N,0` with a number that is not a terminal or with 0; a first answer other than Y or N; Y given at the question `ALL TERMINALS ? `; through 70B every form but `Y 0`.
+- Add cases to ndmonlib `test/commands/commands.json` (run by ndmonlib test `sintran_commands` and sintranx test `commands_console`).
 
 **Evidence:**
 
 - Manual ND-60.128.5 page 303, format `"@UE-AUTOMATIC-LOGIN" all-terminals "," enable-disable [ "," terminal-number ]`.
+- Built in ndmonlib `src/support/mon_command_line.c` (`ue_automatic_login_at_prompt`): `Y,0` (lane B section 5.25), and from boot 691 the questions `ALL TERMINALS ? `, `ENABLE=1/DISABLE=0: `, `TERMINAL NUMBER: `, `N,0,39` and `N,2,39` (ILLEGAL PARAMETER); tests in ndmonlib `test/unit/test_command_line.c`.
+- Lane 2 boot 691 (row NOTIS-UEAL1): [notis-lane-2026-12-23.md](measurements/notis-lane-2026-12-23.md), section "UE-AUTOMATIC-LOGIN on real SINTRAN, every form".
 - `commands.json`: 0 case(s), 0 question(s), 0 refusal(s), 0 difference(s), 0 note(s); enabled no.
 - Measurement pages that name it: [fortran500-2026-12-02.md](measurements/fortran500-2026-12-02.md), [sintran-commands-2026-11-30.md](measurements/sintran-commands-2026-11-30.md).
 
