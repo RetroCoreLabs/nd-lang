@@ -2106,3 +2106,31 @@ No stop by name in any of these runs, so nothing to send to another lane.
 4. Then run UEHL1 again on the new sintranx and decode the second exchange again. If the reply is still not the 160 bytes, the next difference is read from there.
 
 No XMSG code changes, so Ronny's opening for XMSG is not needed for this step.
+
+## Q150, step 2: which session and user an RT program's MON calls see (code read, 2026-12-28)
+
+Read in sintranx 2487429 (m38) and ndmonlib 8af9156e.
+
+**The session:**
+- sintranx starts an RT program in `src/subsys/nd100/nd100.c` (the RT start, around line 905).
+- It gives the program its own MonSession `j->mon`: `mon_session_init(&j->mon)`, then `j->mon.rt_program = p`, and `j->mon.console` is its device-1 writer.
+- The program's calls are served with that session (`mon_session_serve`), so `mon_session()` in a handler is the RT program's own session, not the terminal that typed `RT UEXPS`.
+
+**The user:**
+- `mon_session_init` (ndmonlib `src/support/mon_session.c` line 293) clears the session and sets `s->user` to "GUEST".
+- Nothing in nd100.c sets `j->mon.user` afterwards: only `rt_program` and `console` are set.
+- So an RT program's MON calls see user "GUEST".
+- The "RT" in the MON log header and the task list is only a label. nd100.c sets `.user = "RT"` in the SxProgramWhere it gives to the task list, with the comment that the user SINTRAN III gives an RT program was not measured.
+
+**What this does in 44B:**
+- `mon_44B_GetUserEntry.c` checks `strcmp(mon_session()->user, "RT")`. With "GUEST" that is false, so its stop by name for RT does not fire.
+- The next check, user neither SYSTEM nor the user asked for, gives 025B.
+- That is the P+1 A=25B UEXPS got. It is the cause: the RT program runs as "GUEST", where on real it counts as RT (or as whatever the probe shows).
+
+**Other handlers that read `mon_session()->user`** also see "GUEST" for every RT program. Handlers that check `rt_program != NULL` are not affected. Listing every handler that reads the user is a separate job, not done here; which of them an RT program reaches is NOT VALIDATED.
+
+**For the fix (after RT44):** two ways, and the probe decides which.
+- (a) Give an RT program's session the user SINTRAN gives it. That is in sintranx's nd100.c, or in ndmonlib if a helper is added. It would fix every handler at once.
+- (b) Change only 44B to check `rt_program != NULL`.
+
+(a) is the mechanism; (b) would be a fix for one call only. Which repository: (a) is sintranx, whose RT start sets the session (plus ndmonlib if the user name comes from a helper); (b) is ndmonlib.
