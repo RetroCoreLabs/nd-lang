@@ -2354,3 +2354,25 @@ Carve folder: NDInsight `tools/sintran-segment-carver/versions/L-VSX-500/re/`.
      then ends through 050040 with only CRLF, as in 788;
   2. step 2 (the dump typed by hand, not in a mode job): section 4's other branch (050117: MON 13, MON 14 and
      messages) is taken, so this time an error text is printed. Which text is [not known].
+
+## sue17: every UE-AUTOMATIC-LOGIN form on sintranx m39, against boot 691 (2026-12-28)
+
+Binary `/home/ronny/m39-sxpin/sintranx`, md5 a3ab0ad04ac23153c0e54278f06a7bbc. Same steps as sue16 (`notis-ue-forms.sh`),
+own root copy, port 5941. Files: WSL `~/notis-lane/sx/sue17/`, screen in `~/notis-lane/sx/sue17.out`.
+
+The profile server started ("UE P.server is started"). Every form gave the same answer as on m37 (sue16):
+
+| Form | Real (boot 691) | m39 (sue17) | Same? |
+|---|---|---|---|
+| N,1,39 | @, UE log-in at ESC | "not done: ... with other than two parameters (one terminal) is not built" | **no, first difference** |
+| N,0,39 | @ | @ | yes |
+| Y,1 | @, UE log-in at ESC | "not done: ... only Y 0 (all terminals, off) is built" | no |
+| Y,0 | @ | @ | yes |
+| N,2,39 | ILLEGAL PARAMETER | ILLEGAL PARAMETER | yes |
+| no parameters | three questions, then @ | the same three questions; with N,1,39 it stops as N,1,39 does | questions yes, answer no |
+| N,1,0 | @ | stops as N,1,39 | no |
+
+**First difference: UE-AUTOMATIC-LOGIN N,1,39** (turning automatic UE log-in ON for one terminal). The stop text comes
+from ndmonlib `src/support/mon_command_line.c` (found by its text). So the owner is ndmonlib's command-line code (the
+MON lanes / core for the pin), and the open question is Q146 (the ON forms), which is still open. The m39 changes
+(44B rights, LOAD-REENTRANT-SEGMENT questions) did not change any form.
