@@ -1,0 +1,27 @@
+# CR3-REG24B (MON lane low for the core lane, 2026-12-28): CR3-REG24 again, with the ESCAPE taken out of part A.
+# Why: in boot 688 (row CR3-REG24) the last PREGSA printed 000040 000001 000000 026125 027043 144200 after
+#   LOAD-BINARY FLOPPY-MON-H01 (ERROR 24 AT 3; PRIVILEGED INSTRUCTION), that is X=40 T=1 A=0
+#   D=026125 L=027043 B=144200. DMAC-1915E's first MON call on real in boot 665, which also ran after FLOPPY-MON-H01's
+#   ERROR 24, had the same X, D and B (its own code ran before that call). But the row's next
+#   "@" row found the prompt not yet back (the console message was still printing) and the runner typed ESCAPE before
+#   that PREGSA, so the block may have been written by the ERROR 24 or by that ESCAPE.
+# PART A: PREGSA, LOAD-BINARY FLOPPY-MON-H01, SLEEP 90, then two IN:@ rows (each types only RETURN, no look and no
+#   ESCAPE), then PREGSA. PART B: PREGSA, ESCAPE at @, PREGSA.
+# PREGSA prints X T A D L B (core lane, against docs/measurements/m99-start-register-rows-2026-12-25.md).
+# READ: each PREGSA's printed line. A: if the last PREGSA prints 40 1 0 026125 027043 144200 again, the ERROR 24 wrote
+#   the block. B: if the second PREGSA prints PREGSA's own MON 0 values (11 22 44 33 64 55), an ESCAPE at @ does not.
+# SET-UP: as CR3-REG24: base8, user SYSTEM (ND_WORK_USER=SYSTEM); guest MON trace on; no debugger, no floppy.
+#   LANE2_FILES, under SYSTEM, from the test root: FLOPPY-MON-H01:BPUN 4228f2eecb8b6d205be2389d633f700a (FLOPPY-USER).
+@	30	SET-TERMINAL-TYPE ,93
+@	30	PREGSA
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	30	LOAD-BINARY FLOPPY-MON-H01\r
+SLEEP	90	
+IN:@	30	
+IN:@	30	
+@	30	PREGSA
+@	30	SET-TERMINAL-TYPE ,93
+@	30	PREGSA
+ESC	20	
+@	30	PREGSA
+@	30	WHO-IS-ON
