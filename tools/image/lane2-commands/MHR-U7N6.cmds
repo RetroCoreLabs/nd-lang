@@ -1,0 +1,33 @@
+# MHR-U7N6 (MON lane low, 2026-12-28, for MON lane high): MHR-U7N5 with SLEEP 120 after each program start and each EXIT,
+#   so a debugger stop cannot make the row type into the wrong program (boot 735 lost the LED case that way).
+#   DBG now: one stop, 177230B, condition A == 7 (and the program's PCR); read registers and 3 words at X, continue at once.
+# MHR-U7N5 (MON lane high, 2026-12-28): 321B function 7 (the caller's last error) in an ND-100 program started right after an
+#   ND-500 program that ended normally. sintranx m37 stops it by name ("after a program that ended neither by 0B, 65B
+#   nor a user break"): app lane run WSL ~/app-keep/sys-t13-m37 (ND APPQM-N, then PLANC-100-A-I01), and MON lane high
+#   reproduced it on a fresh test root with only ND LED-FORTRAN-A01, EXIT, then PLANC-100-A-I01. PLANC-100-A-I01 alone,
+#   or after ND-500-MONITOR and EXIT, does not stop. ndmonlib marks the end as unknown because the domain's start comes
+#   while the ND-500 MONITOR is still running (mon_last_error_program_start). What real function 7 gives there was never
+#   measured (BUGS M42 has the ND-100 cases only).
+# SET-UP: exactly as MLA-LED1 (NLL.IMG copy md5 ea6f132b..., SYSTEM, its five LANE2_FILES and HELLO500:PLNC, MON trace
+#   on), plus LANE2_FILES (SYSTEM)PLANC-100-A-I01:PROG, 399360 bytes, md5 e241021c11570771775c696687cfc824, from WSL
+#   ~/sintranx-test/root/SYSTEM/PLANC-100-A-I01.PROG; and LANE2_DEBUGGER, attached after the first @ (the SLEEP 120).
+# DBG: an instruction stop at 177227B (the return of PLANC-100-A-I01's 321B at 177226B; sintranx P+1 is 177227B, the
+#   skip 177230B: set both), with the program's PCR as a condition once known. At each hit: A D T X, which return,
+#   and the 4 words at X (010036B in sintranx). Two runs are wanted: first PLANC-100-A-I01 on its own (the base case),
+#   then after LED. NOT VALIDATED: that real loads PLANC-100-A-I01 at the same addresses.
+# READ: the screen of each PLANC-100-A-I01 start, and the words at X for each.
+@	30	SET-TERMINAL-TYPE ,93
+WAITFLAG	1800	attached
+\*	60	PLANC-100-A-I01
+SLEEP	120	
+IN:@	30	EXIT
+SLEEP	120	
+KEYS	60	ND LED-FORTRAN-A01\r
+SLEEP	120	
+KEYS	30	EXIT\r
+SLEEP	120	
+\*	60	PLANC-100-A-I01
+SLEEP	120	
+IN:@	30	EXIT
+SLEEP	120	
+@	60	WHO-IS-ON
