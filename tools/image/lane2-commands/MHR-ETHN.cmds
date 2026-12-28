@@ -1,0 +1,20 @@
+# MHR-ETHN (MON lane high, 2026-12-28): ENABLE-TERMINATION-HANDLING with the terminal given by number, for the SIBAS E10
+#   install on sintranx m36 (its MODE file X-COM-36:MODE has BACKGROUND,36D,USER-BREAK, 36 being the installer's own
+#   terminal there; ndmonlib stops on 36D as a terminal number that is not decimal). Boot 627 (MHR-RTWS0) measured 36D
+#   from terminal 1 only, so 36 was another terminal. This row asks, on terminal 1 as SYSTEM, with nothing defined and
+#   then with a termination defined: the own terminal by number (1D, 1), an octal number (36 = 30 decimal), a
+#   decimal one (36D), and a terminal that does not exist (3777D). DISABLE afterwards (its own answer text)
+#   is read as well; whether the own flags changed is not visible at @ (NOT measured by this row).
+# Work user SYSTEM, base8, MON trace on. No probe program, no debugger.
+@	30	ENABLE-TERMINATION-HANDLING BACKGROUND,1D,USER-BREAK
+@	30	ENABLE-TERMINATION-HANDLING BACKGROUND,36D,USER-BREAK
+@	30	DEFINE-TERMINATION-HANDLING,B,LIST-FILES HELLO
+@	30	ENABLE-TERMINATION-HANDLING BACKGROUND,1D,USER-BREAK
+@	30	ENABLE-TERMINATION-HANDLING BACKGROUND,1,USER-BREAK
+@	30	ENABLE-TERMINATION-HANDLING BACKGROUND,1D,FATAL-ERROR
+@	30	ENABLE-TERMINATION-HANDLING BACKGROUND,36,USER-BREAK
+@	30	ENABLE-TERMINATION-HANDLING BACKGROUND,36D,USER-BREAK
+@	30	ENABLE-TERMINATION-HANDLING BACKGROUND,3777D,USER-BREAK
+@	30	DISABLE-TERMINATION-HANDLING BACKGROUND,1D,USER-BREAK
+@	30	DISABLE-TERMINATION-HANDLING BACKGROUND,,
+@ *$	20	WHO-IS-ON
