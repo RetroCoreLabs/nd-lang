@@ -1767,3 +1767,5 @@ sue11's steps on the same root (a copy of ~/notis-lane/sx/rb8b/root), with sintr
 | `QQQQQ-CALC-SW-D03` (not listed) | `"QQQQQ-CALC-SW-D03"` / `TOO LONG PARAMETER` | the same |
 
 **The name difference is gone.** The next step from here is the UE log-in, which waits on the UE-AUTOMATIC-LOGIN measurement (NOTIS-UEAL1 rerun with USER-ENVIRONMENT's friends).
+
+**Boot 677 (UEAL1 with USER-ENVIRONMENT's two friends added): the profile server starts.** b677-session.log line 215: `1988-12-16 09:37:04 UE P.server is started`. No call in the MON trace returns 113B. So the missing friends were the cause of 652 and 669. The run then hung at its first terminal-2 RETURN, which came more than 60 s after the log-in (nd100x's telnet timeout). The row is fixed and runs again as boot 691.
