@@ -1,0 +1,28 @@
+# MLA-INLINK (app lane, 2026-12-28): the real ND LINKER B01 installer, IN-LINK-XX-B01, run from its own floppy
+# 211224B01-XX-01D (archive md5 1097cc3b230ef5b97582962d842e361d, in unit 0 by LANE2_FLOPPY), modules 1, 2 and 3,
+# so that module 3 ("Check environment and resources") can be compared with sintranx.
+# Pack: base8 (WSL ~/mlow-bA/base8.img, md5 76b596e9e24c9029ed741b1387aa7eae), logged in as SYSTEM, nothing put on it.
+# base8 holds (SYSTEM)LINKER-B01:DOM and BACKUP-LOAD-I:MODE (ndtool -t, 2026-12-28).
+# Why: on sintranx m38 (md5 aa265b9f), module 3 prints "ERROR The subsystem BACKUP-SYSTEM is not found." and "The
+# environment is NOT OK"; the installer's data names SUBSYS_1 = BACKUP-SYSTEM, and the MON log shows it walking
+# SYSTEM's files with MON 215B (GetObjectEntry), which finds (SYSTEM)BACKUP-SYSTEM-B:BPUN and P-BACKUP-SERV-I:PROG.
+# What test the installer makes for a "subsystem" is NOT VALIDATED; this row shows what real SINTRAN answers.
+# Set-up: ND_BASE_IMAGE = a copy of base8, ND_WORK_USER=SYSTEM, LANE2_FLOPPY = the archive file
+# images/1097cc3b230ef5b97582962d842e361d/ND-disk-00029.img.gz (norskdata-software-archive). No LANE2_FILES.
+# Wait texts come from the m38 screen and are NOT VALIDATED on real SINTRAN. Answers are the defaults (RETURN),
+# except the two "delete ... version" questions, answered N.
+@	30	SET-TERMINAL-TYPE ,93
+@	60	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
+Press "CR" to continue	300	(211224B01-XX-01D:FLOPPY-USER)IN-LINK-XX-B01
+Press "CR" to continue	60
+Press "CR" to continue	60
+default:'1'	60
+\(default:	60
+\(default:	60
+default:'2'	60
+previous version	60
+current version	60	N
+default:'3'	60	N
+default:'	300
+ESC	20
+@	30	WHO-IS-ON
