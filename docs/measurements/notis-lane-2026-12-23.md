@@ -1745,3 +1745,25 @@ The row then hung at the "Tryck p} valfri tangent" prompt. Why the profile datab
 - The `.xat` file carries access_bits 767 and the hole list, but the put kept neither.
 - `ndtool --set-file-access N,RWAD,RWACD` sets the access back as on the source (checked on the private copy).
 - Which of these two differences gives 113B on the open is NOT VALIDATED.
+
+**Kept files are packed (2026-12-27).** Every log, trace, dump and disc image over 1 MB in the run folders this page cites (WSL `~/notis-lane`) is now packed with `gzip -9`: 148 files, the base packs in `~/notis-lane/base` among them. Each one keeps its name with `.gz` added. Read them with `zcat`/`zgrep`, or unpack them with `gunzip` before a run uses them.
+
+**Boot 669 (UEAL1 again, access bits set back): the same 113B.** The trace shows which call fails. After the server's MON 317B, MON 50B is called with A=036165 D=000004 T=000002 X=036170, and it returns P+1 with A=000113 (b669-emulator.err, line 20489).
+
+The next difference is the user's friends (`ndtool --friends USER-ENVIRONMENT`):
+- On the pack where the server started (wp1w-dsid-rg), USER-ENVIRONMENT has two friends: SYSTEM [0] RWA-D and RT [5] RWA-D.
+- On base8u, the base of 652 and 669, it has no friends.
+- The profile files give PUBLIC no access, so a program running as RT or SYSTEM has none to them there.
+
+NOT VALIDATED until a run: that the missing friends are the cause. The fix to test is `ndtool --friendadd USER-ENVIRONMENT:SYSTEM:RWAD` and `--friendadd USER-ENVIRONMENT:RT:RWAD` in the prep.
+
+## sue12: the 17-character name on sintranx m36 (2026-12-28)
+
+sue11's steps on the same root (a copy of ~/notis-lane/sx/rb8b/root), with sintranx m36 (md5 246739c98ffa0f573c64b909e03da641). That build's ndmonlib 0e91245 contains 6314d94 (checked with `git merge-base --is-ancestor`). Run folder ~/notis-lane/sx/sue12, transcript lines 263-283.
+
+| Typed at @ | Real SINTRAN L (boot 585) | sintranx m36 (sue12) |
+|---|---|---|
+| `NOTIS-CALC-SW-D03` (listed on 143B) | `QPL10\PL20\PL30\PL40\UE-ERRORMESSAGES not available - Contact System Supervisor  ERRCODE = 56B` | the same |
+| `QQQQQ-CALC-SW-D03` (not listed) | `"QQQQQ-CALC-SW-D03"` / `TOO LONG PARAMETER` | the same |
+
+**The name difference is gone.** The next step from here is the UE log-in, which waits on the UE-AUTOMATIC-LOGIN measurement (NOTIS-UEAL1 rerun with USER-ENVIRONMENT's friends).

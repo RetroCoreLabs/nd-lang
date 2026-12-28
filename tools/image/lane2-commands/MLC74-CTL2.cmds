@@ -1,0 +1,30 @@
+# MLC74-CTL2 (lane 7, 2026-12-27): the four programs of MLC74-CTL1 that boot 670 did not reach. In 670,
+#   TELEFIX-A-RECE-C answered ESCAPE with "*** TELEFIX-RECEIVER ABORTED ***" and logged the terminal out, so the rest of
+#   the row was typed into ENTER (round62-sort-2026-12-25 section 9.20). Same question as CTL1: on real, with the guest
+#   MON trace on, which bytes do these write (2B), so they can be compared one by one with sintranx m34: TELEFIX-A-TRAN-C
+#   ACK ACK ACK, then NAK DEL DEL ETX repeated; Z ESC 031; UE-PMAN-NO-B00 and UE-RUN-NO-B02 48 NUL bytes to device 37B.
+# SET-UP: base8u, log in as USER-ENVIRONMENT (ND_WORK_USER=USER-ENVIRONMENT); guest MON trace on. Use the prep that
+#   gives USER-ENVIRONMENT its two friends, SYSTEM and RT, each RWA-D, as on the b248 pack (MON lane low's
+#   mlow-ue1f-prep.sh); without them a profile-file open fails on real for a set-up reason.
+#   LANE2_FILES under SYSTEM: TELEFIX-A-TRAN-C:PROG e0b6cbae697c653a5eece46cc2f920de, Z:PROG
+#   ee44fd62dbd7e9555d84aa75c444ae3b. Under USER-ENVIRONMENT: UE-PMAN-NO-B00:PROG 55f70497de3507e304508c4ea98aa1df,
+#   UE-RUN-NO-B02:PROG 2f7ce78197f496454e6553f798385775.
+#   Each program as in the round: name, HELP, ESCAPE; SET-TERMINAL-TYPE ,93 before each. TELEFIX-A-TRAN-C runs last,
+#   because its partner TELEFIX-A-RECE-C logged out at ESCAPE and this one may do the same.
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	Z\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	UE-PMAN-NO-B00\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	UE-RUN-NO-B02\r
+KEYS	20	HELP\r
+ESC	20
+@	30	SET-TERMINAL-TYPE ,93
+KEYS	60	TELEFIX-A-TRAN-C\r
+KEYS	20	HELP\r
+ESC	20
+IN:@	30	WHO-IS-ON

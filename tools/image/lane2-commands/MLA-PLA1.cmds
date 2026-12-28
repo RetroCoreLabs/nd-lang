@@ -12,17 +12,22 @@
 #   new-planc tests/oracle100/HELLO.PLNC placed as (SYSTEM)HELLO:PLNC (CR LF, even parity), as for MLA-PI01.
 # READ: the compile line; the [GMON 73B]/[GRET 73B] lines for file 103B; FILE-STATISTICS of HA:BRF and HA:LIST (bytes);
 #   the Brl FREE lines and messages; what PHA prints.
+# Boot 638 (MON lane low, 2026-12-27): a row with "@" is typed only at the @ prompt (lane2-commands.sh), so EXIT after
+#   COMPILE found the compiler's * instead; the runner pressed ESC (USER BREAK AT 2176B) and the compiler never ran
+#   its own EXIT. Now EXIT is an IN:@ row (typed into the compiler). FILE-STATISTICS asked OUTPUT FILE: and took the next line (BRF-LINKER-C01) as the
+#   file name (NO SUCH FILE NAME); now ,TERMINAL is given. BRF-LINKER-C01 is on base8 (boot 674 ran it as SYSTEM). The
+#   linker's EXIT is an IN:@ row too.
 @	30	SET-TERMINAL-TYPE ,93
 @	30	ENTER-DIRECTORY ,FLOPPY-DISC-1,0
 \*	60	LOAD-BINARY (ND-10309A:FLOPPY-USER)PLANC-100-A
 \*	120	COMPILE HELLO:PLNC,"HA:LIST","HA:BRF"
-@	30	EXIT
-@	30	FILE-STATISTICS HA:BRF
-@	30	FILE-STATISTICS HA:LIST
+IN:@	30	EXIT
+@	30	FILE-STATISTICS HA:BRF,TERMINAL
+@	30	FILE-STATISTICS HA:LIST,TERMINAL
 Brl: 	60	BRF-LINKER-C01
 Brl: 	30	PROGRAM-FILE "PHA"
 Brl: 	60	LOAD HA
 Brl: 	60	LOAD (ND-10309A:FLOPPY-USER)PLANC-1BANK-A
-@	60	EXIT
+IN:@	60	EXIT
 @	60	PHA
 @	30	WHO-IS-ON
