@@ -1994,3 +1994,46 @@ DRAW1, DRAW2 and DRAW3 are segments of the program NOTIS-DRAW-B, not programs of
 **RG1:** NOTIS-RG1-EN-B makes the same 34B/33B/27B/323B calls from the same addresses. Its install file INST-RG-EN-100:COM (floppy 10193B00-EN-0) puts it in through a DUMP-RG-<language>-<version>-100:MODE file that it writes itself, as a segment of the program NOTIS-RG-<language>-<version>. Neither that load file nor NOTIS-RG0 is on base8u, so no RG row yet. Whether RG1's word 2 and segment use are exactly as in DRAW1 is NOT VALIDATED (not disassembled).
 
 **NOTIS-IR.** In boot 738 the first thing typed at IR: was "93". It gave "Ok{nt kommando", and the line was not cleared: every later entry was added to it ("93WHO-IS-ONSLUTEXIT..."), so SLUT and EXIT were never tried on a clean line. IR-MAIN-SW-G03's command table (word 274131B on) ends with "SLUT", and the program holds the text "EXIT NOTIS-IR". New row `tools/image/lane2-commands/NOTIS-IR3.cmds`: the NIR set-up, 93 at the type question, then SLUT as the first command. NOT VALIDATED that it ends the program; the row measures it.
+
+## NOTIS-DRAW installed by its own load file on sintranx m38 (run sx/tr55, 2026-12-28)
+
+Same steps as row NOTIS-DRAW4, on a copy of the test root. SYSTEM types `@MODE (NOTIS)DUMP-DRAW-B-100:MODE,,,,,`, then LIST-REENTRANT, NOTIS-DRAW-B, ESCAPE, WHO-IS-ON.
+
+**The load file runs to its end with no stop.**
+- RT-LOADER answers "SEGMENT NAME NOT DEFINED" for NDR0B and "CLEARING "REENTRANT-SUBSYSTEM" SEGMENT? Y" for NDR1B-NDR3B.
+- DUMP-PROGRAM-REENTRANT and the three LOAD-REENTRANT-SEGMENT lines give no message.
+- LIST-REENTRANT ends with "0B 1B 134B NOTIS-DRAW-B".
+
+**NOTIS-DRAW-B starts.**
+- It prints "DRAW: Initializing", then the header "ND-211016 B04 NOTIS-DRAW" and the menu bar "DRAW: Draw Library Manipulate Pen Font Archive View Services NOTI...".
+- The first MON 323B now gets segment 134B (list 134B, 0, 100B, 117B, 61B), not 0.
+- The 34B/33B/27B/323B loop is gone: 1123 calls, mostly 22B, 162B and 323B.
+- At the end it waits for input in MON 310B. ESCAPE did not give @ (not compared, M129).
+
+No stop by name, so nothing to send to another lane. Real boot 762 (NOTIS-DRAW4) will show whether real does the same.
+
+## NOTIS rows in the 253 set that are segments, not programs (2026-12-28)
+
+**How the list was made:**
+- Every NOTIS row of round 81 (`~/ts62-work/rows-r81-1.tsv` and `-2.tsv`, 51 NOTIS rows) was checked against every `LOAD-REENTRANT-SEGMENT (user)name` line in the :MODE and :COM files of the test root (parity bit taken off).
+- Only :PROG rows were checked, so the BPUN rows are not in this list.
+- A row is listed when its file name begins with a name a load file loads that way.
+- All of these also begin with the same multi-segment start code as DRAW1-B04 (words 124012 124057 0 124114).
+- The dumped main programs begin with that start code too, so the start code alone does not mark a segment. The load-file line does.
+
+| Row | Loaded by |
+|---|---|
+| BG-PR1-EN-C04, BG-PR2-EN-C04, BG-PR3-EN-C04, BG-UI1-EN-C04, BG-UI2-EN-C04 | NOTIS/BG-100-DUMP-C:MODE |
+| DS-SEG1-D04, DS-SEG2-D04, BA-SEG1-D04 | NOTIS/DS-LOAD-SW-D04:MODE |
+| IR-START-SW-G03, IR-EDIT-SW-G03, IR-SERO-SW-G03, IR-DB-SW-G03 | NOTIS/IR-100-DUMP-G:MODE |
+| WP-CMD-N09, WP-IO-N09, WP-SPOL-N09, WP-EDITOR-N09, WP-RES-N09, TF-UTIL-N09 | NOTIS/WP-100-DUMP-N:MODE |
+| DRAW1-B04, DRAW2-B04, DRAW3-B04 | NOTIS/DUMP-DRAW-B-100:MODE |
+| NCALC-S2-SW-D03 | NOTIS/NCALC-DMP-SW-D03:MODE |
+| ID-UTIL-B04N | NOTIS/ID-LOAD-SW-B06:MODE |
+
+That is 23 :PROG rows, all :PROG. NOTIS-RG1-EN-B is not a row of the 253 set, as the core lane found.
+
+**Not on the list** (start code, but no load-file line names them as a segment), with what each is, where read:
+- BG-PR0-EN-C04, BG-UI0-EN-C04, DRAW0-B04, IR-MAIN-SW-G03, WP-MAIN-N09, TF-MAIN-N09, NOTIS-DS-SW-D04, DS-BACKUP-SW-D04, NOTIS-ID-B06N, WP-PRINT-N09 and NCALC-S1-SW-D03.
+- DRAW0 and IR-MAIN are the dumped main programs (DUMP-PROGRAM-REENTRANT in their load files).
+- For the others I have not read which line uses them: NOT VALIDATED.
