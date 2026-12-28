@@ -10,7 +10,11 @@
 # NOT VALIDATED: that "(NOTIS)DRAW0-B" finds DRAW0-B04 on this pack (abbreviation), that the load file runs on base8u unchanged,
 #   and that NOTIS-DRAW-B then starts (DRAW0's own set-up question is still open on the NOTIS page). This row measures it.
 # SET-UP: pack base8u.img md5 47111d9d3d6fada3047bb7153b14b54e (as boots 744/745), ND_WORK_USER=SYSTEM (the load file uses
-#   SCHEDULE 503B and RT-LOADER). The files are already on base8u (NOTIS/DRAW0-B04..DRAW3-B04:PROG, DUMP-DRAW-B-100:MODE).
+#   SCHEDULE 503B and RT-LOADER). The files are NOT on base8u (boot 762: user NOTIS was empty, only DRAW1-B04 was
+#   put, and @MODE answered NO SUCH FILE NAME). Put all five, from the sintranx test root's NOTIS folder:
+#   LANE2_FILES="<root>/NOTIS/DRAW0-B04.PROG=NOTIS/DRAW0-B04:PROG <root>/NOTIS/DRAW1-B04.PROG=NOTIS/DRAW1-B04:PROG
+#   <root>/NOTIS/DRAW2-B04.PROG=NOTIS/DRAW2-B04:PROG <root>/NOTIS/DRAW3-B04.PROG=NOTIS/DRAW3-B04:PROG
+#   <root>/NOTIS/DUMP-DRAW-B-100.MODE=NOTIS/DUMP-DRAW-B-100:MODE" (md5 f908b965, 44407c74, 317c74d6, e9403284, 85257c03).
 #   MON trace on (ND100X_GUEST_MON_TRACE=1), no debugger, no floppy.
 # READ: every answer of the load file (segment numbers, errors); what NOTIS-DRAW-B prints; the last 300 MON calls (is the
 #   34B/33B/27B/323B loop gone, and which segment number 323B gets); whether @ comes back after ESCAPE (not compared, M129).

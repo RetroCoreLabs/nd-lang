@@ -2195,3 +2195,19 @@ Read myself in `~/mlow-keep/b767-transcript.txt` lines 137-140, and in the GMON/
 4. UEHL1 again afterwards: UEXPS's 44B for "SYSTEM'" takes the skip, and its second reply is the 160-byte one with status 0.
 
 (214B is not a case: its answer is the same for a terminal program, see above.) The build, as the coordinator decided: one rights helper that gives an RT session the rights of user RT, used by 44B and the file layer.
+
+## Boots 762 (NOTIS-DRAW4) and 763 (NOTIS-IR3), 2026-12-28
+
+Files on lane 2: WSL `~/mlow-keep/b762-*` and `~/mlow-keep/b763-*`.
+
+**762 says nothing about DRAW - my row was wrong.** Its header said the DRAW files were already on base8u. They are not:
+`b762-files-before.txt` lists user NOTIS with no files, and the run put only `NOTIS/DRAW1-B04:PROG` (`b762-images.txt`).
+So `@MODE (NOTIS)DUMP-DRAW-B-100:MODE,,,,,` answered `NO SUCH FILE NAME` (in `b762-session.log`; the transcript shows only
+`@`), LIST-REENTRANT showed only CAT-CAT5-B, NC-A and BACKUP-SYSTEM-I, and `NOTIS-DRAW-B` gave `NO SUCH FILE NAME`. The row
+header now names all five files to put (DRAW0-B04..DRAW3-B04:PROG and DUMP-DRAW-B-100:MODE, from the sintranx test root's
+NOTIS folder, with md5). The row has to be run again before the compare with sx/tr55 can be made.
+
+**763 matches sx/tr58.** Real: after the terminal type question (93 typed) the screen shows `NOTIS-IR-100 - Ver. G03 -
+1987-11-01`, `SLUT` gives `IR:EXIT NOTIS-IR` and `@`; WHO-IS-ON before and after shows only SYSTEM (1, 670). sx tr58: the same
+banner and `IR:EXIT NOTIS-IR`, `@`. The one change is the set-up, already known: the sx test root has a terminal type set, so
+sx does not ask the type question.
