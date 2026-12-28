@@ -1,0 +1,20 @@
+# MHR-LSEG1 (MON lane high, 2026-12-28): LIST-SEGMENT with names, the parts the carve leaves unmeasured (ndmonlib
+#   BUGS M234, Q156; new-planc docs/measurements/list-segment-print-carve-2026-12-28.md).
+# The carve (003-S3CP, NOT VALIDATED): a name is packed 6 bits a character, and the count test at 036367B gives
+#   ILLEGAL SEGMENT NAME after the 7th character, so at most 6 characters; then MON 322B GetSegmentNo (GSGNO) looks it
+#   up; a name found prints the segment as LIST-SEGMENT <number> does. Boot 772 measured only an unknown 6-character
+#   name (PICD01: ILLEGAL SEGMENT NAME). The names below are SINTRAN III's own (lane 2 LIST-SEGMENT-NAMES: S3CP is
+#   segment 3, S3XMSGD 77B; nd-lang test-content-lane2-2026-12-17.md section 7).
+# MLB-LSEG1 (MON lane low) lists loaded segments by name and number; this row only adds the name forms.
+# SET-UP: base8 copy, user SYSTEM on terminal 1. No debugger, no floppy, no files.
+# READ: the bytes of each answer (session log), in order. Compare each name's print with the number's print.
+@	30	LIST-SEGMENT 3
+# a known name of 4 characters, then a shortened form of it
+@	30	LIST-SEGMENT S3CP
+@	30	LIST-SEGMENT S3C
+# an unknown name of 6 and 7 characters (8 characters: MLB-LSEG1's NOSUCHSG)
+@	30	LIST-SEGMENT ABCDEF
+@	30	LIST-SEGMENT ABCDEFG
+# a known name of 7 characters (77B); its number is in MLB-LSEG1 (LIST-SEGMENT 77)
+@	30	LIST-SEGMENT S3XMSGD
+@	30	WHO-IS-ON
