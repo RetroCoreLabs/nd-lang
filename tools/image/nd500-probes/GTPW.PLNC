@@ -1,0 +1,72 @@
+MODULE mGTPW
+% GTPW (MON lane low, 2026-12-28, for main, 114B from an ND-500 program): which events add to the ND-500 time
+% 114B gives, against the ND-100 clock (113B GetCurrentTime words 1 and 0: seconds and basic time units).
+% Each line: the case (1-5 for A-E), the 114B value (octal), the 113B seconds and basic time units.
+%   A at the start; B after a busy loop with no monitor calls (200000 turns); C after a 104B hold of 5 seconds
+%   (unit 2); D after a second busy loop; then E: 114B in a loop, one line at each of the first 20 changes of its
+%   value (or after 2000000 turns), to show the step size against the ND-100 clock; then END.
+% On lane 2 the ND-500 is nd500x: the length of a busy loop says nothing about real hardware speed. What this settles
+% is which events add time (running against holding) and whether the count moves in steps of the ND-100 clock.
+INTEGER ARRAY : stack(0:400), tc(0:6)
+INTEGER : o1, last, k, n, x, v0, v1
+BYTES : crlf(0:1)
+ROUTINE VOID,VOID : tu
+  MONITOR_CALL(114B, o1)
+ENDROUTINE
+ROUTINE VOID,VOID : clk
+  MONITOR_CALL(113B, tc(0))
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : rep(c)
+  OUTPUT(1,'A2',crlf)
+  OUTPUT(1,'I2',c)
+  OUTPUT(1,'O12',o1)
+  OUTPUT(1,'I6',tc(1))
+  OUTPUT(1,'I4',tc(0))
+ENDROUTINE
+ROUTINE VOID,VOID : busy
+  0 =: x
+  0 =: k
+  DO WHILE k < 200000
+    x+3 =: x
+    k+1 =: k
+  ENDDO
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+13 =: crlf(0)
+10 =: crlf(1)
+tu
+clk
+rep(1)
+busy
+tu
+clk
+rep(2)
+5 =: v0
+2 =: v1
+MONITOR_CALL(104B, v0, v1)
+tu
+clk
+rep(3)
+busy
+tu
+clk
+rep(4)
+o1 =: last
+0 =: n
+0 =: k
+DO WHILE n < 20 AND k < 2000000
+  tu
+  IF o1 >< last THEN
+    clk
+    rep(5)
+    o1 =: last
+    n+1 =: n
+  ENDIF
+  k+1 =: k
+ENDDO
+OUTPUT(1,'A2',crlf)
+OUTPUT(1,'A3','END')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE
