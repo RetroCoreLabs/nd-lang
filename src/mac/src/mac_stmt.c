@@ -88,15 +88,70 @@ static bool arg8_subtracts(const char *expr, const char *name)
  * or blanks; XL06/XL07 before a mark and before )FILL; XL09 three in a row; XL10 after EXIT; XL11 before a ';'; XL12
  * a label that is already defined; XL13 after a ';'. A label line in a false region puts nothing (XL08: such a
  * statement never reaches here). */
+/* The ',' that ends a label at the start of 'stmt' ("NAME," with no blank inside NAME), or NULL when 'stmt' does not
+ * start with a label. The scan skips '##c' so that "SAA ##," is not taken for a label. Blanks before NAME are the
+ * caller's to skip. Used for the label of a statement (assemble_stmt) and for a second label after it
+ * (assemble_after_label). */
+static char *label_comma(char *stmt)
+{
+    char *comma = NULL;
+    for (char *p = stmt; *p != '\0';)
+    {
+        const char *nx = skip_char_const(p);
+        if (nx != NULL)
+        {
+            p = (char *)nx;
+            continue;
+        }
+        if (*p == ',')
+        {
+            comma = p;
+            break;
+        }
+        p++;
+    }
+    if (comma == NULL)
+    {
+        return NULL;
+    }
+    size_t n = (size_t)(comma - stmt);
+    if (n == 0 || n >= 63)
+    {
+        return NULL;
+    }
+    for (size_t i = 0; i < n; i++)
+    {
+        if (isspace((unsigned char)stmt[i]))
+        {
+            return NULL;
+        }
+    }
+    return comma;
+}
+
 static void assemble_after_label(mac_state *st, char *rest)
 {
-    const char *p = rest;
+    char *p = rest;
     while (*p != '\0' && isspace((unsigned char)*p))
     {
         p++;
     }
     if (*p == '\0')
     {
+        emit(st, 0);
+        return;
+    }
+    if (label_comma(p) != NULL)
+    {
+        /* A second label after the first on one line. Measured on the real MAC (FMAC-1408D), ND-100 oracle
+         * 2026-12-28, tests/mac/label XL05, XL14-XL18: ILL. EXPRESSION, one diagnostic for the line, also with three
+         * labels; the first label is defined (a later "A5," is ALREADY DEFINED), the second and later ones are not
+         * (a later "B5," is no error); "A7,B7," with no blank is the same. The line's word is INHB and the real MAC
+         * writes nothing after it (brf_write), so what the rest of the line ("C6, D6, SAA 3") assembles to, and
+         * where the location counter stands after the line, cannot be seen in the object (not measured): the rest
+         * is not assembled here and one word is put. */
+        mac_err(st, "ILL. EXPRESSION", NULL);
+        st->next_rel = MAC_REL_BAD;
         emit(st, 0);
         return;
     }
@@ -253,70 +308,37 @@ void assemble_stmt(mac_state *st, char *stmt)
     }
 
     /* ---- label definition:  NAME,  (possibly followed by more stmt) --- */
-    /* the comma scan also skips '##c' so that "SAA ##," is not mistaken
-     * for a label definition                                             */
-    char *comma = NULL;
-    for (char *p = stmt; *p != '\0'; )
-    {
-        const char *nx = skip_char_const(p);
-        if (nx != NULL)
-        {
-            p = (char *)nx;
-            continue;
-        }
-        if (*p == ',')
-        {
-            comma = p;
-            break;
-        }
-        p++;
-    }
+    char *comma = label_comma(stmt);
     if (comma != NULL)
     {
-        /* only a label if the token before ',' is a bare symbol           */
         char label[64];
         size_t n = (size_t)(comma - stmt);
-        bool simple = (n > 0 && n < 63);
-        for (size_t i = 0; i < n && simple; i++)
+        memcpy(label, stmt, n);
+        label[n] = '\0';
+        mac_sym *s = sym_intern(st, label);
+        if (s->defined)
         {
-            if (isspace((unsigned char)stmt[i]))
-            {
-                simple = false;
-            }
+            /* A label defined a second time with no ")KILL name" between (ND-60.096.01, )KILL). Measured on the real
+             * MAC (FMAC-1408D), ND-100 oracle 2026-12-28, tests/mac/label: ALREADY DEFINED NAME, one diagnostic each
+             * time (XL12; XL20: three definitions give 2), and the label takes the NEW location (XL19: "JMP L19"
+             * after the second L19 is 124377, a jump back to the second), as a second "NAME=" does (below). */
+            mac_err(st, "ALREADY DEFINED", s->name);
         }
-        if (simple)
+        if (!sym_take_local(st, s))
         {
-            memcpy(label, stmt, n);
-            label[n] = '\0';
-            mac_sym *s = sym_intern(st, label);
-            if (s->defined)
-            {
-                /* MAC reports ALREADY DEFINED and KEEPS the original value;
-                 * ")KILL name" must precede any intentional redefinition
-                 * (ND-60.096.01, )KILL). This matters because names are
-                 * significant to 5 characters, so e.g. LBYTE / LBYTE1 /
-                 * LBYTE2 all collide - and the golden ASYMB keeps the FIRST
-                 * (LBYTE=010375), proving first-definition-wins.          */
-                st->warnings++;
-                assemble_after_label(st, comma + 1);
-                return;
-            }
-            if (!sym_take_local(st, s))
-            {
-                return;
-            }
-            s->value = st->loc;
-            s->defined = true;
-            s->address = true;
-            s->brf_off = st->brf_off; /* BRF: the offset of the area the label is in */
-            srcmap_label(st, s->name, s->value);
-            s->def_seq = ++st->def_seq;
-            mac_fixup **head = pending_chain_for(s);
-            sym_resolve_fixups(st, s, head);
-            /* continue with the remainder after the comma */
-            assemble_after_label(st, comma + 1);
             return;
         }
+        s->value = st->loc;
+        s->defined = true;
+        s->address = true;
+        s->brf_off = st->brf_off; /* BRF: the offset of the area the label is in */
+        srcmap_label(st, s->name, s->value);
+        s->def_seq = ++st->def_seq;
+        mac_fixup **head = pending_chain_for(s);
+        sym_resolve_fixups(st, s, head);
+        /* continue with the remainder after the comma */
+        assemble_after_label(st, comma + 1);
+        return;
     }
 
     /* ---- assignment:  NAME=EXPR  ------------------------------------ */
@@ -357,7 +379,7 @@ void assemble_stmt(mac_state *st, char *stmt)
              * ALREADY DEFINED X and counts one diagnostic, and the object
              * uses the NEW value (a later "X/" goes there; BRF byte-equal).
              * ND-60.096.01: "The value of the symbol's latest definition is
-             * used." A label (NAME,) differs: it keeps the first (above). */
+             * used." A label (NAME,) is the same (above). */
             mac_err(st, "ALREADY DEFINED", s->name);
         }
         if (!sym_take_local(st, s))

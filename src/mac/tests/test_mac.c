@@ -1097,14 +1097,25 @@ static void test_corpus_constructs(void)
     check_word("BYTE2 distinct              ",
                sym_lookup_value(&st, "BYTE2"), 3);
 
-    /* ---- a label may not be silently redefined ----------------------- */
+    /* ---- a label defined twice: ALREADY DEFINED, counted, and the label takes the new location (real FMAC-1408D,
+     * tests/mac/label XL12, XL19, XL20) ---------------------------------------------------------------------- */
     fresh(&st);
     st.loc = 05000;
     mac_line(&st, "DUP, STZ 0");
     st.loc = 06000;
     mac_line(&st, "DUP, STZ 0");
-    check_word("ALREADY DEFINED keeps first ",
-               sym_lookup_value(&st, "DUP"), 05000);
+    check_word("ALREADY DEFINED takes new   ",
+               sym_lookup_value(&st, "DUP"), 06000);
+    check_int("ALREADY DEFINED: 1 error    ", st.errors, 1);
+
+    /* ---- two labels on one line: ILL. EXPRESSION, the second is not defined (tests/mac/label XL05, XL14-XL18) */
+    fresh(&st);
+    mac_line(&st, "A5, B5, SAA 3");
+    check_int("two labels: 1 error         ", st.errors, 1);
+    mac_line(&st, "A5, SAA 4");
+    check_int("two labels: first defined   ", st.errors, 2);
+    mac_line(&st, "B5, SAA 5");
+    check_int("two labels: second not      ", st.errors, 2);
 
     /* ---- '-' negates a mark term, with or without a space ------------ */
     fresh(&st);

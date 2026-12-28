@@ -19,15 +19,25 @@ XL01 0
 XL02 0
 XL03 0
 XL04 0
-# XL05 2 left out: the real MAC refuses two labels on one line (ILL. EXPRESSION) and ends its BRF with control 022;
-# our mac takes both labels (an open difference, docs/BUGS.md).
+XL05 2
 XL06 0
 XL07 0
 XL08 0
 XL09 0
 XL10 0
 XL11 0
-# XL12 no diagnostics column: the real MAC prints ALREADY DEFINED L12 (1 diagnostic), our mac counts it in no
-# diagnostic count (st->warnings), an open difference; the BRF is compared.
-XL12
+XL12 1
 XL13 0
+# Two labels on one line and a label defined twice (real FMAC-1408D, ND-100 oracle lane, 2026-12-28). A second label
+# after a first on the same line is ILL. EXPRESSION, one diagnostic per line, the line's word is INHB (control 022) and
+# the BRF ends there; the first label is defined, the second and any later one are not (a later "A5," is ALREADY DEFINED,
+# a later "B5," is not). XL14 "A5, B5," alone; XL15 the same, then A5 and B5 defined again; XL16 "C6, D6, SAA 3"; XL17
+# "A7,B7, SAA 3" with no blank; XL18 three labels. ALREADY DEFINED is one diagnostic each time and the label takes the
+# NEW location: XL19 "JMP L19" goes to the second L19 (124377 at 3); XL20 a label defined three times, 2 diagnostics.
+XL14 1
+XL15 2
+XL16 2
+XL17 2
+XL18 2
+XL19 1
+XL20 2

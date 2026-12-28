@@ -9817,3 +9817,12 @@ minus count is a logical right shift, a plus count a left shift, counts are octa
 XM25, XM26; tests/mac/origin MO18). The rest of U13's loss was tools/npl/kernel-match.py shift_location_sets, which
 let every `*` location set move with the group; a shift lands on the same boundary at every distance, so a `*EXPR/`
 with `@` is now written `*-D<EXPR>+D/` (MO18 confirms the form). All 45 units: 71,662 of 77,376; U13 2752/2968.
+
+B52 CLOSED 2026-12-28. Measured on the real MAC FMAC-1408D (tests/mac/label XL05, XL12, XL14-XL20): (a) a second
+label after the first on one line ("A5, B5,", "A7,B7, SAA 3", three labels) is ILL. EXPRESSION, one diagnostic for
+the line; the first label is defined, the second and later ones are not; the line's word is a failed word and the
+BRF ends there. (b) ALREADY DEFINED is one diagnostic each time (three definitions: 2), and the label takes the NEW
+location (XL19). Ours took every label, counted ALREADY DEFINED in a counter no count reads, and kept the first
+location. Not measured: what the rest of a two-label line assembles to (the real BRF stops); ours puts one word and
+skips the rest. Fixed in src/mac/src/mac_stmt.c (label_comma, one helper for both checks). Test: ctest
+mac_brf_label, 20 pairs; mac_unit_tests 863.
