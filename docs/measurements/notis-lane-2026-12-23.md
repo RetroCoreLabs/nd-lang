@@ -2274,3 +2274,29 @@ sp10, own root copy, port 5941. Files: WSL `~/notis-lane/sx/sp12/` (transcript, 
   both sides show the input is the same.
 - **Not compared:** the typed `LIST-REENTRANT` after the profile server's "press any key" lost its first letter (the key
   press used the L), the same as in sp10. That is the row's own timing, not a difference.
+
+## Boot 788 (NOTIS-DRAW5), 2026-12-28
+
+Files: WSL `~/mlow-keep/b788-*`. All six inputs on the pack with the md5s of the row (`b788-images.txt`).
+
+| Step | Typed | Real | Prediction |
+|---|---|---|---|
+| 1 | `@MODE (NOTIS)NOTIS-CTL:MODE` | empty line, `@` | held |
+| 2 | `MODE (NOTIS)NOTIS-CTL:MODE` | asks `OUTPUT FILE:`; the row's next line was typed into that question, so the control file's lines never showed | wrong: without the commas MODE asks for its output file |
+| 3 | `@MODE (NOTIS)DUMP-DRAW-B-100:MODE,,,,,` | empty line, `@` | held |
+| 4 | `MODE (NOTIS)DUMP-DRAW-B-100:MODE,,,,,` | the load file runs, line by line, the same as sx tr55 up to and including `@DUMP-PROGRAM-REENTRANT NOTIS-DRAW-B (NOTIS)DRAW0-B NDR0B`; then nothing for 300 s (`[ROW 5: prompt not back, recovered]`) | held up to the dump line; NOTIS-DRAW-B was not made |
+
+So: **a typed line starting with `@` is a comment on real** (steps 1 and 3, no MON call after the CR, as in 781). The
+commas are needed: they answer MODE's own questions (step 2).
+
+**New first difference, inside the load file: DUMP-PROGRAM-REENTRANT of DRAW0-B.** The MON trace
+(`b788-emulator.err`), in order, after the dump line goes out: MON 50B opens `(NOTIS)DRAW0-B` (line 14724, `P=045136
+A=011746`, skip, A=103B, the file number), 76B (skip), two 43B (skip), then MON 117B reads from file 102B:
+- line 14740: `[GMON 117B] P=043064 A=001134 D=064744 T=000102 X=000007`, returned at 14745 `P+1 A=000000`;
+- line 14746: `[GMON 117B] P=043064 A=001134 D=065754 T=000102 X=140000`. **This call never returns.** The trace
+  has no `GRET 117B` after it, up to the end of the boot (the last 117B lines in the file are 14740-14746).
+The runner got the prompt back by its recovery step, after which LIST-REENTRANT shows no NOTIS-DRAW-B, and the three
+LOAD-REENTRANT-SEGMENT lines never ran. On sx tr55 the dump line came back at once and the three segment loads followed.
+
+What the second 117B asks for (the meaning of D and X here) I have not read in the manual; NOT VALIDATED. Whether this
+hang is real SINTRAN behaviour or an nd100x defect on lane 2 is not known: the real record is itself an emulator.
