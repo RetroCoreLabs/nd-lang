@@ -1817,3 +1817,31 @@ Same set-up as sue13, run folder ~/notis-lane/sx/sue14 (logs gzipped). After "UE
 - **sintranx stops by name on every form except Y,0**, as ndmonlib says it would. These are not compared with real yet: real's answers come from boot 691.
 - **Not checked:** whether real also shows terminals 36 and 670 in WHO-IS-ON.
 - **The leading-space case is dropped:** it came from my own driver, and nothing in NOTIS types a leading space.
+
+## UE-AUTOMATIC-LOGIN on real SINTRAN, every form (boot 691, 2026-12-28)
+
+Row NOTIS-UEAL1, base8u with USER-ENVIRONMENT's friends SYSTEM and RT, console logged in as SYSTEM. Terminal 2 is terminal 39 (telnet).
+- The profile server started: `UE P.server is started` at 09:37:11.
+- Read from WSL `~/mlow-keep/b691-transcript.txt` lines 224-503. "ESC on 39" is what terminal 39 showed at the next ESCAPE.
+
+| Form typed at @ | Console answer | ESC on 39 / effect |
+|---|---|---|
+| `N,1,39` | `@`, no text | the UE log-in: `V ä n t a ...`, the list of terminal types, `What is your terminal type?`. WHO-IS-ON: `39 USER-ENVIRONMENT`. |
+| (ESC again on 39) | - | `UE login. Error in: Login: Vtinit` / `Status: The user input 'ESC' when prompted for her/his terminal type` / `-- UE -- <time>` / `--EXIT--` |
+| `N,0,39` | `@`, no text | the UE session still open from before ended at ESC (as above). The next ESC gave SINTRAN's own `ENTER`, so it is **off**. |
+| `Y,1` | `@`, no text | the UE log-in again, WHO-IS-ON `39 USER-ENVIRONMENT`: **on for all terminals** |
+| `Y,0` | `@`, no text | after the open UE session ended, ESC gave `ENTER`: **off** |
+| `N,2,39` | `ILLEGAL PARAMETER`, `@` | (not changed) |
+| `UE-AUTOMATIC-LOGIN` alone | asks `ALL TERMINALS ? ` (N), then `ENABLE=1/DISABLE=0: ` (1), then `TERMINAL NUMBER: ` (39), then `@` | the UE log-in on 39: the same as `N,1,39`. **This settles the question order** (all terminals, then enable, then terminal number). |
+| `N,0,39` while 39 sits in the UE log-in | `@`, no text | WHO-IS-ON still shows `39 USER-ENVIRONMENT`: the session already open is not ended |
+| `N,1,0` | `@`, no text | after the console's `LOGOUT` (`--EXIT--`), ESC on the console drew the full UE screen (`QPL10...`, `09:47:42 16. December 1988 ND-210518-C03`). So **terminal 0 means the terminal the command is typed on**. |
+
+- WHO-IS-ON on real always listed `1 SYSTEM`, `670 SYSTEM` and, when on, `39 USER-ENVIRONMENT`.
+- After this the row's own log-in, `Y,0` and WHO-IS-ON were typed into the console's UE screen (`Lösenord måste anges`), so they are not results.
+
+**Against sintranx m36 (sue14)** ndmonlib builds only `Y,0`. The real behaviour of every other form is in the table above:
+- `N,1,39`, `N,0,39`, `Y,1` and `N,1,0` stop by name in sintranx. On real each answers `@` and changes the log-in.
+- `N,2,39` stops by name in sintranx. Real answers `ILLEGAL PARAMETER`.
+- The questions form was not typed on sintranx.
+- The UE log-in at ESC is not reached on sintranx.
+- sintranx WHO-IS-ON also lists `36 SYSTEM`, which real does not. What terminal 36 is in sintranx is NOT VALIDATED.
