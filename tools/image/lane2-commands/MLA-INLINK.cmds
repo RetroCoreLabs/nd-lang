@@ -27,5 +27,7 @@ previous version	60
 current version	60	N
 default:'3'	60	N
 default:'	300
-ESC	20
+# Boot 773: after ESCAPE the program asks ">>Do you want to copy IN-LINK-XX-B01:INST to floppy number 1?" (YES/NO).
+ESC	20	floppy number 1
+IN:@	60	N
 @	30	WHO-IS-ON
