@@ -2353,3 +2353,18 @@ docs/measurements/npl-segment-006-S3FS-2026-12-21/probes-round24) with the macro
   src/mac/src/mac_expr.c). Not copied: the undefined name keeps our undefined-operand error (the word is the same).
   Not measured: `-5*10` (ours adds the `*` term, as after a blank), a parameter followed by `,` or `;` (ours
   replaces it, as before).
+
+## PLANC-500 G: ABS of a set wider than 31 elements loads a byte register with a two-byte constant (ABSSET, BE22, 2026-12-31)
+
+- **Manual:** ND-05.009.4, Table 13 "Treatment of constants as operands" (page 119): for a BY operand a `:H`
+  (two-byte, `0CEH`) constant is IOS, illegal operand specifier. The legal form is a `:B` constant (`CD`).
+- **Real PLANC-500 G** (nd500x, tools/oracle/planc500-oracle.sh): `ABS big =: i` with `big` an
+  `INTEGER RANGE (0:99) SET` lists `(LDI,4) BY1 := 200B` and writes `04 CE 00 80` (BY2 gives `05 CE 00 80`,
+  tests/bytes/golden/BE22.NRF). 128 fits in one byte, so `04 CD 80` would be legal. A set of 31 elements or fewer
+  gives a one-byte constant and is legal. Inline assembly such as `$* BY1 =: 500` (ASP57, ASP65-ASP67, ASP69)
+  gives the same illegal form; that is the programmer's text, not the compiler's choice.
+- **On an emulator:** nd500x and RetroCore trap on it (trap 34), for ND-500 and ND-5000 (Ronny's decision,
+  2026-12-31). A program that reaches such an ABS stops there.
+- **Ours:** copied (`by1 := $128:h`, the same bytes). Affected tests: tests/oracle/be/BE22.PLNC,
+  tests/tutorial/ch13/T1307.PLNC, tests/oracle100/SU06.PLNC built for the ND-500, and the ASP inline-assembly
+  tests named above.
