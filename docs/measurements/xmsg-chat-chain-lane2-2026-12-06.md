@@ -1,8 +1,7 @@
-# The chat chain's XMSG traffic on lane 2, and where sintranx parts from it (2026-12-06)
+# The chat chain's XMSG traffic on lane 2 (2026-12-06)
 
 Lane 2: SINTRAN III VSX/500 L on nd100x, console logged in as SYSTEM, run with
-`tools/image/lane2-commands.sh` by Claude for the owner. No real ND hardware. The same job in sintranx (its
-own root, ndmonlib 01be728, `--mon-log`) for the comparison.
+`tools/image/lane2-commands.sh`. No real ND hardware.
 
 ## What ran
 
@@ -53,14 +52,5 @@ and the START ADDRESS line had NO `LAST STARTED` field: `START ADDRESS:  41102B`
 5. CHATSER goes on sending the trunk letter, to `D100` (twice in the 32-byte form, then in a 26-byte form
    ending `31 00 00 00` / `32 00 00 00`), and after START-TRUNK 103 to `D103`. Every one came back XRUKS,
    whole. Nine such letters in this run; none reached a port.
-
-## Where sintranx parts from lane 2 (ndmonlib 01be728)
-
-sintranx's CHATSER MON-LOG (`CHATSER-...-RT-1.LOG`) gives steps 1 to 3 with the same bytes and answers.
-At step 4 the same 32-byte letter to `-1 CHAT-TRUNK -2 D102` (calls #234-#238) was delivered by ndmonlib's
-XROUT to the holder of CHAT-TRUNK, which is CHATSER's own trunk port: ndmonlib read parameter -1 and never
-looked at parameter -2. The next XSNSP (calls #243-#246) then stopped at `XROUT: service 000B is not built`,
-and CHAT-MON at `XROUT: still holds a letter it could not answer` after `xmpfrea st = 16907`. Built from
-this measurement in ndmonlib: an XSLET with parameter -2, not secure, comes back whole with XRUKS.
 
 Not measured here: a secure XSLET with parameter -2; what lane 2 does with a remote system it knows.

@@ -1,6 +1,6 @@
 # A condition word where a statement of an inner list starts (2026-12-11)
 
-Found by the parser test `tree.random_words_give_a_tree` (plan H3): `FOR OVERFLOW` made our parser
+Found by the parser test `tree.random_words_give_a_tree`: `FOR OVERFLOW` made our parser
 loop until memory ran out. The statement list inside a construct skipped to a word of symbol kind
 18H to 2FH and stopped in front of it (`stops_catcher` in `src/fe/parse.c`); for the six condition
 words (kind 2EH: ASSERTFALSE, OVERFLOW, POINTERERROR, RANGEERROR, ROUTINEERROR, STACKERROR) nothing
@@ -55,13 +55,10 @@ FT04      5/P  *** ERROR   - ILLEGAL SYNTAX "OVERFLOW"
 A condition word where a statement of the list inside a construct starts ends that list with no
 message. The construct then wants its end word (EXPECTS "ENDIF" ILLEGAL SYNTAX "OVERFLOW"), the
 body around says ILLEGAL SYNTAX for the word and skips the rest of the statement, so the end word
-on the next line is ILLEGAL SYNTAX too. Built in `stmt_list_closers` (`src/fe/parse.c`); ours now
-gives FT01 to FT03 line for line, and the unit case `tree.condition_word_ends_inner_list` checks
-them.
+on the next line is ILLEGAL SYNTAX too.
 
-FT04 is another path (BUGS.md B13, closed 2026-12-11): the error is in the head of the FOR, not in
+FT04 is another path: the error is in the head of the FOR, not in
 its body list. The real FOR (`08009B27`) reads its head in `0800D69F`; the error there goes to the
 catcher `0800D6A7`, which reads symbols to the end of the statement and then reads the body
 (`08009CFC`); the ENDFOR on line 6 closes the loop. Seen in an nd500x trace of the PLANC-500 G
-compile. Ours: `parse_for_statement`. FT04 is in `tests/oracle/exp` and `tests/oracle100-fe` and in
-both MANIFESTs.
+compile.

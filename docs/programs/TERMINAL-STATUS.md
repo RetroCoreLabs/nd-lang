@@ -19,21 +19,3 @@ OUT OF, and the last command.
 | `TERMINAL-STATUS ,` | the heading and both terminals |
 | `TERMINAL-STATUS X,` | an empty line, `ILLEGAL PARAMETER`, an empty line, `@` |
 | `TERMINAL-STATUS ,5`, ESCAPE after 12 s | the list again every 5 seconds (three lists in 12 seconds), then `@` |
-
-## In sintranx
-
-Build m23, as SYSTEM, the steps of manual test 129 (logged in: terminals 36, 37 and 670; typed on 37). The bytes
-were compared with real boot 185:
-
-- With no parameters: `TERMINAL NUMBER:`, `INTERVAL(SEC.):`, an empty line, the heading, one line per terminal, an
-  empty line, `@`. The same form, byte for byte in the layout.
-- `TERMINAL-STATUS 46,`: the heading only. The same.
-- `TERMINAL-STATUS ,`: all terminals; terminal 37's LAST COMMAND is `TERMINAL-STATUS ,`. The same.
-- `TERMINAL-STATUS X,`: an empty line, `ILLEGAL PARAMETER`, an empty line, `@`. The same, byte for byte.
-- The OUT OF column: m23 showed 0 for every terminal, read within a minute of log-in. On m24 (md5
-  d79212d75e6279ec9f38460a4e2f3e46) it is 0 three seconds after log-in and 2 after 156 seconds, the minutes since
-  log-in. The same as real, which showed 1 and 2 for terminals logged in at different times.
-
-## Open
-
-- Not measured on real SINTRAN III: an output file other than the terminal; a terminal that is running a program.

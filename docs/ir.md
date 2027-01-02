@@ -376,13 +376,10 @@ emitted IR text against expected files; the unit tests for a back end start from
 back end can be tested without the front end. Exact syntax is defined by the implementation's
 printer and checked by the round-trip test; this document fixes only *what* is represented.
 
-## 10. Open items (each is a measurement or a decision, not a guess)
+## 10. `$TARGET-MACHINE` on the host
 
-Decided (owner 2026-12-11): `$TARGET-MACHINE` gives 500 on the host and in .snx, the value the driver
-already uses; both lay out data as the ND-500 does, so a program takes its ND-500 path there.
-
-- The option name for checked arithmetic.
-- 48-bit ND-100 REAL (RM Table 1) - only matters for the ND-100 back end.
+`$TARGET-MACHINE` gives 500 on the host and in .snx, the value the driver already uses; both lay out data
+as the ND-500 does, so a program takes its ND-500 path there.
 
 ## 11. Corrections from measurements (2026-10-11)
 

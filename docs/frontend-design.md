@@ -207,18 +207,3 @@ semanticTokens, hover, definition, documentSymbol over the same calls.
   No "known failures" bucket.
 - Fuzz the lexer and parser with random byte strings: they must never crash or hang; they must
   always produce a tree.
-
-## 9. Order of implementation
-
-1. Reader + lexer, tests from RM 14040-14062 and the `planc` skill's rule list. Then run the
-   lexer over the whole corpus: zero `ILLEGAL CHARACTER` tokens except where the real compiler
-   reports one.
-2. Parser + binder for declarations and expressions (the store-operator and in-value rules
-   first - they shape everything). Milestone: the corpus parses with the same error count as the
-   real compiler.
-3. Statements, routines, modules, handlers. Milestone: full corpus, identical diagnostics.
-4. Checker and layout with ND-500 target facts; `SIZE`/`BIT_POSITION` checked against `$OBLIST`
-   listings.
-5. Lowering to IR; IR printer and round-trip test.
-6. `planc --lint` CLI; port the `planc-lint.py` rule list as tests.
-7. WebAssembly build; `planc --lsp`.

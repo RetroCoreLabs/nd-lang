@@ -1,14 +1,13 @@
 # The 86 stand-alone :BPUN programs: lane 2 and sintranx compared (2026-12-10)
 
-Question (sintranx PLAN B3): `measurements/bpun-start-2026-12-09.md` section 4 found 86 :BPUN files
+Question: `measurements/bpun-start-2026-12-09.md` section 4 found 86 :BPUN files
 that sintranx ends with `ERROR 24 ... PRIVILEGED INSTRUCTION` and one with `ILLEGAL INSTRUCTION`; only
 three were compared with lane 2. Does real SINTRAN III give the same answer for the others?
 
 Answer: yes for the line that matters. All 86 programs below print the same first line on lane 2 and in
-sintranx, to the address. The lines around it differ (section 4); those go into sintranx
-`src/docs/BUGS.md` S75. They are not stops, so nothing is added to `not-implemented-stops.md`.
+sintranx, to the address. The lines around it differ (section 4).
 
-Done by an AI session in WSL; no real ND hardware.
+Run in WSL; no real ND hardware.
 
 ## 1. The list, and how it was made
 
@@ -144,6 +143,3 @@ Raw bytes for CACHE-2063D (the same shape for every ERROR 24 row; `\r\n` = a lin
    not compared.
 
 The four CHECKSUM ERROR rows are equal byte for byte (`CHECKSUM ERROR\r\n@`).
-
-Recorded as sintranx BUGS S75. The other :BPUN groups of `bpun-start-2026-12-09.md` section 4 (the 154
-"other") are rows L1-L3 of `not-implemented-stops.md` and were not part of this comparison.

@@ -1,11 +1,10 @@
-# XMSG-COMMAND: system names, routes and LIST-SYSTEMS, on lane 2 and in sintranx (2026-12-09)
+# XMSG-COMMAND: system names, routes and LIST-SYSTEMS, on lane 2 (2026-12-09)
 
-Why: the owner's order of 2026-12-09, "list-systems and connect-to need to have xmsg-command first to set
-up the remote host names and routing info". On real SINTRAN III the XMSG system names and routes are set
+On real SINTRAN III the XMSG system names and routes are set
 by the program XMSG-COMMAND (product 210373M), normally from a start-up mode file (COSMOS Operator Guide
 ND-30.025.02 section 2.5, example 1, `XMSG-START:MODE`).
 
-What was run, by an AI session for the owner; no real ND hardware:
+What was run; no real ND hardware:
 
 - lane 2: SINTRAN III VSX/500 L on nd100x, system number 100, a private copy of the base pack
   (`ND5000.IMG`, only read), logged in as SYSTEM, `SET-AVAILABLE`, the pack's own XMSG-COMMAND
@@ -13,15 +12,6 @@ What was run, by an AI session for the owner; no real ND hardware:
   `tools/image/lane2-commands.sh` with `ND100X_GUEST_MON_TRACE=1` (runs 2 and 3 with the test root's
   `COS-CONN-TO-E02:PROG` put on the pack), and one ND-100 probe, MONLA, with `tools/image/lane2-nd100.sh`
   (0 diagnostics). The probe source was a scratch file and is not kept; what it did is in section 3.
-- sintranx: master 9b8020f built with the ndmonlib working tree, headless on a copy of the test root,
-  XMSG system number 900 (the named setting), name SINTRANX.
-
-## 1. XMSG-COMMAND in sintranx before the changes
-
-The real XMSG-COMMAND (the test root's `SYSTEM/XMSG-COMMAND.PROG`) starts, prints its banner and the
-`X-C:` prompt. `DEFINE-LOCAL-SYSTEM 900` printed the privilege warning, then stopped:
-`200B XMSGFunction: XROUT: service 123B is not built`. 123B = 83 = XSDLO, "define local system
-(privileged)" (RetroIO `XroutService.XSDLO`; RetroIO has only the request builder, no kernel side).
 
 ## 2. DEFINE-LOCAL-SYSTEM with the system's own number (lane 2, run 1)
 
@@ -49,8 +39,7 @@ Both: T 1, A 1, D as loaded, X as loaded, and the answer read back the same in b
 (`000410 000000 ...`). So A = this system's number is the same as A 0.
 
 Seen on the way, not followed up: this XSGNI with serial 1 and no parameter was answered `01 08 00 00`
-(status 8), where COS-CONN-TO-E02's `00 45 00 00` (serial 0) gets a row (section 5). ndmonlib answers
-both with a row.
+(status 8), where COS-CONN-TO-E02's `00 45 00 00` (serial 0) gets a row (section 5).
 
 ## 4. Another local number, and a route with no link (lane 2, run 2)
 
@@ -113,35 +102,9 @@ Every XROUT letter of it, in order (program -> XROUT, then XROUT's answer):
   does not run XMSG-COMMAND, so the pack defines no XMSG system names.
 - The COSMOS Operator Guide: `XMSG-START:MODE` (example 1) is "started from the SINTRAN HENT-MODE:MODE
   file" (section 2.4), and that file is the batch job above.
-- sintranx (BUGS S41): initial commands run only commands; a program or a MODE file as an initial command
-  is not built, and `APPEND-BATCH` and batch jobs are not built (BATCH starts process 1 with nothing to
-  run). `MODE <file>,TERMINAL` typed at the @ prompt is built and runs programs with the file's lines as
-  their input.
-
-## 7. The same in sintranx after the changes (ndmonlib, this date)
-
-`MODE XMSG-START,TERMINAL` typed as SYSTEM, the file holding:
-
-```
-@CC XMSG start-up for this sintranx: system 900, the lane-2 and RetroIO systems
-@XMSG-COMMAND
-DEFINE-LOCAL-SYSTEM,900
-DEFINE-REMOTE-NAME,,LANE2,100
-DEFINE-REMOTE-NAME,,LANEB,200
-DEFINE-REMOTE-NAME,,RETROIO,901
-DEFINE-SYSTEM-ROUTE,,LANEB,LANE2
-EXIT
-```
-
-Every line answered `Ok`. See `src/docs/cosmos-coverage.md` in the sintranx repository for LIST-SYSTEMS and CONNECT-TO afterwards.
-
-Not measured, so still stopped by name: XMSG-COMMAND's own `LIST-SYSTEMS` (it calls XMSG function XFSIN,
-ndmonlib BUGS M59), a route via a system with no name, a second route for a system, what a route does for
-a message, and XFSND 022014B (no XFSEC) to this system by number.
-
 ## 8. Refusals, REMOVE-SYSTEM and a user who is not SYSTEM (lane 2, runs 4 and 5, 2026-12-10)
 
-What was run, by an AI session for the owner; no real ND hardware: lane 2 as above (SINTRAN III VSX/500 L on
+What was run; no real ND hardware: lane 2 as above (SINTRAN III VSX/500 L on
 nd100x, system 100, a private copy of `ND5000.IMG`), `tools/image/lane2-commands.sh` with
 `ND100X_GUEST_MON_TRACE=1`, the pack's own XMSG-COMMAND (210373M of 88.08.18). The command files were scratch
 files and are not kept; every line typed is in the tables below. Run 4 as SYSTEM; run 5 first as the user LANE2,

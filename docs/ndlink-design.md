@@ -159,18 +159,6 @@ those comments plus one hand-written narrative, and the docs site (`github-pages
 publishes it next to the compiler pages. A reader should be able to go from the walkthrough to
 the function and find the same sentence.
 
-## 9. Order
-
-1. Model + a.out reader + DOM writer for a single object with no externals (a hand-written
-   `nd500-as` program that exits with `MON 0B`). Run it in nd500x. Compare with the real linker.
-2. NRF reader + library passes; link `TRAP1.NRF` against `PLANC-LIB.NRF`; byte-compare with
-   `TRAP1.DOM`.
-3. `--emit-nrf`; round-trip tests; feed our NRF to the real linker.
-4. Walkthrough page and docs site.
-5. ND-100: BRF reader and `:PROG` writer, built 2026-12-24 as `ndlink --prog` (`src/ndtools/ndlink/prog.h`; rules and
-   evidence in `docs/measurements/ndlink-prog-nd100-2026-12-24.md`; open parts BUGS.md F7a to F7d). Not built: the
-   a.out16 reader (objects go through `aout2brf` first), two-bank programs, COMMON.
-
 ## Corrections from measurements (2026-10-11)
 
 `docs/ndlink/measurements.md` holds what was measured on the real ND Linker B01 while step 1

@@ -23,21 +23,3 @@ pages unreserved, the pages unused, the size, and the largest unused area.
 | `DIRECTORY-STATISTICS ,(SYSTEM)MHDS-A:TEMP` | only `@`; the file holds the terminal text, starting with two empty lines, every byte with even parity (boot 185, the file read off the pack). For `QQNONE` the file holds only the two empty lines. |
 
 In boot 185 the file said 19277 pages unused and a later terminal listing 19273. Why they differ was not measured.
-
-## In sintranx
-
-Build m23, as SYSTEM, no floppy entered (its PACK-ONE is 100000 pages, so the numbers are its own):
-
-- `DIRECTORY-STATISTICS` then `PACK-ONE` and `TERMINAL`; `PACK-ONE,TERM`; `,TERMINAL`: two empty lines and the four
-  lines (`59723 PAGES UNRESERVED AND 74717 PAGES UNUSED OUT OF 100000 PAGES`). The same form.
-- `PACK-ONE,LINE-PRINTER`: `NO SUCH LOGICAL UNIT`. The same.
-- `QQNONE,TERMINAL`: two empty lines and `@`. The same.
-- `210691D04-XX-01DX,TERMINAL`: `TOO LONG PARAMETER`. The same.
-- Not run: the floppy steps (no floppy in sintranx). Output to a file: see manual test 130 (m22).
-
-## Open
-
-- Where each number comes from in a disc image is being worked out by the core lane; size and largest free area
-  were not read yet.
-- `COPY-FILE TERMINAL,<file>` answers `NOT MASS STORAGE FILE` on real SINTRAN III, so the files were checked only
-  by reading the pack afterwards.

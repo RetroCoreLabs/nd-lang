@@ -1,6 +1,6 @@
-# The real compiler's register memory in a host program (PLAN.md A3; owner answer Q21)
+# The real compiler's register memory in a host program
 
-**Decision (owner, 2026-10-14, Q21):** a host program prints what the real ND-500 program prints, also
+A host program prints what the real ND-500 program prints, also
 where that comes from the register memory of PLANC-500 G and not from the manual. This page says how the
 C back end gets there without a second copy of the rules of `src/planc/be-nd500/regs.inc`.
 
@@ -57,44 +57,10 @@ programs of `e2e_nd500` and the tutorial programs that pass `tutorial_host` comp
 (`tests/corpus/ndinsight/CHATSV.PLNC`, the largest source) took 0.16 seconds on 2026-10-14 (Debug build
 with sanitizers); the host gate's time is the C compiler's.
 
-## 4. CS08: what must be measured first
+## 4. CS08: a routine with no RET
 
 On the ND-500, `f(0)` with no RET runs on into the ENTS of the routine placed behind `f` in the object.
 What that routine then sees as its parameters, which frame its ENTS builds on, and where its RET returns
-to, were not read in a trace. Until a trace of `CS08` under nd500x shows it, `FALL` is not built: the
-host compile of a routine that would get `FALL` is refused by name (`BUGS.md` H15 gets a line), rather
-than given a guessed tail call.
-
-## 5. Order of the work (PLAN.md A4 to A9)
-
-1. DONE 2026-10-14: the side table (`src/planc/ir/ir_facts.h`), the driver step (`src/planc/driver/planc.c`),
-   `KEEP` and `FROM` for the mark of section 26 (`regs.inc`: `fact_keep`, `fact_read`, the flags
-   `diff` and `kept` of every register, merged at labels like `zext`; `emit_c.c`: `fact_read_c`,
-   `fact_keep_c`, the copies `rg[4..7]`), and a third fact `STOP` that refuses a host compile
-   where a read is served from a register whose value was not followed. `BE08` to `BE08R` are in
-   `e2e_host` and print the real output; `T0705` passes `tutorial_host`; unit case
-   `be_nd500.facts_for_the_host`. The C text of a program without the mark is unchanged: the
-   160 programs that passed before still pass.
-2. DONE 2026-10-14: `CONST` (`fact_const`; the two entries are marked `diff` by an operation in
-   place, `write_note_in_place`): `RM07` to `RM07G` in `e2e_host` (A5).
-3. DONE 2026-10-14: the pointer store marks every entry that names a data-element
-   (`through_pointer_note`): `PT01` to `PT03`, `PL01` to `PL05` in `e2e_host` (A6, A7). A
-   register named after a frame word (the in-value, a handler's error value, an own
-   temporary) has no IR node the C side could copy; a read served from one after a pointer
-   store is a STOP. None of the 195 programs of `e2e_host` reaches one.
-4. DONE 2026-10-14: `WORD` (A8). Two changes against section 3: the word is not a place in
-   the program's frame but `fw[offset / 4]` in the C function (the first try wrote into the
-   frame at the real compiler's offsets, which lie inside the host's own frame - BE24 and BE29
-   broke); and the value of a call whose handler ran is W1 as the handler left it, so the
-   handler's return gets a FROM on the statement (`planc_w1 = rg[4]`), nothing when W1 still
-   holds what a call left (`native_w1`, set in `call_done`), or a STOP that becomes a
-   `planc_stop` at run time - only a program whose handler runs stops. For that W1 is followed
-   through every part result (a KEEP in `eval` for a value in a register). `FL01` to `FL05` in
-   `e2e_host` (200 of 200).
-5. DONE 2026-10-14 (A9): the trace of `CS08` under nd500x shows the value with no group jumping
-   through the CASE table to the ENTS of the next routine, which traps. That trap is known only
-   from the emulator, so `FALL` is not built: the C back end writes `planc_stop` with a message
-   at the place with no RET (`end_unreached`, `BUGS.md` H17). No fact is needed for it.
-
-Each step: a unit case in `planc_unit_tests` that compiles a probe with `--emit c` and checks the fact
-in the C text, the probes on the `e2e_host` list, all gates.
+to, were read in a trace of `CS08` under nd500x: the value with no group jumps through the CASE table to the
+ENTS of the next routine, which traps. That trap is known only from the emulator, so the C back end does
+not copy it: it writes `planc_stop` with a message at the place with no RET (`end_unreached`).

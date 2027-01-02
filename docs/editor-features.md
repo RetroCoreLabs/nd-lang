@@ -3,8 +3,7 @@
 ## The rule
 
 Every language the extension handles - NPL, PLANC, MAC, the MAC listing, ND-100 assembly, ND-500 assembly
-and ND C - supports the same editor features. A language that lacks one has a work item for it below; a gap is
-never "by design" unless it is written here with its reason.
+and ND C - supports the same editor features. A gap is never "by design" unless it is written here with its reason.
 
 The features: syntax colouring; errors while typing; hover; completion; signature help (the parameter hint
 while typing a call); go to definition; find references; outline; rename; workspace symbol search; folding;
@@ -16,7 +15,7 @@ answers nothing useful counts as missing.
 ## Where each language stands (measured 2026-11-22)
 
 The language servers (`planc --lsp`, `npl --lsp`) were started with no editor and sent real requests on real
-files; the features the extension gives itself were checked by `npm test` (603 checks, 1 failed: BUGS.md P1).
+files; the features the extension gives itself were checked by `npm test` (603 checks, 1 failed).
 Both servers answered "Method not found" to signature help, folding, formatting, quick fixes and workspace symbol
 search; `npl --lsp` also to find references and rename. Updated 2026-11-29: PLANC find references and rename; later the
 same day PLANC completion and signature help; NPL find references, rename and semantic colouring; MAC and MAC listing
@@ -50,11 +49,11 @@ rename and errors while typing in ND-100 and ND-500 assembly (`npm test`: 828 ch
   property). Nothing else.
 - PLANC diagnostics: didOpen gives 0 diagnostics; didChange with a bad line gives C002 ILLEGAL SYNTAX ")" at line 2 etc.
   run-tests.js: 40 PLANC probes, diagnostics equal planc --lint.
-  Since 2026-12-12 (plan C16) the `code` of a front end message is its PLANCnnn code from the message table
+  Since 2026-12-12 the `code` of a front end message is its PLANCnnn code from the message table
   src/planc/fe/messages.c (C002 above is now PLANC002; the list of codes: docs/tools/message-codes.md); a lint rule keeps its
   L id. tools_unit_tests case lsp.diagnostics_take_code_and_text_from_the_table checks every code and text against the
   table and the front end's own text.
-  Since 2026-12-14 (plan M1) the server sends the modern messages by default: the message is the modern text with
+  Since 2026-12-14 the server sends the modern messages by default: the message is the modern text with
   "help: ..." on a line below it where one is known, the `code` is the shown code (C004, the one `planc --explain`
   takes), and knock-on messages are left out (rules: docs/tools/message-codes.md). The setting `planc.messages`
   (`initializationOptions.messages`, "modern" or "nd") gives the real compiler's texts, every message and the PLANCnnn
@@ -110,7 +109,7 @@ rename and errors while typing in ND-100 and ND-500 assembly (`npm test`: 828 ch
   found: uses in an included file or in another module. initialize now also offers referencesProvider and
   renameProvider.
 - PLANC whole workspace (2026-12-14, src/planc/lsp/server.c, the part "the workspace"; front end call planc_file_name
-  in planc.h). What a project is, is not decided (docs/plan-nd-dev-extension.md); the server takes every *.PLNC / *.plnc
+  in planc.h). The server takes every *.PLNC / *.plnc
   under the workspace folders of initialize (workspaceFolders, else rootUri), the open documents, and the $INCLUDE files
   the front end finds for each. Workspace symbol search: modules, routines, programs, types, constants and data at the
   outer or module level of each such file (not parameters, locals, record components, IMPORTs, "?" predeclarations, nor
@@ -170,8 +169,7 @@ rename and errors while typing in ND-100 and ND-500 assembly (`npm test`: 828 ch
   bytes of every line of the text segment, from the map of nd500-as -am and the text segment of its object; highlight both
   ways through the .stabd marks of the ND-500 view. run-tests.js nd500ListingChecks on planc/LINES.nd500-g.s with the
   saved .map and .o (rows, a row that goes on, every byte once, owners, nd500-as still writes the same files): pass. No
-  colouring, hover or other feature on it. There is no ND-100 listing: the map of nd100-as -am names the wrong lines
-  (docs/TODO.md B3).
+  colouring, hover or other feature on it. There is no ND-100 listing: the map of nd100-as -am names the wrong lines.
 - NPL find references and rename (2026-11-29, src/npl/lsp/npl_lsp.c do_references, do_rename): every name token of the
   compiler's own lexer (npl_tokens_json) whose five letters refer, on its line, to the same record definition finds. run-tests.js
   on tests/data/npl/LINES.npl: V at 1:8 5:5 7:6, TAB at 2:14 10:5 (lines and characters from 0), the SUBR local LOCV of a

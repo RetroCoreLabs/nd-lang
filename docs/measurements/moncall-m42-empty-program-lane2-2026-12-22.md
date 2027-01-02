@@ -1,6 +1,6 @@
 # A program file of no pages started through 70B and 317B, lane 2 (2026-12-22)
 
-MON lane low, for ndmonlib BUGS M42. An empty :PROG is made with CREATE-FILE EMPTYP:PROG,0 and then started from a
+An empty :PROG is made with CREATE-FILE EMPTYP:PROG,0 and then started from a
 program. Run by an AI session on SINTRAN III VSX/500 L on nd100x (lane 2); no real ND hardware. The bytes are from
 each run's session log (the transcripts drop CR).
 
@@ -23,9 +23,3 @@ left (`lane2-commands/M2C.cmds` for M2CE).
 Printed after `BEFORE`: CR LF `NO SUCH PAGE` CR LF CR LF, then @. The line the probe prints after the call (`AFTER`)
 never came: the ND-500 program ended. That differs from the ND-100 side, which came back at P+1.
 
-Not measured: the last error after it, a :PROG with pages from an ND-500 program, a shortened name, SYSTEM's empty
-:PROG.
-
-## Built
-
-ndmonlib aae1bfb (ND-100 70B and 317B) and 07fa17f (ND-500 317B).

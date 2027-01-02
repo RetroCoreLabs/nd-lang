@@ -7,14 +7,13 @@
 
 ## The PCC port to the ND-100, and the compiler that carried 2.11BSD onto Norsk Data hardware
 
-Draft of 2026-09-18, written from the repository and its history.
+Written from the repository and its history.
 
 How to read the citations: `hash` means `git show hash` in this repository;
 `bsd:hash` means the same in the 2.11BSD port repository that lives beside
 it; `old/<file>:<line>` is a document under `docs/old/`; `file:line` is the
 source tree at commit `2e825c3`. Where the record does not say why something
-was done, the text says so. Everything the record cannot support is in the
-Open Questions at the end, phrased as a question.
+was done, the text says so.
 
 ---
 
@@ -35,7 +34,6 @@ Open Questions at the end, phrased as a question.
 13. What 2.11BSD demanded, and what it had to change about itself
 14. Where it stands
 15. Evidence appendix
-16. Open questions for the maintainer
 
 ---
 
@@ -86,7 +84,7 @@ ND-100 back end existed, with an estimate of six to twelve months
 commits 0369ed1, 969ddd3, dde7e61, 5056585). One of those commits, 969ddd3,
 says "Anders is developing ND-100 backend": on 2025-10-10 the skeleton was
 already being written, and its author is the only person the whole record
-names on the compiler side (reported by the port session, 2026-09-18). The
+names on the compiler side. The
 planning log's first entry
 gives four reasons for PCC: it was the standard compiler for 2.11BSD on the
 PDP-11; it has a documented split between machine-independent and
@@ -442,13 +440,13 @@ the move of `_ovno` to B-6 on 05-23 (`docs/toolchain-bugs/retracted/pcc-bug-std-
 which records "173 instances ... Took 1 full day of DAP watchpoints"). By
 the port's commit record the "layout fragility / bad dir I=0" family of
 2026-05-07 to 05-23 is the compiler-related problem that blocked the kernel
-longest (port session, 2026-09-18; `bsd:ccd0e1fb`, `bsd:57bc64b0`,
+longest (`bsd:ccd0e1fb`, `bsd:57bc64b0`,
 `bsd:4fb5490c`).
 
 The 05-23 change has a footnote in the work log: it was committed to this
 repository by the kernel team without prior agreement, then validated and
 kept (`old/worklog-2026-05-23.md:23-40`). Who "the kernel team" is, the record
-does not say (open question 8).
+does not say.
 
 The convention as it stands (`lib/nd100/csav.s`, `arch/nd100/local2.c:104-116,
 270-284`):
@@ -588,8 +586,7 @@ The next six days, in commit order:
 
 (`6026c3f`.) The fix was modelled on the pdp11 backend's version, and the
 report written for it, `arch/nd100/BUGS.md`, is the only prose the skeleton
-ever got in its own directory (now `old/bug-ninval-...` is not a file; the
-report is `docs/old/` no, it stayed at `arch/nd100/BUGS.md`).
+ever got in its own directory.
 
 Then nothing here for sixteen days. This repository does not say what
 happened between 2026-02-19 and 03-07. The port's history says the boot-chain
@@ -654,7 +651,7 @@ for `a >= b` on two longs is three skips and three indirect jumps:
 `trees.c` hack, and cleared all five XFAILs: 168 of 168 (`2d88fc6`). The
 commit also records that the multiply instruction `RMPY` was wrong in two
 emulators (`old/nd100-assembler-fixes.md:1758`); the second emulator is not
-otherwise identified (open question 14).
+otherwise identified.
 
 Division and modulo went through four helper versions in three months:
 two-step `RDIV` (Fix 54, 03-09); single-register rewrite after the discovery
@@ -716,7 +713,7 @@ bugs the kernel team reported in April and May are frame-layout bugs:
   fixed address, was written through the byte-pointer path into a shadow
   address in BSS; the work log records that the kernel team had been
   debugging the symptom, `exec` returning a stale `ENOENT`, "after 4 months"
-  (`011d1e6`; `old/worklog-2026-05.md:5-48`). The port's session points out
+  (`011d1e6`; `old/worklog-2026-05.md:5-48`). The port's history points out
   that "4 months" is the report's own claim: the port's git shows the chase
   on 2026-05-06 only (`bsd:ba6207ba`, "identify exec ENOENT root cause --
   PCC u.u_error BSS shadow"), after a same-day workaround changing
@@ -973,7 +970,7 @@ written in the source it cites.
 
 The port repository carries its own reconstruction, written the same day as
 this book (`$BSD211_DIR/docs/bsd-nd100-port-history.md` and
-`bsd-nd100-timeline.md`, staged but uncommitted on 2026-09-18). Where it
+`bsd-nd100-timeline.md`). Where it
 touches the compiler it is quoted here with its own evidence labels: [V]
 verified in git by its author, [C] claimed by a document, [I] inferred.
 
@@ -1028,7 +1025,7 @@ verified in git by its author, [C] claimed by a document, [I] inferred.
   parallel assistant sessions coordinated by pasted messages" [I], with all
   1,602 commits carrying one author [V]. This repository's 336 commits
   likewise carry one author.
-- Permanent port-side changes the port session lists beyond those in the
+- Permanent port-side changes the port's history lists beyond those in the
   table below: `typedef int caddr_t` (`kinclude/sys/types.h:39`);
   `malloc`, `calloc`, `realloc` and `sbrk` returning `int`
   (`bsd:9a429c6e`, `bsd:94768099`); the kernel reading three extra
@@ -1106,7 +1103,7 @@ kernel to login and a TAP suite 05-11 (`bsd:da6627c1`); `caddr_t = int`
 05-31; interactive shell on the new ABI 06-04; multi-user login over telnet
 to a serial port 07-05 (`bsd:cba4794b`, tag `MULTIUSER-OK`); "the first
 trustworthy board" 91 of 120 on 07-11 (`bsd:9dbe22cf`; the 92 recorded the
-day before was a contaminated multi-boot run, per the port session); then
+day before was a contaminated multi-boot run); then
 96, 97, 98, 99, 100 (`bsd:f91b8fa5`, 07-18), 105, and 107 of 120 with zero
 red on 07-19 (`bsd:373b2485`), declared the ceiling on 07-20
 (`bsd:86104ff9`); both disk controllers at parity 08-10. No
@@ -1245,8 +1242,7 @@ the old project notes "STD/LDD". 12.2: `old/worklog-2026-04.md:171-192,232-259`;
 `old/worklog-2026-07-20.md`.
 
 **Chapter 13.** `$BSD211_DIR/docs/bsd-nd100-port-history.md` sections 2,
-6 (phases 2-3), 7.1, 7.2, 12, 13 and `$BSD211_DIR/docs/bsd-nd100-timeline.md`
-(both staged, uncommitted drafts on 2026-09-18);
+6 (phases 2-3), 7.1, 7.2, 12, 13 and `$BSD211_DIR/docs/bsd-nd100-timeline.md`;
 `$BSD211_DIR/docs/history/planning-repo/porting-log/001-toolchain-foundation.md`;
 `bsd:b42bbe44`, `bsd:96716aa7`, `bsd:4b1d6018`, `bsd:257a70d1`, `bsd:08c78f0d`,
 `bsd:0e595f24`, `bsd:cc76b1fc`, `bsd:a03d07fe`, `bsd:5bfbfe7d`, `bsd:da6627c1`,
@@ -1255,9 +1251,8 @@ the old project notes "STD/LDD". 12.2: `old/worklog-2026-04.md:171-192,232-259`;
 `bsd:86104ff9`, `bsd:85b980e1`, `bsd:ba6207ba`, `bsd:069f4b60`,
 `bsd:2e852d16`, `bsd:558832d4`, `bsd:439924f1`, `bsd:4fb5490c`,
 `bsd:9a429c6e`, `bsd:94768099`, `bsd:a0e3b14c`, `bsd:74d0c03a`,
-`bsd:012fa241`, `bsd:90c91dc6`, `bsd:9c9b8002`; the port session's written
-answer of 2026-09-18 (paths under `$BSD211_DIR/docs/toolchain-bugs/` and
-`docs/history/`, all staged and uncommitted there); `a012316`; `93c07e5`; `pcc-nd100-evidence-index.md` section 6;
+`bsd:012fa241`, `bsd:90c91dc6`, `bsd:9c9b8002`; files under `$BSD211_DIR/docs/toolchain-bugs/` and
+`docs/history/`; `a012316`; `93c07e5`; `pcc-nd100-evidence-index.md` section 6;
 `3998d72`; `011d1e6`; `5849ad3`; `c1fcf5b`; `7eceab7`;
 `$BSD211_DIR/usr/src/sys/nd100/mch_csv.s`;
 `$BSD211_DIR/usr/src/lib/libc/nd100/sys/SYS.h:92-116`;
@@ -1279,49 +1274,3 @@ https://en.wikipedia.org/wiki/Nord_Programming_Language ,
 https://en.wikipedia.org/wiki/PLANC ,
 https://en.wikipedia.org/wiki/Portable_C_Compiler ,
 https://gunkies.org/wiki/2.11BSD , https://wfjm.github.io/home/211bsd/ .
-
-## 16. Open questions for the maintainer
-
-1. The port's planning repository dates the decision to 2025-10-10, says
-   "Anders is developing ND-100 backend" the same day, and dates the
-   toolchain work to "2024 - February 2026". What was agreed with Anders
-   Magnusson, and when? Was his 2021-2023 skeleton written for this project
-   or for something earlier?
-2. The only statement about a real machine in either tree is that "the
-   ND-100 this port is being brought up on has the 74 MB Winchester
-   controller" (`bsd:85b980e1`). Which ND-100 family member is it, and has
-   any compiled binary run on it? Every run-level statement names the
-   emulator.
-3. Why was the 16-bit encoded byte pointer of the February analyses never
-   attempted?
-4. The `nd-bsd` boot-chain repository has commits from 2026-02-19
-   (per the port's history). Is that the whole of what happened between
-   02-19 and 03-07 on the compiler side? And between 06-26 and 07-16?
-5. Fix #41 (2026-03-07): what was the real cause of the failing loop tests?
-   The closing report says a rebuild fixed it and the only code change was
-   the cxxcom exclusion.
-6. Fix #43 is "other LLM's suggested fix"; Fix #42 credits "ChatGPT's
-   analysis"; `old/ai-chat.md:4` says the correspondence was "collected from
-   AI-assisted development sessions"; the port's history concludes the
-   "teams" were parallel assistant sessions. Does the book say this in so
-   many words, and does it name the tools?
-7. Commit `61ef80d` removes "failed sort/spline fix attempts". What were
-   they?
-8. "The kernel team" committed `d18f733` directly. The port's history
-   infers the teams were parallel sessions of one author. Is that right,
-   and did any other person take part?
-9. Is the char-aligned struct copy regression of 2026-06-26 still open?
-10. Who provides `ulmod`?
-11. Was the qsort crash of 2026-06-06 ever explained?
-12. Was `ALCHAR` 16 on 2026-02-14 a deliberate layout choice or a workaround?
-13. The 94 charptr patches are no longer referenced by the port's userland
-    Makefile (port session, 2026-09-18). Should the directory be removed, or
-    is it kept as a record?
-14. What is the "RetroCore (C#) emulator" of Fix 48, and where is it?
-15. Does the book keep the three bug-numbering systems as written, or
-    renumber with a crosswalk?
-16. The proposed introduction placed Norsk Data at "Østensjøveien". No source
-    for that was found; Skullerud (Olaf Helsets vei) and Gamle Enebakkvei are
-    what searches return. Which address, and from where?
-17. The proposed introduction says "C came to the ND world late, as a guest".
-    Is there a source for when Norsk Data first offered a C compiler?

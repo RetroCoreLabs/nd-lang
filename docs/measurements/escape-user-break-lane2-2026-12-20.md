@@ -1,7 +1,6 @@
 # ESCAPE in a running program: lane 2 and sintranx, 2026-12-20
 
-Measured by lane B for the Phase 2 items P2-1 and P2-2 of `test-system-layout-2026-12-13.md` (the 11 programs whose
-ESCAPE answer differed in the Phase 2 sweep). Measurement only; no handler was changed.
+The 11 programs whose ESCAPE answer differed between lane 2 and sintranx.
 
 ## 1. How it was measured
 
@@ -59,7 +58,7 @@ prints the same form when it breaks a program: `\r\nUSER BREAK AT  154020B\r\n@`
 | PG-JULIE-K66 | nothing | nothing | `USER BREAK AT      23B` | `\r\n@` | 57882 calls in the loop |
 | PG-UTILITY-K66 | nothing | `USER BREAK AT   37361B` | `\x1b` echoed | `USER BREAK AT      22B` | 139342 calls in the loop |
 
-**The same program does not answer the same way every run** on lane 2. In the Phase 2 comparison the night before
+**The same program does not answer the same way every run** on lane 2. In a run the night before
 (the same pack, the same 25 s), FMAC-1920C broke at 144046B (now 54300B), TLX-RP1-B00 broke at 304B on the first
 ESCAPE (now no answer to either), and PG-EDITOR-K66 broke at 37313B on the first (now nothing, then 304B). GREP and
 FONTLOAD gave 2176B both nights. So for the programs in the segment loop and for FMAC-1920C, whether an ESCAPE is
@@ -89,12 +88,3 @@ not others; one run each does not show a rule.
    typed (the transcript cleaner, `nd-session.sh` `clean`, removes only `ESC [` sequences, CR, NUL and BEL, so a bare
    ESC would stay). sintranx writes the byte back, `\x1b`, to the terminal (TLX-RP1-B00, OR-INVEDIT-C00,
    PG-BATCH-2-K66, PG-UTILITY-K66).
-
-## 6. For the core lane (test-first)
-
-- Item 1: a program in 1B line input gets ESCAPE: the terminal must show `\r\nUSER BREAK AT` + address right-aligned
-  in 7 + `B\r\n@`. The address SINTRAN shows (2176B in both programs) is still to be measured before a test can pin
-  it.
-- Item 2: an ESCAPE that does not break the program writes nothing to the terminal.
-- P2-2 (ESCAPE taken or not in the segment loop) needs a different measurement: ESCAPE at known points of the loop
-  on lane 2, with the P register seen (nd100x breakpoint or ring dump), before anything can be built.

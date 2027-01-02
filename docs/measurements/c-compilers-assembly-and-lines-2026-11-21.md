@@ -1,14 +1,13 @@
 # The two ND C compilers: assembly text and line information (2026-11-21)
 
-Measured by the nd-lang session, inside WSL, with the C compilers installed in `/usr/local/bin` there:
+Measured inside WSL, with the C compilers installed in `/usr/local/bin` there:
 
 - ND-100: `nd100-nd-bsd-pcc` (`-v` prints "Portable C Compiler 1.2.0.DEVEL 20231017 for nd100-nd-bsd"); it runs
   `nd100-nd-bsd-cpp` and `nd100-nd-bsd-ccom` from `/usr/local/libexec`.
 - ND-500: `nd500-cc` of pcc-nd500 (the `.s` text starts `# pcc2 : Version: 3.4`); the source tree it was built from was at
   commit 4cfc785.
 
-No emulator and no real ND machine took part: these are the host cross compilers only. This is the input of step 1c of
-Phase 3b in `docs/TODO.md`; the extension's view (step 1b) does not use the line information yet.
+No emulator and no real ND machine took part: these are the host cross compilers only.
 
 ## 1. The flag that stops at assembly text
 
@@ -209,8 +208,7 @@ LL23:
 Line 3 (the opening brace) has two marks on the ND-100 and one on the ND-500. The ND-100 puts the prologue (`ldt` ...
 `jmp L250`) before the first mark, so it belongs to no line; the ND-500 puts its prologue move after the mark of line 3.
 
-Not checked: whether `nd100-as` and `nd500-as` keep these marks in the object file, and what an assembler listing shows
-(step 1d).
+Not checked: whether `nd100-as` and `nd500-as` keep these marks in the object file, and what an assembler listing shows.
 
 ## 4. The messages, as the extension reads them
 
@@ -231,4 +229,4 @@ and reports more.
 The ND-500 compiler does not take a function head with types in the brackets: `int add(int a, int b) { ... }` gives
 `"t.c", line 1: syntax error` and then `a undefined`, `b undefined`. The ND-100 one takes both forms. One ND-100 case
 failed inside the compiler: `int h(int *p){ char c; c = p; return 0; }` gives a warning, then
-`compiler error: Cannot generate code, node 0x... op SCONV` (kept in the test data as found; not chased).
+`compiler error: Cannot generate code, node 0x... op SCONV` (kept in the test data as found).

@@ -1,12 +1,12 @@
 # Reverse NPL - from a BPUN or :PROG back to NPL source
 
-Idea (owner, 2026-10-12): a program that reads an ND-100 memory image (BPUN, :PROG, or a
+A program that reads an ND-100 memory image (BPUN, :PROG, or a
 carved SINTRAN segment) and a symbol list, and writes NPL source. The aim is the parts of
 SINTRAN III whose NPL source is missing (file system, command processor, the rest of the
 list in NDInsight `SINTRAN/NPL-SOURCE/NPL-COVERAGE-AND-GAPS.md`). This page says why it is
 more realistic for NPL than for any high-level language, what it needs, and what it cannot
 give back. The first part is built (section 6): `npl-rev` reads the MAC text of the compiler
-back to NPL. The steps still to do are in `docs/plan-npl-mac-editor.md`, section "Reverse NPL".
+back to NPL.
 Every claim here is marked with what would prove it.
 
 ## 1. Why NPL can be reversed where PLANC cannot
@@ -47,7 +47,7 @@ layout hides the names, so a PLANC decompiler reconstructs; an NPL one transcrib
 ## 2. What it needs
 
 1. **The forward rules, measured.** Every row of the table above is the manual's claim until
-   the forward probes of `plan.md` phase 1 have shown the exact text; the reverse program
+   the forward probes have shown the exact text; the reverse program
    should be the forward compiler's tables read backwards, in the same repository, so one
    measurement serves both. This is the main reason to build the forward compiler first.
 2. **Code and data told apart.** A carved segment or a BPUN holds data words between the
@@ -83,13 +83,6 @@ layout hides the names, so a PLANC decompiler reconstructs; an NPL one transcrib
 - Which of `A:=V+1` and `V+1` the programmer wrote (both give the same words): the reverse
   program picks one form and says so.
 
-## 4. A first experiment, cheap
-
-Take `XC-P2-N500.NPL` (95 lines), forward-compile it with the real compiler on the oracle
-lane and assemble it (phase 0 and 5 of `plan.md`), then reverse the words by hand with the
-table above and compare with the source. That shows in an afternoon which rows of the table
-are wrong and how much of a real unit comes back. It needs nothing built.
-
 ## 5. Where it would live
 
 With the forward compiler (`src/npl/compiler/`), as `npl-rev` (or inside `plancc`'s tree as a mode):
@@ -100,7 +93,7 @@ the symbol lists stay in NDInsight; the program reads them, it does not copy the
 ## 6. What is built (2026-12-19)
 
 `src/npl/reverse` (library `nplrev`, program `npl-rev IN.mac [OUT.npl]`, test `npl_rev_unit`). Input is MAC text as
-the compiler writes it; ND-100 words come later (plan step 3).
+the compiler writes it; ND-100 words: see below.
 
 - **No second copy of the tables.** The forward compiler gives its tables through `npl.h`: `npl_mem_form_at` (MEM_MN,
   the memory instruction of a register and an operation), `npl_reg_words` (REG_WIDTH), `npl_rel_form_at` (REL_FORM) and
@@ -119,7 +112,7 @@ the compiler writes it; ND-100 words come later (plan step 3).
 Measured 2026-12-19 over the real compiler's MAC text of the 632 error-free probes: 189 all NPL, 153 with `*` lines,
 290 refused; in the reversed texts 1634 MAC lines came back as NPL and 317 as `*` lines.
 
-Added 2026-12-19 (plan step 2): `npl_reverse_ctx` takes what the MAC text cannot say - how many lines in front are
+`npl_reverse_ctx` takes what the MAC text cannot say - how many lines in front are
 declarations outside every SUBR, and the routine's names. New rules: names that start with a digit (the lexer's
 "hasalpha" rule), a MAC word as a name written `,NAME` (`npl_is_mac_word`), DO/WHILE/OD (`do_do`, `do_while_body`,
 `do_od`: `,s=*` at DO, a jump on FALSE to `,s+1` for WHILE, `JMP ,s` and `,s+1=*` at OD), CALL NAME from `JPL I (NAME`, a
@@ -127,7 +120,7 @@ global variable through a literal (`LDA I (G`), and a register against zero (`SK
 632 probes: 210 all NPL, 160 with `*` lines, 262 refused. The SINTRAN units per routine:
 `docs/measurements/npl-reverse-sintran-units-2026-12-19.md`.
 
-Added 2026-12-20 (plan step 3): input from the WORDS of a carved routine. `tools/npl/disk-reverse.py` writes the words as
+Input from the WORDS of a carved routine. `tools/npl/disk-reverse.py` writes the words as
 MAC text (our `mac`'s symbol table, proved over all 65536 words), `npl-rev --words` reads text without compiler marks
 (`ctx.words` in `nplrev.h`), and the proof compares the assembled words with the image. Results:
 `docs/measurements/npl-reverse-disk-2026-12-20.md`.

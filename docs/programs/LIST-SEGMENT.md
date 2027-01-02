@@ -33,14 +33,3 @@ DEMAND REE-SUB OK
 
 Both have first page 110B and length 7B; the second lies 7 pages after the first on the disc (17763B, 17772B).
 What `WPM RPM FPM` and `DEMAND REE-SUB` stand for is not read here; NOT VALIDATED.
-
-## In sintranx (build m23)
-
-| Typed | sintranx printed |
-|---|---|
-| `LIST-SEGMENT LRSI` | `LIST-SEGMENT: not done: LIST-SEGMENT of a segment: SINTRAN's own segment table, not kept here`, `@` |
-| `LIST-SEGMENT` | `SEGMENT (NAME OR NUMBER (OCT)): `; RETURN gives `ILLEGAL SEGMENT NUMBER`, `@` |
-
-sintranx stops by name for a segment, because it keeps no SINTRAN segment table (and LOAD-REENTRANT-SEGMENT makes
-none). The question with no parameter was not run on real SINTRAN III; NOT VALIDATED. What sintranx should do is
-plan question Q127.

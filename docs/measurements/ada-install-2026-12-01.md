@@ -1,7 +1,7 @@
-# ND-Ada (ND-10745 A00) installed on lane 2, then tried in nd500x --shell (2026-12-01)
+# ND-Ada (ND-10745 A00) installed on lane 2 (2026-12-01)
 
-Measured by the nd-lang session, 2026-12-01. Lane 2 = SINTRAN III VSX/500 L on nd100x (81ba989) with its emulated
-ND-5000. Lane 1 shell = nd500x 0ae1554 `--monitor` with ndmonlib 7b4b4b1. No real ND hardware.
+Measured 2026-12-01. Lane 2 = SINTRAN III VSX/500 L on nd100x (81ba989) with its emulated
+ND-5000. No real ND hardware.
 
 ## Result in short
 
@@ -13,8 +13,6 @@ ND-5000. Lane 1 shell = nd500x 0ae1554 `--monitor` with ndmonlib 7b4b4b1. No rea
 - **The demo does not run on lane 2.** Two faults, neither explained: `COMPILE ADA-DEMO 1` (with a
   listing on the terminal) stops in the middle of listing line 1, and `ADA-PROGRAM-LOAD HANOI TEST` in
   LINK-LOAD-ADA ends with `NO SUCH PAGE` (section 4).
-- **In the nd500x shell ADA stops at MON 214B GetUserName, second call**, in `COMPILE ADA-DEMO 0`,
-  after `CREATE-LIBRARY-PARTITION TEST` has worked (section 6).
 
 ## 1. Sources
 
@@ -95,7 +93,7 @@ ADA-DEMO-A00:ADA and :MODE copied from ADA-COMMON, then `MODE ADA-DEMO-A00:MODE,
   Same after `RELEASE-DOMAIN`/`DELETE-DOMAIN TEST` (repeated twice). TEST:PSEG/DSEG/LINK stay 0 bytes.
   So `ND TEST` (the Tower of Hanoi) was not reached.
 
-Open: what gets `NO SUCH PAGE`. Both times it is LINK-LOAD-ADA writing a file it has just made. The
+Not known: what gets `NO SUCH PAGE`. Both times it is LINK-LOAD-ADA writing a file it has just made. The
 LINKAGE-LOADER H02 install on the same emulator copies a domain without it. Not known whether this is
 an nd100x/ND-5000 fault or ADA-LILO itself; the lane-2 transcript is the only evidence.
 
@@ -118,38 +116,7 @@ ADA-COMMON (25 files, 670 pages; taken off with `ndtool -x`, no `-p`):
 
 SYSTEM: X-COM-1:MODE (deleted by hand), X-COM-1:SAVE, INSTALL-ADA:TEMP.
 
-## 6. ADA in the nd500x shell
-
-Private root `/tmp/ndl-ada/root` (deleted after the run): SYSTEM = a copy of `~/ND500USERS/SYSTEM`
-(only read), ADA-COMMON and ADA-TEST = the files of section 5, USERS.JSON with ADA-COMMON at user
-index 9 and ADA-TEST at 10 (the lane-2 slots 11B, 12B), `nd500x.ini` with `user = ADA-COMMON`, and an
-empty `TEST.ALIB` in ADA-COMMON (as `@CREATE-FILE TEST:ALIB` would make). The shell runs old-format
-domains only by their DESC name, so the program is `ADA-COMPILER-A00` (no standard domain `ADA`).
-Input on stdin (with `--script` the lines go to the shell, not to the program: the compiler read end of
-input at `ADA :` and ended):
-
-```
-ADA-COMPILER-A00
-LIBRARY
-CREATE-LIBRARY-PARTITION TEST
-(empty line)
-EXIT
-COMPILE ADA-DEMO 0
-EXIT
-```
-
-Output: the banner `- ND - ADA COMPILER -   Version: A00 -   MAY 17, 1985`, the library dialogue as
-on lane 2 (TEST.ALIB grew to 10240 bytes), then at `COMPILE ADA-DEMO 0`:
-
-```
-[STOP] MON halt: GetUserName (214B): a second call in the same program: SINTRAN III gave 260B there, not understood
--- program exited (260925 instructions) --
-```
-
-This is the stop recorded in sintranx src/docs/plan-monitor-calls.md M6b (2026-11-30); the lane-2 compile now runs
-past it, so what ADA's second 214B gets can be measured on this install.
-
-## 7. How to repeat it
+## 6. How to repeat it
 
 In WSL, all temporary files under `/tmp/ndl-ada*`:
 
@@ -161,5 +128,4 @@ In WSL, all temporary files under `/tmp/ndl-ada*`:
    `\377eject 0\n` and `\377mount 0 /ABSOLUTE/PATH\n`.
 5. Define the two standard domains, log in as ADA-TEST, copy the demo, type the demo steps (compile with
    option 0).
-6. Stop the emulator by its recorded PIDs (`nd-session.sh stop`), `ndtool -x -F 'ADA-COMMON/*'`, build the
-   root of section 6, feed the commands on stdin to `nd500x --monitor --config ROOT/nd500x.ini`.
+6. Stop the emulator by its recorded PIDs (`nd-session.sh stop`) and take the files off with `ndtool -x -F 'ADA-COMMON/*'`.

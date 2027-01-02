@@ -1,7 +1,7 @@
-# SINTRAN state in the shells: 30B and 27B, and the records (2026-12-01)
+# SINTRAN state: 30B and 27B (2026-12-01)
 
-The nd-lang session ran these. Lane 2 is SINTRAN III VSX/500 L on nd100x with its emulated ND-5000; "the shell"
-is nd100x `--shell` or nd500x `--shell`. No real ND hardware is used. Plan: `src/docs/plan-sintran-state.md` in the sintranx repository.
+Lane 2 is SINTRAN III VSX/500 L on nd100x with its emulated ND-5000; "the shell"
+is nd100x `--shell` or nd500x `--shell`. No real ND hardware is used.
 
 ## 1. 30B GetOwnRTAddress on lane 2
 
@@ -54,28 +54,3 @@ start time, the start address 042105B and segments 1 and 3 (SINTRAN code, not th
 queue links, active segments, ACTPRI bits, the register block address 050260B. A is the connected
 devices (CNCNT not carved) and D 116B (not known why).
 
-So 27B stays a stop by name in ndmonlib 097c039, and the stop names these words. Its ND-100 calling
-form (A the list: the address of RTProgram, the buffer; back at P+1) is in the YAML.
-
-## 3. The records and the rerun of the shells
-
-ndmonlib 097c039 holds the state of the monitor calls in three records (`include/ndmon/mon_session.h`):
-MonSystem (shared), MonSession (one per user), MonProgram (one per running program). 30B answers
-the session terminal's background RT program from MonSystem's table (only BAK01 entered). nd100x
-05de5bf fills the program record from the shell's loader; nd500x 3bb682b takes the new ndmonlib.
-
-| Check | Result |
-|---|---|
-| ndmonlib ctest | 13 of 13 passed (terminal_types skipped, as before: no VTM file given) |
-| `gen_mon_calling.py --check`, `generate_mon_status.py --check` | up to date, no mismatches |
-| nd100x ctest | 109 of 109 passed |
-| nd500x ctest | 65 of 65 passed |
-| MAC-1415C on MONQL:MAC (wrapped as section 17 of nd100-compilers-shell-2026-11-30.md, with parity), nd100x shell | 000000 DIAGNOSTICS, MOBJ.BRF 1240 bytes, `cmp` equal with the MOBJ:BRF of the same run on lane 2 (lane2-commands.sh, user LANE2, MAC-1415C:PROG from the Tingo image) |
-| PLANC-500 G, `planc500-oracle.sh` on be/AD01 | diagnostics and output equal to the stored `.diag` and `.out`; NRF and listing equal to `oracle-out/AD01` |
-| the same, `ND500X_PIN_CLOCK=1`, nd500x with ndmonlib f65f455 against 097c039 | :DOM, NRF, listing, output and diagnostics byte-equal |
-| PLANC-500 G on dcl/ADP01 | diagnostics equal to the stored `.diag`; NRF and listing equal to `oracle-out/ADP01` |
-
-The AD01 :DOM of `oracle-out` (2026-11-23) differs from today's in 9 bytes: the two link-lock bytes
-(taken from the clock) and seven date bytes (30 against 10, the whole-decade date shift added after
-it was made). The pinned old-against-new run above is the check that ndmonlib 097c039 changed
-nothing.

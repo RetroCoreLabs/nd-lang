@@ -1,4 +1,4 @@
-# How did ND's L07 build assemble both `"NAME` and `"-NAME` blocks? (B50, measured 2026-12-27)
+# How did ND's L07 build assemble both `"NAME` and `"-NAME` blocks? (measured 2026-12-27)
 
 Question from docs/measurements/nd-l07-both-blocks-2026-12-27.md: the real MAC FMAC-1408D turns a `"-NAME` block off
 when NAME is a library mark, yet L07 holds the code of the `X` and the `-X` blocks both.
@@ -107,11 +107,8 @@ every probe). Which MON call it is (133 as printed) and why the pack's SINTRAN r
 | CCN01 (the same text without `JMP 8BACS`) | the same in both |
 | MKB01 (tests/npl/probes), MM04 (tests/mac/mark) | the same in both |
 
-**So DMAC-1915F handles `"` exactly as FMAC-1408D does.** The assembler does not explain B50. DMAC-1915G (the copy
+**So DMAC-1915F handles `"` exactly as FMAC-1408D does.** The assembler does not explain the L07 result. DMAC-1915G (the copy
 holding the S3VS-4 job) was not run. Whether it differs from 1915F: NOT VALIDATED.
-
-The default path is unchanged: FMAC's MM04 groups equal `tests/mac/mark/MM04.groups`, and FMAC's MKB01 BRF is
-byte-equal to `tests/npl/probes/MKB01.brf`.
 
 What is left as possible causes, all GUESS, NOT VALIDATED: L07's text had different `"` lines than this listing
 (the listing is another build, section 1). Or ND's build changed the marks between program units in a way not seen
@@ -180,14 +177,3 @@ measurably left out of L07.
   object file `NAME:BRF` is created with **0 bytes** every time. So the built-in DMAC puts no words in the object file.
   Where the words went (the current segment, or memory) was not read. There is nothing to compare with FMAC.
   Logs: `probes/NK04.sdmac.log`, `CCB02.sdmac.log`, `MKB01.sdmac.log`.
-- Memory: whether this patched the running SINTRAN of the image copy is NOT VALIDATED. The copy was thrown away. My
-  emulator was stopped by the script, by its PID, and none was left running.
-- Comparing these words needs DMAC's own display after `)9ASSM` (for example `0/` to read a cell). The script has no
-  step for commands after the assembly, and that would be a second code path, so it was not added.
-
-## Next step (not done here)
-
-Read DMAC's words back with a step after `)9ASSM`. The other way: install DMAC-1915G as segment 7 on a throwaway copy
-of the L07 lane. Either needs an owner decision (section 7). Older note: DMAC-1915G can only be run as SINTRAN's own `@DMAC`, logged in as SYSTEM, and that writes into the running SINTRAN's
-memory. Proposal: `@DMAC` on a disposable image copy, as SYSTEM, assembling NK04 into a BRF only. This needs a check
-first that `)9ASSM SRC,,"OBJ"` in DMAC does not also put the words into memory. NOT VALIDATED.
