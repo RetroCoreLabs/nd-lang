@@ -60,6 +60,5 @@ BRF objects.
 - The first unit is loaded at address 0, each next one behind the one before; the debugger's map depends on it, and
   `planc-run` refuses a run where the linker put a unit elsewhere (exit 6;
   `docs/measurements/nd100-two-units-2026-11-23.md`).
-- Changes made to `nd100-as` for this work: [be-nd100/nd100-as-changes.md](../be-nd100/nd100-as-changes.md).
 - Two exported names equal in their first 7 characters are one name to the BRF loader
   ([real-compiler-faults.md](../real-compiler-faults.md) 2.25).

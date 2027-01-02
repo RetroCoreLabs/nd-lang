@@ -73,4 +73,3 @@ the `@` prompt runs it.
   assemble at other times (BUGS.md C21).
 - An `nd500-as` object counts as PLANC to `ndlink` unless `--language` says otherwise.
 - Link MON-CALL-LIB-A00 before PLANC-LIB when the program makes monitor calls ([ndlink](tool-ndlink.md)).
-- The bytes our code makes, against the real compiler's: [be-nd500/byte-differences.md](../be-nd500/byte-differences.md).

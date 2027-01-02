@@ -659,7 +659,6 @@ file2.c:5 (T) -> 000105  # TEXT - _main   ← relocated!
 | [Introduction.md](Introduction.md) | Compiler architecture deep-dive |
 | [PORTING.md](PORTING.md) | **Platform porting guide** - endianness, 32/64-bit hosts, structure padding |
 | the old project notes | Build system and debug flags |
-| [TODO.md](TODO.md) | Development roadmap |
 
 ### Toolchain Documentation
 

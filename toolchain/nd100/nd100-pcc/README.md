@@ -211,13 +211,10 @@ Index: [docs/README.md](docs/README.md).
 
 | Document | Contents |
 |----------|----------|
-| [Technical status](docs/pcc-nd100-technical-status.md) | What the compiler does today: ABI, frames, byte pointers, floating point, tests, open defects |
-| [Development history](docs/pcc-nd100-development-history.md) | Evidence-based account of the port; [timeline](docs/pcc-nd100-timeline.md); [evidence index](docs/pcc-nd100-evidence-index.md) |
+| [History](docs/pcc-nd100-history.md) | The story of the port |
 | [Calling convention](docs/nd100-calling-convention.md) | csav/cret, prologue, frame layout, argument passing |
 | [Floating point](docs/nd100-floating-point.md) | 48-bit hardware format, templates, `dtofix()` |
-| [Open items](docs/pcc-nd100-open-items.md) | Defects and limitations recorded but not fixed |
 | [Backend reference](docs/pcc-nd100-backend/index.md) | Generated from the source by `tools/pcc-docgen.c`: every template (215), zzzcode (48), key function, register model, char pointers, spill, peephole |
-| [Documentation inventory](docs/documentation-inventory.md) | Every older document classified; the older documents themselves are in `docs/old/` pending review ([value analysis](docs/old-docs-value-analysis.md)) |
 
 Regenerate the backend reference after modifying the backend:
 

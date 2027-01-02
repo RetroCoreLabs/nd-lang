@@ -66,7 +66,7 @@ example and the real compiler's output.
 | A quoted name is an address | tutorial 16 section 9 |
 | The classic message line number is one more than the source line | [tutorial index](../tutorial-npl/index.md) |
 | Lines starting with `*`, and blocks between `@MAC` and `@`, are copied to the MAC text unchecked | [tutorial chapter 12](../tutorial-npl/12-mac-inside-npl.md) |
-| After an error, `npl` does not copy what the real compiler goes on to print (owner decision 2026-10-14) | [npl/plan.md](../npl/plan.md) |
+| After an error, `npl` does not copy what the real compiler goes on to print | a choice of `npl`, not a measurement |
 
 ## More
 

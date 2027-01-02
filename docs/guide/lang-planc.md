@@ -70,8 +70,7 @@ Each line is measured on the real compilers; the link is the evidence.
 | `x =: y` with two undeclared names gives six messages, two of them declaration messages (`IDENTIFIER ALREADY SPECIFIED/DECLARED "=:"`): ours, run 2026-12-12 | [tool-lint-lsp.md](tool-lint-lsp.md) |
 | Some sources make the real compiler stop, trap or never finish | [real-compiler-faults.md](../real-compiler-faults.md) section 4 |
 
-The full list of the real compilers' odd behaviour is [real-compiler-faults.md](../real-compiler-faults.md); open
-defects of ours are [BUGS.md](../BUGS.md); what is not built yet is [PLAN.md](../PLAN.md). A construct `planc` cannot
+The full list of the real compilers' odd behaviour is [real-compiler-faults.md](../real-compiler-faults.md). A construct `planc` cannot
 compile is refused with a message that names it, never compiled to something else.
 
 ## Inline assembly, monitor calls, files

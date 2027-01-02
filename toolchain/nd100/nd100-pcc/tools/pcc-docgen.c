@@ -1649,7 +1649,6 @@ gen_index(void)
 	fprintf(fp, "- [Calling convention](../nd100-calling-convention.md)\n");
 	fprintf(fp, "- [Large frames](../old/nd100-large-frames.md)\n");
 	fprintf(fp, "- [Floating point](../nd100-floating-point.md)\n");
-	fprintf(fp, "- [Bug fix log](../old/nd100-assembler-fixes.md)\n");
 	fprintf(fp, "- [Test creation guide](../old/test-creation-guide.md)\n");
 
 	close_doc(fp, 0);

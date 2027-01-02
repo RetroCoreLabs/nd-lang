@@ -4,9 +4,8 @@ What was run: SINTRAN III VSX/500 L on nd100x (lane 2), cpu ND120CX, fpp 48, a f
 for each run, logged in as SYSTEM on terminal 1, floppy 210518C02-EN-01D (md5 c339bde88a55217fd71d5cf62e744eb5)
 in FLOPPY-DISC-1 unit 0. Run by an AI session; no real ND hardware.
 
-Why: the sintranx run of the User Environment C02 installer stops at commands ndmonlib does not yet carry
-(the status table in [../entered-directories-2026-12-18.md](../entered-directories-2026-12-18.md) section 6.1).
-These are the installer's own forms, from UE-INSTAL-EN-C02:COM, so MON lane 2 can build them from a measurement.
+These are the User Environment C02 installer's own command forms, from UE-INSTAL-EN-C02:COM, as real SINTRAN III
+answers them on lane 2.
 
 - 70B half: probe `tools/image/nd100-probes/MUE1.MAC`, built and run with `tools/image/lane2-nd100.sh` (real
   FMAC-1408D and BRF-LINKER-C01), then run again with `tools/image/lane2-commands.sh` with the floppy in.

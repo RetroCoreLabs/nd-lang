@@ -26,7 +26,7 @@ matches that an earlier entry already placed is not placed twice.
 
 OFF the site (OFF_SITE below), linked to github.com where a page points at them:
   .claude/                 instructions for AI sessions, not documentation
-  vscode/README.md         the older PLANC-only extension, to be removed (docs/TODO.md 1.3)
+  vscode/README.md         the older PLANC-only extension, to be removed
 
 A tracked .md that no pattern covers makes --check fail, so a new document is placed on
 purpose, never by accident.
@@ -123,7 +123,6 @@ SECTIONS = [
         ("ND-100 back end", ["docs/be-nd100/design.md", "docs/be-nd100/*.md"]),
         ("PC back end and runtime", ["docs/host/design.md", "docs/host/*.md"]),
         ("Linter and language server", ["docs/tools/*.md"]),
-        ("Chat programs", ["docs/chat/status.md"]),
     ]),
     ("NPL", [
         "docs/npl/language.md",
@@ -166,7 +165,7 @@ SECTIONS = [
             "toolchain/nd100/nd100-pcc/README.md",
             "toolchain/nd100/nd100-pcc/docs/README.md",
             "toolchain/nd100/nd100-pcc/docs/pcc-nd100-backend/*.md",
-            ("Notes", ["toolchain/nd100/nd100-pcc/docs/[!o]*.md", "toolchain/nd100/nd100-pcc/arch/*.md"]),
+            ("Notes", ["toolchain/nd100/nd100-pcc/docs/[!o]*.md"]),
             ("Older notes", ["toolchain/nd100/nd100-pcc/docs/old/*.md", "toolchain/nd100/nd100-pcc/*.md"]),
         ]),
         ("pcc-nd500 (ND-500 compiler, assembler, linker, tools)", [
@@ -179,29 +178,10 @@ SECTIONS = [
         ]),
     ]),
     ("Project", [
-        "docs/TODO.md",
-        "docs/PLAN.md",
-        "docs/plan-npl-mac-editor.md",
-        "docs/plan-cross-compilers.md",
-        "docs/plan-nd-dev-extension.md",
-        "docs/screen-library-analysis.md",
         "docs/screen-library-design.md",
         "docs/snx-format.md",
         "docs/BUGS.md",
-        "docs/plan-sintran-commands.md",
         "docs/sintran-commands-manual-differences.md",
-        "docs/xmsg-kernel-architecture-2026-12-13.md",
-        "docs/nd1xx-machine-setting-2026-12-18.md",
-        "docs/entered-directories-2026-12-18.md",
-        "docs/nd100x-ndmon-architecture-2026-12-19.md",
-        "docs/ndmon-to-ndmonlib-2026-12-19.md",
-        "docs/xmsg-link-interface-2026-12-19.md",
-        "docs/sintran-guide-vs-sintranx-2026-12-19.md",
-        "docs/time-manager-host-time-2026-12-19.md",
-        "docs/ndfs-security-layer-2026-12-19.md",
-        "docs/retrofs-retirement-analysis-2026-12-19.md",
-        "docs/sintranx-ethernet-link-plan-2026-12-19.md",
-        "docs/retrohub-to-retroio-migration-2026-12-20.md",
     ]),
 ]
 

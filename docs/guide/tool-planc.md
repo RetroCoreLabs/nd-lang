@@ -60,8 +60,7 @@ not be read or written. `planc --lint` gives the same messages with a column and
 
 ## Things to know
 
-- **A construct that is not built is refused by name**, never compiled to something else. The list of what is open is
-  [PLAN.md](../PLAN.md) and [BUGS.md](../BUGS.md).
+- **A construct that is not built is refused by name**, never compiled to something else.
 - **`--emit c` runs the ND-500 back end first** and refuses the program when that back end refuses it: the PC program
   prints what the real ND-500 program prints, faults included (`src/planc/driver/planc.c`, `docs/host/register-memory-on-host.md`).
 - **One file per run.** The real compilers keep `$CONSTANT` and `$MACRO` from one COMPILE to the next; ours does not

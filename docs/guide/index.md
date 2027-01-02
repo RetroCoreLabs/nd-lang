@@ -100,5 +100,4 @@ Both printed `Hello, world!`. The ND-100 run took 5 seconds (it runs in nd100x's
 
 - From source to running program, every path in pictures: [how-it-builds.md](../how-it-builds.md).
 - Odd things the real compilers do: [real-compiler-faults.md](../real-compiler-faults.md).
-- Our own open defects: [BUGS.md](../BUGS.md). What is outstanding: [TODO.md](../TODO.md), [PLAN.md](../PLAN.md).
 - Things measured on the real tools: [measurements/](../measurements/).

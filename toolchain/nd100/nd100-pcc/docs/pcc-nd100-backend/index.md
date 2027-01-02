@@ -34,7 +34,6 @@ Auto-generated documentation for the PCC cross-compiler targeting the ND-100 min
 - [Calling convention](../nd100-calling-convention.md)
 - [Large frames](../old/nd100-large-frames.md)
 - [Floating point](../nd100-floating-point.md)
-- [Bug fix log](../old/nd100-assembler-fixes.md)
 - [Test creation guide](../old/test-creation-guide.md)
 
 ---
