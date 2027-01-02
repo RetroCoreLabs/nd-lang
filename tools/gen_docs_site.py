@@ -190,8 +190,6 @@ OFF_SITE = [
     "vscode/README.md",
     # put into the mon-usage work-list page by tools/mon-usage/mon_usage.py --checks, not a page of its own
     "tools/mon-usage/checks.md",
-    # a working note that links to notes kept in the private notes repository
-    "docs/measurements/test-system-layout-2026-12-13.md",
 ]
 
 IMAGE_EXT = (".svg", ".png", ".jpg", ".jpeg", ".gif")
